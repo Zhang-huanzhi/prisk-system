@@ -85,17 +85,17 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "迭代 004 的构造正例、反例和边界样例；实证数据集仍待确定。",
-        "dataset": "迭代 004 构造样例；项目实证数据集待确定。",
-        "oracle": "规则卡片定义。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "构造样例通过率",
-          "证据完整率"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "构造样例按卡片命中；不预填 Precision、Recall 或缺陷结论。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "实证数据范围待补齐",
-          "误报与漏报边界待验证"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -133,7 +133,7 @@
       },
       "definition": {
         "target": "裸 except，或直接名称 BaseException 的异常捕获。except Exception 不在本规则的 Hit 集合。",
-        "trigger": "新增行与裸 except 或直接名称 BaseException 的处理分支相交时提示复核。except Exception 不是本规则的 Hit。运行时检测器仍把 Exception 放在同一 Finding 里，直到后续任务拆开。",
+        "trigger": "新增行与裸 except 或直接名称 BaseException 的处理分支相交时提示复核。except Exception 不是本规则的 Hit（Task 020 已将 Exception 移出运行时 BROAD_HANDLER_NAMES）。",
         "trigger_features": [
           {
             "name": "handler_type",
@@ -185,18 +185,18 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "迭代 004 的构造正例、反例和边界样例；实证数据集仍待确定。",
-        "dataset": "迭代 004 构造样例；项目实证数据集待确定。",
-        "oracle": "规则卡片定义。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "构造样例通过率",
-          "证据完整率"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "构造样例按卡片命中；不预填 Precision、Recall 或缺陷结论。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "运行时 BROAD_HANDLER_NAMES 仍包含 Exception，与本卡片合同不一致",
           "except* 仍待设计",
-          "实证数据范围待补齐"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -287,17 +287,17 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "迭代 004 的构造正例、反例和边界样例；实证数据集仍待确定。",
-        "dataset": "迭代 004 构造样例；项目实证数据集待确定。",
-        "oracle": "规则卡片定义。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "构造样例通过率",
-          "证据完整率"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "构造样例按卡片命中；不预填 Precision、Recall 或缺陷结论。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "实证数据范围待补齐",
-          "误报与漏报边界待验证"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -330,7 +330,7 @@
         "observed_problem": "口令、令牌或密钥样的名字被绑定到较长的字符串字面量，需要人工确认它是示例还是仓库中的秘密。",
         "why_worth_detecting": "字面量一旦进入提交就留在历史中；复核名字、长度和文件角色比扫描任意字符串更可解释。",
         "expected_consequence": "可能把真实秘密写入仓库，也可能只是测试夹具。命中本身不确认秘密。",
-        "coverage_gap": "code.dynamic_execution 不看字符串绑定；config.django_sensitive_settings_changed 还是草稿，且只面向 Django 配置。",
+        "coverage_gap": "code.dynamic_execution 不看字符串绑定；config.django_sensitive_settings_changed 仅面向 Django 敏感配置项方向变更。",
         "value": "名字表、长度 8 和占位符表已接入 Finding 管道。命中只是字面量复核，不是秘密已确认。"
       },
       "definition": {
@@ -405,17 +405,17 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "迭代 006 的构造正例、反例和边界样例；实证数据集仍待确定。",
-        "dataset": "迭代 006 构造样例；NetBox 实证数据集待确定。",
-        "oracle": "规则卡片定义。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "构造样例通过率",
-          "证据完整率"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "构造样例按卡片命中；不预填 Precision、Recall 或秘密确认结论。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "实证数据范围待补齐",
-          "误报与漏报边界待验证"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -453,7 +453,7 @@
       },
       "definition": {
         "target": "直接名称 open，或属性名为 open 且接收者是最后一段为 Path 的调用；并且该 Call 不是 with 或 async with 的 context_expr。",
-        "trigger": "调用节点与新增行相交，形态为直接名称 open 或 Path(...).open / pathlib.Path(...).open，used_as_with_context 为 false。运行时检测器仍只认直接名称 open。",
+        "trigger": "调用节点与新增行相交，形态为直接名称 open 或 Path(...).open / pathlib.Path(...).open，且 used_as_with_context 为 false（Task 020 已对齐 Path.open 检测）。",
         "trigger_features": [
           {
             "name": "direct_callee_name",
@@ -506,25 +506,25 @@
       },
       "limitations": {
         "false_positive": "手动 close、closing 或 ExitStack 仍会命中；被遮蔽的 open 名字也会命中。",
-        "false_negative": "io.open、builtins.open 和先赋值再调用不会命中。设计上的 Path.open 目前仍被运行时漏掉。",
+        "false_negative": "io.open、builtins.open 和先赋值再调用不会命中（Path(...).open 已在 Task 020 对齐接入运行时检测）。",
         "dynamic_language": "直接名称可能被局部名字遮蔽，规则不解析绑定目标。",
         "does_not_decide": "不判断文件描述符是否仍然打开，也不判断泄漏。",
         "manual_review": "需要看关闭路径、调用绑定和该 open 是否就是 with 的上下文表达式。"
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "迭代 005 的构造正例、反例和边界样例；实证数据集仍待确定。",
-        "dataset": "迭代 005 构造样例；NetBox 实证数据集待确定。",
-        "oracle": "规则卡片定义。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "构造样例通过率",
-          "证据完整率"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "构造样例按卡片命中；不预填 Precision、Recall 或泄漏结论。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "运行时仍排除属性调用 Path.open，与本卡片合同不一致",
           "path.open() 这种名字接收者仍是 Unanalyzed",
-          "实证数据范围待补齐"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -642,14 +642,14 @@
       },
       "rationale": {
         "observed_problem": "if、for、while、with 或 try 在当前函数、类或模块内的嵌套深度大于固定阈值 4。",
-        "why_worth_detecting": "深层分支增加阅读负担，适合作为复核提示；阈值写在卡片上，避免变成未校准的运行时开关。",
+        "why_worth_detecting": "深层分支增加阅读负担，适合作为复核提示；默认深度阈值为 4，已支持通过运行时配置 rule_thresholds.max_depth（范围 2..10）调整。",
         "expected_consequence": "可能提高维护成本。命中不表示缺陷，也不等于圈复杂度超限。",
         "coverage_gap": "004 的异常规则只看 except 处理体和捕获类型，不计算控制流深度。",
         "value": "把深度 4 这一常量、计入的语句和排除项固定下来，并用构造样例检查。"
       },
       "definition": {
         "target": "head control_flow 节点，种类为 if、for、async for、while、with、async with、try 或 try_star",
-        "trigger": "节点与新增行相交且 nesting_depth 大于 4。详见规则卡片。",
+        "trigger": "节点与新增行相交且 nesting_depth 大于阈值（默认 4，可通过 rule_thresholds.max_depth 配置）。详见规则卡片。",
         "trigger_features": [
           {
             "name": "nesting_depth",
@@ -698,17 +698,17 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "迭代 005 的构造正例、反例和边界样例；阈值未经 NetBox 校准。",
-        "dataset": "迭代 005 构造样例；NetBox 实证数据集待确定。",
-        "oracle": "规则卡片定义，固定阈值 4。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "构造样例通过率",
-          "证据完整率"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "构造样例按卡片命中；不预填 Precision、Recall 或缺陷结论。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "深度阈值尚未用真实 PR 校准",
-          "实证数据范围待补齐"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -798,17 +798,17 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "迭代 006 的构造正例、反例和边界样例；实证数据集仍待确定。",
-        "dataset": "迭代 006 构造样例；NetBox 实证数据集待确定。",
-        "oracle": "规则卡片定义。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "构造样例通过率",
-          "证据完整率"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "构造样例按卡片命中；不预填 Precision、Recall 或串扰结论。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "实证数据范围待补齐",
-          "误报与漏报边界待验证"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -906,16 +906,18 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "构造样例覆盖生产无测试、混合变更、纯删除、纯重命名、仅文档、证据不足、仅测试和无生产代码。已跟踪 demo 只核对摘要与文件列表不一致时未分析，以及已保存分数不变。",
-        "dataset": "构造样例与 backend/data/demo。不使用大型 frozen-netbox stage04。",
-        "oracle": "规则卡片与本登记定义。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "构造样例通过率"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "构造样例按卡片命中或进入未分析。不预填 Precision、Recall 或 NetBox 结论。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "冻结 NetBox 的人工标注尚未进行",
-          "其他语言的测试命名不在当前默认分类中"
+          "其他语言的测试命名不在当前默认分类中",
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -953,7 +955,7 @@
       },
       "definition": {
         "target": "同一文件内：基类最后一段为 Serializer 或 ModelSerializer，或已知框架基类映射视为 ModelSerializer（PrimaryModelSerializer）的类体字段，或装饰器含 @api_view / @action 的函数参数。未列入的基类不是表面。不把已路由写成已经证明。跨文件 router.register 与 include() 不是表面证据。GraphQL 不在范围内。",
-        "trigger": "设计：同一限定名的类或函数在 base 与 head 都在；名字在 base 没有、在 head 有；必填由源码写明 required=True 且无 default=，或视图参数 has_default 为假。省略 required 仍是 Unanalyzed，包括映射后的 ModelSerializer。整份新表面、必填性改写和新增端点都不是本规则。没有检测器。",
+        "trigger": "设计：同一限定名的类或函数在 base 与 head 都在；名字在 base 没有、在 head 有；必填由源码写明 required=True 且无 default=，或视图参数 has_default 为假。省略 required 仍是 Unanalyzed，包括映射后的 ModelSerializer。整份新表面、必填性改写和新增端点都不是本规则。",
         "trigger_features": [
           {
             "name": "parameter_added",
@@ -1013,21 +1015,21 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "合同冻结后再做构造样例；随后用冻结 NetBox PR 人工标注。",
-        "dataset": "NetBox 冻结数据集仍待圈定到具体 PR。当前没有运行结果。",
-        "oracle": "人工标注。规则卡片里的拟定合同还不是已实现检测器的 Ground Truth。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "命中频次",
-          "Precision",
-          "Recall"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "待验证设计确定；当前不预填结果。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
           "PrimaryModelSerializer 按映射表视为 ModelSerializer；RackBaseSerializer 仍不在表内",
           "省略 required 不按默认必填",
           "显式 required=True 且无 default= 对 Serializer、ModelSerializer 和映射基类使用同一设计 Hit",
           "跨文件路由登记仍然看不见",
-          "没有检测器，也没有构造测试"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -1067,7 +1069,7 @@
       },
       "definition": {
         "target": "同一 Serializer、ModelSerializer 或映射表视为 ModelSerializer 的类体字段，同一类上可读的 Meta.fields / Meta.exclude 字符串成员，或同一函数上带 @api_view/@action 的签名参数。",
-        "trigger": "适用表面在 head 仍在。类体字段名或参数名在 base 有、head 没有；或 Meta.fields 去掉一个可读字符串，或 Meta.exclude 新增一个可读字符串。Meta 列表读不出时 Unanalyzed，不记 NotFound。整个类或函数消失不是本规则。没有检测器。",
+        "trigger": "适用表面在 head 仍在。类体字段名或参数名在 base 有、head 没有；或 Meta.fields 去掉一个可读字符串，或 Meta.exclude 新增一个可读字符串。Meta 列表读不出时 Unanalyzed，不记 NotFound。整个类或函数消失不是本规则。",
         "trigger_features": [
           {
             "name": "parameter_removed",
@@ -1119,20 +1121,19 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "构造样例仍待实现任务编写。011 不下载真实 PR，也不预填命中结果。",
-        "dataset": "未圈定。当前没有运行结果。",
-        "oracle": "规则卡片中的设计边界。卡片还不是已实现检测器的 Ground Truth。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "命中频次",
-          "Precision",
-          "Recall"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "待后续实现任务确定。011 不预填结果。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
           "跨文件路由图明确不做",
           "Meta.fields 的设计谓词已写明；结构对象读不出嵌套列表时必须 Unanalyzed",
-          "映射表不由运行时执行",
-          "没有检测器"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -1173,7 +1174,7 @@
       },
       "definition": {
         "target": "同一文件中属性名最后一段为 path、re_path 或 register 的调用。",
-        "trigger": "同一文件的 path、re_path 或 register：调用新增、删除，或两侧 route、name 或 view 文本可读且不同。这不是参数新增。route 文本仍不是结构化字段，不可读时不记 Hit。没有检测器。详见规则卡片。",
+        "trigger": "同一文件的 path、re_path 或 register：调用新增、删除，或两侧 route、name 或 view 文本可读且不同。这不是参数新增。route/view/name 文本不可读时不记 Hit，记为 Unanalyzed。详见规则卡片。",
         "trigger_features": [
           {
             "name": "routing_callee",
@@ -1234,19 +1235,18 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "构造样例仍待实现任务编写。011 不下载真实 PR，也不预填命中结果。",
-        "dataset": "未圈定。当前没有运行结果。",
-        "oracle": "规则卡片中的设计边界。卡片还不是已实现检测器的 Ground Truth。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "命中频次",
-          "Precision",
-          "Recall"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "待后续实现任务确定。011 不预填结果。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "位置参数字符串还不是 stage04 字段",
           "include() 明确不跟随",
-          "没有检测器"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -1286,7 +1286,7 @@
       },
       "definition": {
         "target": "基类最后一段为 ViewSet、GenericViewSet、ModelViewSet、ReadOnlyModelViewSet，或已知框架基类映射中的 NetBoxModelViewSet 的类体。",
-        "trigger": "同一类在 base 与 head 都在。标准动作或 @action 的有无变化，或同一 @action 的 detail/methods 文本变化。最后一段不在原生闭集和映射表里时 Unanalyzed。只在 head 出现的新类不是本规则。没有检测器。",
+        "trigger": "同一类在 base 与 head 都在。标准动作或 @action 的有无变化，或同一 @action 的 detail/methods 文本变化。最后一段不在原生闭集和映射表里时 Unanalyzed。只在 head 出现的新类不是本规则。",
         "trigger_features": [
           {
             "name": "viewset_base",
@@ -1326,7 +1326,7 @@
           "同一文件的 base/head Python AST",
           "三点 Diff"
         ],
-        "finding": "api.drf_viewset_action_changed 设计 Finding。021 接入检测器；默认权重 0。",
+        "finding": "api.drf_viewset_action_changed 设计 Finding。021 接入检测器；过渡基线 legacy_baseline 默认权重 0，正式权重校准留待 Task 035。",
         "evidence_location": [
           "class bases",
           "action name",
@@ -1353,19 +1353,19 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "021 构造样例覆盖 Hit/NotFound/Unanalyzed。不下载真实 PR，不连接生产库。",
-        "dataset": "构造样例。当前没有真实 PR 实证。",
-        "oracle": "规则卡片中的设计边界。卡片还不是已实现检测器的 Ground Truth。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "命中频次",
-          "Precision",
-          "Recall"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "待后续实现任务确定。011 不预填结果。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
           "跨文件基类明确不做",
           "http_method_names 单独变化记 Unanalyzed",
-          "没有检测器"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -1403,7 +1403,7 @@
       },
       "definition": {
         "target": "同一函数或类上的装饰器。设计闭集的最后一段是 permission_classes、authentication_classes、login_required、permission_required、user_passes_test。仍不是运行配置。",
-        "trigger": "设计：闭集装饰器在 base 有、head 没有，且与删除行相交。同一文件的 head 出现 permission_classes 赋值时不记 Hit，也不记 NotFound，包括赋在无关类上。收窄到同一所有者仍是未决提议。没有检测器。详见规则卡片。",
+        "trigger": "设计：闭集装饰器在 base 有、head 没有，且与删除行相交。同一文件的 head 出现 permission_classes 赋值时不记 Hit，也不记 NotFound，包括赋在无关类上。收窄到同一所有者仍是未决提议。详见规则卡片。",
         "trigger_features": [
           {
             "name": "decorator_name",
@@ -1460,19 +1460,18 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "名单冻结后编写构造样例，再用 NetBox PR 人工标注。",
-        "dataset": "NetBox 冻结数据集仍待圈定。当前没有运行结果。",
-        "oracle": "人工标注。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "命中频次",
-          "Precision",
-          "Recall"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "待验证设计确定；当前不预填结果。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "五段闭集已写在卡片上，尚未接入检测器",
           "抑制按同一文件的 permission_classes 赋值。收窄到同一所有者是未决提议，014 不采用",
-          "没有检测器，也没有构造测试"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -1548,7 +1547,7 @@
           "三点 Diff",
           "赋值或装饰器的未截断切片"
         ],
-        "finding": "auth.drf_permission_policy_downgrade 设计 Finding。021 接入检测器；默认权重 0。",
+        "finding": "auth.drf_permission_policy_downgrade 设计 Finding。021 接入检测器；过渡基线 legacy_baseline 默认权重 0，正式权重校准留待 Task 035。",
         "evidence_location": [
           "file path",
           "qualified name",
@@ -1575,19 +1574,18 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "021 构造样例覆盖 Hit/NotFound/Unanalyzed。不下载真实 PR，不连接生产库。",
-        "dataset": "构造样例。当前没有真实 PR 实证。",
-        "oracle": "规则卡片中的设计边界。卡片还不是已实现检测器的 Ground Truth。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "命中频次",
-          "Precision",
-          "Recall"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "待后续实现任务确定。011 不预填结果。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "列表元素还不是结构化名字",
           "不建立权限类强弱表",
-          "没有检测器"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -1839,7 +1837,7 @@
           "三点 Diff",
           "文件路径"
         ],
-        "finding": "data.django_destructive_migration 设计 Finding。021 接入检测器；默认权重 0。",
+        "finding": "data.django_destructive_migration 设计 Finding。021 接入检测器；过渡基线 legacy_baseline 默认权重 0，正式权重校准留待 Task 035。",
         "evidence_location": [
           "migration path",
           "operation name",
@@ -1865,19 +1863,19 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "021 构造样例覆盖 Hit/NotFound/Unanalyzed。不下载真实 PR，不连接生产库。",
-        "dataset": "构造样例。当前没有真实 PR 实证。",
-        "oracle": "规则卡片中的设计边界。卡片还不是已实现检测器的 Ground Truth。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "命中频次",
-          "Precision",
-          "Recall"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "待后续实现任务确定。011 不预填结果。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
           "SQL 字符串不分类",
           "迁移依赖图不建",
-          "没有检测器"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -1954,7 +1952,7 @@
           "未截断调用切片",
           "三点 Diff"
         ],
-        "finding": "data.django_non_null_constraint_tightened 设计 Finding。021 接入检测器；默认权重 0。",
+        "finding": "data.django_non_null_constraint_tightened 设计 Finding。021 接入检测器；过渡基线 legacy_baseline 默认权重 0，正式权重校准留待 Task 035。",
         "evidence_location": [
           "file path",
           "field name",
@@ -1979,20 +1977,19 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "021 构造样例覆盖 Hit/NotFound/Unanalyzed。不下载真实 PR，不连接生产库。",
-        "dataset": "构造样例。当前没有真实 PR 实证。",
-        "oracle": "规则卡片中的设计边界。卡片还不是已实现检测器的 Ground Truth。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "命中频次",
-          "Precision",
-          "Recall"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "待后续实现任务确定。011 不预填结果。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "literal_facts 不保存布尔值，default= 要从未截断切片确认",
           "确认不了 default= 时必须 Unanalyzed，不能 Hit",
           "父类字段不跨文件",
-          "没有检测器"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -2087,20 +2084,21 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "013 的构造正例、反例和边界。不跑 NetBox 实证，不报告 Precision 或 Recall。",
-        "dataset": "013 构造样例。NetBox 实证数据集未在本任务使用。",
-        "oracle": "规则卡片中的 011 闭集。卡片仍不是经验有效性的 Ground Truth。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "构造样例通过率",
-          "证据完整率"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "构造样例按 011 闭集命中；不预填 Precision、Recall 或注入结论。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
           "接收者没有类型，report.execute 也会命中",
           "迁移目录政策仍未设定，路径只留在证据里",
           "别名和 helper 不跟随",
           "RunSQL 不在 Hit 闭集",
-          "经验有效性尚未验证"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -2262,7 +2260,7 @@
           "同一文件的 base/head Python AST",
           "三点 Diff"
         ],
-        "finding": "config.django_sensitive_settings_changed 设计 Finding。不把秘密全文列为必填证据。021 接入检测器；默认权重 0。",
+        "finding": "config.django_sensitive_settings_changed 设计 Finding。不把秘密全文列为必填证据。021 接入检测器；过渡基线 legacy_baseline 默认权重 0，正式权重校准留待 Task 035。",
         "evidence_location": [
           "file path",
           "setting name",
@@ -2287,20 +2285,19 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "021 构造样例覆盖 Hit/NotFound/Unanalyzed。不下载真实 PR，不连接生产库。",
-        "dataset": "构造样例。当前没有真实 PR 实证。",
-        "oracle": "规则卡片中的设计边界。卡片还不是已实现检测器的 Ground Truth。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "命中频次",
-          "Precision",
-          "Recall"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "待后续实现任务确定。011 不预填结果。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "布尔方向没有结构化字段，必须读未截断切片",
           "方向不明必须 Unanalyzed",
           "项目自定义设置名单不存在，017 不补",
-          "没有检测器"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -2518,7 +2515,9 @@
       "basis": {
         "kind": "literature_and_language_docs",
         "references": [
-          "Python Tutorial: default argument values are evaluated only once"
+          "Python Tutorial: Default Argument Values (https://docs.python.org/3/tutorial/controlflow.html#default-argument-values)",
+          "Python Programming FAQ: Why are default values shared between objects? (https://docs.python.org/3/faq/programming.html#why-are-default-values-shared-between-objects)",
+          "Pylint W0102: dangerous-default-value"
         ]
       },
       "limitations": {
@@ -2530,19 +2529,18 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "构造样例仍待实现任务编写。016 不下载真实 PR，也不预填命中结果。",
-        "dataset": "未圈定。当前没有运行结果。",
-        "oracle": "规则卡片中的设计边界。语言文档不是已测得的误报率。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "命中频次",
-          "Precision",
-          "Recall"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "默认值种类进入结构化字段并且构造测试按卡片工作之前，不能写成 implemented。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "当前节点没有默认值种类",
           "推导式未纳入闭集",
-          "没有检测器，没有实证"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -2626,7 +2624,9 @@
       "basis": {
         "kind": "literature_and_language_docs",
         "references": [
-          "Python Language Reference: the assert statement and command-line option -O"
+          "Python Language Reference: The assert statement (https://docs.python.org/3/reference/simple_stmts.html#the-assert-statement)",
+          "MITRE CWE-617: Reachable Assertion",
+          "Bandit B101: assert_used"
         ]
       },
       "limitations": {
@@ -2638,19 +2638,18 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "构造样例仍待实现任务编写。016 不启动优化模式，也不下载真实 PR。",
-        "dataset": "未圈定。当前没有运行结果。",
-        "oracle": "规则卡片中的设计边界。语言文档不是本项目的 Ground Truth。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "命中频次",
-          "Precision",
-          "Recall"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "Assert 节点进入结构结果并且构造测试按卡片工作之前，不能写成 implemented。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "当前没有 Assert 节点",
           "不建立认证函数名单",
-          "没有检测器，没有实证"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -2725,7 +2724,7 @@
           "同一文件的 base/head 装饰器节点",
           "三点 Diff"
         ],
-        "finding": "auth.django_csrf_exempt_added 设计 Finding。021 接入检测器；默认权重 0。",
+        "finding": "auth.django_csrf_exempt_added 设计 Finding。021 接入检测器；过渡基线 legacy_baseline 默认权重 0，正式权重校准留待 Task 035。",
         "evidence_location": [
           "file path",
           "owner",
@@ -2751,19 +2750,18 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "021 构造样例覆盖 Hit/NotFound/Unanalyzed。不下载真实 PR，不连接生产库。",
-        "dataset": "构造样例。当前没有真实 PR 实证。",
-        "oracle": "规则卡片中的设计边界。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "命中频次",
-          "Precision",
-          "Recall"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "待实现任务确定。016 不预填结果。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "method_decorator 的位置参数还不是名字数组",
           "别名不解析",
-          "没有检测器，没有实证"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -2886,20 +2884,18 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "构造样例仍待实现任务编写。016 不下载真实 PR，也不预填命中结果。",
-        "dataset": "未圈定。当前没有运行结果。",
-        "oracle": "规则卡片中的设计边界。项目辅助函数没有官方全序。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "命中频次",
-          "Precision",
-          "Recall"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "返回表达式可读并且构造测试按卡片工作之前，不能写成 implemented。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "NetBoxModelViewSet 已写入映射表；检测器还不读这张表",
           "restrict_queryset 仍不是 Hit，没有单独的辅助函数名单",
-          "返回表达式还不是结构化字段",
-          "没有检测器，没有实证"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -3021,19 +3017,18 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "构造样例仍待实现任务编写。016 不导入 Django 应用，也不下载真实 PR。",
-        "dataset": "未圈定。当前没有运行结果。",
-        "oracle": "规则卡片中的设计边界。官方文档说明身份去重，不是本项目的误报率。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "命中频次",
-          "Precision",
-          "Recall"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "待实现任务确定。016 不预填结果。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
           "是否把 Hit 收窄到接收器表达式为属性访问",
-          "receiver 的位置参数还不是结构化字段",
-          "没有检测器，没有实证"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     },
@@ -3158,20 +3153,19 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "构造样例仍待实现任务编写。016 不运行 makemigrations，也不下载真实 PR。",
-        "dataset": "未圈定。当前没有运行结果。",
-        "oracle": "规则卡片中的设计边界。官方文档不证明自动检测器的配对结果。",
+        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
+        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
-          "命中频次",
-          "Precision",
-          "Recall"
+          "端到端闭集黄金集通过率",
+          "证据切片完整率",
+          "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "字段名与 keyword_names 能配对并且构造测试按卡片工作之前，不能写成 implemented。",
+        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
         "unresolved_questions": [
-          "NetBoxModel 已写入映射表；检测器还不读这张表",
           "未列入的项目基类仍是 Unanalyzed",
           "不跨文件读取 RenameField",
-          "没有检测器，没有实证"
+          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
         ]
       }
     }

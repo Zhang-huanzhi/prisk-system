@@ -25,7 +25,7 @@ MUTABLE_DEFAULT_ID = "code.mutable_default_argument"
 THIRD_BATCH_RULES: list[dict[str, str]] = [
     {
         "rule_id": URL_PATTERN_ID,
-        "severity": "medium",
+        "severity": "high",
         "trigger": "同一文件 Django URL 路由（path/re_path/register）的 route、view 或 name 发生变更，或新增/删除路由声明与变更行相交",
         "evidence_type": "code_slice",
         "suggested_action": "复核路由变更是否影响外部 API 契约或客户端路径，确认是否需要重定向或发布说明。命中不表示线上路由已 404。",

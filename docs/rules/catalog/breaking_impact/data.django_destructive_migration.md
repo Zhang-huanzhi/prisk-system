@@ -28,7 +28,7 @@
 | 一票抬升 | `true` |
 | 一票抬升条件 | `路径段含有 migrations 的文件中，与新增行相交的调用，其最后一段是 DeleteModel 或 RemoveField。RemoveField 已在本规则删除字段的范围内；Django 迁移操作名是 RemoveField，不是 DeleteField。RunSQL 与 RunPython 不满足本条件。` |
 
-严重度是待验证的设计值。`Critical` 不自动打开一票抬升；抬升只由上面这一条机器条件打开。当前评分权重不因此变化。021 已接入检测器，运行时评分不读取登记册，因此今天不会执行抬升。
+严重度是待验证的设计值。`Critical` 不自动打开一票抬升；抬升只由上面这一条机器条件打开。Task 020/021 已接入检测器与运行时 `gatekeeper_lift` 抬升逻辑（`backend/prisk/domain/gatekeeper.py`），在低综合分场景下可将风险等级直接抬升至 `high`。
 
 ## 3. 为什么制定
 

@@ -26,7 +26,7 @@
 | 一票抬升 | `true` |
 | 一票抬升条件 | `同一类或同一函数上的 permission_classes 赋值或 @permission_classes 装饰器，head 侧直接名称或属性最后一段是 AllowAny，或该绑定是空列表或空元组，并且 base 侧不是这两种形态。空列表和空元组是 DRF 文档写明的 AllowAny 同等形态，已经在本卡片的触发面内，不是本任务新扩大的范围。` |
 
-严重度仍是 `High`，是待验证的设计值，不是权重。一票抬升只由上面的条件打开，不把其他权限变化抬升。021 已接入检测器，运行时评分不读取登记册，因此今天不会执行抬升。
+严重度仍是 `High`，是待验证的设计值，不是权重。一票抬升只由上面的条件打开，不把其他权限变化抬升。Task 020/021 已接入检测器与运行时 `gatekeeper_lift` 抬升逻辑（`backend/prisk/domain/gatekeeper.py`），在低综合分场景下可将风险等级直接抬升至 `high`。
 
 ## 3. 为什么制定
 
@@ -79,7 +79,7 @@ DRF 说明空列表与 `AllowAny` 都是不加限制的写法，而且类属性�
 - `downgrade_form`：`source` 为 head 侧列表元素的直接名称，或空列表/空元组；`value_type` 为 `enum`；`operator` 为 `contains`；`threshold` 为 `AllowAny` 与 `empty`；`required` 为 true。
 - `binding_changed`：`source` 为该节点与新增行的交集；`value_type` 为 `boolean`；`operator` 为 `eq`；`threshold` 为 `true`；`required` 为 true。
 
-当前 call 与 literal 节点不把列表元素保存成名字数组。`AllowAny` 是否在列表里，要从赋值或装饰器的源码切片读取。切片截断时不能匹配。
+检测器从赋值或装饰器的源码切片解析 `AllowAny` 或空列表/空元组形态；切片截断或含布尔组合表达式时按设计退避为 `Unanalyzed`。
 
 ### 不触发条件
 
@@ -147,4 +147,4 @@ head 仍是 `IsAuthenticated` 或其他非 `AllowAny` 的直接名称；只改�
 | 判定依据 | 将来的人工标注 |
 | 指标 | 不预填 |
 | 验收标准 | 021 以构造样例验收。当前没有权限类强弱表，也不计划在本规则里补一张 |
-| 未解决问题 | 列表元素还不是结构化名字；`get_permissions` 不解释 |
+| 未解决问题 | `get_permissions()` 动态返回与权限类强弱全序明确不做；正式隔离真实 PR 试跑与校准留待 Task 034–035 |
