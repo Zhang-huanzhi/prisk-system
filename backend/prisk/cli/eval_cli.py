@@ -19,6 +19,10 @@ from ..services.evaluation_service import (
     sample_github_prs,
     sync_exclusion_list,
 )
+from ..services.golden_benchmark import (
+    render_golden_benchmark_markdown,
+    run_golden_benchmark,
+)
 
 
 def _parse_windows(raw_windows: list[str] | None) -> list[tuple[str, str]] | None:
@@ -83,6 +87,10 @@ def build_parser() -> argparse.ArgumentParser:
     cmp_parser.add_argument("--config", action="append", type=Path, help="对比自定义配置 JSON（可重复）")
     cmp_parser.add_argument("--json-output", type=Path, help="输出 JSON 对比报告路径")
     cmp_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 对比报告路径")
+
+    bench_parser = subparsers.add_parser("golden-bench", help="运行 24 条研究规则端到端闭集黄金验证集并输出核验报告")
+    bench_parser.add_argument("--json-output", type=Path, help="输出 JSON 黄金验证报告路径")
+    bench_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 黄金验证报告路径")
 
     return parser
 
@@ -166,6 +174,23 @@ def _handle_command(args: argparse.Namespace, *, gh_runner: GhRunner | None = No
             markdown_output=args.markdown_output,
         )
         return 0, comparison
+
+    if args.command == "golden-bench":
+        report = run_golden_benchmark()
+        if args.json_output is not None:
+            args.json_output.parent.mkdir(parents=True, exist_ok=True)
+            args.json_output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        if args.markdown_output is not None:
+            args.markdown_output.parent.mkdir(parents=True, exist_ok=True)
+            args.markdown_output.write_text(render_golden_benchmark_markdown(report), encoding="utf-8", newline="\n")
+        exit_code = 0 if report["summary"]["all_passed"] else 1
+        return exit_code, {
+            "schema_version": report["schema_version"],
+            "summary": report["summary"],
+            "by_family": report["by_family"],
+            "json_output": str(args.json_output) if args.json_output else None,
+            "markdown_output": str(args.markdown_output) if args.markdown_output else None,
+        }
 
     raise ValueError(f"未知子命令: {args.command}")
 

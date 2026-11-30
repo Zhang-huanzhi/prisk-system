@@ -399,5 +399,150 @@ class Task017CardContractTests(unittest.TestCase):
         self.assertIn("unsupported_stage04_details", removed)
 
 
+HISTORICAL_BASELINE_RULE_IDS = frozenset({
+    "api.signature_changed",
+    "auth.permission_structure_changed",
+    "data.transaction_structure_changed",
+    "config.configuration_structure_changed",
+    "code.exception_structure_changed",
+})
+
+STALE_IMPLEMENTED_PHRASES = (
+    "没有检测器",
+    "尚未接入检测器",
+    "今天不会执行抬升",
+    "BROAD_HANDLER_NAMES 仍包含",
+    "运行时仍排除属性调用",
+    "仍被运行时漏掉",
+    "映射表不由运行时执行",
+    "检测器还不读这张表",
+    "\x0b",
+)
+
+
+def _validate_against_schema(node: object, schema: dict, root_schema: dict, path: str = "$") -> list[str]:
+    """Minimal self-contained JSON Schema validator covering the rule-metadata schema subset."""
+    errors: list[str] = []
+    if "$ref" in schema:
+        ref = schema["$ref"]
+        if ref.startswith("#/$defs/"):
+            target = root_schema["$defs"][ref.split("/", 2)[2]]
+            return _validate_against_schema(node, target, root_schema, path)
+    if "const" in schema and node != schema["const"]:
+        errors.append(f"{path}: expected const {schema['const']!r}, got {node!r}")
+    if "enum" in schema and node not in schema["enum"]:
+        errors.append(f"{path}: value {node!r} not in enum {schema['enum']!r}")
+    expected_type = schema.get("type")
+    if expected_type is not None:
+        allowed_types = expected_type if isinstance(expected_type, list) else [expected_type]
+        type_ok = False
+        for t in allowed_types:
+            if t == "object" and isinstance(node, dict):
+                type_ok = True
+            elif t == "array" and isinstance(node, list):
+                type_ok = True
+            elif t == "string" and isinstance(node, str):
+                type_ok = True
+            elif t == "boolean" and isinstance(node, bool):
+                type_ok = True
+            elif t == "null" and node is None:
+                type_ok = True
+        if not type_ok:
+            errors.append(f"{path}: expected type {allowed_types}, got {type(node).__name__}")
+            return errors
+    if isinstance(node, str):
+        if "minLength" in schema and len(node) < schema["minLength"]:
+            errors.append(f"{path}: string shorter than minLength {schema['minLength']}")
+        if "pattern" in schema and not re.search(schema["pattern"], node):
+            errors.append(f"{path}: string {node!r} does not match pattern {schema['pattern']!r}")
+    if isinstance(node, dict):
+        props = schema.get("properties", {})
+        for req in schema.get("required", []):
+            if req not in node:
+                errors.append(f"{path}: missing required key {req!r}")
+        if schema.get("additionalProperties") is False:
+            extra = set(node) - set(props)
+            if extra:
+                errors.append(f"{path}: unexpected additional keys {sorted(extra)}")
+        for key, value in node.items():
+            if key in props:
+                errors.extend(_validate_against_schema(value, props[key], root_schema, f"{path}.{key}"))
+    if isinstance(node, list) and "items" in schema:
+        for idx, item in enumerate(node):
+            errors.extend(_validate_against_schema(item, schema["items"], root_schema, f"{path}[{idx}]"))
+    return errors
+
+
+class RuleContractAlignmentTests(unittest.TestCase):
+    """Task 033 three-way contract guards across runtime code, registry, schema, and cards."""
+
+    def setUp(self) -> None:
+        self.registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8-sig"))
+        self.schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8-sig"))
+        self.implemented = [r for r in self.registry["rules"] if r["lifecycle"] == "implemented"]
+
+    def test_registry_strictly_matches_json_schema(self) -> None:
+        errors = _validate_against_schema(self.registry, self.schema, self.schema)
+        self.assertEqual(errors, [], "\n".join(errors))
+
+    def test_runtime_catalog_and_registry_implemented_rules_align_three_way(self) -> None:
+        from prisk.domain.gatekeeper import gatekeeper_rules
+        from prisk.domain.rules import RULE_CATALOG
+
+        catalog_by_id = {item["rule_id"]: item for item in RULE_CATALOG}
+        runtime_research_ids = set(catalog_by_id) - HISTORICAL_BASELINE_RULE_IDS
+        registry_impl_ids = {rule["rule_id"] for rule in self.implemented}
+        self.assertEqual(len(registry_impl_ids), 24)
+        self.assertEqual(runtime_research_ids, registry_impl_ids)
+
+        runtime_gk = set(gatekeeper_rules())
+        registry_gk = {rule["rule_id"] for rule in self.implemented if rule["classification"]["gatekeeper"]}
+        self.assertEqual(runtime_gk, registry_gk)
+
+        index_text = (KNOWLEDGE_BASE / "README.md").read_text(encoding="utf-8")
+        for rule in self.implemented:
+            rid = rule["rule_id"]
+            # Runtime severity == registry severity
+            self.assertEqual(
+                catalog_by_id[rid]["severity"].lower(),
+                rule["classification"]["severity"].lower(),
+                f"Severity mismatch for {rid}",
+            )
+            # Card severity & gatekeeper == registry
+            match = re.search(rf"\[`{re.escape(rid)}`\]\(([^)]+)\) · `implemented`", index_text)
+            self.assertIsNotNone(match, f"Missing card link for {rid}")
+            card_text = (KNOWLEDGE_BASE / match.group(1)).read_text(encoding="utf-8")
+            self.assertRegex(
+                card_text,
+                rf"(?m)^\|\s*严重度\s*\|\s*`{re.escape(rule['classification']['severity'])}`\s*\|$",
+                f"Card severity mismatch for {rid}",
+            )
+            expected_gk = "true" if rule["classification"]["gatekeeper"] else "false"
+            self.assertRegex(
+                card_text,
+                rf"(?m)^\|\s*一票抬升\s*\|\s*`{expected_gk}`\s*\|$",
+                f"Card gatekeeper mismatch for {rid}",
+            )
+
+    def test_implemented_rules_have_authoritative_references_and_no_stale_phrases(self) -> None:
+        index_text = (KNOWLEDGE_BASE / "README.md").read_text(encoding="utf-8")
+        for rule in self.implemented:
+            rid = rule["rule_id"]
+            refs = rule["basis"]["references"]
+            self.assertGreaterEqual(len(refs), 2, f"{rid} needs at least 2 authoritative references")
+            for ref in refs:
+                self.assertNotIn("待补充", ref, rid)
+
+            registry_blob = json.dumps(rule, ensure_ascii=False)
+            for stale in STALE_IMPLEMENTED_PHRASES:
+                self.assertNotIn(stale, registry_blob, f"Stale phrase {stale!r} in registry for {rid}")
+
+            match = re.search(rf"\[`{re.escape(rid)}`\]\(([^)]+)\) · `implemented`", index_text)
+            self.assertIsNotNone(match, rid)
+            card_text = (KNOWLEDGE_BASE / match.group(1)).read_text(encoding="utf-8")
+            for stale in STALE_IMPLEMENTED_PHRASES:
+                self.assertNotIn(stale, card_text, f"Stale phrase {stale!r} in card for {rid}")
+
+
 if __name__ == "__main__":
     unittest.main()

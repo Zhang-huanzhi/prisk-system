@@ -1,0 +1,1767 @@
+{
+  "schema_version": "prisk.golden-benchmark.v1",
+  "generated_at": "2026-11-30T10:53:07Z",
+  "pipeline": "analyze_branches (stage08.branch-report.v1)",
+  "summary": {
+    "rules_covered": 24,
+    "total_cases": 76,
+    "passed_cases": 76,
+    "failed_cases": 0,
+    "pass_rate": 1.0,
+    "all_passed": true,
+    "elapsed_ms": 18056.4
+  },
+  "by_family": {
+    "code_smell": {
+      "rules": 9,
+      "cases": 29,
+      "passed": 29
+    },
+    "backend_contract": {
+      "rules": 11,
+      "cases": 34,
+      "passed": 34
+    },
+    "breaking_impact": {
+      "rules": 4,
+      "cases": 13,
+      "passed": 13
+    }
+  },
+  "per_rule": [
+    {
+      "rule_id": "code.swallowed_exception",
+      "rule_family": "code_smell",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "syntax_error"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "code.bare_exception",
+      "rule_family": "code_smell",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "syntax_error"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "code.dynamic_execution",
+      "rule_family": "code_smell",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "syntax_error"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "code.hardcoded_secret",
+      "rule_family": "code_smell",
+      "cases": 4,
+      "passed": 4,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "syntax_error"
+      ],
+      "extra_kinds": [
+        "threshold"
+      ],
+      "all_passed": true
+    },
+    {
+      "rule_id": "code.unmanaged_open",
+      "rule_family": "code_smell",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "unsupported_stage04_details"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "code.deep_control_flow",
+      "rule_family": "code_smell",
+      "cases": 4,
+      "passed": 4,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "syntax_error"
+      ],
+      "extra_kinds": [
+        "threshold"
+      ],
+      "all_passed": true
+    },
+    {
+      "rule_id": "code.global_mutable_state",
+      "rule_family": "code_smell",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "syntax_error"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "code.assert_in_production",
+      "rule_family": "code_smell",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "syntax_error"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "code.mutable_default_argument",
+      "rule_family": "code_smell",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "syntax_error"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "api.drf_public_parameter_added",
+      "rule_family": "backend_contract",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "missing_framework_context"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "api.drf_public_parameter_removed",
+      "rule_family": "backend_contract",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "unsupported_stage04_details"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "api.django_url_pattern_changed",
+      "rule_family": "backend_contract",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "missing_framework_context"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "api.drf_viewset_action_changed",
+      "rule_family": "backend_contract",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "missing_framework_context"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "auth.drf_permission_decorator_removed",
+      "rule_family": "backend_contract",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "missing_framework_context"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "auth.drf_permission_policy_downgrade",
+      "rule_family": "backend_contract",
+      "cases": 4,
+      "passed": 4,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "unsupported_stage04_details"
+      ],
+      "extra_kinds": [
+        "gatekeeper"
+      ],
+      "all_passed": true
+    },
+    {
+      "rule_id": "data.django_raw_sql_execution",
+      "rule_family": "backend_contract",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "syntax_error"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "config.django_sensitive_settings_changed",
+      "rule_family": "backend_contract",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "unsupported_stage04_details"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "auth.django_csrf_exempt_added",
+      "rule_family": "backend_contract",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "missing_framework_context"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "auth.drf_queryset_scope_tighten_bypassed",
+      "rule_family": "backend_contract",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "missing_framework_context"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "data.django_signal_receiver_leak",
+      "rule_family": "backend_contract",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "missing_framework_context"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "workflow.test_collaboration_gap",
+      "rule_family": "breaking_impact",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "path_classification_unavailable"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "data.django_destructive_migration",
+      "rule_family": "breaking_impact",
+      "cases": 4,
+      "passed": 4,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "missing_framework_context"
+      ],
+      "extra_kinds": [
+        "gatekeeper"
+      ],
+      "all_passed": true
+    },
+    {
+      "rule_id": "data.django_non_null_constraint_tightened",
+      "rule_family": "breaking_impact",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "unsupported_stage04_details"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    },
+    {
+      "rule_id": "data.django_field_rename_without_db_column",
+      "rule_family": "breaking_impact",
+      "cases": 3,
+      "passed": 3,
+      "positive": true,
+      "negative": true,
+      "unanalyzed": true,
+      "unanalyzed_reasons": [
+        "missing_framework_context"
+      ],
+      "extra_kinds": [],
+      "all_passed": true
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "code.swallowed_exception.positive",
+      "rule_id": "code.swallowed_exception",
+      "rule_family": "code_smell",
+      "kind": "positive",
+      "description": "新增 except ValueError: pass 应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.swallowed_exception.negative",
+      "rule_id": "code.swallowed_exception",
+      "rule_family": "code_smell",
+      "kind": "negative",
+      "description": "except 分支记录日志并重新抛出应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.swallowed_exception.unanalyzed",
+      "rule_id": "code.swallowed_exception",
+      "rule_family": "code_smell",
+      "kind": "unanalyzed",
+      "description": "head 源码语法错误时必须诚实退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "syntax_error"
+      ],
+      "actual_reasons": [
+        "syntax_error"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.bare_exception.positive",
+      "rule_id": "code.bare_exception",
+      "rule_family": "code_smell",
+      "kind": "positive",
+      "description": "新增裸 except: 应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.bare_exception.negative",
+      "rule_id": "code.bare_exception",
+      "rule_family": "code_smell",
+      "kind": "negative",
+      "description": "新增 except Exception: 按 PEP 8 契约应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.bare_exception.unanalyzed",
+      "rule_id": "code.bare_exception",
+      "rule_family": "code_smell",
+      "kind": "unanalyzed",
+      "description": "head 源码语法错误时应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "syntax_error"
+      ],
+      "actual_reasons": [
+        "syntax_error"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.dynamic_execution.positive",
+      "rule_id": "code.dynamic_execution",
+      "rule_family": "code_smell",
+      "kind": "positive",
+      "description": "新增直接名称 eval() 调用应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.dynamic_execution.negative",
+      "rule_id": "code.dynamic_execution",
+      "rule_family": "code_smell",
+      "kind": "negative",
+      "description": "compile() 调用不在 Hit 闭集内应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.dynamic_execution.unanalyzed",
+      "rule_id": "code.dynamic_execution",
+      "rule_family": "code_smell",
+      "kind": "unanalyzed",
+      "description": "head 源码解析失败应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "syntax_error"
+      ],
+      "actual_reasons": [
+        "syntax_error"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.hardcoded_secret.positive",
+      "rule_id": "code.hardcoded_secret",
+      "rule_family": "code_smell",
+      "kind": "positive",
+      "description": "凭据名绑定长度>=8的非占位符字面量应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.hardcoded_secret.negative",
+      "rule_id": "code.hardcoded_secret",
+      "rule_family": "code_smell",
+      "kind": "negative",
+      "description": "占位符字面量与环境变量读取应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.hardcoded_secret.unanalyzed",
+      "rule_id": "code.hardcoded_secret",
+      "rule_family": "code_smell",
+      "kind": "unanalyzed",
+      "description": "head 源码解析失败应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "syntax_error"
+      ],
+      "actual_reasons": [
+        "syntax_error"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.unmanaged_open.positive",
+      "rule_id": "code.unmanaged_open",
+      "rule_family": "code_smell",
+      "kind": "positive",
+      "description": "未用 with 管理的 Path(...).open() 应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.unmanaged_open.negative",
+      "rule_id": "code.unmanaged_open",
+      "rule_family": "code_smell",
+      "kind": "negative",
+      "description": "作为 with 上下文表达式的 open() 应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.unmanaged_open.unanalyzed",
+      "rule_id": "code.unmanaged_open",
+      "rule_family": "code_smell",
+      "kind": "unanalyzed",
+      "description": "名字接收者 path.open() 无法确认类型时应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "unsupported_stage04_details"
+      ],
+      "actual_reasons": [
+        "unsupported_stage04_details"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.deep_control_flow.positive",
+      "rule_id": "code.deep_control_flow",
+      "rule_family": "code_smell",
+      "kind": "positive",
+      "description": "函数内 5 层嵌套超过默认阈值 4 应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.deep_control_flow.negative",
+      "rule_id": "code.deep_control_flow",
+      "rule_family": "code_smell",
+      "kind": "negative",
+      "description": "函数内 4 层嵌套未超过默认阈值 4 应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.deep_control_flow.unanalyzed",
+      "rule_id": "code.deep_control_flow",
+      "rule_family": "code_smell",
+      "kind": "unanalyzed",
+      "description": "head 源码语法错误时应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "syntax_error"
+      ],
+      "actual_reasons": [
+        "syntax_error"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.global_mutable_state.positive",
+      "rule_id": "code.global_mutable_state",
+      "rule_family": "code_smell",
+      "kind": "positive",
+      "description": "模块级新增可变字典绑定应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.global_mutable_state.negative",
+      "rule_id": "code.global_mutable_state",
+      "rule_family": "code_smell",
+      "kind": "negative",
+      "description": "模块级不可变元组与函数内局部列表应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.global_mutable_state.unanalyzed",
+      "rule_id": "code.global_mutable_state",
+      "rule_family": "code_smell",
+      "kind": "unanalyzed",
+      "description": "head 源码解析失败应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "syntax_error"
+      ],
+      "actual_reasons": [
+        "syntax_error"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.assert_in_production.positive",
+      "rule_id": "code.assert_in_production",
+      "rule_family": "code_smell",
+      "kind": "positive",
+      "description": "生产路径 app/views.py 新增 assert 语句应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.assert_in_production.negative",
+      "rule_id": "code.assert_in_production",
+      "rule_family": "code_smell",
+      "kind": "negative",
+      "description": "测试路径 app/tests/test_views.py 中的 assert 应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.assert_in_production.unanalyzed",
+      "rule_id": "code.assert_in_production",
+      "rule_family": "code_smell",
+      "kind": "unanalyzed",
+      "description": "生产文件语法错误导致 AST 缺失时应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "syntax_error"
+      ],
+      "actual_reasons": [
+        "syntax_error"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.mutable_default_argument.positive",
+      "rule_id": "code.mutable_default_argument",
+      "rule_family": "code_smell",
+      "kind": "positive",
+      "description": "函数新增可变列表默认参数应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.mutable_default_argument.negative",
+      "rule_id": "code.mutable_default_argument",
+      "rule_family": "code_smell",
+      "kind": "negative",
+      "description": "使用 None 默认参数与函数体内初始化应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.mutable_default_argument.unanalyzed",
+      "rule_id": "code.mutable_default_argument",
+      "rule_family": "code_smell",
+      "kind": "unanalyzed",
+      "description": "head 源码语法错误应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "syntax_error"
+      ],
+      "actual_reasons": [
+        "syntax_error"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "api.drf_public_parameter_added.positive",
+      "rule_id": "api.drf_public_parameter_added",
+      "rule_family": "backend_contract",
+      "kind": "positive",
+      "description": "ModelSerializer 新增显式 required=True 且无 default 字段应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "api.drf_public_parameter_added.negative",
+      "rule_id": "api.drf_public_parameter_added",
+      "rule_family": "backend_contract",
+      "kind": "negative",
+      "description": "ModelSerializer 新增可选字段 required=False 应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "api.drf_public_parameter_added.unanalyzed",
+      "rule_id": "api.drf_public_parameter_added",
+      "rule_family": "backend_contract",
+      "kind": "unanalyzed",
+      "description": "未在基类映射表中的自定义 Serializer 基类应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "missing_framework_context"
+      ],
+      "actual_reasons": [
+        "missing_framework_context"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "api.drf_public_parameter_removed.positive",
+      "rule_id": "api.drf_public_parameter_removed",
+      "rule_family": "backend_contract",
+      "kind": "positive",
+      "description": "ModelSerializer 的 Meta.fields 删除已有字段应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "api.drf_public_parameter_removed.negative",
+      "rule_id": "api.drf_public_parameter_removed",
+      "rule_family": "backend_contract",
+      "kind": "negative",
+      "description": "ModelSerializer 仅新增字段而不移除既有字段应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "api.drf_public_parameter_removed.unanalyzed",
+      "rule_id": "api.drf_public_parameter_removed",
+      "rule_family": "backend_contract",
+      "kind": "unanalyzed",
+      "description": "Meta.fields 使用动态变量无法静态展开时应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "unsupported_stage04_details"
+      ],
+      "actual_reasons": [
+        "unsupported_stage04_details"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "api.django_url_pattern_changed.positive",
+      "rule_id": "api.django_url_pattern_changed",
+      "rule_family": "backend_contract",
+      "kind": "positive",
+      "description": "Django urlpatterns 修改 path 路由字符串应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "api.django_url_pattern_changed.negative",
+      "rule_id": "api.django_url_pattern_changed",
+      "rule_family": "backend_contract",
+      "kind": "negative",
+      "description": "path 路由 route/view/name 语义未变仅改引号风格应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "api.django_url_pattern_changed.unanalyzed",
+      "rule_id": "api.django_url_pattern_changed",
+      "rule_family": "backend_contract",
+      "kind": "unanalyzed",
+      "description": "涉及 include() 跨文件路由分发时应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "missing_framework_context"
+      ],
+      "actual_reasons": [
+        "missing_framework_context"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "api.drf_viewset_action_changed.positive",
+      "rule_id": "api.drf_viewset_action_changed",
+      "rule_family": "backend_contract",
+      "kind": "positive",
+      "description": "ModelViewSet 新增 @action 动作方法应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "api.drf_viewset_action_changed.negative",
+      "rule_id": "api.drf_viewset_action_changed",
+      "rule_family": "backend_contract",
+      "kind": "negative",
+      "description": "ModelViewSet 标准动作 list 仅改函数体、动作集合不变应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "api.drf_viewset_action_changed.unanalyzed",
+      "rule_id": "api.drf_viewset_action_changed",
+      "rule_family": "backend_contract",
+      "kind": "unanalyzed",
+      "description": "未映射自定义 ViewSet 基类新增 @action 应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "missing_framework_context"
+      ],
+      "actual_reasons": [
+        "missing_framework_context"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "auth.drf_permission_decorator_removed.positive",
+      "rule_id": "auth.drf_permission_decorator_removed",
+      "rule_family": "backend_contract",
+      "kind": "positive",
+      "description": "全量可见文件移除视图函数上的 @permission_classes 装饰器应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "auth.drf_permission_decorator_removed.negative",
+      "rule_id": "auth.drf_permission_decorator_removed",
+      "rule_family": "backend_contract",
+      "kind": "negative",
+      "description": "保留 @permission_classes 装饰器仅改非权限装饰器 @api_view 应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "auth.drf_permission_decorator_removed.unanalyzed",
+      "rule_id": "auth.drf_permission_decorator_removed",
+      "rule_family": "backend_contract",
+      "kind": "unanalyzed",
+      "description": "移除装饰器但同文件 head 存在 permission_classes 赋值按契约应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "missing_framework_context"
+      ],
+      "actual_reasons": [
+        "missing_framework_context"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "auth.drf_permission_policy_downgrade.positive",
+      "rule_id": "auth.drf_permission_policy_downgrade",
+      "rule_family": "backend_contract",
+      "kind": "positive",
+      "description": "permission_classes 由 [IsAuthenticated] 改为 [AllowAny] 应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "high",
+      "gatekeeper_lift": true,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "auth.drf_permission_policy_downgrade.negative",
+      "rule_id": "auth.drf_permission_policy_downgrade",
+      "rule_family": "backend_contract",
+      "kind": "negative",
+      "description": "permission_classes 在非 AllowAny 具名权限类间切换应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "auth.drf_permission_policy_downgrade.unanalyzed",
+      "rule_id": "auth.drf_permission_policy_downgrade",
+      "rule_family": "backend_contract",
+      "kind": "unanalyzed",
+      "description": "permission_classes 使用按位布尔组合表达式应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "unsupported_stage04_details"
+      ],
+      "actual_reasons": [
+        "unsupported_stage04_details"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_raw_sql_execution.positive",
+      "rule_id": "data.django_raw_sql_execution",
+      "rule_family": "backend_contract",
+      "kind": "positive",
+      "description": "新增 Model.objects.raw(...) 原生 SQL 调用应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_raw_sql_execution.negative",
+      "rule_id": "data.django_raw_sql_execution",
+      "rule_family": "backend_contract",
+      "kind": "negative",
+      "description": "标准 ORM filter 查询应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_raw_sql_execution.unanalyzed",
+      "rule_id": "data.django_raw_sql_execution",
+      "rule_family": "backend_contract",
+      "kind": "unanalyzed",
+      "description": "head 源码语法错误时应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "syntax_error"
+      ],
+      "actual_reasons": [
+        "syntax_error"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "config.django_sensitive_settings_changed.positive",
+      "rule_id": "config.django_sensitive_settings_changed",
+      "rule_family": "backend_contract",
+      "kind": "positive",
+      "description": "settings.py 将 DEBUG = False 放宽为 DEBUG = True 应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "config.django_sensitive_settings_changed.negative",
+      "rule_id": "config.django_sensitive_settings_changed",
+      "rule_family": "backend_contract",
+      "kind": "negative",
+      "description": "settings.py 将 DEBUG = True 收紧为 DEBUG = False 应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "config.django_sensitive_settings_changed.unanalyzed",
+      "rule_id": "config.django_sensitive_settings_changed",
+      "rule_family": "backend_contract",
+      "kind": "unanalyzed",
+      "description": "settings.py 将 DEBUG 赋值为动态变量无法判断方向应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "unsupported_stage04_details"
+      ],
+      "actual_reasons": [
+        "unsupported_stage04_details"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "auth.django_csrf_exempt_added.positive",
+      "rule_id": "auth.django_csrf_exempt_added",
+      "rule_family": "backend_contract",
+      "kind": "positive",
+      "description": "视图函数新增 @csrf_exempt 装饰器应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "auth.django_csrf_exempt_added.negative",
+      "rule_id": "auth.django_csrf_exempt_added",
+      "rule_family": "backend_contract",
+      "kind": "negative",
+      "description": "视图函数新增非 csrf_exempt 调用装饰器 @api_view(['POST']) 应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "auth.django_csrf_exempt_added.unanalyzed",
+      "rule_id": "auth.django_csrf_exempt_added",
+      "rule_family": "backend_contract",
+      "kind": "unanalyzed",
+      "description": "视图函数新增无法解析别名的裸装饰器 @custom_exempt 应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "missing_framework_context"
+      ],
+      "actual_reasons": [
+        "missing_framework_context"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "auth.drf_queryset_scope_tighten_bypassed.positive",
+      "rule_id": "auth.drf_queryset_scope_tighten_bypassed",
+      "rule_family": "backend_contract",
+      "kind": "positive",
+      "description": "ModelViewSet 的 get_queryset 从过滤查询退化为 objects.all() 应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "auth.drf_queryset_scope_tighten_bypassed.negative",
+      "rule_id": "auth.drf_queryset_scope_tighten_bypassed",
+      "rule_family": "backend_contract",
+      "kind": "negative",
+      "description": "ModelViewSet 的 get_queryset 保持按用户过滤应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "auth.drf_queryset_scope_tighten_bypassed.unanalyzed",
+      "rule_id": "auth.drf_queryset_scope_tighten_bypassed",
+      "rule_family": "backend_contract",
+      "kind": "unanalyzed",
+      "description": "未映射自定义基类的 ViewSet 修改 get_queryset 应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "missing_framework_context"
+      ],
+      "actual_reasons": [
+        "missing_framework_context"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_signal_receiver_leak.positive",
+      "rule_id": "data.django_signal_receiver_leak",
+      "rule_family": "backend_contract",
+      "kind": "positive",
+      "description": "新增 @receiver(post_save) 且缺少 dispatch_uid 应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_signal_receiver_leak.negative",
+      "rule_id": "data.django_signal_receiver_leak",
+      "rule_family": "backend_contract",
+      "kind": "negative",
+      "description": "新增 @receiver(post_save) 且显式提供 dispatch_uid 应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_signal_receiver_leak.unanalyzed",
+      "rule_id": "data.django_signal_receiver_leak",
+      "rule_family": "backend_contract",
+      "kind": "unanalyzed",
+      "description": "未知自定义信号名注册 @receiver 应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "missing_framework_context"
+      ],
+      "actual_reasons": [
+        "missing_framework_context"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "workflow.test_collaboration_gap.positive",
+      "rule_id": "workflow.test_collaboration_gap",
+      "rule_family": "breaking_impact",
+      "kind": "positive",
+      "description": "仅修改生产代码且无任何测试文件变动应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "workflow.test_collaboration_gap.negative",
+      "rule_id": "workflow.test_collaboration_gap",
+      "rule_family": "breaking_impact",
+      "kind": "negative",
+      "description": "生产代码与测试文件同步变更应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "workflow.test_collaboration_gap.unanalyzed",
+      "rule_id": "workflow.test_collaboration_gap",
+      "rule_family": "breaking_impact",
+      "kind": "unanalyzed",
+      "description": "仅修改无法归类的自定义无后缀路径应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "path_classification_unavailable"
+      ],
+      "actual_reasons": [
+        "path_classification_unavailable"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_destructive_migration.positive",
+      "rule_id": "data.django_destructive_migration",
+      "rule_family": "breaking_impact",
+      "kind": "positive",
+      "description": "migrations 目录新增 DeleteModel 破坏性操作应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "high",
+      "gatekeeper_lift": true,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_destructive_migration.negative",
+      "rule_id": "data.django_destructive_migration",
+      "rule_family": "breaking_impact",
+      "kind": "negative",
+      "description": "migrations 目录仅执行安全 AddField 操作应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_destructive_migration.unanalyzed",
+      "rule_id": "data.django_destructive_migration",
+      "rule_family": "breaking_impact",
+      "kind": "unanalyzed",
+      "description": "migrations 目录中 RunSQL 不做 SQL 文本分类应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "missing_framework_context"
+      ],
+      "actual_reasons": [
+        "missing_framework_context"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_non_null_constraint_tightened.positive",
+      "rule_id": "data.django_non_null_constraint_tightened",
+      "rule_family": "breaking_impact",
+      "kind": "positive",
+      "description": "模型字段由 null=True 收紧为 null=False 且无 default= 应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_non_null_constraint_tightened.negative",
+      "rule_id": "data.django_non_null_constraint_tightened",
+      "rule_family": "breaking_impact",
+      "kind": "negative",
+      "description": "模型字段收紧为 null=False 但提供了 default= 应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_non_null_constraint_tightened.unanalyzed",
+      "rule_id": "data.django_non_null_constraint_tightened",
+      "rule_family": "breaking_impact",
+      "kind": "unanalyzed",
+      "description": "模型字段 null 参数改为动态变量无法判定布尔方向应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "unsupported_stage04_details"
+      ],
+      "actual_reasons": [
+        "unsupported_stage04_details"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_field_rename_without_db_column.positive",
+      "rule_id": "data.django_field_rename_without_db_column",
+      "rule_family": "breaking_impact",
+      "kind": "positive",
+      "description": "Django Model 字段重命名且未提供 db_column= 应命中 Hit",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_field_rename_without_db_column.negative",
+      "rule_id": "data.django_field_rename_without_db_column",
+      "rule_family": "breaking_impact",
+      "kind": "negative",
+      "description": "Django Model 字段重命名并保留 db_column='old_code' 应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_field_rename_without_db_column.unanalyzed",
+      "rule_id": "data.django_field_rename_without_db_column",
+      "rule_family": "breaking_impact",
+      "kind": "unanalyzed",
+      "description": "未映射自定义模型基类重命名字段应退避为 Unanalyzed",
+      "expected_state": "Unanalyzed",
+      "actual_state": "Unanalyzed",
+      "expected_reasons": [
+        "missing_framework_context"
+      ],
+      "actual_reasons": [
+        "missing_framework_context"
+      ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "ad361af7325f7fbf",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "gatekeeper.django_destructive_migration",
+      "rule_id": "data.django_destructive_migration",
+      "rule_family": "breaking_impact",
+      "kind": "gatekeeper",
+      "description": "低分配置下命中 DeleteModel 应触发 gatekeeper_lift 并将风险等级抬升为 high",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "high",
+      "gatekeeper_lift": true,
+      "config_digest": "48621bb17a00d89b",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "gatekeeper.drf_permission_policy_downgrade",
+      "rule_id": "auth.drf_permission_policy_downgrade",
+      "rule_family": "backend_contract",
+      "kind": "gatekeeper",
+      "description": "低分配置下命中 AllowAny 降级应触发 gatekeeper_lift 并将风险等级抬升为 high",
+      "expected_state": "Hit",
+      "actual_state": "Hit",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 1,
+      "risk_level": "high",
+      "gatekeeper_lift": true,
+      "config_digest": "f6aadb611f17ce61",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "threshold.deep_control_flow_relaxed",
+      "rule_id": "code.deep_control_flow",
+      "rule_family": "code_smell",
+      "kind": "threshold",
+      "description": "将 rule_thresholds.max_depth 调至 6 后，5 层嵌套由 Hit 转为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "71ed42c89c68a5e7",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "threshold.hardcoded_secret_min_length",
+      "rule_id": "code.hardcoded_secret",
+      "rule_family": "code_smell",
+      "kind": "threshold",
+      "description": "将 rule_thresholds.min_length 调至 16 后，10 字符字面量由 Hit 转为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "b328c7dbd7b89405",
+      "passed": true,
+      "errors": []
+    }
+  ]
+}

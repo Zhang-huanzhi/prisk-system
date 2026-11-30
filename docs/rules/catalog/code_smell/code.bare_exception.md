@@ -13,7 +13,7 @@
 | 生命周期 | `implemented` |
 | 负责人 | `Prisk-System` |
 
-登记册 `lifecycle` 也是 `implemented`。这表示检测器已经接入并用构造样例检查过，不是 `validated`。017 改的是卡片合同。检测器还没有按新合同拆开，见第 7 节。
+登记册 `lifecycle` 也是 `implemented`。Task 020 已将运行时检测器按本卡片新合同拆开（`except Exception:` 不再计入本规则 Hit），并接入端到端闭集黄金验证集；生命周期保持 `implemented`，正式隔离真实 PR 实证后推进 `validated`。
 
 ## 2. 分类标签
 
@@ -85,7 +85,7 @@ except ValueError:
     recover()
 ```
 
-运行时差异：`backend/prisk/domain/code_smells.py` 的 `BROAD_HANDLER_NAMES` 仍是 `bare`、`Exception`、`BaseException`。当前检测器仍会为 `except Exception:` 生成 `code.bare_exception` Finding。017 不改这段 Python。卡片合同与检测器不一致，直到后续任务把 `Exception` 移出该元组并改构造测试。
+运行时对齐状态：`backend/prisk/domain/code_smells.py` 的 `BROAD_HANDLER_NAMES` 已在 Task 020 收窄为 `("bare", "BaseException")`，不再把 `except Exception:` 计入 `code.bare_exception` Finding，运行时与卡片合同完全一致。
 
 ## 5. 理论与项目依据
 
@@ -109,6 +109,6 @@ except ValueError:
 | 验证方法 | 迭代 004 构造样例已由 Task 020 按本卡片改写：except Exception: 不再作为本规则正例 |
 | 数据集 | 迭代 004 构造样例；项目实证数据集待确定 |
 | 判定依据 | 本卡片的设计合同；Task 020 后运行时与合同一致 |
-| 指标 | 构造样例通过率、证据完整率。不预填 Precision 或 Recall |
-| 验收标准 | 检测器只对裸 except: 和 BaseException 产生本规则 Finding，并且构造测试按这个合同通过。Task 020 已做到 |
-| 未解决问题 | except* 仍待设计。实证数据范围待补齐。生命周期保持 implemented，不是 alidated |
+| 指标 | 端到端闭集黄金集通过率、证据完整率。不预填 Precision 或 Recall |
+| 验收标准 | 检测器只对裸 except: 和 BaseException 产生本规则 Finding，且端到端闭集黄金验证集通过 |
+| 未解决问题 | except* 仍待设计；正式隔离真实 PR 试跑与权重校准留待 Task 034–035。生命周期保持 `implemented`，尚未晋升 `validated` |

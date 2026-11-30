@@ -1,31 +1,31 @@
 # 规则责任矩阵
 
-“文献继承类”表示规则思想有可追溯研究依据，不表示检测器实现免于测试，也不免除本项目的阈值或有效性验证。验证义务按具体规则确定，不与规则阵营一一绑定；文献依据仅覆盖其研究对象、方法和结论。
+“文献继承类”表示规则思想有可追溯的权威依据，不表示检测器实现免于测试，也不免除本项目的闭集验证与真实项目噪点体检。验证义务按具体规则确定，不与规则阵营一刀切绑定；文献或官方文档仅覆盖问题机制本身，不替本项目证明检测器代码写对或误报可控。
 
-| 规则阵营 | 典型内容 | 论文责任 | 工程验证责任 |
+| 规则阵营 | 典型内容 | 危害/机制依据（论文责任） | 工程验证责任 |
 | --- | --- | --- | --- |
-| `code_smell`（文献继承类） | 吞异常、动态执行、硬编码凭据、资源未释放、深层控制流 | 说明问题背景，引用 CWE、OWASP、论文或语言文档 | 用公开可审查的正例、反例和边界微基准样例及大样本触发分布检验 AST/Diff 检测器与参数阈值收敛 |
-| `backend_contract`（框架契约类） | DRF 接口和权限、原生 SQL、敏感配置 | 说明框架约束、规则设计和项目语境 | 使用真实 PR 的三态分布、第三方客观代理参照（行内评审批注空间对齐与随机基线对比、社区已知风险案例、非 DRF 退避对照与 DRF 跨仓迁移对照）及公开契约正反微基准评估存在性、契约语义与覆盖边界 |
-| `breaking_impact`（变更冲击类） | 破坏性 Migration、事务边界、大规模变更、测试协同信号 | 说明具体问题、文献依据和特征组合；过程信号不直接断言外部破坏 | 使用真实 PR 的可用高危/回滚返工案例、权重与阈值敏感性、Gatekeeper 独立开关消融、第三方评审阻力对照及公开微基准评估规则；已有研究不替代本项目验证 |
-| 历史演示规则（不纳入登记册） | v1.0.0 五条历史结构规则 | 仅在历史文档中说明其流程演示用途 | 不参与本迭代分类、单规则有效性结论或新版推荐权重（仅留作系统消融历史基线） |
+| `code_smell`（文献继承类，9 条） | 吞异常、裸异常、动态执行、硬编码凭据、资源未释放、深层控制流、全局可变状态、生产断言、可变默认参数 | 引用 CWE、OWASP、PEP、Python 官方文档或主流静态分析工具共识，说明问题本身为何值得关注 | 1. 端到端闭集黄金验证集证明检测器严格按卡片定义执行；<br/>2. 真实 PR 试跑排查刷屏噪点并验证阈值收敛（`max_depth`、`min_length`） |
+| `backend_contract`（框架契约类，11 条） | DRF 公开参数、URL 路由、ViewSet 动作、权限装饰器与策略降级、原生 SQL、敏感配置、CSRF 豁免、QuerySet 范围、Signal 泄漏 | 引用 Django / DRF 官方文档阐明框架内置契约机制与静态识别边界 | 1. 端到端闭集黄金集验证契约正反例与 `Unanalyzed` 边界；<br/>2. 真实 PR 试跑三态体检与真实 `Hit` 切片透明审阅；<br/>3. 外部双仓验证：`saleor/saleor`（非 DRF 诚实退避）与 `DefectDojo/django-DefectDojo`（真实 DRF 跨仓迁移） |
+| `breaking_impact`（变更冲击类，4 条） | 破坏性 Migration、非空约束收紧、缺 `db_column` 字段改名、测试协同缺失 | 迁移类依据 Django Migration 机制说明兼容/数据风险；测试协同类明确界定为“提高审查优先级”，不直接断言存在缺陷 | 1. 端到端闭集黄金集验证正反边界与 Gatekeeper 一票抬升；<br/>2. 真实 PR 靶向/随机试跑校验高危捕获与权重敏感性，避免高频协同信号喧宾夺主 |
+| 历史演示规则（5 条，不纳入登记册） | v1.0.0 五条历史粗粒度结构规则 | 仅在历史文档中说明其流程演示用途 | 不参与 `v1.4.0` 单规则有效性结论或新版推荐权重主体（仅留于 `legacy_baseline` 作系统级历史对照） |
 
 ## 验证术语
 
-- **存在性**：规则在真实项目变更中确实能够命中；命中频次不能单独证明有效性；
-- **语义准确性**：优先通过公开可独立检查的微基准正反边界样例及维护者行内评审批注位置对齐（须相对于同体积改动随机行重叠机会基线评估）检验检测逻辑与聚焦对齐，而不依赖单一作者对全量真实 PR 逐条打标作为主要精确率真值；
-- **已知案例覆盖性**：来自第三方社区共识印记（安全/回归/破坏性标签及后续 `Revert`/`Fixes` 返工案例）的已知风险样本是否被命中或触发抬升（同时明确外部标签呈非穷尽性）；
-- **工程实现正确性**：公开可审的构造微基准、单元测试和 `config.snapshot.v1` / 证据切片可追溯性证明检测器按定义工作。
+- **规范与三方一致**：规则卡片 `.md`、`rule-registry.json` 与运行时代码（含 `severity`、`gatekeeper`、触发条件与参数描述）严格同步，权威依据齐全；
+- **闭集实现忠实度**：通过独立保存、可一键重跑的端到端闭集黄金验证集（`eval_cli golden-bench`，走完整 `analyze_branches` 管线），逐条验证 `Hit / NotFound / Unanalyzed`（含原因码）、Gatekeeper 与可配阈值；
+- **存在性与噪点体检**：在隔离真实 PR 样本上观测规则是否能稳定运行与命中、是否出现告警饱和；不要求低频高危规则“很常见”；
+- **透明切片审阅**：对真实 PR 试跑产出的 `Hit` 代码切片进行公开可查的复核归类（有效复核线索 vs 机械误报），作为治噪、调权与论文案例展示的直接证据。
 
-验证方案框架已固化于 [`ADR-0001`](../adr/0001-v14-validation-strategy.md)（方案 III）；具体指标阈值、抽样窗口与样本量应在后续实证执行任务中确定，不在登记阶段预填结论。
+现行验证方案已固化于 [`ADR-0002`](../adr/0002-v14-pragmatic-validation-plan.md) 与 [`validation-strategy.md`](../evaluation/formal-v1.4/validation-strategy.md)（暂不将 GitHub 弱标签作为核心证明支柱）。
 
 ## 验证现状小结
 
-- **已接入检测器与构造测试（`implemented`，共 24 条）**：
+- **已接入检测器与端到端闭集黄金验证（`implemented`，共 24 条）**：
   - 语言异味（9 条）：`code.swallowed_exception`、`code.bare_exception`、`code.dynamic_execution`、`code.unmanaged_open`、`code.deep_control_flow`、`code.hardcoded_secret`、`code.global_mutable_state`、`code.assert_in_production`、`code.mutable_default_argument`。
-  - 过程与变更冲击（4 条）：`workflow.test_collaboration_gap`、`data.django_destructive_migration`、`data.django_non_null_constraint_tightened`、`data.django_field_rename_without_db_column`。
+  - 变更冲击（4 条）：`workflow.test_collaboration_gap`、`data.django_destructive_migration`、`data.django_non_null_constraint_tightened`、`data.django_field_rename_without_db_column`。
   - 框架契约（11 条）：`api.drf_public_parameter_added`、`api.drf_public_parameter_removed`、`api.django_url_pattern_changed`、`api.drf_viewset_action_changed`、`auth.drf_permission_decorator_removed`、`auth.drf_permission_policy_downgrade`、`data.django_raw_sql_execution`、`config.django_sensitive_settings_changed`、`auth.django_csrf_exempt_added`、`auth.drf_queryset_scope_tighten_bypassed`、`data.django_signal_receiver_leak`。
-  - *注：上述规则已通过单元测试与构造样例验证工程实现正确性，尚未开展正式集规模实证评估。*
+  - *注：上述 24 条规则均已完成规范三方对齐与端到端闭集黄金验证，正式隔离真实 PR 试跑体检与权重校准将在 Task `034`–`035` 完成并推进 `validated` 晋升。*
 - **设计草稿（`draft`，共 5 条）**：
   - 延后草稿卡片（2 条）：`data.django_transaction_boundary_changed`（语句级包含关系）、`workflow.large_change_scope`（项目动态阈值与模块映射）。
   - 暂不建卡排除项（3 条）：`code.dead_code_after_exit`、`auth.drf_object_permission_bypass`、`auth.django_permission_module_changed`。
-  - 上述草稿在接入检测器前按设计保持 `draft`，待后续全仓分析或动态工作台阶段演进。
+  - 上述草稿不参与运行与统计，保持 `draft` 状态。

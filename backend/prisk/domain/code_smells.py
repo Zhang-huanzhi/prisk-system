@@ -115,10 +115,10 @@ CODE_SMELL_RULES: list[dict[str, str]] = [
     {
         "rule_id": "code.deep_control_flow",
         "severity": "medium",
-        "trigger": "新增行与控制流语句相交，且该语句在当前函数、类或模块内的嵌套深度大于 4",
+        "trigger": "新增行与控制流语句相交，且该语句在当前函数、类或模块内的嵌套深度超过阈值（默认 4，可通过 rule_thresholds.max_depth 配置）",
         "evidence_type": "code_slice",
-        "suggested_action": "复核该嵌套是否应拆分；深度阈值是卡片固定值 4，不是运行时配置",
-        "limitations": "只比较固定深度阈值；不计算圈复杂度，不判断缺陷；elif 链、match 和推导式不增加深度",
+        "suggested_action": "复核该嵌套是否应拆分；默认深度阈值为 4，可在运行时配置 rule_thresholds.max_depth（范围 2..10）调整",
+        "limitations": "仅按配置的控制流嵌套深度阈值判定；不计算圈复杂度，不判断缺陷；elif 链、match 和推导式不增加深度",
     },
     {
         "rule_id": "code.hardcoded_secret",

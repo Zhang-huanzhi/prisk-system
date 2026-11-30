@@ -1,7 +1,7 @@
 # Prisk v1.4 人工核验与局部切片复核参考指南 (`annotation-guide.md`)
 
 > [!NOTE]
-> **定位调整说明（Task 032 对齐）**：依据 [`validation-strategy.md`](validation-strategy.md) 与 [`docs/rules/rule-responsibility-matrix.md`](../../rules/rule-responsibility-matrix.md)，`v1.4.0` 有效性证明主路线不再强制研究者对全量 PR 执行单一作者全 Diff 逐条人工标注（以避免 Author Bias 与过重审校负担）。本文件保留作为 **路径 P6（极窄作用域切片规范核对与案例诠释）** 的可选辅助参考及 `prisk.eval.annotation.v1` 结构说明；是否启用及适用范围服从 [`validation-strategy.md`](validation-strategy.md) 第 6 节所有者终裁。
+> **定位说明（[ADR-0002](../../adr/0002-v14-pragmatic-validation-plan.md) 对齐）**：依据 [`validation-strategy.md`](validation-strategy.md) 与 [`docs/rules/rule-responsibility-matrix.md`](../../rules/rule-responsibility-matrix.md)，`v1.4.0` 不要求研究者通读全量 PR 完整 Diff 强行计算人工精确率；本指南用于 Task `034` 真实 PR 批跑后的 **真实 `Hit` 切片透明审阅与高噪模式归类**，并继续兼容 `prisk.eval.annotation.v1` 结构校验接口。
 
 本指南基于 [`pilot-v1.1/protocol.md`](../pilot-v1.1/protocol.md) 四值核验经验收敛而成，定义局部切片复核记录格式与自动化统计接口规范。
 

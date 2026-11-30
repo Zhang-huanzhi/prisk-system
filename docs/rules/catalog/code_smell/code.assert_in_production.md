@@ -126,8 +126,8 @@
 ## 5. 理论与项目依据
 
 - [Python `assert` 语句](https://docs.python.org/3/reference/simple_stmts.html#the-assert-statement) 写明：`assert` 等价于在 `__debug__` 为真时检查表达式。当前实现里，请求优化时（命令行选项 `-O`）`__debug__` 为假，代码生成器在编译期不为 `assert` 生成代码。
-- 该页没有把这条语句定义成权限检查，也没有列出本仓库的路径类。
-- 路径类来自本仓库 `workflow.test_collaboration_gap` 已经使用的 `default_source_and_test_directories`。引用该分类只说明边界已有版本，不说明 `assert` 规则已经实现或已经在 NetBox 上运行。
+- [MITRE CWE-617: Reachable Assertion](https://cwe.mitre.org/data/definitions/617.html) 与 [Bandit B101: assert_used](https://bandit.readthedocs.io/en/latest/plugins/b101_assert_used.html) 说明生产代码中依赖 `assert` 承担关键校验会在 `-O` 优化模式下失效，或导致不可控中止。
+- 路径类复用本仓库 `workflow.test_collaboration_gap` 已版本化的 `default_source_and_test_directories` 策略，并已在 Task 024 接入 `third_batch_detectors.py` 运行时检测器。
 
 ## 6. 限制与反例
 
@@ -142,9 +142,9 @@
 | 字段 | 内容 |
 | --- | --- |
 | 验证义务 | `literature_inherited` |
-| 验证方法 | 将来的构造样例覆盖生产路径、测试路径、迁移路径、`raise AssertionError` 和截断切片。不启动解释器的优化模式，也不下载真实 PR |
-| 数据集 | 未圈定 |
-| 判定依据 | 语言文档说明编译期行为。它不是本项目的 Ground Truth |
-| 指标 | 不预填 |
-| 验收标准 | `Assert` 节点进入结构结果并且构造测试按本卡片工作之前，不能写成 `implemented`。文档写完也不是 `registered` |
-| 未解决问题 | 当前没有 `Assert` 节点；认证函数名单不建立；没有检测器，没有实证 |
+| 验证方法 | 单元测试与端到端闭集黄金验证集覆盖生产路径、测试路径、迁移路径、`raise AssertionError` 和未知路径退避；正式隔离真实 PR 试跑留待 Task 034 |
+| 数据集 | 端到端闭集黄金验证集（Task 033）；正式隔离 PR 集留待 Task 034 |
+| 判定依据 | 规则卡片合同与端到端闭集黄金验证集；语言文档说明编译期优化行为 |
+| 指标 | 闭集黄金集通过率、证据完整率、真实 PR 三态分布 |
+| 验收标准 | 检测器与 `Assert` 节点已接入并通过单元测试与端到端闭集黄金验证集 |
+| 未解决问题 | 不建立项目级认证函数名单；正式隔离真实 PR 试跑与校准留待 Task 034–035 |

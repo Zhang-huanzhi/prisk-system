@@ -124,8 +124,8 @@
 ## 5. 理论与项目依据
 
 - [Python 教程：默认参数值](https://docs.python.org/3/tutorial/controlflow.html#default-argument-values) 写明默认值只求值一次，并用列表作为可变默认值的例子。随后的 `None` 写法是文档给出的替代，不是本规则的 Hit。
-- 同页说明这与列表、字典以及多数类的实例有关。闭集没有因此扩大到任意调用。
-- 这些句子说明规则思想有语言文档依据。它们不证明本项目的 Precision 或 Recall，也没有 NetBox 试点结果。
+- [Python 编程 FAQ：为什么默认参数在调用间共享](https://docs.python.org/3/faq/programming.html#why-are-default-values-shared-between-objects) 与 [Pylint W0102: dangerous-default-value](https://pylint.readthedocs.io/en/latest/user_guide/messages/warning/dangerous-default-value.html) 进一步阐明了列表/字典/集合等可变默认参数跨调用共享状态的风险机制。
+- 这些来源说明规则思想有语言文档与工具共识依据。它们不证明本项目的 Precision 或 Recall，也没有 NetBox 试点结果。
 
 ## 6. 限制与反例
 
@@ -140,9 +140,9 @@
 | 字段 | 内容 |
 | --- | --- |
 | 验证义务 | `literature_inherited` |
-| 验证方法 | 将来的构造样例覆盖五种闭集形态、`None`、元组、函数体列表、截断签名和未改动的旧默认值。不下载真实 PR |
-| 数据集 | 未圈定 |
-| 判定依据 | 语言文档只说明求值时机。Ground Truth 要等实现任务的构造样例，不能把文档当成已测得的误报率 |
-| 指标 | 不预填 |
-| 验收标准 | 默认值种类进入结构化字段并且构造测试按本卡片工作之前，不能写成 `implemented`。文档写完也不是 `registered` |
-| 未解决问题 | 当前节点没有默认值种类；推导式未纳入闭集；没有检测器，没有实证 |
+| 验证方法 | 单元测试与端到端闭集黄金验证集覆盖闭集可变默认形态、`None`、元组、函数体列表和解析退避；正式隔离真实 PR 试跑留待 Task 034 |
+| 数据集 | 端到端闭集黄金验证集（Task 033）；正式隔离 PR 集留待 Task 034 |
+| 判定依据 | 规则卡片合同与端到端闭集黄金验证集；语言文档说明求值时机 |
+| 指标 | 闭集黄金集通过率、证据完整率、真实 PR 三态分布 |
+| 验收标准 | 检测器与默认值种类提取已接入并通过单元测试与端到端闭集黄金验证集 |
+| 未解决问题 | 推导式未纳入闭集；正式隔离真实 PR 试跑与校准留待 Task 034–035 |

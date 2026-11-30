@@ -3,7 +3,7 @@
 | 属性 | 内容 |
 | :--- | :--- |
 | **编号** | ADR-0001 |
-| **状态** | `Accepted` |
+| **状态** | `Superseded` by [ADR-0002](0002-v14-pragmatic-validation-plan.md) |
 | **决策日期** | 2026-11-13 |
 | **关联任务** | [Task 032：v1.4.0 有效性证明方案设计与定性决策矩阵](../tasks/032-v14-validation-strategy.md)（分支 `docs/032-v14-validation-strategy`） |
 | **关联规范** | [`validation-strategy.md`](../evaluation/formal-v1.4/validation-strategy.md)、[`protocol.md`](../evaluation/formal-v1.4/protocol.md)、[`rule-responsibility-matrix.md`](../rules/rule-responsibility-matrix.md) |
