@@ -14,6 +14,7 @@ from ..services.evaluation_service import (
     GhRunner,
     check_isolation_files,
     load_exclusion_numbers,
+    run_branch_report_batch,
     run_empirical_aggregation,
     run_preset_comparison,
     sample_github_prs,
@@ -60,28 +61,43 @@ def build_parser() -> argparse.ArgumentParser:
     sample_parser = subparsers.add_parser("sample", help="按双轨分层协议从 GitHub 抽取非重复且隔离的 PR 候选集")
     sample_parser.add_argument("--repo", default=DEFAULT_TARGET_REPO, help="目标 GitHub 仓库 owner/name")
     sample_parser.add_argument("--track", choices=sorted(VALID_TRACKS), default="track_a_random", help="抽样轨道")
+    sample_parser.add_argument("--cohort", help="可选队列标识（如 netbox_random / netbox_targeted / saleor_non_drf / defectdojo_drf）")
     sample_parser.add_argument("--count", type=int, default=36, help="目标抽取 PR 数量")
     sample_parser.add_argument("--seed", type=int, default=20261113, help="确定性随机种子")
     sample_parser.add_argument("--window", action="append", help="时间窗口 YYYY-MM-DD..YYYY-MM-DD（可重复）")
     sample_parser.add_argument("--term", action="append", help="Track B 靶向检索词（可重复）")
     sample_parser.add_argument("--per-query-limit", type=int, default=30, help="每个查询分页上限")
+    sample_parser.add_argument("--max-changed-files", type=int, default=80, help="单 PR 最大变更文件数上限（避免分页截断）")
     sample_parser.add_argument("--exclude-from", action="append", type=Path, help="额外排除数据集 JSONL/JSON（如已采集 Track A）")
     sample_parser.add_argument("--output", type=Path, help="输出候选集 JSONL 路径")
     sample_parser.add_argument("--manifest", type=Path, help="输出抽样清单 JSON 路径")
     sample_parser.add_argument("--dry-run", action="store_true", help="仅打印抽样摘要而不落盘文件")
 
-    agg_parser = subparsers.add_parser("aggregate", help="汇总 29 规则三态分布、Unanalyzed 原因、人工标注精度与预设对比")
-    agg_parser.add_argument("--stage05", required=True, type=Path, help="stage05 规则结果 JSONL")
+    batch_parser = subparsers.add_parser("run-batch", help="校验物理隔离并基于 analyze_branches 批跑正式 PR 样本")
+    batch_parser.add_argument("datasets", nargs="+", type=Path, help="一个或多个隔离样本 JSONL/JSON 路径")
+    batch_parser.add_argument("--output", required=True, type=Path, help="输出精简 stage08.branch-report.v1 JSONL 路径")
+    batch_parser.add_argument("--preset", choices=sorted(PRESETS), default="balanced", help="批跑使用的命名预设（默认 balanced）")
+    batch_parser.add_argument("--config", type=Path, help="可选自定义配置 JSON 覆盖")
+    batch_parser.add_argument("--no-resume", action="store_true", help="禁用断点续跑，强制全量重跑")
+    batch_parser.add_argument("--exclusion", type=Path, help="可选自定义 exclusion-list.json 路径")
+
+    agg_parser = subparsers.add_parser("aggregate", help="汇总规则三态分布、Unanalyzed 原因、Hit 切片清单与预设对比")
+    agg_group = agg_parser.add_mutually_exclusive_group(required=True)
+    agg_group.add_argument("--reports", type=Path, help="stage08.branch-report.v1 批跑报告 JSONL（推荐）")
+    agg_group.add_argument("--stage05", type=Path, help="历史 stage05 规则结果 JSONL（向后兼容）")
     agg_parser.add_argument("--stage04", type=Path, help="可选 stage04 结构对象 JSONL")
-    agg_parser.add_argument("--dataset", type=Path, help="可选抽样/数据集 JSONL（用于绑定 track 分轨）")
+    agg_parser.add_argument("--dataset", type=Path, help="可选抽样/数据集 JSONL（用于绑定 track / cohort）")
     agg_parser.add_argument("--annotations", type=Path, help="可选人工核验 annotations.jsonl")
     agg_parser.add_argument("--preset", action="append", choices=sorted(PRESETS), help="附带对比的预设名称（可重复）")
     agg_parser.add_argument("--config", action="append", type=Path, help="附带对比的自定义配置 JSON（可重复）")
     agg_parser.add_argument("--json-output", type=Path, help="输出 JSON 汇总报告路径")
     agg_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 汇总报告路径")
+    agg_parser.add_argument("--hit-slices-output", type=Path, help="输出 24 条研究规则真实 Hit 切片透明审阅 Markdown 路径")
 
-    cmp_parser = subparsers.add_parser("compare-presets", help="在同一 stage05 数据集上对比多套预设与自定义权重分布")
-    cmp_parser.add_argument("--stage05", required=True, type=Path, help="stage05 规则结果 JSONL")
+    cmp_parser = subparsers.add_parser("compare-presets", help="在同一批跑报告或 stage05 数据集上对比多套预设与自定义权重分布")
+    cmp_group = cmp_parser.add_mutually_exclusive_group(required=True)
+    cmp_group.add_argument("--reports", type=Path, help="stage08.branch-report.v1 批跑报告 JSONL（推荐）")
+    cmp_group.add_argument("--stage05", type=Path, help="历史 stage05 规则结果 JSONL（向后兼容）")
     cmp_parser.add_argument("--stage04", type=Path, help="可选 stage04 结构对象 JSONL")
     cmp_parser.add_argument("--preset", action="append", choices=sorted(PRESETS), help="对比预设名（默认全部 5 套）")
     cmp_parser.add_argument("--config", action="append", type=Path, help="对比自定义配置 JSON（可重复）")
@@ -135,11 +151,13 @@ def _handle_command(args: argparse.Namespace, *, gh_runner: GhRunner | None = No
         result = sample_github_prs(
             repo=args.repo,
             track=args.track,
+            cohort=args.cohort,
             target_count=args.count,
             seed=args.seed,
             windows=_parse_windows(args.window),
             query_terms=args.term,
             per_query_limit=args.per_query_limit,
+            max_changed_files=args.max_changed_files,
             extra_exclude_paths=args.exclude_from,
             output_path=output,
             manifest_path=manifest_path,
@@ -151,9 +169,22 @@ def _handle_command(args: argparse.Namespace, *, gh_runner: GhRunner | None = No
             summary["preview_pr_numbers"] = [item["pr_number"] for item in result["records"]]
         return 0, summary
 
+    if args.command == "run-batch":
+        summary = run_branch_report_batch(
+            list(args.datasets),
+            output_path=args.output,
+            preset=args.preset,
+            config_path=args.config,
+            resume=not args.no_resume,
+            gh_runner=gh_runner,
+            exclusion_json_path=args.exclusion,
+        )
+        return 0, summary
+
     if args.command == "aggregate":
         report = run_empirical_aggregation(
             args.stage05,
+            reports_path=args.reports,
             stage04_path=args.stage04,
             dataset_path=args.dataset,
             annotations_path=args.annotations,
@@ -161,12 +192,14 @@ def _handle_command(args: argparse.Namespace, *, gh_runner: GhRunner | None = No
             config_paths=args.config,
             json_output=args.json_output,
             markdown_output=args.markdown_output,
+            hit_slices_output=args.hit_slices_output,
         )
         return 0, report
 
     if args.command == "compare-presets":
         comparison = run_preset_comparison(
             args.stage05,
+            reports_path=args.reports,
             stage04_path=args.stage04,
             presets=args.preset,
             config_paths=args.config,

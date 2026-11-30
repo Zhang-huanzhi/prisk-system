@@ -27,6 +27,7 @@ EXCLUSION_SCHEMA_VERSION = "prisk.eval.exclusion.v1"
 ANNOTATION_SCHEMA_VERSION = "prisk.eval.annotation.v1"
 EMPIRICAL_REPORT_SCHEMA_VERSION = "prisk.eval.report.v1"
 PRESET_COMPARISON_SCHEMA_VERSION = "prisk.eval.preset_comparison.v1"
+HIT_SLICES_SCHEMA_VERSION = "prisk.eval.hit_slices.v1"
 
 VALID_TRACKS = frozenset({"track_a_random", "track_b_targeted", "external_control"})
 VALID_JUDGMENTS = frozenset({"hit", "false_looking_hit", "unanalyzed", "not_applicable"})
@@ -94,7 +95,27 @@ def _extract_repo(record: dict[str, Any], default_repo: str = DEFAULT_TARGET_REP
     repo = record.get("repo")
     if isinstance(repo, str) and repo.strip():
         return repo.strip()
+    project = record.get("project")
+    if isinstance(project, dict):
+        name = project.get("name")
+        if isinstance(name, str) and name.strip():
+            return name.strip()
     return default_repo
+
+
+def infer_cohort_label(repo: str, track: str | None) -> str:
+    """Derive a stable human-readable cohort key from (repo, track)."""
+    repo_low = repo.strip().lower()
+    if repo_low == "netbox-community/netbox":
+        if track == "track_a_random":
+            return "netbox_random"
+        if track == "track_b_targeted":
+            return "netbox_targeted"
+    if repo_low == "saleor/saleor":
+        return "saleor_non_drf"
+    if repo_low == "defectdojo/django-defectdojo":
+        return "defectdojo_drf"
+    return f"{track or 'unknown'}:{repo.strip()}"
 
 
 def load_dataset_records(path: Path, *, default_repo: str = DEFAULT_TARGET_REPO) -> list[dict[str, Any]]:
@@ -429,7 +450,8 @@ def score_stage05_record(
     found_rule_ids = sorted({str(finding.get("rule_id")) for finding in selected if finding.get("rule_id")})
     max_points = summed_rule_points(enabled, config_value["rule_weights"])
     earned = summed_rule_points(found_rule_ids, config_value["rule_weights"])
-    collaboration = bool(rule_record.get("summary", {}).get("test_collaboration"))
+    summary = rule_record.get("summary") if isinstance(rule_record.get("summary"), dict) else {}
+    collaboration = bool(summary.get("test_collaboration") or summary.get("test_collaboration_gap"))
     collab_max, collab_earned = collaboration_points(config_value, collaboration)
     max_points += collab_max
     earned += collab_earned
@@ -509,14 +531,18 @@ def _summarize_rule_slice(
             if not findings:
                 zero_hit_ok_prs += 1
             stage04 = stage04_by_key.get(_record_key(record), {})
-            _, gatekeeper_basis = apply_gatekeeper_lift(
-                risk_level="low",
-                findings=findings,
-                stage_record=stage04,
-                registry=registry,
-            )
-            if gatekeeper_basis.get("gatekeeper_lift"):
+            score_basis = record.get("score_basis") if isinstance(record.get("score_basis"), dict) else {}
+            if score_basis.get("gatekeeper_lift") is True:
                 gatekeeper_lift_prs += 1
+            else:
+                _, gatekeeper_basis = apply_gatekeeper_lift(
+                    risk_level="low",
+                    findings=findings,
+                    stage_record=stage04,
+                    registry=registry,
+                )
+                if gatekeeper_basis.get("gatekeeper_lift"):
+                    gatekeeper_lift_prs += 1
 
         outcomes = record.get("rule_outcomes")
         if not isinstance(outcomes, list):
@@ -577,6 +603,36 @@ def _summarize_rule_slice(
             "unanalyzed_reasons": dict(sorted(rule_reasons[rule_id].items())),
         })
 
+    research_ids = {
+        row["rule_id"] for row in per_rule if row["registry_lifecycle"] != HISTORICAL_RULE_FAMILY
+    }
+    research_zero_hit_ok_prs = sum(
+        1
+        for record in records
+        if str(record.get("status") or "unknown") == "ok"
+        and not any(
+            isinstance(f, dict) and f.get("rule_id") in research_ids
+            for f in record.get("findings", [])
+        )
+    )
+    research_per_rule = [row for row in per_rule if row["rule_id"] in research_ids]
+    high_noise_watch = [
+        {
+            "rule_id": row["rule_id"],
+            "rule_family": row["rule_family"],
+            "hit_prs": row["hit_prs"],
+            "hit_rate_over_ok": row["hit_rate_over_ok"],
+            "finding_count": row["finding_count"],
+            "mean_findings_per_ok_pr": round(row["finding_count"] / ok_prs, 2) if ok_prs else 0.0,
+        }
+        for row in research_per_rule
+        if ok_prs > 0 and (
+            (row["hit_rate_over_ok"] is not None and row["hit_rate_over_ok"] >= 0.30)
+            or (row["finding_count"] / ok_prs >= 2.0)
+        )
+    ]
+    high_noise_watch.sort(key=lambda item: (-int(item["hit_prs"]), -int(item["finding_count"]), item["rule_id"]))
+
     return {
         "total_prs": len(records),
         "ok_prs": ok_prs,
@@ -587,6 +643,13 @@ def _summarize_rule_slice(
         "zero_hit_ok_prs": zero_hit_ok_prs,
         "gatekeeper_lift_prs": gatekeeper_lift_prs,
         "total_findings": sum(finding_counts.values()),
+        "research_summary": {
+            "rule_count": len(research_per_rule),
+            "total_findings": sum(row["finding_count"] for row in research_per_rule),
+            "rules_with_hits": sum(1 for row in research_per_rule if row["hit_prs"] > 0),
+            "zero_hit_ok_prs": research_zero_hit_ok_prs,
+            "high_noise_watch": high_noise_watch,
+        },
         "unanalyzed_reason_counts": dict(sorted(global_reasons.items())),
         "per_rule": per_rule,
     }
@@ -597,9 +660,10 @@ def summarize_stage05_outcomes(
     *,
     stage04_records: list[dict[str, Any]] | None = None,
     track_by_key: dict[tuple[str, int], str] | None = None,
+    cohort_by_key: dict[tuple[str, int], str] | None = None,
     registry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Aggregate 29-rule Hit/NotFound/Unanalyzed distributions, reasons, and track slices."""
+    """Aggregate rule Hit/NotFound/Unanalyzed distributions, reasons, track slices, and cohort slices."""
     loaded_registry = registry if registry is not None else load_rule_registry()
     stage04_by_key = {
         _record_key(record): record
@@ -614,6 +678,7 @@ def summarize_stage05_outcomes(
     )
 
     by_track_records: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    by_cohort_records: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for record in stage05_records:
         repo = _extract_repo(record)
         pr_number = _extract_pr_number(record)
@@ -623,6 +688,14 @@ def summarize_stage05_outcomes(
         if isinstance(track, str) and track in VALID_TRACKS:
             by_track_records[track].append(record)
 
+        cohort = record.get("cohort")
+        if not isinstance(cohort, str) or not cohort.strip():
+            if cohort_by_key is not None and pr_number is not None:
+                cohort = cohort_by_key.get((repo, pr_number))
+        if not isinstance(cohort, str) or not cohort.strip():
+            cohort = infer_cohort_label(repo, track if isinstance(track, str) else None)
+        by_cohort_records[cohort].append(record)
+
     overall["by_track"] = {
         track: _summarize_rule_slice(
             items,
@@ -630,6 +703,14 @@ def summarize_stage05_outcomes(
             registry=loaded_registry,
         )
         for track, items in sorted(by_track_records.items())
+    }
+    overall["by_cohort"] = {
+        cohort: _summarize_rule_slice(
+            items,
+            stage04_by_key=stage04_by_key,
+            registry=loaded_registry,
+        )
+        for cohort, items in sorted(by_cohort_records.items())
     }
     return overall
 
@@ -880,25 +961,223 @@ def _fmt_rate(value: float | None) -> str:
     return "-" if value is None else f"{value * 100:.1f}%"
 
 
+def _truncate_segment(text: str | None, max_chars: int = 480) -> str:
+    if not text:
+        return ""
+    cleaned = text.replace("\r\n", "\n").strip("\n")
+    if len(cleaned) <= max_chars:
+        return cleaned
+    return cleaned[:max_chars].rstrip() + "\n... (truncated)"
+
+
+def extract_hit_slices(
+    records: list[dict[str, Any]],
+    *,
+    research_only: bool = True,
+    max_segment_chars: int = 480,
+    registry: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Extract transparent Hit findings with code slices grouped by rule for human audit."""
+    loaded_registry = registry if registry is not None else load_rule_registry()
+    registry_by_id = {
+        str(item["rule_id"]): item
+        for item in loaded_registry.get("rules", [])
+        if isinstance(item, dict) and item.get("rule_id")
+    }
+
+    entries: list[dict[str, Any]] = []
+    by_rule: dict[str, list[dict[str, Any]]] = defaultdict(list)
+
+    for record in records:
+        if str(record.get("status") or "unknown") != "ok":
+            continue
+        repo = _extract_repo(record)
+        pr_number = _extract_pr_number(record)
+        track = record.get("track")
+        cohort = record.get("cohort") or infer_cohort_label(repo, track if isinstance(track, str) else None)
+        title = str(record.get("title") or "")
+        url = str(record.get("url") or (f"https://github.com/{repo}/pull/{pr_number}" if pr_number else ""))
+
+        for finding in record.get("findings", []):
+            if not isinstance(finding, dict):
+                continue
+            rule_id = str(finding.get("rule_id") or "").strip()
+            if not rule_id:
+                continue
+            reg_item = registry_by_id.get(rule_id)
+            lifecycle = str(reg_item.get("lifecycle")) if reg_item else HISTORICAL_RULE_FAMILY
+            if research_only and lifecycle == HISTORICAL_RULE_FAMILY:
+                continue
+            family = str(reg_item.get("rule_family")) if reg_item else rule_domain(rule_id)
+            evidences = finding.get("evidence") or []
+            primary = evidences[0] if isinstance(evidences, list) and evidences and isinstance(evidences[0], dict) else {}
+            lines = primary.get("lines") if isinstance(primary.get("lines"), list) else []
+            item = {
+                "rule_id": rule_id,
+                "rule_family": family,
+                "severity": str(finding.get("severity") or ""),
+                "cohort": str(cohort),
+                "track": track,
+                "repo": repo,
+                "pr_number": pr_number,
+                "url": url,
+                "title": title,
+                "path": str(primary.get("path") or ""),
+                "lines": lines,
+                "qualified_name": primary.get("qualified_name"),
+                "message": str(finding.get("message") or ""),
+                "source_segment": _truncate_segment(
+                    primary.get("source_segment") if isinstance(primary.get("source_segment"), str) else None,
+                    max_chars=max_segment_chars,
+                ),
+            }
+            entries.append(item)
+            by_rule[rule_id].append(item)
+
+    rule_groups = [
+        {
+            "rule_id": rid,
+            "rule_family": items[0]["rule_family"],
+            "finding_count": len(items),
+            "pr_count": len({(x["repo"], x["pr_number"]) for x in items}),
+            "cohorts": dict(sorted(Counter(x["cohort"] for x in items).items())),
+            "items": items,
+        }
+        for rid, items in sorted(by_rule.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    ]
+    return {
+        "schema_version": HIT_SLICES_SCHEMA_VERSION,
+        "research_only": research_only,
+        "total_hits": len(entries),
+        "rules_triggered": len(rule_groups),
+        "rule_groups": rule_groups,
+    }
+
+
+def render_hit_slices_markdown(slices_payload: dict[str, Any], *, max_items_per_rule: int = 30) -> str:
+    """Render real PR Hit findings and code slices into a transparent human-review Markdown document."""
+    lines = [
+        "# Prisk v1.4 真实 PR 命中 (`Hit`) 代码切片透明审阅清单",
+        "",
+        "> 本文件直接汇总真实隔离开源 PR 批跑中 **24 条研究规则** 触发的 `Hit` 告警与代码切片，用于直观核查哪些告警是高价值复核信号、哪些属于机械误报或高频噪音，并作为 Task 035 治噪调权与论文案例展示的透明依据。",
+        "",
+        f"- 统计口径：`research_only = {slices_payload['research_only']}`",
+        f"- 触发规则数：`{slices_payload['rules_triggered']}` 条",
+        f"- 真实 `Hit` 总条目数：`{slices_payload['total_hits']}` 条",
+        "",
+    ]
+    if not slices_payload["rule_groups"]:
+        lines.append("_本次批跑未产生研究规则 Hit 条目。_")
+        lines.append("")
+        return "\n".join(lines)
+
+    lines.extend([
+        "## 1. 触发规则分布速览",
+        "",
+        "| Rule ID | 阵营 | 命中条目数 | 涉及 PR 数 | 队列分布 |",
+        "| :--- | :--- | :---: | :---: | :--- |",
+    ])
+    for group in slices_payload["rule_groups"]:
+        cohort_str = ", ".join(f"`{k}`: {v}" for k, v in group["cohorts"].items())
+        lines.append(
+            f"| `{group['rule_id']}` | `{group['rule_family']}` | {group['finding_count']} | {group['pr_count']} | {cohort_str} |"
+        )
+    lines.append("")
+
+    lines.append("## 2. 逐规则真实命中切片明细")
+    lines.append("")
+    for group in slices_payload["rule_groups"]:
+        lines.append(f"### `{group['rule_id']}` (`{group['rule_family']}` · {group['finding_count']} 条 / {group['pr_count']} PR)")
+        lines.append("")
+        shown = group["items"][:max_items_per_rule]
+        for idx, item in enumerate(shown, start=1):
+            pr_label = f"{item['repo']}#{item['pr_number']}" if item["pr_number"] else item["repo"]
+            pr_link = f"[{pr_label}]({item['url']})" if item["url"] else f"`{pr_label}`"
+            line_str = f":{item['lines'][0]}" if item["lines"] else ""
+            lines.append(
+                f"{idx}. **{pr_link}** (`{item['cohort']}`) — `{item['path']}{line_str}`"
+            )
+            if item["title"]:
+                lines.append(f"   - PR 标题：{item['title']}")
+            if item["message"]:
+                lines.append(f"   - 提示：{item['message']}")
+            if item["source_segment"]:
+                lines.append("   ```python")
+                for seg_line in item["source_segment"].splitlines():
+                    lines.append(f"   {seg_line}")
+                lines.append("   ```")
+            else:
+                lines.append("   - 代码切片：*(无单行代码切片，属文件/协同级信号)*")
+        if len(group["items"]) > max_items_per_rule:
+            remaining = len(group["items"]) - max_items_per_rule
+            lines.append(f"   *(其余 {remaining} 条同规则命中已略去展示，完整条目见 `reports.jsonl`)*")
+        lines.append("")
+
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def render_empirical_report_markdown(report: dict[str, Any]) -> str:
     """Render an empirical aggregation report and optional annotations/presets into Markdown tables."""
     outcomes = report["outcomes"]
+    research_summary = outcomes.get("research_summary") or {}
+    per_rule = outcomes["per_rule"]
+    research_rules = [row for row in per_rule if row["registry_lifecycle"] != HISTORICAL_RULE_FAMILY]
+    historical_rules = [row for row in per_rule if row["registry_lifecycle"] == HISTORICAL_RULE_FAMILY]
+
     lines = [
-        "# Prisk v1.4 实证评估汇总报告",
+        "# Prisk v1.4 实证评估体检汇总报告",
         "",
         "## 1. 数据集概览",
         "",
         f"- 总 PR 数：`{outcomes['total_prs']}`（`status == \"ok\"`：`{outcomes['ok_prs']}`，非 ok：`{outcomes['non_ok_prs']}`）",
         f"- 含完整 `rule_outcomes`：`{outcomes['outcomes_available_prs']}`；缺失回退：`{outcomes['outcomes_unavailable_prs']}`",
-        f"- 零命中（`ok` 且 `findings == 0`）PR 数：`{outcomes['zero_hit_ok_prs']}`",
+        f"- 24 条研究规则总 Findings：`{research_summary.get('total_findings', outcomes['total_findings'])}`（命中规则数：`{research_summary.get('rules_with_hits', '-')}` / `{research_summary.get('rule_count', len(research_rules))}`，零命中 `ok` PR 数：`{research_summary.get('zero_hit_ok_prs', outcomes['zero_hit_ok_prs'])}`）",
         f"- Gatekeeper 抬升触发 PR 数：`{outcomes['gatekeeper_lift_prs']}`",
-        f"- 总 Findings 数：`{outcomes['total_findings']}`",
+        f"- 全量 29 条目录总 Findings（含 5 条历史基线）：`{outcomes['total_findings']}`",
         "",
     ]
 
+    by_cohort = outcomes.get("by_cohort") or {}
+    if by_cohort:
+        lines.extend([
+            "## 2. 四组队列分列体检总览",
+            "",
+            "| 队列 (`cohort`) | 总 PR | OK PR | 研究规则 Findings | 研究零命中 PR | Gatekeeper Lift | `backend_contract` Hit PR 合计 | `backend_contract` Unanalyzed 规则×PR |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        ])
+        for cohort_name, slice_data in by_cohort.items():
+            rs = slice_data.get("research_summary") or {}
+            bc_rows = [
+                row for row in slice_data.get("per_rule", [])
+                if row["rule_family"] == "backend_contract" and row["registry_lifecycle"] != HISTORICAL_RULE_FAMILY
+            ]
+            bc_hits = sum(row["hit_prs"] for row in bc_rows)
+            bc_una = sum(row["unanalyzed_prs"] for row in bc_rows)
+            lines.append(
+                f"| `{cohort_name}` | {slice_data['total_prs']} | {slice_data['ok_prs']} | "
+                f"{rs.get('total_findings', 0)} | {rs.get('zero_hit_ok_prs', 0)} | "
+                f"{slice_data['gatekeeper_lift_prs']} | {bc_hits} | {bc_una} |"
+            )
+        lines.append("")
+
+    high_noise_watch = research_summary.get("high_noise_watch") or []
+    if high_noise_watch:
+        lines.extend([
+            "## 3. 高频/高噪重点观察候选（待 Task 035 结合切片治噪）",
+            "",
+            "| Rule ID | 阵营 | Hit PR | 命中率 (`ok`) | Findings | 均 Findings/PR |",
+            "| :--- | :--- | :---: | :---: | :---: | :---: |",
+        ])
+        for item in high_noise_watch:
+            lines.append(
+                f"| `{item['rule_id']}` | `{item['rule_family']}` | {item['hit_prs']} | "
+                f"{_fmt_rate(item['hit_rate_over_ok'])} | {item['finding_count']} | {item['mean_findings_per_ok_pr']} |"
+            )
+        lines.append("")
+
     if outcomes.get("unanalyzed_reason_counts"):
         lines.extend([
-            "## 2. Unanalyzed 原因分布",
+            "## 4. Unanalyzed 原因分布",
             "",
             "| Reason | 规则×PR 次数 |",
             "| :--- | :---: |",
@@ -908,26 +1187,40 @@ def render_empirical_report_markdown(report: dict[str, Any]) -> str:
         lines.append("")
 
     lines.extend([
-        "## 3. 29 条规则三态命中与覆盖分布",
+        "## 5. 24 条研究规则三态命中与覆盖分布",
         "",
-        "| Rule ID | 族 (`family`) | 生命周期 | 默认权重 | Hit PR | NotFound PR | Unanalyzed PR | 适用覆盖率 | 命中率 (`ok`) | 命中率 (`applicable`) | Findings |",
-        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Rule ID | 阵营 (`family`) | 生命周期 | Hit PR | NotFound PR | Unanalyzed PR | 适用覆盖率 | 命中率 (`ok`) | 命中率 (`applicable`) | Findings |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ])
-    for row in outcomes["per_rule"]:
+    for row in research_rules:
         lines.append(
             f"| `{row['rule_id']}` | `{row['rule_family']}` | `{row['registry_lifecycle']}` | "
-            f"{row['default_weight']} | {row['hit_prs']} | {row['not_found_prs']} | "
-            f"{row['unanalyzed_prs']} | {_fmt_rate(row['coverage_rate'])} | "
-            f"{_fmt_rate(row['hit_rate_over_ok'])} | {_fmt_rate(row['hit_rate_over_applicable'])} | {row['finding_count']} |"
+            f"{row['hit_prs']} | {row['not_found_prs']} | {row['unanalyzed_prs']} | "
+            f"{_fmt_rate(row['coverage_rate'])} | {_fmt_rate(row['hit_rate_over_ok'])} | "
+            f"{_fmt_rate(row['hit_rate_over_applicable'])} | {row['finding_count']} |"
         )
     lines.append("")
+
+    if historical_rules:
+        lines.extend([
+            "### 附：5 条历史演示规则（仅作 `legacy_baseline` 对照，不入新版校准主体）",
+            "",
+            "| Rule ID | Hit PR | NotFound PR | Unanalyzed PR | Findings |",
+            "| :--- | :---: | :---: | :---: | :---: |",
+        ])
+        for row in historical_rules:
+            lines.append(
+                f"| `{row['rule_id']}` | {row['hit_prs']} | {row['not_found_prs']} | "
+                f"{row['unanalyzed_prs']} | {row['finding_count']} |"
+            )
+        lines.append("")
 
     annotations = report.get("annotations")
     if annotations:
         effort = annotations["review_minutes"]
         totals = annotations["finding_totals"]
         lines.extend([
-            "## 4. 人工核验标注精度与耗时",
+            "## 6. 人工核验标注精度与耗时",
             "",
             f"- 已核验 PR 数：`{annotations['annotated_prs']}`，总耗时：`{effort['total']} min`（均值 `{effort['mean']} min`，中位数 `{effort['median']} min`）",
             f"- Findings 核验：`hit={totals['hit']}`，`false_looking_hit={totals['false_looking_hit']}`，综合 Precision：`{_fmt_rate(totals['empirical_precision'])}`",
@@ -947,7 +1240,7 @@ def render_empirical_report_markdown(report: dict[str, Any]) -> str:
     preset_comparison = report.get("preset_comparison")
     if preset_comparison and preset_comparison.get("runs"):
         lines.extend([
-            "## 5. 多配置预设对比（含 `config.snapshot.v1` 指纹）",
+            "## 7. 多配置预设对比（含 `config.snapshot.v1` 指纹）",
             "",
             "| Label | Preset | Digest (`config_digest`) | OK PRs | Mean | Median | P90 | Low / Med / High | Gatekeeper Lift |",
             "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",

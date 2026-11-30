@@ -404,6 +404,148 @@ class EvalCliTests(unittest.TestCase):
             self.assertEqual(cc, 0, ec)
             self.assertEqual(len(json.loads(cmp_json.read_text(encoding="utf-8"))["runs"]), 5)
 
+    def test_run_batch_stage08_resume_blob_fallback_and_hit_slices_export(self) -> None:
+        sha_base = "a" * 40
+        sha_head = "b" * 40
+        sha_merge = "c" * 40
+        blob_sha = "d" * 40
+        repo = "DefectDojo/django-DefectDojo"
+
+        def mock_gh(args: list[str]) -> Any:
+            endpoint = args[1]
+            if endpoint == f"repos/{repo}/pulls/8801":
+                return {"number": 8801, "merge_commit_sha": sha_merge}
+            if endpoint == f"repos/{repo}/commits/{sha_merge}":
+                return {"sha": sha_merge, "parents": [{"sha": sha_base}]}
+            if endpoint == f"repos/{repo}/pulls/8801/files?per_page=100":
+                return [
+                    {"filename": "dojo/api_v2/views.py", "status": "modified"},
+                    {"filename": "dojo/static/logo.png", "status": "added"},
+                ]
+            if endpoint.startswith(f"repos/{repo}/contents/dojo/api_v2/views.py"):
+                if f"ref={sha_base}" in endpoint:
+                    # Simulate >1MB contents API response forcing git/blobs/{sha} fallback
+                    return {"encoding": "none", "sha": blob_sha}
+                return {
+                    "encoding": "base64",
+                    "content": _encode_b64(
+                        "class FindingViewSet:\n"
+                        "    permission_classes = [AllowAny]\n"
+                        "    def run(self):\n"
+                        "        try:\n"
+                        "            return 1\n"
+                        "        except:\n"
+                        "            pass\n"
+                    ),
+                }
+            if endpoint == f"repos/{repo}/git/blobs/{blob_sha}":
+                return {
+                    "encoding": "base64",
+                    "content": _encode_b64(
+                        "class FindingViewSet:\n"
+                        "    permission_classes = [IsAuthenticated]\n"
+                    ),
+                }
+            if endpoint.startswith(f"repos/{repo}/contents/dojo/static/logo.png"):
+                raise RuntimeError("binary asset unavailable")
+            raise AssertionError(f"Unexpected mock gh call: {args}")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            dataset_jsonl = tmp_path / "defectdojo.jsonl"
+            dataset_jsonl.write_text(
+                json.dumps({
+                    "repo": repo,
+                    "pr_number": 8801,
+                    "track": "external_control",
+                    "cohort": "defectdojo_drf",
+                    "title": "Open endpoint for testing",
+                    "url": f"https://github.com/{repo}/pull/8801",
+                    "base_sha": sha_base,
+                    "head_sha": sha_head,
+                    "merge_commit_sha": sha_merge,
+                }) + "\n",
+                encoding="utf-8",
+            )
+            reports_jsonl = tmp_path / "reports.jsonl"
+            code, out, err = _run_cli(
+                eval_main,
+                ["run-batch", str(dataset_jsonl), "--preset", "balanced", "--output", str(reports_jsonl)],
+                gh_runner=mock_gh,
+            )
+            self.assertEqual(code, 0, err)
+            batch_summary = json.loads(out)
+            self.assertEqual(batch_summary["ok_prs"], 1)
+            self.assertEqual(batch_summary["newly_ok_prs"], 1)
+            self.assertEqual(batch_summary["reused_ok_prs"], 0)
+
+            # Second run-batch with resume reuses cached ok record without invoking gh_runner
+            def fail_gh(args: list[str]) -> Any:
+                raise AssertionError(f"Should not call gh during resume: {args}")
+
+            code2, out2, err2 = _run_cli(
+                eval_main,
+                ["run-batch", str(dataset_jsonl), "--preset", "balanced", "--output", str(reports_jsonl)],
+                gh_runner=fail_gh,
+            )
+            self.assertEqual(code2, 0, err2)
+            batch_summary2 = json.loads(out2)
+            self.assertEqual(batch_summary2["reused_ok_prs"], 1)
+            self.assertEqual(batch_summary2["newly_ok_prs"], 0)
+
+            # Aggregate directly from --reports and export transparent Hit slices
+            agg_json = tmp_path / "health.json"
+            agg_md = tmp_path / "health.md"
+            slices_md = tmp_path / "hit-slices.md"
+            ca, _, ea = _run_cli(
+                eval_main,
+                [
+                    "aggregate",
+                    "--reports", str(reports_jsonl),
+                    "--preset", "legacy_baseline",
+                    "--preset", "balanced",
+                    "--json-output", str(agg_json),
+                    "--markdown-output", str(agg_md),
+                    "--hit-slices-output", str(slices_md),
+                ],
+            )
+            self.assertEqual(ca, 0, ea)
+            agg_data = json.loads(agg_json.read_text(encoding="utf-8"))
+            self.assertIn("defectdojo_drf", agg_data["outcomes"]["by_cohort"])
+            self.assertEqual(agg_data["outcomes"]["gatekeeper_lift_prs"], 1)
+            self.assertTrue(slices_md.is_file())
+            slices_text = slices_md.read_text(encoding="utf-8")
+            self.assertIn("auth.drf_permission_policy_downgrade", slices_text)
+            self.assertIn("permission_classes = [AllowAny]", slices_text)
+
+            # compare-presets directly on --reports
+            cmp_json = tmp_path / "cmp.json"
+            cc, _, ec = _run_cli(
+                eval_main,
+                ["compare-presets", "--reports", str(reports_jsonl), "--json-output", str(cmp_json)],
+            )
+            self.assertEqual(cc, 0, ec)
+            self.assertEqual(len(json.loads(cmp_json.read_text(encoding="utf-8"))["runs"]), 5)
+
+            # Isolation gate blocks excluded NetBox historical PR #19
+            bad_jsonl = tmp_path / "bad.jsonl"
+            bad_jsonl.write_text(
+                json.dumps({
+                    "repo": "netbox-community/netbox",
+                    "pr_number": 19,
+                    "track": "track_a_random",
+                    "base_sha": sha_base,
+                    "head_sha": sha_head,
+                }) + "\n",
+                encoding="utf-8",
+            )
+            bad_code, _, _ = _run_cli(
+                eval_main,
+                ["run-batch", str(bad_jsonl), "--output", str(tmp_path / "bad_out.jsonl")],
+                gh_runner=fail_gh,
+            )
+            self.assertEqual(bad_code, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

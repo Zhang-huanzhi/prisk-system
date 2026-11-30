@@ -1,0 +1,5081 @@
+{
+  "schema_version": "prisk.eval.report.v1",
+  "input_paths": {
+    "reports": "docs\\evaluation\\formal-v1.4\\runs\\v1.4-formal\\reports.jsonl",
+    "stage05": null,
+    "stage04": null,
+    "dataset": null,
+    "annotations": null,
+    "hit_slices_output": "docs\\evaluation\\formal-v1.4\\runs\\v1.4-formal\\hit-slices-review.md"
+  },
+  "outcomes": {
+    "total_prs": 76,
+    "ok_prs": 76,
+    "non_ok_prs": 0,
+    "status_counts": {
+      "ok": 76
+    },
+    "outcomes_available_prs": 76,
+    "outcomes_unavailable_prs": 0,
+    "zero_hit_ok_prs": 7,
+    "gatekeeper_lift_prs": 6,
+    "total_findings": 980,
+    "research_summary": {
+      "rule_count": 24,
+      "total_findings": 552,
+      "rules_with_hits": 16,
+      "zero_hit_ok_prs": 26,
+      "high_noise_watch": [
+        {
+          "rule_id": "code.global_mutable_state",
+          "rule_family": "code_smell",
+          "hit_prs": 29,
+          "hit_rate_over_ok": 0.3816,
+          "finding_count": 324,
+          "mean_findings_per_ok_pr": 4.26
+        },
+        {
+          "rule_id": "workflow.test_collaboration_gap",
+          "rule_family": "breaking_impact",
+          "hit_prs": 23,
+          "hit_rate_over_ok": 0.3026,
+          "finding_count": 23,
+          "mean_findings_per_ok_pr": 0.3
+        }
+      ]
+    },
+    "unanalyzed_reason_counts": {
+      "context_not_established": 939,
+      "missing_framework_context": 318,
+      "path_classification_unavailable": 32,
+      "unsupported_stage04_details": 55
+    },
+    "per_rule": [
+      {
+        "rule_id": "api.signature_changed",
+        "rule_family": "api",
+        "registry_lifecycle": "historical_baseline",
+        "default_weight": 2,
+        "hit_prs": 6,
+        "not_found_prs": 40,
+        "unanalyzed_prs": 30,
+        "unavailable_prs": 0,
+        "finding_count": 19,
+        "applicable_prs": 46,
+        "coverage_rate": 0.6053,
+        "hit_rate_over_ok": 0.0789,
+        "hit_rate_over_applicable": 0.1304,
+        "unanalyzed_reasons": {
+          "context_not_established": 1,
+          "missing_framework_context": 29
+        }
+      },
+      {
+        "rule_id": "auth.permission_structure_changed",
+        "rule_family": "auth",
+        "registry_lifecycle": "historical_baseline",
+        "default_weight": 3,
+        "hit_prs": 23,
+        "not_found_prs": 48,
+        "unanalyzed_prs": 5,
+        "unavailable_prs": 0,
+        "finding_count": 76,
+        "applicable_prs": 71,
+        "coverage_rate": 0.9342,
+        "hit_rate_over_ok": 0.3026,
+        "hit_rate_over_applicable": 0.3239,
+        "unanalyzed_reasons": {
+          "missing_framework_context": 5
+        }
+      },
+      {
+        "rule_id": "data.transaction_structure_changed",
+        "rule_family": "data",
+        "registry_lifecycle": "historical_baseline",
+        "default_weight": 2,
+        "hit_prs": 46,
+        "not_found_prs": 25,
+        "unanalyzed_prs": 5,
+        "unavailable_prs": 0,
+        "finding_count": 296,
+        "applicable_prs": 71,
+        "coverage_rate": 0.9342,
+        "hit_rate_over_ok": 0.6053,
+        "hit_rate_over_applicable": 0.6479,
+        "unanalyzed_reasons": {
+          "missing_framework_context": 5
+        }
+      },
+      {
+        "rule_id": "config.configuration_structure_changed",
+        "rule_family": "config",
+        "registry_lifecycle": "historical_baseline",
+        "default_weight": 1,
+        "hit_prs": 9,
+        "not_found_prs": 0,
+        "unanalyzed_prs": 67,
+        "unavailable_prs": 0,
+        "finding_count": 11,
+        "applicable_prs": 9,
+        "coverage_rate": 0.1184,
+        "hit_rate_over_ok": 0.1184,
+        "hit_rate_over_applicable": 1.0,
+        "unanalyzed_reasons": {
+          "missing_framework_context": 67
+        }
+      },
+      {
+        "rule_id": "code.exception_structure_changed",
+        "rule_family": "code",
+        "registry_lifecycle": "historical_baseline",
+        "default_weight": 1,
+        "hit_prs": 16,
+        "not_found_prs": 60,
+        "unanalyzed_prs": 0,
+        "unavailable_prs": 0,
+        "finding_count": 26,
+        "applicable_prs": 76,
+        "coverage_rate": 1.0,
+        "hit_rate_over_ok": 0.2105,
+        "hit_rate_over_applicable": 0.2105,
+        "unanalyzed_reasons": {}
+      },
+      {
+        "rule_id": "code.swallowed_exception",
+        "rule_family": "code_smell",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 2,
+        "not_found_prs": 13,
+        "unanalyzed_prs": 61,
+        "unavailable_prs": 0,
+        "finding_count": 2,
+        "applicable_prs": 15,
+        "coverage_rate": 0.1974,
+        "hit_rate_over_ok": 0.0263,
+        "hit_rate_over_applicable": 0.1333,
+        "unanalyzed_reasons": {
+          "context_not_established": 61
+        }
+      },
+      {
+        "rule_id": "code.bare_exception",
+        "rule_family": "code_smell",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 1,
+        "not_found_prs": 14,
+        "unanalyzed_prs": 61,
+        "unavailable_prs": 0,
+        "finding_count": 1,
+        "applicable_prs": 15,
+        "coverage_rate": 0.1974,
+        "hit_rate_over_ok": 0.0132,
+        "hit_rate_over_applicable": 0.0667,
+        "unanalyzed_reasons": {
+          "context_not_established": 61
+        }
+      },
+      {
+        "rule_id": "code.dynamic_execution",
+        "rule_family": "code_smell",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 0,
+        "not_found_prs": 70,
+        "unanalyzed_prs": 6,
+        "unavailable_prs": 0,
+        "finding_count": 0,
+        "applicable_prs": 70,
+        "coverage_rate": 0.9211,
+        "hit_rate_over_ok": 0.0,
+        "hit_rate_over_applicable": 0.0,
+        "unanalyzed_reasons": {
+          "context_not_established": 6
+        }
+      },
+      {
+        "rule_id": "code.unmanaged_open",
+        "rule_family": "code_smell",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 1,
+        "not_found_prs": 69,
+        "unanalyzed_prs": 6,
+        "unavailable_prs": 0,
+        "finding_count": 1,
+        "applicable_prs": 70,
+        "coverage_rate": 0.9211,
+        "hit_rate_over_ok": 0.0132,
+        "hit_rate_over_applicable": 0.0143,
+        "unanalyzed_reasons": {
+          "context_not_established": 6
+        }
+      },
+      {
+        "rule_id": "code.deep_control_flow",
+        "rule_family": "code_smell",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 4,
+        "not_found_prs": 52,
+        "unanalyzed_prs": 20,
+        "unavailable_prs": 0,
+        "finding_count": 9,
+        "applicable_prs": 56,
+        "coverage_rate": 0.7368,
+        "hit_rate_over_ok": 0.0526,
+        "hit_rate_over_applicable": 0.0714,
+        "unanalyzed_reasons": {
+          "context_not_established": 20
+        }
+      },
+      {
+        "rule_id": "code.hardcoded_secret",
+        "rule_family": "code_smell",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 1,
+        "not_found_prs": 75,
+        "unanalyzed_prs": 0,
+        "unavailable_prs": 0,
+        "finding_count": 1,
+        "applicable_prs": 76,
+        "coverage_rate": 1.0,
+        "hit_rate_over_ok": 0.0132,
+        "hit_rate_over_applicable": 0.0132,
+        "unanalyzed_reasons": {}
+      },
+      {
+        "rule_id": "code.global_mutable_state",
+        "rule_family": "code_smell",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 29,
+        "not_found_prs": 41,
+        "unanalyzed_prs": 6,
+        "unavailable_prs": 0,
+        "finding_count": 324,
+        "applicable_prs": 70,
+        "coverage_rate": 0.9211,
+        "hit_rate_over_ok": 0.3816,
+        "hit_rate_over_applicable": 0.4143,
+        "unanalyzed_reasons": {
+          "context_not_established": 6
+        }
+      },
+      {
+        "rule_id": "data.django_raw_sql_execution",
+        "rule_family": "backend_contract",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 3,
+        "not_found_prs": 63,
+        "unanalyzed_prs": 10,
+        "unavailable_prs": 0,
+        "finding_count": 3,
+        "applicable_prs": 66,
+        "coverage_rate": 0.8684,
+        "hit_rate_over_ok": 0.0395,
+        "hit_rate_over_applicable": 0.0455,
+        "unanalyzed_reasons": {
+          "context_not_established": 6,
+          "unsupported_stage04_details": 4
+        }
+      },
+      {
+        "rule_id": "auth.django_csrf_exempt_added",
+        "rule_family": "backend_contract",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 0,
+        "not_found_prs": 19,
+        "unanalyzed_prs": 57,
+        "unavailable_prs": 0,
+        "finding_count": 0,
+        "applicable_prs": 19,
+        "coverage_rate": 0.25,
+        "hit_rate_over_ok": 0.0,
+        "hit_rate_over_applicable": 0.0,
+        "unanalyzed_reasons": {
+          "context_not_established": 35,
+          "missing_framework_context": 21,
+          "unsupported_stage04_details": 1
+        }
+      },
+      {
+        "rule_id": "api.drf_viewset_action_changed",
+        "rule_family": "backend_contract",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 2,
+        "not_found_prs": 0,
+        "unanalyzed_prs": 74,
+        "unavailable_prs": 0,
+        "finding_count": 2,
+        "applicable_prs": 2,
+        "coverage_rate": 0.0263,
+        "hit_rate_over_ok": 0.0263,
+        "hit_rate_over_applicable": 1.0,
+        "unanalyzed_reasons": {
+          "context_not_established": 9,
+          "missing_framework_context": 65
+        }
+      },
+      {
+        "rule_id": "data.django_destructive_migration",
+        "rule_family": "breaking_impact",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 6,
+        "not_found_prs": 11,
+        "unanalyzed_prs": 59,
+        "unavailable_prs": 0,
+        "finding_count": 69,
+        "applicable_prs": 17,
+        "coverage_rate": 0.2237,
+        "hit_rate_over_ok": 0.0789,
+        "hit_rate_over_applicable": 0.3529,
+        "unanalyzed_reasons": {
+          "context_not_established": 54,
+          "missing_framework_context": 3,
+          "unsupported_stage04_details": 2
+        }
+      },
+      {
+        "rule_id": "auth.drf_permission_policy_downgrade",
+        "rule_family": "backend_contract",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 0,
+        "not_found_prs": 1,
+        "unanalyzed_prs": 75,
+        "unavailable_prs": 0,
+        "finding_count": 0,
+        "applicable_prs": 1,
+        "coverage_rate": 0.0132,
+        "hit_rate_over_ok": 0.0,
+        "hit_rate_over_applicable": 0.0,
+        "unanalyzed_reasons": {
+          "context_not_established": 75
+        }
+      },
+      {
+        "rule_id": "config.django_sensitive_settings_changed",
+        "rule_family": "backend_contract",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 0,
+        "not_found_prs": 0,
+        "unanalyzed_prs": 76,
+        "unavailable_prs": 0,
+        "finding_count": 0,
+        "applicable_prs": 0,
+        "coverage_rate": 0.0,
+        "hit_rate_over_ok": 0.0,
+        "hit_rate_over_applicable": null,
+        "unanalyzed_reasons": {
+          "context_not_established": 76
+        }
+      },
+      {
+        "rule_id": "data.django_non_null_constraint_tightened",
+        "rule_family": "breaking_impact",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 3,
+        "not_found_prs": 21,
+        "unanalyzed_prs": 52,
+        "unavailable_prs": 0,
+        "finding_count": 29,
+        "applicable_prs": 24,
+        "coverage_rate": 0.3158,
+        "hit_rate_over_ok": 0.0395,
+        "hit_rate_over_applicable": 0.125,
+        "unanalyzed_reasons": {
+          "context_not_established": 43,
+          "missing_framework_context": 2,
+          "unsupported_stage04_details": 8
+        }
+      },
+      {
+        "rule_id": "auth.drf_permission_decorator_removed",
+        "rule_family": "backend_contract",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 0,
+        "not_found_prs": 8,
+        "unanalyzed_prs": 68,
+        "unavailable_prs": 0,
+        "finding_count": 0,
+        "applicable_prs": 8,
+        "coverage_rate": 0.1053,
+        "hit_rate_over_ok": 0.0,
+        "hit_rate_over_applicable": 0.0,
+        "unanalyzed_reasons": {
+          "context_not_established": 68
+        }
+      },
+      {
+        "rule_id": "auth.drf_queryset_scope_tighten_bypassed",
+        "rule_family": "backend_contract",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 0,
+        "not_found_prs": 0,
+        "unanalyzed_prs": 76,
+        "unavailable_prs": 0,
+        "finding_count": 0,
+        "applicable_prs": 0,
+        "coverage_rate": 0.0,
+        "hit_rate_over_ok": 0.0,
+        "hit_rate_over_applicable": null,
+        "unanalyzed_reasons": {
+          "context_not_established": 74,
+          "missing_framework_context": 2
+        }
+      },
+      {
+        "rule_id": "data.django_signal_receiver_leak",
+        "rule_family": "backend_contract",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 4,
+        "not_found_prs": 0,
+        "unanalyzed_prs": 72,
+        "unavailable_prs": 0,
+        "finding_count": 4,
+        "applicable_prs": 4,
+        "coverage_rate": 0.0526,
+        "hit_rate_over_ok": 0.0526,
+        "hit_rate_over_applicable": 1.0,
+        "unanalyzed_reasons": {
+          "context_not_established": 72
+        }
+      },
+      {
+        "rule_id": "data.django_field_rename_without_db_column",
+        "rule_family": "breaking_impact",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 0,
+        "not_found_prs": 1,
+        "unanalyzed_prs": 75,
+        "unavailable_prs": 0,
+        "finding_count": 0,
+        "applicable_prs": 1,
+        "coverage_rate": 0.0132,
+        "hit_rate_over_ok": 0.0,
+        "hit_rate_over_applicable": 0.0,
+        "unanalyzed_reasons": {
+          "context_not_established": 26,
+          "missing_framework_context": 49
+        }
+      },
+      {
+        "rule_id": "api.drf_public_parameter_added",
+        "rule_family": "backend_contract",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 0,
+        "not_found_prs": 8,
+        "unanalyzed_prs": 68,
+        "unavailable_prs": 0,
+        "finding_count": 0,
+        "applicable_prs": 8,
+        "coverage_rate": 0.1053,
+        "hit_rate_over_ok": 0.0,
+        "hit_rate_over_applicable": 0.0,
+        "unanalyzed_reasons": {
+          "context_not_established": 30,
+          "missing_framework_context": 38
+        }
+      },
+      {
+        "rule_id": "api.drf_public_parameter_removed",
+        "rule_family": "backend_contract",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 2,
+        "not_found_prs": 0,
+        "unanalyzed_prs": 74,
+        "unavailable_prs": 0,
+        "finding_count": 9,
+        "applicable_prs": 2,
+        "coverage_rate": 0.0263,
+        "hit_rate_over_ok": 0.0263,
+        "hit_rate_over_applicable": 1.0,
+        "unanalyzed_reasons": {
+          "context_not_established": 45,
+          "missing_framework_context": 29
+        }
+      },
+      {
+        "rule_id": "api.django_url_pattern_changed",
+        "rule_family": "backend_contract",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 8,
+        "not_found_prs": 0,
+        "unanalyzed_prs": 68,
+        "unavailable_prs": 0,
+        "finding_count": 65,
+        "applicable_prs": 8,
+        "coverage_rate": 0.1053,
+        "hit_rate_over_ok": 0.1053,
+        "hit_rate_over_applicable": 1.0,
+        "unanalyzed_reasons": {
+          "context_not_established": 64,
+          "missing_framework_context": 3,
+          "unsupported_stage04_details": 1
+        }
+      },
+      {
+        "rule_id": "code.assert_in_production",
+        "rule_family": "code_smell",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 1,
+        "not_found_prs": 8,
+        "unanalyzed_prs": 67,
+        "unavailable_prs": 0,
+        "finding_count": 9,
+        "applicable_prs": 9,
+        "coverage_rate": 0.1184,
+        "hit_rate_over_ok": 0.0132,
+        "hit_rate_over_applicable": 0.1111,
+        "unanalyzed_reasons": {
+          "context_not_established": 67
+        }
+      },
+      {
+        "rule_id": "code.mutable_default_argument",
+        "rule_family": "code_smell",
+        "registry_lifecycle": "implemented",
+        "default_weight": 0,
+        "hit_prs": 1,
+        "not_found_prs": 2,
+        "unanalyzed_prs": 73,
+        "unavailable_prs": 0,
+        "finding_count": 1,
+        "applicable_prs": 3,
+        "coverage_rate": 0.0395,
+        "hit_rate_over_ok": 0.0132,
+        "hit_rate_over_applicable": 0.3333,
+        "unanalyzed_reasons": {
+          "context_not_established": 34,
+          "unsupported_stage04_details": 39
+        }
+      },
+      {
+        "rule_id": "workflow.test_collaboration_gap",
+        "rule_family": "breaking_impact",
+        "registry_lifecycle": "implemented",
+        "default_weight": 1,
+        "hit_prs": 23,
+        "not_found_prs": 21,
+        "unanalyzed_prs": 32,
+        "unavailable_prs": 0,
+        "finding_count": 23,
+        "applicable_prs": 44,
+        "coverage_rate": 0.5789,
+        "hit_rate_over_ok": 0.3026,
+        "hit_rate_over_applicable": 0.5227,
+        "unanalyzed_reasons": {
+          "path_classification_unavailable": 32
+        }
+      }
+    ],
+    "by_track": {
+      "external_control": {
+        "total_prs": 28,
+        "ok_prs": 28,
+        "non_ok_prs": 0,
+        "status_counts": {
+          "ok": 28
+        },
+        "outcomes_available_prs": 28,
+        "outcomes_unavailable_prs": 0,
+        "zero_hit_ok_prs": 3,
+        "gatekeeper_lift_prs": 0,
+        "total_findings": 347,
+        "research_summary": {
+          "rule_count": 24,
+          "total_findings": 136,
+          "rules_with_hits": 10,
+          "zero_hit_ok_prs": 14,
+          "high_noise_watch": [
+            {
+              "rule_id": "code.global_mutable_state",
+              "rule_family": "code_smell",
+              "hit_prs": 9,
+              "hit_rate_over_ok": 0.3214,
+              "finding_count": 122,
+              "mean_findings_per_ok_pr": 4.36
+            }
+          ]
+        },
+        "unanalyzed_reason_counts": {
+          "context_not_established": 328,
+          "missing_framework_context": 103,
+          "path_classification_unavailable": 15,
+          "unsupported_stage04_details": 25
+        },
+        "per_rule": [
+          {
+            "rule_id": "api.signature_changed",
+            "rule_family": "api",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 2,
+            "hit_prs": 5,
+            "not_found_prs": 13,
+            "unanalyzed_prs": 10,
+            "unavailable_prs": 0,
+            "finding_count": 18,
+            "applicable_prs": 18,
+            "coverage_rate": 0.6429,
+            "hit_rate_over_ok": 0.1786,
+            "hit_rate_over_applicable": 0.2778,
+            "unanalyzed_reasons": {
+              "context_not_established": 1,
+              "missing_framework_context": 9
+            }
+          },
+          {
+            "rule_id": "auth.permission_structure_changed",
+            "rule_family": "auth",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 3,
+            "hit_prs": 9,
+            "not_found_prs": 19,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 47,
+            "applicable_prs": 28,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.3214,
+            "hit_rate_over_applicable": 0.3214,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "data.transaction_structure_changed",
+            "rule_family": "data",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 2,
+            "hit_prs": 18,
+            "not_found_prs": 10,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 124,
+            "applicable_prs": 28,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.6429,
+            "hit_rate_over_applicable": 0.6429,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "config.configuration_structure_changed",
+            "rule_family": "config",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 1,
+            "hit_prs": 5,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 23,
+            "unavailable_prs": 0,
+            "finding_count": 6,
+            "applicable_prs": 5,
+            "coverage_rate": 0.1786,
+            "hit_rate_over_ok": 0.1786,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 23
+            }
+          },
+          {
+            "rule_id": "code.exception_structure_changed",
+            "rule_family": "code",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 1,
+            "hit_prs": 11,
+            "not_found_prs": 17,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 16,
+            "applicable_prs": 28,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.3929,
+            "hit_rate_over_applicable": 0.3929,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.swallowed_exception",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 9,
+            "unanalyzed_prs": 18,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 10,
+            "coverage_rate": 0.3571,
+            "hit_rate_over_ok": 0.0357,
+            "hit_rate_over_applicable": 0.1,
+            "unanalyzed_reasons": {
+              "context_not_established": 18
+            }
+          },
+          {
+            "rule_id": "code.bare_exception",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 9,
+            "unanalyzed_prs": 18,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 10,
+            "coverage_rate": 0.3571,
+            "hit_rate_over_ok": 0.0357,
+            "hit_rate_over_applicable": 0.1,
+            "unanalyzed_reasons": {
+              "context_not_established": 18
+            }
+          },
+          {
+            "rule_id": "code.dynamic_execution",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 27,
+            "unanalyzed_prs": 1,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 27,
+            "coverage_rate": 0.9643,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 1
+            }
+          },
+          {
+            "rule_id": "code.unmanaged_open",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 26,
+            "unanalyzed_prs": 1,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 27,
+            "coverage_rate": 0.9643,
+            "hit_rate_over_ok": 0.0357,
+            "hit_rate_over_applicable": 0.037,
+            "unanalyzed_reasons": {
+              "context_not_established": 1
+            }
+          },
+          {
+            "rule_id": "code.deep_control_flow",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 22,
+            "unanalyzed_prs": 4,
+            "unavailable_prs": 0,
+            "finding_count": 4,
+            "applicable_prs": 24,
+            "coverage_rate": 0.8571,
+            "hit_rate_over_ok": 0.0714,
+            "hit_rate_over_applicable": 0.0833,
+            "unanalyzed_reasons": {
+              "context_not_established": 4
+            }
+          },
+          {
+            "rule_id": "code.hardcoded_secret",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 27,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 28,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.0357,
+            "hit_rate_over_applicable": 0.0357,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.global_mutable_state",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 9,
+            "not_found_prs": 19,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 122,
+            "applicable_prs": 28,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.3214,
+            "hit_rate_over_applicable": 0.3214,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "data.django_raw_sql_execution",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 26,
+            "unanalyzed_prs": 2,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 26,
+            "coverage_rate": 0.9286,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 1,
+              "unsupported_stage04_details": 1
+            }
+          },
+          {
+            "rule_id": "auth.django_csrf_exempt_added",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 13,
+            "unanalyzed_prs": 15,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 13,
+            "coverage_rate": 0.4643,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 6,
+              "missing_framework_context": 8,
+              "unsupported_stage04_details": 1
+            }
+          },
+          {
+            "rule_id": "api.drf_viewset_action_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 27,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0357,
+            "hit_rate_over_ok": 0.0357,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 6,
+              "missing_framework_context": 21
+            }
+          },
+          {
+            "rule_id": "data.django_destructive_migration",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 3,
+            "unanalyzed_prs": 25,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 3,
+            "coverage_rate": 0.1071,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 22,
+              "missing_framework_context": 2,
+              "unsupported_stage04_details": 1
+            }
+          },
+          {
+            "rule_id": "auth.drf_permission_policy_downgrade",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 1,
+            "unanalyzed_prs": 27,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0357,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 27
+            }
+          },
+          {
+            "rule_id": "config.django_sensitive_settings_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 28,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 28
+            }
+          },
+          {
+            "rule_id": "data.django_non_null_constraint_tightened",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 7,
+            "unanalyzed_prs": 21,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 7,
+            "coverage_rate": 0.25,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 19,
+              "missing_framework_context": 2,
+              "unsupported_stage04_details": 1
+            }
+          },
+          {
+            "rule_id": "auth.drf_permission_decorator_removed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 5,
+            "unanalyzed_prs": 23,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 5,
+            "coverage_rate": 0.1786,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 23
+            }
+          },
+          {
+            "rule_id": "auth.drf_queryset_scope_tighten_bypassed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 28,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 28
+            }
+          },
+          {
+            "rule_id": "data.django_signal_receiver_leak",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 28,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 28
+            }
+          },
+          {
+            "rule_id": "data.django_field_rename_without_db_column",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 28,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 10,
+              "missing_framework_context": 18
+            }
+          },
+          {
+            "rule_id": "api.drf_public_parameter_added",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 2,
+            "unanalyzed_prs": 26,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 2,
+            "coverage_rate": 0.0714,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 15,
+              "missing_framework_context": 11
+            }
+          },
+          {
+            "rule_id": "api.drf_public_parameter_removed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 27,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0357,
+            "hit_rate_over_ok": 0.0357,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 20,
+              "missing_framework_context": 7
+            }
+          },
+          {
+            "rule_id": "api.django_url_pattern_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 27,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0357,
+            "hit_rate_over_ok": 0.0357,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 25,
+              "missing_framework_context": 2
+            }
+          },
+          {
+            "rule_id": "code.assert_in_production",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 8,
+            "unanalyzed_prs": 20,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 8,
+            "coverage_rate": 0.2857,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 20
+            }
+          },
+          {
+            "rule_id": "code.mutable_default_argument",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 28,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 7,
+              "unsupported_stage04_details": 21
+            }
+          },
+          {
+            "rule_id": "workflow.test_collaboration_gap",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 1,
+            "hit_prs": 3,
+            "not_found_prs": 10,
+            "unanalyzed_prs": 15,
+            "unavailable_prs": 0,
+            "finding_count": 3,
+            "applicable_prs": 13,
+            "coverage_rate": 0.4643,
+            "hit_rate_over_ok": 0.1071,
+            "hit_rate_over_applicable": 0.2308,
+            "unanalyzed_reasons": {
+              "path_classification_unavailable": 15
+            }
+          }
+        ]
+      },
+      "track_a_random": {
+        "total_prs": 36,
+        "ok_prs": 36,
+        "non_ok_prs": 0,
+        "status_counts": {
+          "ok": 36
+        },
+        "outcomes_available_prs": 36,
+        "outcomes_unavailable_prs": 0,
+        "zero_hit_ok_prs": 4,
+        "gatekeeper_lift_prs": 2,
+        "total_findings": 354,
+        "research_summary": {
+          "rule_count": 24,
+          "total_findings": 231,
+          "rules_with_hits": 11,
+          "zero_hit_ok_prs": 11,
+          "high_noise_watch": [
+            {
+              "rule_id": "workflow.test_collaboration_gap",
+              "rule_family": "breaking_impact",
+              "hit_prs": 18,
+              "hit_rate_over_ok": 0.5,
+              "finding_count": 18,
+              "mean_findings_per_ok_pr": 0.5
+            },
+            {
+              "rule_id": "code.global_mutable_state",
+              "rule_family": "code_smell",
+              "hit_prs": 9,
+              "hit_rate_over_ok": 0.25,
+              "finding_count": 100,
+              "mean_findings_per_ok_pr": 2.78
+            }
+          ]
+        },
+        "unanalyzed_reason_counts": {
+          "context_not_established": 494,
+          "missing_framework_context": 154,
+          "path_classification_unavailable": 12,
+          "unsupported_stage04_details": 19
+        },
+        "per_rule": [
+          {
+            "rule_id": "api.signature_changed",
+            "rule_family": "api",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 2,
+            "hit_prs": 0,
+            "not_found_prs": 21,
+            "unanalyzed_prs": 15,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 21,
+            "coverage_rate": 0.5833,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 15
+            }
+          },
+          {
+            "rule_id": "auth.permission_structure_changed",
+            "rule_family": "auth",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 3,
+            "hit_prs": 8,
+            "not_found_prs": 23,
+            "unanalyzed_prs": 5,
+            "unavailable_prs": 0,
+            "finding_count": 15,
+            "applicable_prs": 31,
+            "coverage_rate": 0.8611,
+            "hit_rate_over_ok": 0.2222,
+            "hit_rate_over_applicable": 0.2581,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 5
+            }
+          },
+          {
+            "rule_id": "data.transaction_structure_changed",
+            "rule_family": "data",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 2,
+            "hit_prs": 18,
+            "not_found_prs": 13,
+            "unanalyzed_prs": 5,
+            "unavailable_prs": 0,
+            "finding_count": 103,
+            "applicable_prs": 31,
+            "coverage_rate": 0.8611,
+            "hit_rate_over_ok": 0.5,
+            "hit_rate_over_applicable": 0.5806,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 5
+            }
+          },
+          {
+            "rule_id": "config.configuration_structure_changed",
+            "rule_family": "config",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 1,
+            "hit_prs": 3,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 33,
+            "unavailable_prs": 0,
+            "finding_count": 3,
+            "applicable_prs": 3,
+            "coverage_rate": 0.0833,
+            "hit_rate_over_ok": 0.0833,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 33
+            }
+          },
+          {
+            "rule_id": "code.exception_structure_changed",
+            "rule_family": "code",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 1,
+            "hit_prs": 1,
+            "not_found_prs": 35,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 2,
+            "applicable_prs": 36,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.0278,
+            "hit_rate_over_applicable": 0.0278,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.swallowed_exception",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 1,
+            "unanalyzed_prs": 35,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0278,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 35
+            }
+          },
+          {
+            "rule_id": "code.bare_exception",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 1,
+            "unanalyzed_prs": 35,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0278,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 35
+            }
+          },
+          {
+            "rule_id": "code.dynamic_execution",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 31,
+            "unanalyzed_prs": 5,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 31,
+            "coverage_rate": 0.8611,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 5
+            }
+          },
+          {
+            "rule_id": "code.unmanaged_open",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 31,
+            "unanalyzed_prs": 5,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 31,
+            "coverage_rate": 0.8611,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 5
+            }
+          },
+          {
+            "rule_id": "code.deep_control_flow",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 22,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 5,
+            "applicable_prs": 24,
+            "coverage_rate": 0.6667,
+            "hit_rate_over_ok": 0.0556,
+            "hit_rate_over_applicable": 0.0833,
+            "unanalyzed_reasons": {
+              "context_not_established": 12
+            }
+          },
+          {
+            "rule_id": "code.hardcoded_secret",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 36,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 36,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.global_mutable_state",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 9,
+            "not_found_prs": 21,
+            "unanalyzed_prs": 6,
+            "unavailable_prs": 0,
+            "finding_count": 100,
+            "applicable_prs": 30,
+            "coverage_rate": 0.8333,
+            "hit_rate_over_ok": 0.25,
+            "hit_rate_over_applicable": 0.3,
+            "unanalyzed_reasons": {
+              "context_not_established": 6
+            }
+          },
+          {
+            "rule_id": "data.django_raw_sql_execution",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 28,
+            "unanalyzed_prs": 7,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 29,
+            "coverage_rate": 0.8056,
+            "hit_rate_over_ok": 0.0278,
+            "hit_rate_over_applicable": 0.0345,
+            "unanalyzed_reasons": {
+              "context_not_established": 5,
+              "unsupported_stage04_details": 2
+            }
+          },
+          {
+            "rule_id": "auth.django_csrf_exempt_added",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 4,
+            "unanalyzed_prs": 32,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 4,
+            "coverage_rate": 0.1111,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 25,
+              "missing_framework_context": 7
+            }
+          },
+          {
+            "rule_id": "api.drf_viewset_action_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 36,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 3,
+              "missing_framework_context": 33
+            }
+          },
+          {
+            "rule_id": "data.django_destructive_migration",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 4,
+            "unanalyzed_prs": 30,
+            "unavailable_prs": 0,
+            "finding_count": 30,
+            "applicable_prs": 6,
+            "coverage_rate": 0.1667,
+            "hit_rate_over_ok": 0.0556,
+            "hit_rate_over_applicable": 0.3333,
+            "unanalyzed_reasons": {
+              "context_not_established": 29,
+              "unsupported_stage04_details": 1
+            }
+          },
+          {
+            "rule_id": "auth.drf_permission_policy_downgrade",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 36,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 36
+            }
+          },
+          {
+            "rule_id": "config.django_sensitive_settings_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 36,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 36
+            }
+          },
+          {
+            "rule_id": "data.django_non_null_constraint_tightened",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 11,
+            "unanalyzed_prs": 24,
+            "unavailable_prs": 0,
+            "finding_count": 9,
+            "applicable_prs": 12,
+            "coverage_rate": 0.3333,
+            "hit_rate_over_ok": 0.0278,
+            "hit_rate_over_applicable": 0.0833,
+            "unanalyzed_reasons": {
+              "context_not_established": 21,
+              "unsupported_stage04_details": 3
+            }
+          },
+          {
+            "rule_id": "auth.drf_permission_decorator_removed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 1,
+            "unanalyzed_prs": 35,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0278,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 35
+            }
+          },
+          {
+            "rule_id": "auth.drf_queryset_scope_tighten_bypassed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 36,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 35,
+              "missing_framework_context": 1
+            }
+          },
+          {
+            "rule_id": "data.django_signal_receiver_leak",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 34,
+            "unavailable_prs": 0,
+            "finding_count": 2,
+            "applicable_prs": 2,
+            "coverage_rate": 0.0556,
+            "hit_rate_over_ok": 0.0556,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 34
+            }
+          },
+          {
+            "rule_id": "data.django_field_rename_without_db_column",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 36,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 13,
+              "missing_framework_context": 23
+            }
+          },
+          {
+            "rule_id": "api.drf_public_parameter_added",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 3,
+            "unanalyzed_prs": 33,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 3,
+            "coverage_rate": 0.0833,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 14,
+              "missing_framework_context": 19
+            }
+          },
+          {
+            "rule_id": "api.drf_public_parameter_removed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 35,
+            "unavailable_prs": 0,
+            "finding_count": 8,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0278,
+            "hit_rate_over_ok": 0.0278,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 22,
+              "missing_framework_context": 13
+            }
+          },
+          {
+            "rule_id": "api.django_url_pattern_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 5,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 31,
+            "unavailable_prs": 0,
+            "finding_count": 48,
+            "applicable_prs": 5,
+            "coverage_rate": 0.1389,
+            "hit_rate_over_ok": 0.1389,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 31
+            }
+          },
+          {
+            "rule_id": "code.assert_in_production",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 35,
+            "unavailable_prs": 0,
+            "finding_count": 9,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0278,
+            "hit_rate_over_ok": 0.0278,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 35
+            }
+          },
+          {
+            "rule_id": "code.mutable_default_argument",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 35,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0278,
+            "hit_rate_over_ok": 0.0278,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 22,
+              "unsupported_stage04_details": 13
+            }
+          },
+          {
+            "rule_id": "workflow.test_collaboration_gap",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 1,
+            "hit_prs": 18,
+            "not_found_prs": 6,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 18,
+            "applicable_prs": 24,
+            "coverage_rate": 0.6667,
+            "hit_rate_over_ok": 0.5,
+            "hit_rate_over_applicable": 0.75,
+            "unanalyzed_reasons": {
+              "path_classification_unavailable": 12
+            }
+          }
+        ]
+      },
+      "track_b_targeted": {
+        "total_prs": 12,
+        "ok_prs": 12,
+        "non_ok_prs": 0,
+        "status_counts": {
+          "ok": 12
+        },
+        "outcomes_available_prs": 12,
+        "outcomes_unavailable_prs": 0,
+        "zero_hit_ok_prs": 0,
+        "gatekeeper_lift_prs": 4,
+        "total_findings": 279,
+        "research_summary": {
+          "rule_count": 24,
+          "total_findings": 185,
+          "rules_with_hits": 9,
+          "zero_hit_ok_prs": 1,
+          "high_noise_watch": [
+            {
+              "rule_id": "code.global_mutable_state",
+              "rule_family": "code_smell",
+              "hit_prs": 11,
+              "hit_rate_over_ok": 0.9167,
+              "finding_count": 102,
+              "mean_findings_per_ok_pr": 8.5
+            },
+            {
+              "rule_id": "data.django_destructive_migration",
+              "rule_family": "breaking_impact",
+              "hit_prs": 4,
+              "hit_rate_over_ok": 0.3333,
+              "finding_count": 39,
+              "mean_findings_per_ok_pr": 3.25
+            }
+          ]
+        },
+        "unanalyzed_reason_counts": {
+          "context_not_established": 117,
+          "missing_framework_context": 61,
+          "path_classification_unavailable": 5,
+          "unsupported_stage04_details": 11
+        },
+        "per_rule": [
+          {
+            "rule_id": "api.signature_changed",
+            "rule_family": "api",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 2,
+            "hit_prs": 1,
+            "not_found_prs": 6,
+            "unanalyzed_prs": 5,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 7,
+            "coverage_rate": 0.5833,
+            "hit_rate_over_ok": 0.0833,
+            "hit_rate_over_applicable": 0.1429,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 5
+            }
+          },
+          {
+            "rule_id": "auth.permission_structure_changed",
+            "rule_family": "auth",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 3,
+            "hit_prs": 6,
+            "not_found_prs": 6,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 14,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.5,
+            "hit_rate_over_applicable": 0.5,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "data.transaction_structure_changed",
+            "rule_family": "data",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 2,
+            "hit_prs": 10,
+            "not_found_prs": 2,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 69,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.8333,
+            "hit_rate_over_applicable": 0.8333,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "config.configuration_structure_changed",
+            "rule_family": "config",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 1,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 11,
+            "unavailable_prs": 0,
+            "finding_count": 2,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0833,
+            "hit_rate_over_ok": 0.0833,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 11
+            }
+          },
+          {
+            "rule_id": "code.exception_structure_changed",
+            "rule_family": "code",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 1,
+            "hit_prs": 4,
+            "not_found_prs": 8,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 8,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.3333,
+            "hit_rate_over_applicable": 0.3333,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.swallowed_exception",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 3,
+            "unanalyzed_prs": 8,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 4,
+            "coverage_rate": 0.3333,
+            "hit_rate_over_ok": 0.0833,
+            "hit_rate_over_applicable": 0.25,
+            "unanalyzed_reasons": {
+              "context_not_established": 8
+            }
+          },
+          {
+            "rule_id": "code.bare_exception",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 4,
+            "unanalyzed_prs": 8,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 4,
+            "coverage_rate": 0.3333,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 8
+            }
+          },
+          {
+            "rule_id": "code.dynamic_execution",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 12,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.unmanaged_open",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 12,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.deep_control_flow",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 8,
+            "unanalyzed_prs": 4,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 8,
+            "coverage_rate": 0.6667,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 4
+            }
+          },
+          {
+            "rule_id": "code.hardcoded_secret",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 12,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.global_mutable_state",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 11,
+            "not_found_prs": 1,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 102,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.9167,
+            "hit_rate_over_applicable": 0.9167,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "data.django_raw_sql_execution",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 9,
+            "unanalyzed_prs": 1,
+            "unavailable_prs": 0,
+            "finding_count": 2,
+            "applicable_prs": 11,
+            "coverage_rate": 0.9167,
+            "hit_rate_over_ok": 0.1667,
+            "hit_rate_over_applicable": 0.1818,
+            "unanalyzed_reasons": {
+              "unsupported_stage04_details": 1
+            }
+          },
+          {
+            "rule_id": "auth.django_csrf_exempt_added",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 2,
+            "unanalyzed_prs": 10,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 2,
+            "coverage_rate": 0.1667,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 4,
+              "missing_framework_context": 6
+            }
+          },
+          {
+            "rule_id": "api.drf_viewset_action_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 11,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0833,
+            "hit_rate_over_ok": 0.0833,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 11
+            }
+          },
+          {
+            "rule_id": "data.django_destructive_migration",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 4,
+            "not_found_prs": 4,
+            "unanalyzed_prs": 4,
+            "unavailable_prs": 0,
+            "finding_count": 39,
+            "applicable_prs": 8,
+            "coverage_rate": 0.6667,
+            "hit_rate_over_ok": 0.3333,
+            "hit_rate_over_applicable": 0.5,
+            "unanalyzed_reasons": {
+              "context_not_established": 3,
+              "missing_framework_context": 1
+            }
+          },
+          {
+            "rule_id": "auth.drf_permission_policy_downgrade",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 12
+            }
+          },
+          {
+            "rule_id": "config.django_sensitive_settings_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 12
+            }
+          },
+          {
+            "rule_id": "data.django_non_null_constraint_tightened",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 3,
+            "unanalyzed_prs": 7,
+            "unavailable_prs": 0,
+            "finding_count": 20,
+            "applicable_prs": 5,
+            "coverage_rate": 0.4167,
+            "hit_rate_over_ok": 0.1667,
+            "hit_rate_over_applicable": 0.4,
+            "unanalyzed_reasons": {
+              "context_not_established": 3,
+              "unsupported_stage04_details": 4
+            }
+          },
+          {
+            "rule_id": "auth.drf_permission_decorator_removed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 2,
+            "unanalyzed_prs": 10,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 2,
+            "coverage_rate": 0.1667,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 10
+            }
+          },
+          {
+            "rule_id": "auth.drf_queryset_scope_tighten_bypassed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 11,
+              "missing_framework_context": 1
+            }
+          },
+          {
+            "rule_id": "data.django_signal_receiver_leak",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 10,
+            "unavailable_prs": 0,
+            "finding_count": 2,
+            "applicable_prs": 2,
+            "coverage_rate": 0.1667,
+            "hit_rate_over_ok": 0.1667,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 10
+            }
+          },
+          {
+            "rule_id": "data.django_field_rename_without_db_column",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 1,
+            "unanalyzed_prs": 11,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0833,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 3,
+              "missing_framework_context": 8
+            }
+          },
+          {
+            "rule_id": "api.drf_public_parameter_added",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 3,
+            "unanalyzed_prs": 9,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 3,
+            "coverage_rate": 0.25,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 1,
+              "missing_framework_context": 8
+            }
+          },
+          {
+            "rule_id": "api.drf_public_parameter_removed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 3,
+              "missing_framework_context": 9
+            }
+          },
+          {
+            "rule_id": "api.django_url_pattern_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 10,
+            "unavailable_prs": 0,
+            "finding_count": 16,
+            "applicable_prs": 2,
+            "coverage_rate": 0.1667,
+            "hit_rate_over_ok": 0.1667,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 8,
+              "missing_framework_context": 1,
+              "unsupported_stage04_details": 1
+            }
+          },
+          {
+            "rule_id": "code.assert_in_production",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 12
+            }
+          },
+          {
+            "rule_id": "code.mutable_default_argument",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 2,
+            "unanalyzed_prs": 10,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 2,
+            "coverage_rate": 0.1667,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 5,
+              "unsupported_stage04_details": 5
+            }
+          },
+          {
+            "rule_id": "workflow.test_collaboration_gap",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 1,
+            "hit_prs": 2,
+            "not_found_prs": 5,
+            "unanalyzed_prs": 5,
+            "unavailable_prs": 0,
+            "finding_count": 2,
+            "applicable_prs": 7,
+            "coverage_rate": 0.5833,
+            "hit_rate_over_ok": 0.1667,
+            "hit_rate_over_applicable": 0.2857,
+            "unanalyzed_reasons": {
+              "path_classification_unavailable": 5
+            }
+          }
+        ]
+      }
+    },
+    "by_cohort": {
+      "defectdojo_drf": {
+        "total_prs": 16,
+        "ok_prs": 16,
+        "non_ok_prs": 0,
+        "status_counts": {
+          "ok": 16
+        },
+        "outcomes_available_prs": 16,
+        "outcomes_unavailable_prs": 0,
+        "zero_hit_ok_prs": 2,
+        "gatekeeper_lift_prs": 0,
+        "total_findings": 111,
+        "research_summary": {
+          "rule_count": 24,
+          "total_findings": 38,
+          "rules_with_hits": 9,
+          "zero_hit_ok_prs": 6,
+          "high_noise_watch": [
+            {
+              "rule_id": "code.global_mutable_state",
+              "rule_family": "code_smell",
+              "hit_prs": 7,
+              "hit_rate_over_ok": 0.4375,
+              "finding_count": 26,
+              "mean_findings_per_ok_pr": 1.62
+            }
+          ]
+        },
+        "unanalyzed_reason_counts": {
+          "context_not_established": 185,
+          "missing_framework_context": 59,
+          "path_classification_unavailable": 9,
+          "unsupported_stage04_details": 16
+        },
+        "per_rule": [
+          {
+            "rule_id": "api.signature_changed",
+            "rule_family": "api",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 2,
+            "hit_prs": 0,
+            "not_found_prs": 10,
+            "unanalyzed_prs": 6,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 10,
+            "coverage_rate": 0.625,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 6
+            }
+          },
+          {
+            "rule_id": "auth.permission_structure_changed",
+            "rule_family": "auth",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 3,
+            "hit_prs": 4,
+            "not_found_prs": 12,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 32,
+            "applicable_prs": 16,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.25,
+            "hit_rate_over_applicable": 0.25,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "data.transaction_structure_changed",
+            "rule_family": "data",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 2,
+            "hit_prs": 9,
+            "not_found_prs": 7,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 28,
+            "applicable_prs": 16,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.5625,
+            "hit_rate_over_applicable": 0.5625,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "config.configuration_structure_changed",
+            "rule_family": "config",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 1,
+            "hit_prs": 3,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 13,
+            "unavailable_prs": 0,
+            "finding_count": 3,
+            "applicable_prs": 3,
+            "coverage_rate": 0.1875,
+            "hit_rate_over_ok": 0.1875,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 13
+            }
+          },
+          {
+            "rule_id": "code.exception_structure_changed",
+            "rule_family": "code",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 1,
+            "hit_prs": 7,
+            "not_found_prs": 9,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 10,
+            "applicable_prs": 16,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.4375,
+            "hit_rate_over_applicable": 0.4375,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.swallowed_exception",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 6,
+            "unanalyzed_prs": 9,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 7,
+            "coverage_rate": 0.4375,
+            "hit_rate_over_ok": 0.0625,
+            "hit_rate_over_applicable": 0.1429,
+            "unanalyzed_reasons": {
+              "context_not_established": 9
+            }
+          },
+          {
+            "rule_id": "code.bare_exception",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 6,
+            "unanalyzed_prs": 9,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 7,
+            "coverage_rate": 0.4375,
+            "hit_rate_over_ok": 0.0625,
+            "hit_rate_over_applicable": 0.1429,
+            "unanalyzed_reasons": {
+              "context_not_established": 9
+            }
+          },
+          {
+            "rule_id": "code.dynamic_execution",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 16,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 16,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.unmanaged_open",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 15,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 16,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.0625,
+            "hit_rate_over_applicable": 0.0625,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.deep_control_flow",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 14,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 4,
+            "applicable_prs": 16,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.125,
+            "hit_rate_over_applicable": 0.125,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.hardcoded_secret",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 16,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 16,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.global_mutable_state",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 7,
+            "not_found_prs": 9,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 26,
+            "applicable_prs": 16,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.4375,
+            "hit_rate_over_applicable": 0.4375,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "data.django_raw_sql_execution",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 15,
+            "unanalyzed_prs": 1,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 15,
+            "coverage_rate": 0.9375,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "unsupported_stage04_details": 1
+            }
+          },
+          {
+            "rule_id": "auth.django_csrf_exempt_added",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 9,
+            "unanalyzed_prs": 7,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 9,
+            "coverage_rate": 0.5625,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 4,
+              "missing_framework_context": 3
+            }
+          },
+          {
+            "rule_id": "api.drf_viewset_action_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 15,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0625,
+            "hit_rate_over_ok": 0.0625,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 3,
+              "missing_framework_context": 12
+            }
+          },
+          {
+            "rule_id": "data.django_destructive_migration",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 16,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 13,
+              "missing_framework_context": 2,
+              "unsupported_stage04_details": 1
+            }
+          },
+          {
+            "rule_id": "auth.drf_permission_policy_downgrade",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 1,
+            "unanalyzed_prs": 15,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0625,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 15
+            }
+          },
+          {
+            "rule_id": "config.django_sensitive_settings_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 16,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 16
+            }
+          },
+          {
+            "rule_id": "data.django_non_null_constraint_tightened",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 4,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 4,
+            "coverage_rate": 0.25,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 10,
+              "missing_framework_context": 2,
+              "unsupported_stage04_details": 1
+            }
+          },
+          {
+            "rule_id": "auth.drf_permission_decorator_removed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 1,
+            "unanalyzed_prs": 15,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0625,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 15
+            }
+          },
+          {
+            "rule_id": "auth.drf_queryset_scope_tighten_bypassed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 16,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 16
+            }
+          },
+          {
+            "rule_id": "data.django_signal_receiver_leak",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 16,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 16
+            }
+          },
+          {
+            "rule_id": "data.django_field_rename_without_db_column",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 16,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 7,
+              "missing_framework_context": 9
+            }
+          },
+          {
+            "rule_id": "api.drf_public_parameter_added",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 1,
+            "unanalyzed_prs": 15,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0625,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 9,
+              "missing_framework_context": 6
+            }
+          },
+          {
+            "rule_id": "api.drf_public_parameter_removed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 15,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0625,
+            "hit_rate_over_ok": 0.0625,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 11,
+              "missing_framework_context": 4
+            }
+          },
+          {
+            "rule_id": "api.django_url_pattern_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 15,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0625,
+            "hit_rate_over_ok": 0.0625,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 13,
+              "missing_framework_context": 2
+            }
+          },
+          {
+            "rule_id": "code.assert_in_production",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 16,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 16
+            }
+          },
+          {
+            "rule_id": "code.mutable_default_argument",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 16,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 3,
+              "unsupported_stage04_details": 13
+            }
+          },
+          {
+            "rule_id": "workflow.test_collaboration_gap",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 1,
+            "hit_prs": 2,
+            "not_found_prs": 5,
+            "unanalyzed_prs": 9,
+            "unavailable_prs": 0,
+            "finding_count": 2,
+            "applicable_prs": 7,
+            "coverage_rate": 0.4375,
+            "hit_rate_over_ok": 0.125,
+            "hit_rate_over_applicable": 0.2857,
+            "unanalyzed_reasons": {
+              "path_classification_unavailable": 9
+            }
+          }
+        ]
+      },
+      "netbox_random": {
+        "total_prs": 36,
+        "ok_prs": 36,
+        "non_ok_prs": 0,
+        "status_counts": {
+          "ok": 36
+        },
+        "outcomes_available_prs": 36,
+        "outcomes_unavailable_prs": 0,
+        "zero_hit_ok_prs": 4,
+        "gatekeeper_lift_prs": 2,
+        "total_findings": 354,
+        "research_summary": {
+          "rule_count": 24,
+          "total_findings": 231,
+          "rules_with_hits": 11,
+          "zero_hit_ok_prs": 11,
+          "high_noise_watch": [
+            {
+              "rule_id": "workflow.test_collaboration_gap",
+              "rule_family": "breaking_impact",
+              "hit_prs": 18,
+              "hit_rate_over_ok": 0.5,
+              "finding_count": 18,
+              "mean_findings_per_ok_pr": 0.5
+            },
+            {
+              "rule_id": "code.global_mutable_state",
+              "rule_family": "code_smell",
+              "hit_prs": 9,
+              "hit_rate_over_ok": 0.25,
+              "finding_count": 100,
+              "mean_findings_per_ok_pr": 2.78
+            }
+          ]
+        },
+        "unanalyzed_reason_counts": {
+          "context_not_established": 494,
+          "missing_framework_context": 154,
+          "path_classification_unavailable": 12,
+          "unsupported_stage04_details": 19
+        },
+        "per_rule": [
+          {
+            "rule_id": "api.signature_changed",
+            "rule_family": "api",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 2,
+            "hit_prs": 0,
+            "not_found_prs": 21,
+            "unanalyzed_prs": 15,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 21,
+            "coverage_rate": 0.5833,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 15
+            }
+          },
+          {
+            "rule_id": "auth.permission_structure_changed",
+            "rule_family": "auth",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 3,
+            "hit_prs": 8,
+            "not_found_prs": 23,
+            "unanalyzed_prs": 5,
+            "unavailable_prs": 0,
+            "finding_count": 15,
+            "applicable_prs": 31,
+            "coverage_rate": 0.8611,
+            "hit_rate_over_ok": 0.2222,
+            "hit_rate_over_applicable": 0.2581,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 5
+            }
+          },
+          {
+            "rule_id": "data.transaction_structure_changed",
+            "rule_family": "data",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 2,
+            "hit_prs": 18,
+            "not_found_prs": 13,
+            "unanalyzed_prs": 5,
+            "unavailable_prs": 0,
+            "finding_count": 103,
+            "applicable_prs": 31,
+            "coverage_rate": 0.8611,
+            "hit_rate_over_ok": 0.5,
+            "hit_rate_over_applicable": 0.5806,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 5
+            }
+          },
+          {
+            "rule_id": "config.configuration_structure_changed",
+            "rule_family": "config",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 1,
+            "hit_prs": 3,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 33,
+            "unavailable_prs": 0,
+            "finding_count": 3,
+            "applicable_prs": 3,
+            "coverage_rate": 0.0833,
+            "hit_rate_over_ok": 0.0833,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 33
+            }
+          },
+          {
+            "rule_id": "code.exception_structure_changed",
+            "rule_family": "code",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 1,
+            "hit_prs": 1,
+            "not_found_prs": 35,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 2,
+            "applicable_prs": 36,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.0278,
+            "hit_rate_over_applicable": 0.0278,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.swallowed_exception",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 1,
+            "unanalyzed_prs": 35,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0278,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 35
+            }
+          },
+          {
+            "rule_id": "code.bare_exception",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 1,
+            "unanalyzed_prs": 35,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0278,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 35
+            }
+          },
+          {
+            "rule_id": "code.dynamic_execution",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 31,
+            "unanalyzed_prs": 5,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 31,
+            "coverage_rate": 0.8611,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 5
+            }
+          },
+          {
+            "rule_id": "code.unmanaged_open",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 31,
+            "unanalyzed_prs": 5,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 31,
+            "coverage_rate": 0.8611,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 5
+            }
+          },
+          {
+            "rule_id": "code.deep_control_flow",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 22,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 5,
+            "applicable_prs": 24,
+            "coverage_rate": 0.6667,
+            "hit_rate_over_ok": 0.0556,
+            "hit_rate_over_applicable": 0.0833,
+            "unanalyzed_reasons": {
+              "context_not_established": 12
+            }
+          },
+          {
+            "rule_id": "code.hardcoded_secret",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 36,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 36,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.global_mutable_state",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 9,
+            "not_found_prs": 21,
+            "unanalyzed_prs": 6,
+            "unavailable_prs": 0,
+            "finding_count": 100,
+            "applicable_prs": 30,
+            "coverage_rate": 0.8333,
+            "hit_rate_over_ok": 0.25,
+            "hit_rate_over_applicable": 0.3,
+            "unanalyzed_reasons": {
+              "context_not_established": 6
+            }
+          },
+          {
+            "rule_id": "data.django_raw_sql_execution",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 28,
+            "unanalyzed_prs": 7,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 29,
+            "coverage_rate": 0.8056,
+            "hit_rate_over_ok": 0.0278,
+            "hit_rate_over_applicable": 0.0345,
+            "unanalyzed_reasons": {
+              "context_not_established": 5,
+              "unsupported_stage04_details": 2
+            }
+          },
+          {
+            "rule_id": "auth.django_csrf_exempt_added",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 4,
+            "unanalyzed_prs": 32,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 4,
+            "coverage_rate": 0.1111,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 25,
+              "missing_framework_context": 7
+            }
+          },
+          {
+            "rule_id": "api.drf_viewset_action_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 36,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 3,
+              "missing_framework_context": 33
+            }
+          },
+          {
+            "rule_id": "data.django_destructive_migration",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 4,
+            "unanalyzed_prs": 30,
+            "unavailable_prs": 0,
+            "finding_count": 30,
+            "applicable_prs": 6,
+            "coverage_rate": 0.1667,
+            "hit_rate_over_ok": 0.0556,
+            "hit_rate_over_applicable": 0.3333,
+            "unanalyzed_reasons": {
+              "context_not_established": 29,
+              "unsupported_stage04_details": 1
+            }
+          },
+          {
+            "rule_id": "auth.drf_permission_policy_downgrade",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 36,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 36
+            }
+          },
+          {
+            "rule_id": "config.django_sensitive_settings_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 36,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 36
+            }
+          },
+          {
+            "rule_id": "data.django_non_null_constraint_tightened",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 11,
+            "unanalyzed_prs": 24,
+            "unavailable_prs": 0,
+            "finding_count": 9,
+            "applicable_prs": 12,
+            "coverage_rate": 0.3333,
+            "hit_rate_over_ok": 0.0278,
+            "hit_rate_over_applicable": 0.0833,
+            "unanalyzed_reasons": {
+              "context_not_established": 21,
+              "unsupported_stage04_details": 3
+            }
+          },
+          {
+            "rule_id": "auth.drf_permission_decorator_removed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 1,
+            "unanalyzed_prs": 35,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0278,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 35
+            }
+          },
+          {
+            "rule_id": "auth.drf_queryset_scope_tighten_bypassed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 36,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 35,
+              "missing_framework_context": 1
+            }
+          },
+          {
+            "rule_id": "data.django_signal_receiver_leak",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 34,
+            "unavailable_prs": 0,
+            "finding_count": 2,
+            "applicable_prs": 2,
+            "coverage_rate": 0.0556,
+            "hit_rate_over_ok": 0.0556,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 34
+            }
+          },
+          {
+            "rule_id": "data.django_field_rename_without_db_column",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 36,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 13,
+              "missing_framework_context": 23
+            }
+          },
+          {
+            "rule_id": "api.drf_public_parameter_added",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 3,
+            "unanalyzed_prs": 33,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 3,
+            "coverage_rate": 0.0833,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 14,
+              "missing_framework_context": 19
+            }
+          },
+          {
+            "rule_id": "api.drf_public_parameter_removed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 35,
+            "unavailable_prs": 0,
+            "finding_count": 8,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0278,
+            "hit_rate_over_ok": 0.0278,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 22,
+              "missing_framework_context": 13
+            }
+          },
+          {
+            "rule_id": "api.django_url_pattern_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 5,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 31,
+            "unavailable_prs": 0,
+            "finding_count": 48,
+            "applicable_prs": 5,
+            "coverage_rate": 0.1389,
+            "hit_rate_over_ok": 0.1389,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 31
+            }
+          },
+          {
+            "rule_id": "code.assert_in_production",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 35,
+            "unavailable_prs": 0,
+            "finding_count": 9,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0278,
+            "hit_rate_over_ok": 0.0278,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 35
+            }
+          },
+          {
+            "rule_id": "code.mutable_default_argument",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 35,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0278,
+            "hit_rate_over_ok": 0.0278,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 22,
+              "unsupported_stage04_details": 13
+            }
+          },
+          {
+            "rule_id": "workflow.test_collaboration_gap",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 1,
+            "hit_prs": 18,
+            "not_found_prs": 6,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 18,
+            "applicable_prs": 24,
+            "coverage_rate": 0.6667,
+            "hit_rate_over_ok": 0.5,
+            "hit_rate_over_applicable": 0.75,
+            "unanalyzed_reasons": {
+              "path_classification_unavailable": 12
+            }
+          }
+        ]
+      },
+      "netbox_targeted": {
+        "total_prs": 12,
+        "ok_prs": 12,
+        "non_ok_prs": 0,
+        "status_counts": {
+          "ok": 12
+        },
+        "outcomes_available_prs": 12,
+        "outcomes_unavailable_prs": 0,
+        "zero_hit_ok_prs": 0,
+        "gatekeeper_lift_prs": 4,
+        "total_findings": 279,
+        "research_summary": {
+          "rule_count": 24,
+          "total_findings": 185,
+          "rules_with_hits": 9,
+          "zero_hit_ok_prs": 1,
+          "high_noise_watch": [
+            {
+              "rule_id": "code.global_mutable_state",
+              "rule_family": "code_smell",
+              "hit_prs": 11,
+              "hit_rate_over_ok": 0.9167,
+              "finding_count": 102,
+              "mean_findings_per_ok_pr": 8.5
+            },
+            {
+              "rule_id": "data.django_destructive_migration",
+              "rule_family": "breaking_impact",
+              "hit_prs": 4,
+              "hit_rate_over_ok": 0.3333,
+              "finding_count": 39,
+              "mean_findings_per_ok_pr": 3.25
+            }
+          ]
+        },
+        "unanalyzed_reason_counts": {
+          "context_not_established": 117,
+          "missing_framework_context": 61,
+          "path_classification_unavailable": 5,
+          "unsupported_stage04_details": 11
+        },
+        "per_rule": [
+          {
+            "rule_id": "api.signature_changed",
+            "rule_family": "api",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 2,
+            "hit_prs": 1,
+            "not_found_prs": 6,
+            "unanalyzed_prs": 5,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 7,
+            "coverage_rate": 0.5833,
+            "hit_rate_over_ok": 0.0833,
+            "hit_rate_over_applicable": 0.1429,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 5
+            }
+          },
+          {
+            "rule_id": "auth.permission_structure_changed",
+            "rule_family": "auth",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 3,
+            "hit_prs": 6,
+            "not_found_prs": 6,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 14,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.5,
+            "hit_rate_over_applicable": 0.5,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "data.transaction_structure_changed",
+            "rule_family": "data",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 2,
+            "hit_prs": 10,
+            "not_found_prs": 2,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 69,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.8333,
+            "hit_rate_over_applicable": 0.8333,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "config.configuration_structure_changed",
+            "rule_family": "config",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 1,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 11,
+            "unavailable_prs": 0,
+            "finding_count": 2,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0833,
+            "hit_rate_over_ok": 0.0833,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 11
+            }
+          },
+          {
+            "rule_id": "code.exception_structure_changed",
+            "rule_family": "code",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 1,
+            "hit_prs": 4,
+            "not_found_prs": 8,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 8,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.3333,
+            "hit_rate_over_applicable": 0.3333,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.swallowed_exception",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 3,
+            "unanalyzed_prs": 8,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 4,
+            "coverage_rate": 0.3333,
+            "hit_rate_over_ok": 0.0833,
+            "hit_rate_over_applicable": 0.25,
+            "unanalyzed_reasons": {
+              "context_not_established": 8
+            }
+          },
+          {
+            "rule_id": "code.bare_exception",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 4,
+            "unanalyzed_prs": 8,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 4,
+            "coverage_rate": 0.3333,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 8
+            }
+          },
+          {
+            "rule_id": "code.dynamic_execution",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 12,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.unmanaged_open",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 12,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.deep_control_flow",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 8,
+            "unanalyzed_prs": 4,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 8,
+            "coverage_rate": 0.6667,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 4
+            }
+          },
+          {
+            "rule_id": "code.hardcoded_secret",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 12,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.global_mutable_state",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 11,
+            "not_found_prs": 1,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 102,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.9167,
+            "hit_rate_over_applicable": 0.9167,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "data.django_raw_sql_execution",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 9,
+            "unanalyzed_prs": 1,
+            "unavailable_prs": 0,
+            "finding_count": 2,
+            "applicable_prs": 11,
+            "coverage_rate": 0.9167,
+            "hit_rate_over_ok": 0.1667,
+            "hit_rate_over_applicable": 0.1818,
+            "unanalyzed_reasons": {
+              "unsupported_stage04_details": 1
+            }
+          },
+          {
+            "rule_id": "auth.django_csrf_exempt_added",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 2,
+            "unanalyzed_prs": 10,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 2,
+            "coverage_rate": 0.1667,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 4,
+              "missing_framework_context": 6
+            }
+          },
+          {
+            "rule_id": "api.drf_viewset_action_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 11,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0833,
+            "hit_rate_over_ok": 0.0833,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 11
+            }
+          },
+          {
+            "rule_id": "data.django_destructive_migration",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 4,
+            "not_found_prs": 4,
+            "unanalyzed_prs": 4,
+            "unavailable_prs": 0,
+            "finding_count": 39,
+            "applicable_prs": 8,
+            "coverage_rate": 0.6667,
+            "hit_rate_over_ok": 0.3333,
+            "hit_rate_over_applicable": 0.5,
+            "unanalyzed_reasons": {
+              "context_not_established": 3,
+              "missing_framework_context": 1
+            }
+          },
+          {
+            "rule_id": "auth.drf_permission_policy_downgrade",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 12
+            }
+          },
+          {
+            "rule_id": "config.django_sensitive_settings_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 12
+            }
+          },
+          {
+            "rule_id": "data.django_non_null_constraint_tightened",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 3,
+            "unanalyzed_prs": 7,
+            "unavailable_prs": 0,
+            "finding_count": 20,
+            "applicable_prs": 5,
+            "coverage_rate": 0.4167,
+            "hit_rate_over_ok": 0.1667,
+            "hit_rate_over_applicable": 0.4,
+            "unanalyzed_reasons": {
+              "context_not_established": 3,
+              "unsupported_stage04_details": 4
+            }
+          },
+          {
+            "rule_id": "auth.drf_permission_decorator_removed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 2,
+            "unanalyzed_prs": 10,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 2,
+            "coverage_rate": 0.1667,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 10
+            }
+          },
+          {
+            "rule_id": "auth.drf_queryset_scope_tighten_bypassed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 11,
+              "missing_framework_context": 1
+            }
+          },
+          {
+            "rule_id": "data.django_signal_receiver_leak",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 10,
+            "unavailable_prs": 0,
+            "finding_count": 2,
+            "applicable_prs": 2,
+            "coverage_rate": 0.1667,
+            "hit_rate_over_ok": 0.1667,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 10
+            }
+          },
+          {
+            "rule_id": "data.django_field_rename_without_db_column",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 1,
+            "unanalyzed_prs": 11,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0833,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 3,
+              "missing_framework_context": 8
+            }
+          },
+          {
+            "rule_id": "api.drf_public_parameter_added",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 3,
+            "unanalyzed_prs": 9,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 3,
+            "coverage_rate": 0.25,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 1,
+              "missing_framework_context": 8
+            }
+          },
+          {
+            "rule_id": "api.drf_public_parameter_removed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 3,
+              "missing_framework_context": 9
+            }
+          },
+          {
+            "rule_id": "api.django_url_pattern_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 10,
+            "unavailable_prs": 0,
+            "finding_count": 16,
+            "applicable_prs": 2,
+            "coverage_rate": 0.1667,
+            "hit_rate_over_ok": 0.1667,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 8,
+              "missing_framework_context": 1,
+              "unsupported_stage04_details": 1
+            }
+          },
+          {
+            "rule_id": "code.assert_in_production",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 12
+            }
+          },
+          {
+            "rule_id": "code.mutable_default_argument",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 2,
+            "unanalyzed_prs": 10,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 2,
+            "coverage_rate": 0.1667,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 5,
+              "unsupported_stage04_details": 5
+            }
+          },
+          {
+            "rule_id": "workflow.test_collaboration_gap",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 1,
+            "hit_prs": 2,
+            "not_found_prs": 5,
+            "unanalyzed_prs": 5,
+            "unavailable_prs": 0,
+            "finding_count": 2,
+            "applicable_prs": 7,
+            "coverage_rate": 0.5833,
+            "hit_rate_over_ok": 0.1667,
+            "hit_rate_over_applicable": 0.2857,
+            "unanalyzed_reasons": {
+              "path_classification_unavailable": 5
+            }
+          }
+        ]
+      },
+      "saleor_non_drf": {
+        "total_prs": 12,
+        "ok_prs": 12,
+        "non_ok_prs": 0,
+        "status_counts": {
+          "ok": 12
+        },
+        "outcomes_available_prs": 12,
+        "outcomes_unavailable_prs": 0,
+        "zero_hit_ok_prs": 1,
+        "gatekeeper_lift_prs": 0,
+        "total_findings": 236,
+        "research_summary": {
+          "rule_count": 24,
+          "total_findings": 98,
+          "rules_with_hits": 3,
+          "zero_hit_ok_prs": 8,
+          "high_noise_watch": [
+            {
+              "rule_id": "code.global_mutable_state",
+              "rule_family": "code_smell",
+              "hit_prs": 2,
+              "hit_rate_over_ok": 0.1667,
+              "finding_count": 96,
+              "mean_findings_per_ok_pr": 8.0
+            }
+          ]
+        },
+        "unanalyzed_reason_counts": {
+          "context_not_established": 143,
+          "missing_framework_context": 44,
+          "path_classification_unavailable": 6,
+          "unsupported_stage04_details": 9
+        },
+        "per_rule": [
+          {
+            "rule_id": "api.signature_changed",
+            "rule_family": "api",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 2,
+            "hit_prs": 5,
+            "not_found_prs": 3,
+            "unanalyzed_prs": 4,
+            "unavailable_prs": 0,
+            "finding_count": 18,
+            "applicable_prs": 8,
+            "coverage_rate": 0.6667,
+            "hit_rate_over_ok": 0.4167,
+            "hit_rate_over_applicable": 0.625,
+            "unanalyzed_reasons": {
+              "context_not_established": 1,
+              "missing_framework_context": 3
+            }
+          },
+          {
+            "rule_id": "auth.permission_structure_changed",
+            "rule_family": "auth",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 3,
+            "hit_prs": 5,
+            "not_found_prs": 7,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 15,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.4167,
+            "hit_rate_over_applicable": 0.4167,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "data.transaction_structure_changed",
+            "rule_family": "data",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 2,
+            "hit_prs": 9,
+            "not_found_prs": 3,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 96,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.75,
+            "hit_rate_over_applicable": 0.75,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "config.configuration_structure_changed",
+            "rule_family": "config",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 1,
+            "hit_prs": 2,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 10,
+            "unavailable_prs": 0,
+            "finding_count": 3,
+            "applicable_prs": 2,
+            "coverage_rate": 0.1667,
+            "hit_rate_over_ok": 0.1667,
+            "hit_rate_over_applicable": 1.0,
+            "unanalyzed_reasons": {
+              "missing_framework_context": 10
+            }
+          },
+          {
+            "rule_id": "code.exception_structure_changed",
+            "rule_family": "code",
+            "registry_lifecycle": "historical_baseline",
+            "default_weight": 1,
+            "hit_prs": 4,
+            "not_found_prs": 8,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 6,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.3333,
+            "hit_rate_over_applicable": 0.3333,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.swallowed_exception",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 3,
+            "unanalyzed_prs": 9,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 3,
+            "coverage_rate": 0.25,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 9
+            }
+          },
+          {
+            "rule_id": "code.bare_exception",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 3,
+            "unanalyzed_prs": 9,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 3,
+            "coverage_rate": 0.25,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 9
+            }
+          },
+          {
+            "rule_id": "code.dynamic_execution",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 11,
+            "unanalyzed_prs": 1,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 11,
+            "coverage_rate": 0.9167,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 1
+            }
+          },
+          {
+            "rule_id": "code.unmanaged_open",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 11,
+            "unanalyzed_prs": 1,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 11,
+            "coverage_rate": 0.9167,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 1
+            }
+          },
+          {
+            "rule_id": "code.deep_control_flow",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 8,
+            "unanalyzed_prs": 4,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 8,
+            "coverage_rate": 0.6667,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 4
+            }
+          },
+          {
+            "rule_id": "code.hardcoded_secret",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 1,
+            "not_found_prs": 11,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.0833,
+            "hit_rate_over_applicable": 0.0833,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "code.global_mutable_state",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 2,
+            "not_found_prs": 10,
+            "unanalyzed_prs": 0,
+            "unavailable_prs": 0,
+            "finding_count": 96,
+            "applicable_prs": 12,
+            "coverage_rate": 1.0,
+            "hit_rate_over_ok": 0.1667,
+            "hit_rate_over_applicable": 0.1667,
+            "unanalyzed_reasons": {}
+          },
+          {
+            "rule_id": "data.django_raw_sql_execution",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 11,
+            "unanalyzed_prs": 1,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 11,
+            "coverage_rate": 0.9167,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 1
+            }
+          },
+          {
+            "rule_id": "auth.django_csrf_exempt_added",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 4,
+            "unanalyzed_prs": 8,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 4,
+            "coverage_rate": 0.3333,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 2,
+              "missing_framework_context": 5,
+              "unsupported_stage04_details": 1
+            }
+          },
+          {
+            "rule_id": "api.drf_viewset_action_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 3,
+              "missing_framework_context": 9
+            }
+          },
+          {
+            "rule_id": "data.django_destructive_migration",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 3,
+            "unanalyzed_prs": 9,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 3,
+            "coverage_rate": 0.25,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 9
+            }
+          },
+          {
+            "rule_id": "auth.drf_permission_policy_downgrade",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 12
+            }
+          },
+          {
+            "rule_id": "config.django_sensitive_settings_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 12
+            }
+          },
+          {
+            "rule_id": "data.django_non_null_constraint_tightened",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 3,
+            "unanalyzed_prs": 9,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 3,
+            "coverage_rate": 0.25,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 9
+            }
+          },
+          {
+            "rule_id": "auth.drf_permission_decorator_removed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 4,
+            "unanalyzed_prs": 8,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 4,
+            "coverage_rate": 0.3333,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 8
+            }
+          },
+          {
+            "rule_id": "auth.drf_queryset_scope_tighten_bypassed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 12
+            }
+          },
+          {
+            "rule_id": "data.django_signal_receiver_leak",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 12
+            }
+          },
+          {
+            "rule_id": "data.django_field_rename_without_db_column",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 3,
+              "missing_framework_context": 9
+            }
+          },
+          {
+            "rule_id": "api.drf_public_parameter_added",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 1,
+            "unanalyzed_prs": 11,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 1,
+            "coverage_rate": 0.0833,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 6,
+              "missing_framework_context": 5
+            }
+          },
+          {
+            "rule_id": "api.drf_public_parameter_removed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 9,
+              "missing_framework_context": 3
+            }
+          },
+          {
+            "rule_id": "api.django_url_pattern_changed",
+            "rule_family": "backend_contract",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 12
+            }
+          },
+          {
+            "rule_id": "code.assert_in_production",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 8,
+            "unanalyzed_prs": 4,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 8,
+            "coverage_rate": 0.6667,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
+            "unanalyzed_reasons": {
+              "context_not_established": 4
+            }
+          },
+          {
+            "rule_id": "code.mutable_default_argument",
+            "rule_family": "code_smell",
+            "registry_lifecycle": "implemented",
+            "default_weight": 0,
+            "hit_prs": 0,
+            "not_found_prs": 0,
+            "unanalyzed_prs": 12,
+            "unavailable_prs": 0,
+            "finding_count": 0,
+            "applicable_prs": 0,
+            "coverage_rate": 0.0,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": null,
+            "unanalyzed_reasons": {
+              "context_not_established": 4,
+              "unsupported_stage04_details": 8
+            }
+          },
+          {
+            "rule_id": "workflow.test_collaboration_gap",
+            "rule_family": "breaking_impact",
+            "registry_lifecycle": "implemented",
+            "default_weight": 1,
+            "hit_prs": 1,
+            "not_found_prs": 5,
+            "unanalyzed_prs": 6,
+            "unavailable_prs": 0,
+            "finding_count": 1,
+            "applicable_prs": 6,
+            "coverage_rate": 0.5,
+            "hit_rate_over_ok": 0.0833,
+            "hit_rate_over_applicable": 0.1667,
+            "unanalyzed_reasons": {
+              "path_classification_unavailable": 6
+            }
+          }
+        ]
+      }
+    }
+  },
+  "annotations": null,
+  "preset_comparison": {
+    "schema_version": "prisk.eval.preset_comparison.v1",
+    "dataset_prs": 76,
+    "runs": [
+      {
+        "label": "legacy_baseline",
+        "preset": "legacy_baseline",
+        "config_digest": "5a629d3cd7f21dbd",
+        "config_snapshot": {
+          "schema_version": "config.snapshot.v1",
+          "preset": "legacy_baseline",
+          "preset_name": "历史兼容基线",
+          "customized": false,
+          "config_digest": "5a629d3cd7f21dbd",
+          "enabled_rule_count": 29,
+          "disabled_rule_count": 0,
+          "enabled_rules": [
+            "api.signature_changed",
+            "auth.permission_structure_changed",
+            "data.transaction_structure_changed",
+            "config.configuration_structure_changed",
+            "code.exception_structure_changed",
+            "code.swallowed_exception",
+            "code.bare_exception",
+            "code.dynamic_execution",
+            "code.unmanaged_open",
+            "code.deep_control_flow",
+            "code.hardcoded_secret",
+            "code.global_mutable_state",
+            "data.django_raw_sql_execution",
+            "auth.django_csrf_exempt_added",
+            "api.drf_viewset_action_changed",
+            "data.django_destructive_migration",
+            "auth.drf_permission_policy_downgrade",
+            "config.django_sensitive_settings_changed",
+            "data.django_non_null_constraint_tightened",
+            "auth.drf_permission_decorator_removed",
+            "auth.drf_queryset_scope_tighten_bypassed",
+            "data.django_signal_receiver_leak",
+            "data.django_field_rename_without_db_column",
+            "api.drf_public_parameter_added",
+            "api.drf_public_parameter_removed",
+            "api.django_url_pattern_changed",
+            "code.assert_in_production",
+            "code.mutable_default_argument",
+            "workflow.test_collaboration_gap"
+          ],
+          "disabled_rules": [],
+          "rule_weights": {
+            "api.signature_changed": 2,
+            "auth.permission_structure_changed": 3,
+            "data.transaction_structure_changed": 2,
+            "config.configuration_structure_changed": 1,
+            "code.exception_structure_changed": 1,
+            "code.swallowed_exception": 0,
+            "code.bare_exception": 0,
+            "code.dynamic_execution": 0,
+            "code.unmanaged_open": 0,
+            "code.deep_control_flow": 0,
+            "code.hardcoded_secret": 0,
+            "code.global_mutable_state": 0,
+            "data.django_raw_sql_execution": 0,
+            "auth.django_csrf_exempt_added": 0,
+            "api.drf_viewset_action_changed": 0,
+            "data.django_destructive_migration": 0,
+            "auth.drf_permission_policy_downgrade": 0,
+            "config.django_sensitive_settings_changed": 0,
+            "data.django_non_null_constraint_tightened": 0,
+            "auth.drf_permission_decorator_removed": 0,
+            "auth.drf_queryset_scope_tighten_bypassed": 0,
+            "data.django_signal_receiver_leak": 0,
+            "data.django_field_rename_without_db_column": 0,
+            "api.drf_public_parameter_added": 0,
+            "api.drf_public_parameter_removed": 0,
+            "api.django_url_pattern_changed": 0,
+            "code.assert_in_production": 0,
+            "code.mutable_default_argument": 0,
+            "workflow.test_collaboration_gap": 1
+          },
+          "test_collaboration_enabled": true,
+          "test_collaboration_weight": 1,
+          "thresholds": {
+            "medium": 30,
+            "high": 65
+          },
+          "rule_thresholds": {
+            "code.deep_control_flow": {
+              "max_depth": 4
+            },
+            "code.hardcoded_secret": {
+              "min_length": 8
+            }
+          }
+        },
+        "total_prs": 76,
+        "ok_prs": 76,
+        "mean_score": 29.08,
+        "median_score": 20.0,
+        "p90_score": 60.0,
+        "min_score": 0,
+        "max_score": 80,
+        "risk_level_counts": {
+          "low": 38,
+          "medium": 28,
+          "high": 10
+        },
+        "gatekeeper_lift_prs": 6,
+        "zero_finding_prs": 7,
+        "mean_findings_per_pr": 12.89
+      },
+      {
+        "label": "balanced",
+        "preset": "balanced",
+        "config_digest": "ad361af7325f7fbf",
+        "config_snapshot": {
+          "schema_version": "config.snapshot.v1",
+          "preset": "balanced",
+          "preset_name": "均衡基线",
+          "customized": false,
+          "config_digest": "ad361af7325f7fbf",
+          "enabled_rule_count": 29,
+          "disabled_rule_count": 0,
+          "enabled_rules": [
+            "api.signature_changed",
+            "auth.permission_structure_changed",
+            "data.transaction_structure_changed",
+            "config.configuration_structure_changed",
+            "code.exception_structure_changed",
+            "code.swallowed_exception",
+            "code.bare_exception",
+            "code.dynamic_execution",
+            "code.unmanaged_open",
+            "code.deep_control_flow",
+            "code.hardcoded_secret",
+            "code.global_mutable_state",
+            "data.django_raw_sql_execution",
+            "auth.django_csrf_exempt_added",
+            "api.drf_viewset_action_changed",
+            "data.django_destructive_migration",
+            "auth.drf_permission_policy_downgrade",
+            "config.django_sensitive_settings_changed",
+            "data.django_non_null_constraint_tightened",
+            "auth.drf_permission_decorator_removed",
+            "auth.drf_queryset_scope_tighten_bypassed",
+            "data.django_signal_receiver_leak",
+            "data.django_field_rename_without_db_column",
+            "api.drf_public_parameter_added",
+            "api.drf_public_parameter_removed",
+            "api.django_url_pattern_changed",
+            "code.assert_in_production",
+            "code.mutable_default_argument",
+            "workflow.test_collaboration_gap"
+          ],
+          "disabled_rules": [],
+          "rule_weights": {
+            "api.signature_changed": 2,
+            "auth.permission_structure_changed": 3,
+            "data.transaction_structure_changed": 2,
+            "config.configuration_structure_changed": 2,
+            "code.exception_structure_changed": 2,
+            "code.swallowed_exception": 2,
+            "code.bare_exception": 2,
+            "code.dynamic_execution": 3,
+            "code.unmanaged_open": 2,
+            "code.deep_control_flow": 2,
+            "code.hardcoded_secret": 3,
+            "code.global_mutable_state": 1,
+            "data.django_raw_sql_execution": 2,
+            "auth.django_csrf_exempt_added": 2,
+            "api.drf_viewset_action_changed": 2,
+            "data.django_destructive_migration": 3,
+            "auth.drf_permission_policy_downgrade": 3,
+            "config.django_sensitive_settings_changed": 2,
+            "data.django_non_null_constraint_tightened": 2,
+            "auth.drf_permission_decorator_removed": 3,
+            "auth.drf_queryset_scope_tighten_bypassed": 2,
+            "data.django_signal_receiver_leak": 1,
+            "data.django_field_rename_without_db_column": 2,
+            "api.drf_public_parameter_added": 1,
+            "api.drf_public_parameter_removed": 2,
+            "api.django_url_pattern_changed": 1,
+            "code.assert_in_production": 1,
+            "code.mutable_default_argument": 1,
+            "workflow.test_collaboration_gap": 1
+          },
+          "test_collaboration_enabled": true,
+          "test_collaboration_weight": 1,
+          "thresholds": {
+            "medium": 30,
+            "high": 65
+          },
+          "rule_thresholds": {
+            "code.deep_control_flow": {
+              "max_depth": 4
+            },
+            "code.hardcoded_secret": {
+              "min_length": 8
+            }
+          }
+        },
+        "total_prs": 76,
+        "ok_prs": 76,
+        "mean_score": 8.16,
+        "median_score": 7.0,
+        "p90_score": 18.0,
+        "min_score": 0,
+        "max_score": 32,
+        "risk_level_counts": {
+          "low": 70,
+          "medium": 0,
+          "high": 6
+        },
+        "gatekeeper_lift_prs": 6,
+        "zero_finding_prs": 7,
+        "mean_findings_per_pr": 12.89
+      },
+      {
+        "label": "security_focus",
+        "preset": "security_focus",
+        "config_digest": "9c6c3cdc0a633ef9",
+        "config_snapshot": {
+          "schema_version": "config.snapshot.v1",
+          "preset": "security_focus",
+          "preset_name": "安全加固审查",
+          "customized": false,
+          "config_digest": "9c6c3cdc0a633ef9",
+          "enabled_rule_count": 29,
+          "disabled_rule_count": 0,
+          "enabled_rules": [
+            "api.signature_changed",
+            "auth.permission_structure_changed",
+            "data.transaction_structure_changed",
+            "config.configuration_structure_changed",
+            "code.exception_structure_changed",
+            "code.swallowed_exception",
+            "code.bare_exception",
+            "code.dynamic_execution",
+            "code.unmanaged_open",
+            "code.deep_control_flow",
+            "code.hardcoded_secret",
+            "code.global_mutable_state",
+            "data.django_raw_sql_execution",
+            "auth.django_csrf_exempt_added",
+            "api.drf_viewset_action_changed",
+            "data.django_destructive_migration",
+            "auth.drf_permission_policy_downgrade",
+            "config.django_sensitive_settings_changed",
+            "data.django_non_null_constraint_tightened",
+            "auth.drf_permission_decorator_removed",
+            "auth.drf_queryset_scope_tighten_bypassed",
+            "data.django_signal_receiver_leak",
+            "data.django_field_rename_without_db_column",
+            "api.drf_public_parameter_added",
+            "api.drf_public_parameter_removed",
+            "api.django_url_pattern_changed",
+            "code.assert_in_production",
+            "code.mutable_default_argument",
+            "workflow.test_collaboration_gap"
+          ],
+          "disabled_rules": [],
+          "rule_weights": {
+            "api.signature_changed": 1,
+            "auth.permission_structure_changed": 4,
+            "data.transaction_structure_changed": 1,
+            "config.configuration_structure_changed": 2,
+            "code.exception_structure_changed": 1,
+            "code.swallowed_exception": 1,
+            "code.bare_exception": 1,
+            "code.dynamic_execution": 4,
+            "code.unmanaged_open": 3,
+            "code.deep_control_flow": 1,
+            "code.hardcoded_secret": 5,
+            "code.global_mutable_state": 1,
+            "data.django_raw_sql_execution": 4,
+            "auth.django_csrf_exempt_added": 4,
+            "api.drf_viewset_action_changed": 1,
+            "data.django_destructive_migration": 1,
+            "auth.drf_permission_policy_downgrade": 5,
+            "config.django_sensitive_settings_changed": 4,
+            "data.django_non_null_constraint_tightened": 1,
+            "auth.drf_permission_decorator_removed": 5,
+            "auth.drf_queryset_scope_tighten_bypassed": 3,
+            "data.django_signal_receiver_leak": 1,
+            "data.django_field_rename_without_db_column": 1,
+            "api.drf_public_parameter_added": 1,
+            "api.drf_public_parameter_removed": 1,
+            "api.django_url_pattern_changed": 1,
+            "code.assert_in_production": 2,
+            "code.mutable_default_argument": 1,
+            "workflow.test_collaboration_gap": 1
+          },
+          "test_collaboration_enabled": true,
+          "test_collaboration_weight": 1,
+          "thresholds": {
+            "medium": 25,
+            "high": 55
+          },
+          "rule_thresholds": {
+            "code.deep_control_flow": {
+              "max_depth": 4
+            },
+            "code.hardcoded_secret": {
+              "min_length": 6
+            }
+          }
+        },
+        "total_prs": 76,
+        "ok_prs": 76,
+        "mean_score": 6.14,
+        "median_score": 5.0,
+        "p90_score": 15.0,
+        "min_score": 0,
+        "max_score": 23,
+        "risk_level_counts": {
+          "low": 70,
+          "medium": 0,
+          "high": 6
+        },
+        "gatekeeper_lift_prs": 6,
+        "zero_finding_prs": 7,
+        "mean_findings_per_pr": 12.89
+      },
+      {
+        "label": "framework_upgrade",
+        "preset": "framework_upgrade",
+        "config_digest": "4f8fd1349b08f324",
+        "config_snapshot": {
+          "schema_version": "config.snapshot.v1",
+          "preset": "framework_upgrade",
+          "preset_name": "框架与迁移升级",
+          "customized": false,
+          "config_digest": "4f8fd1349b08f324",
+          "enabled_rule_count": 29,
+          "disabled_rule_count": 0,
+          "enabled_rules": [
+            "api.signature_changed",
+            "auth.permission_structure_changed",
+            "data.transaction_structure_changed",
+            "config.configuration_structure_changed",
+            "code.exception_structure_changed",
+            "code.swallowed_exception",
+            "code.bare_exception",
+            "code.dynamic_execution",
+            "code.unmanaged_open",
+            "code.deep_control_flow",
+            "code.hardcoded_secret",
+            "code.global_mutable_state",
+            "data.django_raw_sql_execution",
+            "auth.django_csrf_exempt_added",
+            "api.drf_viewset_action_changed",
+            "data.django_destructive_migration",
+            "auth.drf_permission_policy_downgrade",
+            "config.django_sensitive_settings_changed",
+            "data.django_non_null_constraint_tightened",
+            "auth.drf_permission_decorator_removed",
+            "auth.drf_queryset_scope_tighten_bypassed",
+            "data.django_signal_receiver_leak",
+            "data.django_field_rename_without_db_column",
+            "api.drf_public_parameter_added",
+            "api.drf_public_parameter_removed",
+            "api.django_url_pattern_changed",
+            "code.assert_in_production",
+            "code.mutable_default_argument",
+            "workflow.test_collaboration_gap"
+          ],
+          "disabled_rules": [],
+          "rule_weights": {
+            "api.signature_changed": 3,
+            "auth.permission_structure_changed": 1,
+            "data.transaction_structure_changed": 3,
+            "config.configuration_structure_changed": 2,
+            "code.exception_structure_changed": 1,
+            "code.swallowed_exception": 1,
+            "code.bare_exception": 1,
+            "code.dynamic_execution": 1,
+            "code.unmanaged_open": 1,
+            "code.deep_control_flow": 1,
+            "code.hardcoded_secret": 1,
+            "code.global_mutable_state": 1,
+            "data.django_raw_sql_execution": 1,
+            "auth.django_csrf_exempt_added": 1,
+            "api.drf_viewset_action_changed": 4,
+            "data.django_destructive_migration": 5,
+            "auth.drf_permission_policy_downgrade": 1,
+            "config.django_sensitive_settings_changed": 1,
+            "data.django_non_null_constraint_tightened": 4,
+            "auth.drf_permission_decorator_removed": 1,
+            "auth.drf_queryset_scope_tighten_bypassed": 1,
+            "data.django_signal_receiver_leak": 2,
+            "data.django_field_rename_without_db_column": 4,
+            "api.drf_public_parameter_added": 3,
+            "api.drf_public_parameter_removed": 4,
+            "api.django_url_pattern_changed": 4,
+            "code.assert_in_production": 1,
+            "code.mutable_default_argument": 1,
+            "workflow.test_collaboration_gap": 1
+          },
+          "test_collaboration_enabled": true,
+          "test_collaboration_weight": 1,
+          "thresholds": {
+            "medium": 30,
+            "high": 65
+          },
+          "rule_thresholds": {
+            "code.deep_control_flow": {
+              "max_depth": 4
+            },
+            "code.hardcoded_secret": {
+              "min_length": 8
+            }
+          }
+        },
+        "total_prs": 76,
+        "ok_prs": 76,
+        "mean_score": 8.86,
+        "median_score": 7.0,
+        "p90_score": 20.0,
+        "min_score": 0,
+        "max_score": 48,
+        "risk_level_counts": {
+          "low": 70,
+          "medium": 0,
+          "high": 6
+        },
+        "gatekeeper_lift_prs": 6,
+        "zero_finding_prs": 7,
+        "mean_findings_per_pr": 12.89
+      },
+      {
+        "label": "daily_review",
+        "preset": "daily_review",
+        "config_digest": "f4572f2e36a3bb0e",
+        "config_snapshot": {
+          "schema_version": "config.snapshot.v1",
+          "preset": "daily_review",
+          "preset_name": "日常代码合规",
+          "customized": false,
+          "config_digest": "f4572f2e36a3bb0e",
+          "enabled_rule_count": 29,
+          "disabled_rule_count": 0,
+          "enabled_rules": [
+            "api.signature_changed",
+            "auth.permission_structure_changed",
+            "data.transaction_structure_changed",
+            "config.configuration_structure_changed",
+            "code.exception_structure_changed",
+            "code.swallowed_exception",
+            "code.bare_exception",
+            "code.dynamic_execution",
+            "code.unmanaged_open",
+            "code.deep_control_flow",
+            "code.hardcoded_secret",
+            "code.global_mutable_state",
+            "data.django_raw_sql_execution",
+            "auth.django_csrf_exempt_added",
+            "api.drf_viewset_action_changed",
+            "data.django_destructive_migration",
+            "auth.drf_permission_policy_downgrade",
+            "config.django_sensitive_settings_changed",
+            "data.django_non_null_constraint_tightened",
+            "auth.drf_permission_decorator_removed",
+            "auth.drf_queryset_scope_tighten_bypassed",
+            "data.django_signal_receiver_leak",
+            "data.django_field_rename_without_db_column",
+            "api.drf_public_parameter_added",
+            "api.drf_public_parameter_removed",
+            "api.django_url_pattern_changed",
+            "code.assert_in_production",
+            "code.mutable_default_argument",
+            "workflow.test_collaboration_gap"
+          ],
+          "disabled_rules": [],
+          "rule_weights": {
+            "api.signature_changed": 1,
+            "auth.permission_structure_changed": 1,
+            "data.transaction_structure_changed": 1,
+            "config.configuration_structure_changed": 1,
+            "code.exception_structure_changed": 2,
+            "code.swallowed_exception": 4,
+            "code.bare_exception": 4,
+            "code.dynamic_execution": 1,
+            "code.unmanaged_open": 3,
+            "code.deep_control_flow": 4,
+            "code.hardcoded_secret": 1,
+            "code.global_mutable_state": 2,
+            "data.django_raw_sql_execution": 1,
+            "auth.django_csrf_exempt_added": 1,
+            "api.drf_viewset_action_changed": 1,
+            "data.django_destructive_migration": 1,
+            "auth.drf_permission_policy_downgrade": 1,
+            "config.django_sensitive_settings_changed": 1,
+            "data.django_non_null_constraint_tightened": 1,
+            "auth.drf_permission_decorator_removed": 1,
+            "auth.drf_queryset_scope_tighten_bypassed": 1,
+            "data.django_signal_receiver_leak": 1,
+            "data.django_field_rename_without_db_column": 1,
+            "api.drf_public_parameter_added": 1,
+            "api.drf_public_parameter_removed": 1,
+            "api.django_url_pattern_changed": 1,
+            "code.assert_in_production": 3,
+            "code.mutable_default_argument": 4,
+            "workflow.test_collaboration_gap": 5
+          },
+          "test_collaboration_enabled": true,
+          "test_collaboration_weight": 5,
+          "thresholds": {
+            "medium": 30,
+            "high": 60
+          },
+          "rule_thresholds": {
+            "code.deep_control_flow": {
+              "max_depth": 3
+            },
+            "code.hardcoded_secret": {
+              "min_length": 8
+            }
+          }
+        },
+        "total_prs": 76,
+        "ok_prs": 76,
+        "mean_score": 9.36,
+        "median_score": 10.0,
+        "p90_score": 18.0,
+        "min_score": 0,
+        "max_score": 41,
+        "risk_level_counts": {
+          "low": 70,
+          "medium": 0,
+          "high": 6
+        },
+        "gatekeeper_lift_prs": 6,
+        "zero_finding_prs": 7,
+        "mean_findings_per_pr": 12.89
+      }
+    ]
+  },
+  "hit_slices_summary": {
+    "total_hits": 552,
+    "rules_triggered": 16
+  }
+}
