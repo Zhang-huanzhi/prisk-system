@@ -10,6 +10,8 @@
 | [`validation-strategy.md`](validation-strategy.md) | `v1.4.0` 有效性验证方案总纲：四步闭环、规则举证责任分层与落地节奏 | 已对齐 `ADR-0002`（Task 033） |
 | [`protocol.md`](protocol.md) | 正式实证评估基础协议：136 条物理隔离红线、NetBox 双轨与双外部对照仓抽样口径、`analyze_branches` 执行规范 | 已对齐 `ADR-0002`（Task 033） |
 | [`golden-benchmark-report.md`](golden-benchmark-report.md) / [`.json`](golden-benchmark-report.json) | 24 条研究规则端到端闭集黄金验证报告（走完整 `analyze_branches` 管线，逐条核验 `Hit / NotFound / Unanalyzed`、Gatekeeper 与阈值参数） | 已实跑固化（Task 033） |
+| [`runs/v1.4-formal/empirical-health-report.md`](runs/v1.4-formal/empirical-health-report.md) / [`.json`](runs/v1.4-formal/empirical-health-report.json) | 76 条四轨隔离真实 PR（NetBox 随机 36 + 靶向 12 + Saleor 12 + DefectDojo 16）三态分布、高噪候选与预设初跑体检报告 | 已实跑固化（Task 034） |
+| [`runs/v1.4-formal/hit-slices-review.md`](runs/v1.4-formal/hit-slices-review.md) | 24 条研究规则在 76 条真实 PR 中触发的全部 552 条 `Hit` 代码切片透明审阅清单 | 已实跑固化（Task 034） |
 | [`annotation-guide.md`](annotation-guide.md) | 真实 `Hit` 切片透明审阅与四值归类格式参考（`prisk.eval.annotation.v1`） | 辅助参考（Task 033 对齐） |
 | [`exclusion-list.json`](exclusion-list.json) | 机器可读的永久排除清单：合并导出 `v1.0.0`（120 条）与 `v1.1.0`（16 条）共 136 个 NetBox PR 编号及源 SHA-256 指纹 | 已同步生成（Task 031） |
 
@@ -28,8 +30,29 @@ backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli golden-bench `
 # 2. 校验 exclusion-list.json 与 v1.0.0/v1.1.0 源清单严格同步（136 条，交叉重叠 0）
 backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli sync-exclusion --check
 
-# 3. 校验任意正式数据集 JSONL / 清单与永久排除清单零重叠、无重复且含合法 SHA
-backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli check-isolation path/to/formal-track-a.jsonl --require-track
+# 3. 校验四轨正式数据集与永久排除清单零重叠、跨轨无重复且含合法 SHA/track
+backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli check-isolation `
+  docs/evaluation/formal-v1.4/runs/v1.4-formal/netbox-track-a.jsonl `
+  docs/evaluation/formal-v1.4/runs/v1.4-formal/netbox-track-b.jsonl `
+  docs/evaluation/formal-v1.4/runs/v1.4-formal/saleor-external.jsonl `
+  docs/evaluation/formal-v1.4/runs/v1.4-formal/defectdojo-external.jsonl `
+  --require-track
+
+# 4. 基于 analyze_branches 批跑隔离真实 PR（支持断点续跑）并生成体检报告与 Hit 切片审阅清单
+backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli run-batch `
+  docs/evaluation/formal-v1.4/runs/v1.4-formal/netbox-track-a.jsonl `
+  docs/evaluation/formal-v1.4/runs/v1.4-formal/netbox-track-b.jsonl `
+  docs/evaluation/formal-v1.4/runs/v1.4-formal/saleor-external.jsonl `
+  docs/evaluation/formal-v1.4/runs/v1.4-formal/defectdojo-external.jsonl `
+  --preset balanced `
+  --output docs/evaluation/formal-v1.4/runs/v1.4-formal/reports.jsonl
+
+backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli aggregate `
+  --reports docs/evaluation/formal-v1.4/runs/v1.4-formal/reports.jsonl `
+  --preset legacy_baseline --preset balanced --preset security_focus --preset framework_upgrade --preset daily_review `
+  --json-output docs/evaluation/formal-v1.4/runs/v1.4-formal/empirical-health-report.json `
+  --markdown-output docs/evaluation/formal-v1.4/runs/v1.4-formal/empirical-health-report.md `
+  --hit-slices-output docs/evaluation/formal-v1.4/runs/v1.4-formal/hit-slices-review.md
 ```
 
-> 注：Task `033` 已完成四步务实方案定案、24 条规则三方规范对齐以及端到端闭集黄金验证集；下一步 Task `034` 将 `eval_cli` 聚合与对比入口直接适配 `analyze_branches` 的 `stage08.branch-report.v1`，并在 NetBox、`saleor/saleor` 与 `DefectDojo/django-DefectDojo` 上开展隔离真实 PR 采跑与 `Hit` 切片体检。
+> 注：Task `034` 已完成 76 条四轨真实 PR 批跑与 `Hit` 切片透明导出；下一步 Task `035` 将基于本批固化快照离线完成高噪规则治理（重点治理 `code.global_mutable_state`）、24 条研究规则权重与阈值校准及 `validated` 生命周期晋升。

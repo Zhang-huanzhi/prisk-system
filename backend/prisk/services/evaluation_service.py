@@ -3,16 +3,21 @@
 from __future__ import annotations
 
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import json
 import random
 import shutil
 import subprocess
+import tempfile
+import time
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Callable
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote
+from urllib.request import Request, urlopen
 
-from ..domain.config import PRESETS
+from ..domain.config import PRESET_BALANCED, PRESETS
 from ..domain.evaluation import (
     DEFAULT_TARGET_REPO,
     EMPIRICAL_REPORT_SCHEMA_VERSION,
@@ -20,14 +25,18 @@ from ..domain.evaluation import (
     build_exclusion_payload,
     compare_preset_runs,
     evaluate_annotations,
+    extract_hit_slices,
+    infer_cohort_label,
     load_config_payload,
     load_dataset_records,
     load_exclusion_numbers_from_sources,
     render_empirical_report_markdown,
+    render_hit_slices_markdown,
     summarize_stage05_outcomes,
     verify_dataset_isolation,
 )
 from ..paths import project_root
+from .branch_analysis import analyze_branches
 
 GhRunner = Callable[[list[str]], Any]
 
@@ -98,6 +107,43 @@ def default_gh_runner(args: list[str]) -> Any:
     if not raw:
         return {}
     return json.loads(raw)
+
+
+def _make_fast_gh_runner() -> GhRunner:
+    """Build a direct HTTPS GitHub API runner using the local `gh auth token` (avoids per-request subprocess overhead)."""
+    try:
+        gh_exe = _default_gh_executable()
+        tok = subprocess.run([gh_exe, "auth", "token"], capture_output=True, text=True, encoding="utf-8", check=False)
+        token = tok.stdout.strip() if tok.returncode == 0 else ""
+    except RuntimeError:
+        token = ""
+    if not token:
+        return default_gh_runner
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "prisk-eval/1.4",
+    }
+
+    def _fast_runner(args: list[str]) -> Any:
+        if len(args) >= 2 and args[0] == "api":
+            endpoint = args[1].lstrip("/")
+            url = endpoint if endpoint.startswith("https://") else f"https://api.github.com/{endpoint}"
+            req = Request(url, headers=headers, method="GET")
+            try:
+                with urlopen(req, timeout=30) as resp:
+                    raw = resp.read().decode("utf-8", errors="replace").strip()
+                    return json.loads(raw) if raw else {}
+            except HTTPError as exc:
+                body = exc.read().decode("utf-8", errors="replace").strip()
+                raise RuntimeError(f"GitHub API HTTP {exc.code} ({endpoint}): {body[:200]}") from exc
+            except URLError as exc:
+                raise RuntimeError(f"GitHub API 网络错误 ({endpoint}): {exc.reason}") from exc
+        return default_gh_runner(args)
+
+    return _fast_runner
 
 
 def load_exclusion_numbers(
@@ -261,11 +307,13 @@ def sample_github_prs(
     *,
     repo: str = DEFAULT_TARGET_REPO,
     track: str = "track_a_random",
+    cohort: str | None = None,
     target_count: int = 36,
     seed: int = 20261113,
     windows: list[tuple[str, str]] | None = None,
     query_terms: list[str] | None = None,
     per_query_limit: int = 30,
+    max_changed_files: int | None = 80,
     extra_exclude_paths: list[Path] | None = None,
     output_path: Path | None = None,
     manifest_path: Path | None = None,
@@ -344,6 +392,14 @@ def sample_github_prs(
                 if not (base_sha and head_sha):
                     skip_counts["missing_sha"] += 1
                     continue
+                if not merge_sha:
+                    skip_counts["missing_merge_sha"] += 1
+                    continue
+
+                raw_changed_files = pr_detail.get("changed_files")
+                if max_changed_files is not None and isinstance(raw_changed_files, int) and raw_changed_files > max_changed_files:
+                    skip_counts["too_many_files"] += 1
+                    continue
 
                 files_resp = runner(["api", f"repos/{repo}/pulls/{pr_number}/files?per_page=100"])
                 file_items = files_resp if isinstance(files_resp, list) else []
@@ -356,11 +412,17 @@ def sample_github_prs(
                     skip_counts["no_python_changes"] += 1
                     continue
 
-                changed_files = int(pr_detail.get("changed_files") or len(file_items))
+                changed_files = int(raw_changed_files or len(file_items))
+                if max_changed_files is not None and changed_files > max_changed_files:
+                    skip_counts["too_many_files"] += 1
+                    continue
+
+                resolved_cohort = cohort or infer_cohort_label(repo, track)
                 candidates.append({
                     "repo": repo,
                     "pr_number": pr_number,
                     "track": track,
+                    "cohort": resolved_cohort,
                     "title": pr_detail.get("title") or "",
                     "url": pr_detail.get("html_url") or f"https://github.com/{repo}/pull/{pr_number}",
                     "author": (pr_detail.get("user") or {}).get("login") or "",
@@ -447,9 +509,18 @@ def _fetch_repo_file_bytes(
 ) -> bytes:
     encoded_path = quote(file_path, safe="/")
     payload = runner(["api", f"repos/{repo}/contents/{encoded_path}?ref={quote(ref, safe='')}"])
-    if not isinstance(payload, dict) or payload.get("encoding") != "base64" or "content" not in payload:
-        raise RuntimeError(f"无法读取仓库文件 base64 内容: {repo}:{file_path}@{ref}")
-    return base64.b64decode(str(payload["content"]).encode("ascii"))
+    if isinstance(payload, dict) and payload.get("encoding") == "base64" and "content" in payload:
+        return base64.b64decode(str(payload["content"]).encode("ascii"))
+    if isinstance(payload, dict) and payload.get("sha"):
+        blob = runner(["api", f"repos/{repo}/git/blobs/{payload['sha']}"])
+        if isinstance(blob, dict) and blob.get("encoding") == "base64" and "content" in blob:
+            return base64.b64decode(str(blob["content"]).encode("ascii"))
+    raise RuntimeError(f"无法读取仓库文件 base64 内容: {repo}:{file_path}@{ref}")
+
+
+def _is_python_file(path: str) -> bool:
+    lower = path.lower()
+    return lower.endswith(".py") or lower.endswith(".pyi")
 
 
 def materialize_two_commit_repo(
@@ -462,6 +533,7 @@ def materialize_two_commit_repo(
     changed_files: list[dict[str, Any]] | None = None,
     file_fetcher: Callable[[str, str], bytes] | None = None,
     gh_runner: GhRunner | None = None,
+    python_only_content: bool = False,
 ) -> dict[str, Any]:
     """Create a disposable two-commit local git repo representing base^1 -> merge/head for a PR."""
     runner = gh_runner or default_gh_runner
@@ -494,15 +566,57 @@ def materialize_two_commit_repo(
     _run_git(repo_dir, ["config", "user.name", "Prisk Eval"])
     _run_git(repo_dir, ["config", "user.email", "eval@prisk.local"])
 
+    skipped_files: list[dict[str, str]] = []
+    fetch_requests: list[tuple[str, str, str]] = []
+    fetched_map: dict[tuple[str, str], bytes] = {}
+    for item in changed_files:
+        status = str(item.get("status") or "modified")
+        filename = str(item.get("filename"))
+        base_path = str(item.get("previous_filename") or filename)
+        if status != "added":
+            if python_only_content and not _is_python_file(base_path):
+                fetched_map[("base", base_path)] = b"prisk-non-python-base\n"
+            else:
+                fetch_requests.append(("base", base_path, str(base_ref)))
+        if status != "removed":
+            if python_only_content and not _is_python_file(filename):
+                fetched_map[("head", filename)] = b"prisk-non-python-head\n"
+            else:
+                fetch_requests.append(("head", filename, str(head_ref)))
+
+    def _fetch_one(req: tuple[str, str, str]) -> tuple[str, str, bytes | None, str | None]:
+        side, fpath, ref = req
+        try:
+            return side, fpath, fetch_bytes(fpath, ref), None
+        except RuntimeError as exc:
+            if _is_python_file(fpath):
+                raise
+            return side, fpath, None, str(exc)
+
+    if len(fetch_requests) > 1 and file_fetcher is None:
+        with ThreadPoolExecutor(max_workers=min(8, len(fetch_requests))) as pool:
+            fetch_results = list(pool.map(_fetch_one, fetch_requests))
+    else:
+        fetch_results = [_fetch_one(req) for req in fetch_requests]
+
+    for side, fpath, data, err in fetch_results:
+        if err is not None or data is None:
+            skipped_files.append({"side": side, "path": fpath, "reason": err or "missing"})
+        else:
+            fetched_map[(side, fpath)] = data
+
     base_written = 0
     for item in changed_files:
         status = str(item.get("status") or "modified")
         if status == "added":
             continue
         base_path = str(item.get("previous_filename") or item.get("filename"))
+        content = fetched_map.get(("base", base_path))
+        if content is None:
+            continue
         target = repo_dir / base_path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(fetch_bytes(base_path, str(base_ref)))
+        target.write_bytes(content)
         base_written += 1
 
     if base_written == 0:
@@ -524,9 +638,12 @@ def materialize_two_commit_repo(
             if old_target.exists():
                 old_target.unlink()
             continue
+        content = fetched_map.get(("head", filename))
+        if content is None:
+            continue
         new_target = repo_dir / filename
         new_target.parent.mkdir(parents=True, exist_ok=True)
-        new_target.write_bytes(fetch_bytes(filename, str(head_ref)))
+        new_target.write_bytes(content)
 
     _run_git(repo_dir, ["add", "-A"])
     _run_git(repo_dir, ["commit", "--allow-empty", "-m", f"head for PR #{pr_number}"])
@@ -544,6 +661,216 @@ def materialize_two_commit_repo(
         "head_sha": local_head_sha,
         "expected_files": len(changed_files),
         "materialized_diff_files": len(diff_files),
+        "skipped_files": skipped_files,
+    }
+
+
+def _compact_branch_report(
+    report: dict[str, Any],
+    *,
+    sample_row: dict[str, Any],
+    materialized: dict[str, Any],
+) -> dict[str, Any]:
+    """Strip giant raw diff hunks while preserving findings, evidence slices, rule_outcomes, and config_snapshot."""
+    compact_files = [
+        {
+            "path": item.get("path"),
+            "status": item.get("status"),
+            "role": item.get("role"),
+            "is_python": item.get("is_python"),
+            "additions": item.get("additions"),
+            "deletions": item.get("deletions"),
+            "parse_status": item.get("parse_status"),
+            "parse_errors": item.get("parse_errors"),
+        }
+        for item in report.get("files", [])
+        if isinstance(item, dict)
+    ]
+    repo = str(sample_row.get("repo") or DEFAULT_TARGET_REPO)
+    pr_number = int(sample_row["pr_number"])
+    track = sample_row.get("track")
+    cohort = sample_row.get("cohort") or infer_cohort_label(repo, track if isinstance(track, str) else None)
+    return {
+        "schema_version": report.get("schema_version", "stage08.branch-report.v1"),
+        "status": report.get("status", "ok"),
+        "repo": repo,
+        "pr_number": pr_number,
+        "track": track,
+        "cohort": cohort,
+        "title": sample_row.get("title") or "",
+        "url": sample_row.get("url") or f"https://github.com/{repo}/pull/{pr_number}",
+        "merged_at": sample_row.get("merged_at"),
+        "size_band": sample_row.get("size_band"),
+        "remote_base_sha": materialized.get("remote_base_sha"),
+        "remote_head_sha": materialized.get("remote_head_sha"),
+        "expected_files": materialized.get("expected_files"),
+        "materialized_diff_files": materialized.get("materialized_diff_files"),
+        "skipped_files": materialized.get("skipped_files", []),
+        "config_snapshot": report.get("config_snapshot"),
+        "score": report.get("score"),
+        "risk_level": report.get("risk_level"),
+        "score_basis": report.get("score_basis"),
+        "summary": report.get("summary"),
+        "files": compact_files,
+        "findings": report.get("findings", []),
+        "rule_outcomes": report.get("rule_outcomes", []),
+        "rule_outcome_availability": report.get("rule_outcome_availability", "recorded"),
+    }
+
+
+def run_branch_report_batch(
+    dataset_paths: list[Path],
+    *,
+    output_path: Path,
+    preset: str | None = PRESET_BALANCED,
+    config_path: Path | None = None,
+    resume: bool = True,
+    gh_runner: GhRunner | None = None,
+    file_fetcher: Callable[[str, str], bytes] | None = None,
+    exclusion_json_path: Path | None = None,
+    survey_path: Path | None = None,
+    pilot_manifest_path: Path | None = None,
+    default_repo: str = DEFAULT_TARGET_REPO,
+) -> dict[str, Any]:
+    """Run analyze_branches across isolated PR datasets via two-commit materialization with resume support."""
+    if not dataset_paths:
+        raise ValueError("至少需要提供一个正式样本数据集路径")
+    started = time.perf_counter()
+
+    isolation = check_isolation_files(
+        dataset_paths,
+        exclusion_json_path=exclusion_json_path,
+        survey_path=survey_path,
+        pilot_manifest_path=pilot_manifest_path,
+        default_repo=default_repo,
+        require_sha=True,
+        require_track=True,
+    )
+    if not isolation["ok"]:
+        raise ValueError(
+            "批跑前物理隔离校验未通过，已中止执行: "
+            f"overlaps={len(isolation['combined']['overlap_prs'])}, "
+            f"duplicates={len(isolation['combined']['duplicate_prs'])}, "
+            f"invalid={len(isolation['combined']['invalid_records'])}"
+        )
+
+    config_payload = load_config_payload(preset=preset, config_path=config_path) or {"preset": PRESET_BALANCED}
+    active_runner = gh_runner if gh_runner is not None else _make_fast_gh_runner()
+
+    all_rows: list[dict[str, Any]] = []
+    for path in dataset_paths:
+        all_rows.extend(load_dataset_records(path, default_repo=default_repo))
+
+    existing_ok: dict[tuple[str, int], dict[str, Any]] = {}
+    if resume and output_path.exists():
+        for row in load_dataset_records(output_path, default_repo=default_repo):
+            pr_num = row.get("pr_number")
+            repo_name = str(row.get("repo") or default_repo)
+            if isinstance(pr_num, int) and row.get("status") == "ok":
+                existing_ok[(repo_name, pr_num)] = row
+
+    def _process_one(sample_row: dict[str, Any]) -> tuple[dict[str, Any], str]:
+        repo = str(sample_row.get("repo") or default_repo)
+        pr_number = int(sample_row["pr_number"])
+        key = (repo, pr_number)
+        if key in existing_ok:
+            return existing_ok[key], "reused"
+
+        tmp_dir = Path(tempfile.mkdtemp(prefix=f"prisk-batch-{pr_number}-"))
+        try:
+            materialized = materialize_two_commit_repo(
+                repo=repo,
+                pr_number=pr_number,
+                workspace_dir=tmp_dir,
+                file_fetcher=file_fetcher,
+                gh_runner=active_runner,
+                python_only_content=(gh_runner is None and file_fetcher is None),
+            )
+            repo_dir = Path(materialized["repo_dir"])
+            report = analyze_branches(
+                repo_dir,
+                materialized["base_sha"],
+                materialized["head_sha"],
+                project={"name": repo, "path": str(repo_dir)},
+                config=config_payload,
+                refresh=True,
+            )
+            rec = _compact_branch_report(report, sample_row=sample_row, materialized=materialized)
+            return rec, "ok"
+        except Exception as exc:  # pragma: no cover - captured explicitly as error record
+            track = sample_row.get("track")
+            rec = {
+                "schema_version": "stage08.branch-report.v1",
+                "status": "error",
+                "repo": repo,
+                "pr_number": pr_number,
+                "track": track,
+                "cohort": sample_row.get("cohort") or infer_cohort_label(repo, track if isinstance(track, str) else None),
+                "title": sample_row.get("title") or "",
+                "url": sample_row.get("url") or f"https://github.com/{repo}/pull/{pr_number}",
+                "error": str(exc),
+                "findings": [],
+                "rule_outcomes": [],
+            }
+            return rec, "error"
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    final_records: list[dict[str, Any]] = []
+    reused_count = 0
+    executed_ok = 0
+    executed_error = 0
+
+    pr_workers = 4 if (gh_runner is None and file_fetcher is None) else 1
+    with output_path.open("w", encoding="utf-8", newline="\n") as handle:
+        if pr_workers > 1:
+            with ThreadPoolExecutor(max_workers=pr_workers) as pool:
+                for rec, outcome_kind in pool.map(_process_one, all_rows):
+                    if outcome_kind == "reused":
+                        reused_count += 1
+                    elif outcome_kind == "ok":
+                        executed_ok += 1
+                    else:
+                        executed_error += 1
+                    final_records.append(rec)
+                    handle.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                    handle.flush()
+        else:
+            for sample_row in all_rows:
+                rec, outcome_kind = _process_one(sample_row)
+                if outcome_kind == "reused":
+                    reused_count += 1
+                elif outcome_kind == "ok":
+                    executed_ok += 1
+                else:
+                    executed_error += 1
+                final_records.append(rec)
+                handle.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                handle.flush()
+
+    by_cohort: defaultdict[str, dict[str, int]] = defaultdict(lambda: {"total": 0, "ok": 0, "error": 0})
+    for rec in final_records:
+        c = str(rec.get("cohort") or "unknown")
+        by_cohort[c]["total"] += 1
+        if rec.get("status") == "ok":
+            by_cohort[c]["ok"] += 1
+        else:
+            by_cohort[c]["error"] += 1
+
+    elapsed_s = round(time.perf_counter() - started, 2)
+    return {
+        "schema_version": "prisk.eval.batch.v1",
+        "output_path": str(output_path),
+        "total_prs": len(final_records),
+        "ok_prs": sum(1 for rec in final_records if rec.get("status") == "ok"),
+        "error_prs": sum(1 for rec in final_records if rec.get("status") != "ok"),
+        "reused_ok_prs": reused_count,
+        "newly_ok_prs": executed_ok,
+        "newly_error_prs": executed_error,
+        "by_cohort": dict(sorted(by_cohort.items())),
+        "isolation_ok": True,
+        "elapsed_seconds": elapsed_s,
     }
 
 
@@ -566,8 +893,9 @@ def _build_preset_specs(
 
 
 def run_empirical_aggregation(
-    stage05_path: Path,
+    stage05_path: Path | None = None,
     *,
+    reports_path: Path | None = None,
     stage04_path: Path | None = None,
     dataset_path: Path | None = None,
     annotations_path: Path | None = None,
@@ -575,10 +903,14 @@ def run_empirical_aggregation(
     config_paths: list[Path] | None = None,
     json_output: Path | None = None,
     markdown_output: Path | None = None,
+    hit_slices_output: Path | None = None,
     default_repo: str = DEFAULT_TARGET_REPO,
 ) -> dict[str, Any]:
-    """Aggregate stage05 tri-state rule outcomes, optional annotations, and optional preset comparisons."""
-    stage05_records = load_dataset_records(stage05_path, default_repo=default_repo)
+    """Aggregate stage05 or stage08.branch-report.v1 outcomes, Hit slices, annotations, and preset comparisons."""
+    source_path = reports_path or stage05_path
+    if source_path is None:
+        raise ValueError("必须提供 --reports（stage08）或 --stage05 路径之一")
+    stage05_records = load_dataset_records(source_path, default_repo=default_repo)
     stage04_records = (
         load_dataset_records(stage04_path, default_repo=default_repo)
         if stage04_path is not None
@@ -586,18 +918,24 @@ def run_empirical_aggregation(
     )
 
     track_by_key: dict[tuple[str, int], str] = {}
+    cohort_by_key: dict[tuple[str, int], str] = {}
     if dataset_path is not None:
         for row in load_dataset_records(dataset_path, default_repo=default_repo):
             pr_number = row.get("pr_number") if isinstance(row.get("pr_number"), int) else row.get("number")
             track = row.get("track")
+            cohort = row.get("cohort")
             repo = str(row.get("repo") or default_repo)
-            if isinstance(pr_number, int) and isinstance(track, str):
-                track_by_key[(repo, pr_number)] = track
+            if isinstance(pr_number, int):
+                if isinstance(track, str):
+                    track_by_key[(repo, pr_number)] = track
+                if isinstance(cohort, str) and cohort.strip():
+                    cohort_by_key[(repo, pr_number)] = cohort.strip()
 
     outcomes = summarize_stage05_outcomes(
         stage05_records,
         stage04_records=stage04_records,
         track_by_key=track_by_key or None,
+        cohort_by_key=cohort_by_key or None,
     )
 
     annotation_summary = None
@@ -614,31 +952,47 @@ def run_empirical_aggregation(
             stage04_records=stage04_records,
         )
 
+    hit_slices = extract_hit_slices(stage05_records, research_only=True) if hit_slices_output is not None else None
+
     report = {
         "schema_version": EMPIRICAL_REPORT_SCHEMA_VERSION,
         "input_paths": {
-            "stage05": str(stage05_path),
+            "reports": str(reports_path) if reports_path else None,
+            "stage05": str(stage05_path) if stage05_path else None,
             "stage04": str(stage04_path) if stage04_path else None,
             "dataset": str(dataset_path) if dataset_path else None,
             "annotations": str(annotations_path) if annotations_path else None,
+            "hit_slices_output": str(hit_slices_output) if hit_slices_output else None,
         },
         "outcomes": outcomes,
         "annotations": annotation_summary,
         "preset_comparison": preset_comparison,
+        "hit_slices_summary": (
+            {
+                "total_hits": hit_slices["total_hits"],
+                "rules_triggered": hit_slices["rules_triggered"],
+            }
+            if hit_slices is not None
+            else None
+        ),
     }
     markdown = render_empirical_report_markdown(report)
     if json_output is not None:
         json_output.parent.mkdir(parents=True, exist_ok=True)
-        json_output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        json_output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     if markdown_output is not None:
         markdown_output.parent.mkdir(parents=True, exist_ok=True)
-        markdown_output.write_text(markdown, encoding="utf-8")
+        markdown_output.write_text(markdown, encoding="utf-8", newline="\n")
+    if hit_slices_output is not None and hit_slices is not None:
+        hit_slices_output.parent.mkdir(parents=True, exist_ok=True)
+        hit_slices_output.write_text(render_hit_slices_markdown(hit_slices), encoding="utf-8", newline="\n")
     return report
 
 
 def run_preset_comparison(
-    stage05_path: Path,
+    stage05_path: Path | None = None,
     *,
+    reports_path: Path | None = None,
     stage04_path: Path | None = None,
     presets: list[str] | None = None,
     config_paths: list[Path] | None = None,
@@ -647,7 +1001,10 @@ def run_preset_comparison(
     default_repo: str = DEFAULT_TARGET_REPO,
 ) -> dict[str, Any]:
     """Compare scoring distributions across preset/custom configs with config.snapshot.v1 digests."""
-    stage05_records = load_dataset_records(stage05_path, default_repo=default_repo)
+    source_path = reports_path or stage05_path
+    if source_path is None:
+        raise ValueError("必须提供 --reports（stage08）或 --stage05 路径之一")
+    stage05_records = load_dataset_records(source_path, default_repo=default_repo)
     stage04_records = (
         load_dataset_records(stage04_path, default_repo=default_repo)
         if stage04_path is not None

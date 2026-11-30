@@ -15,9 +15,12 @@ from prisk.domain.evaluation import (
     build_exclusion_payload,
     compare_preset_runs,
     evaluate_annotations,
+    extract_hit_slices,
+    infer_cohort_label,
     load_config_payload,
     load_exclusion_numbers_from_sources,
     render_empirical_report_markdown,
+    render_hit_slices_markdown,
     score_stage05_record,
     summarize_stage05_outcomes,
     validate_annotation_records,
@@ -316,7 +319,8 @@ class EvaluationDomainTests(unittest.TestCase):
             "annotations": None,
             "preset_comparison": comparison,
         })
-        self.assertIn("29 条规则三态命中与覆盖分布", md)
+        self.assertIn("24 条研究规则三态命中与覆盖分布", md)
+        self.assertIn("5 条历史演示规则", md)
         self.assertIn("多配置预设对比", md)
 
     def test_generic_path_mode_enables_ast_extraction_for_non_netbox_repos(self) -> None:
@@ -379,6 +383,84 @@ class EvaluationDomainTests(unittest.TestCase):
             self.assertEqual(struct_manifest["repo"], "saleor/saleor")
             s4_rec = json.loads(s4_generic.read_text(encoding="utf-8").strip())
             self.assertEqual(s4_rec["files"][0]["parse_status"]["head"], "ok")
+
+    def test_stage08_report_aggregation_cohorts_and_hit_slices(self) -> None:
+        self.assertEqual(infer_cohort_label("netbox-community/netbox", "track_a_random"), "netbox_random")
+        self.assertEqual(infer_cohort_label("netbox-community/netbox", "track_b_targeted"), "netbox_targeted")
+        self.assertEqual(infer_cohort_label("saleor/saleor", "external_control"), "saleor_non_drf")
+        self.assertEqual(infer_cohort_label("DefectDojo/django-DefectDojo", "external_control"), "defectdojo_drf")
+
+        reports = [
+            {
+                "schema_version": "stage08.branch-report.v1",
+                "status": "ok",
+                "repo": "DefectDojo/django-DefectDojo",
+                "pr_number": 9101,
+                "track": "external_control",
+                "cohort": "defectdojo_drf",
+                "title": "Relax endpoint permission",
+                "url": "https://github.com/DefectDojo/django-DefectDojo/pull/9101",
+                "score_basis": {"gatekeeper_lift": True},
+                "summary": {"test_collaboration_gap": True},
+                "findings": [
+                    {
+                        "rule_id": "api.signature_changed",
+                        "severity": "medium",
+                        "message": "historical baseline noise",
+                        "evidence": [{"path": "dojo/api_v2/views.py", "lines": [10], "source_segment": "def f(): pass"}],
+                    },
+                    {
+                        "rule_id": "auth.drf_permission_policy_downgrade",
+                        "severity": "high",
+                        "message": "permission downgraded to AllowAny",
+                        "evidence": [{"path": "dojo/api_v2/views.py", "lines": [22], "source_segment": "permission_classes = [AllowAny]"}],
+                    },
+                ],
+                "rule_outcomes": [
+                    {"rule_id": "auth.drf_permission_policy_downgrade", "state": "Hit", "reasons": []},
+                    {"rule_id": "api.signature_changed", "state": "Hit", "reasons": []},
+                ],
+            },
+            {
+                "schema_version": "stage08.branch-report.v1",
+                "status": "ok",
+                "repo": "saleor/saleor",
+                "pr_number": 9102,
+                "track": "external_control",
+                "cohort": "saleor_non_drf",
+                "title": "GraphQL resolver tweak",
+                "url": "https://github.com/saleor/saleor/pull/9102",
+                "score_basis": {"gatekeeper_lift": False},
+                "summary": {"test_collaboration_gap": False},
+                "findings": [],
+                "rule_outcomes": [
+                    {
+                        "rule_id": "auth.drf_permission_policy_downgrade",
+                        "state": "Unanalyzed",
+                        "reasons": [{"reason": "context_not_established", "objects": []}],
+                    },
+                ],
+            },
+        ]
+
+        scored = score_stage05_record(reports[0], {"preset": "legacy_baseline"})
+        self.assertTrue(scored["gatekeeper_applied"])
+        self.assertEqual(scored["risk_level"], "high")
+        self.assertGreater(scored["score"], 0)
+
+        outcomes = summarize_stage05_outcomes(reports)
+        self.assertIn("defectdojo_drf", outcomes["by_cohort"])
+        self.assertIn("saleor_non_drf", outcomes["by_cohort"])
+        self.assertEqual(outcomes["gatekeeper_lift_prs"], 1)
+        self.assertEqual(outcomes["research_summary"]["total_findings"], 1)
+        self.assertEqual(outcomes["research_summary"]["rules_with_hits"], 1)
+
+        slices = extract_hit_slices(reports, research_only=True)
+        self.assertEqual(slices["total_hits"], 1)
+        self.assertEqual(slices["rule_groups"][0]["rule_id"], "auth.drf_permission_policy_downgrade")
+        slices_md = render_hit_slices_markdown(slices)
+        self.assertIn("permission_classes = [AllowAny]", slices_md)
+        self.assertNotIn("api.signature_changed", slices_md)
 
 
 if __name__ == "__main__":
