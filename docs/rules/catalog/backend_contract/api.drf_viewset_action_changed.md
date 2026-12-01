@@ -10,7 +10,7 @@
 | 规则名称 | ViewSet 暴露动作变化 |
 | 版本 | `v1` |
 | 规则阵营 | `backend_contract` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 ## 2. 分类标签

@@ -10,7 +10,7 @@
 | 规则名称 | 未用 with 管理的 open |
 | 版本 | `v1` |
 | 规则阵营 | `code_smell` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 登记册 `lifecycle` 也是 `implemented`。这表示检测器已经接入，不是 `validated`。017 扩大了设计上的调用形态。检测器尚未覆盖 `Path.open`，见第 7 节。

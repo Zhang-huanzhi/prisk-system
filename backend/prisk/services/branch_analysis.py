@@ -136,12 +136,26 @@ def analyze_branches(
             rules_reused = True
             rules = cached.rule_record
     score, level, score_basis = _score(rules, config_value, stage_record=structure)
-    nodes = {node.get("node_id"): node for item in structure.get("files", []) for node in item.get("nodes", []) if node.get("node_id")}
+    nodes_by_path_id: dict[tuple[str | None, str], dict[str, Any]] = {}
+    nodes_by_id: dict[str, dict[str, Any]] = {}
+    for file_item in structure.get("files", []):
+        file_path = file_item.get("path") or file_item.get("new_path") or file_item.get("old_path")
+        for node in file_item.get("nodes", []):
+            node_id = node.get("node_id")
+            if node_id:
+                nodes_by_path_id[(file_path, node_id)] = node
+                nodes_by_id.setdefault(node_id, node)
     findings = []
     for finding in rules.get("findings", []):
         evidence = []
         for item in finding.get("evidence", []):
-            node = nodes.get(item.get("node_id"), {})
+            ev_path = item.get("path")
+            ev_node_id = item.get("node_id")
+            node = nodes_by_path_id.get((ev_path, ev_node_id)) if ev_node_id else None
+            if node is None and ev_node_id:
+                node = nodes_by_id.get(ev_node_id, {})
+            if node is None:
+                node = {}
             node_source = node.get("source_segment")
             source_segment = node_source if node_source is not None else item.get("source_segment")
             evidence.append({

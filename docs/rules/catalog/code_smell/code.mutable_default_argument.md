@@ -10,7 +10,7 @@
 | 规则名称 | 函数默认参数中的可变对象 |
 | 版本 | `v1` |
 | 规则阵营 | `code_smell` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 ## 2. 分类标签

@@ -23,7 +23,7 @@
 
 ## 2. 新建与维护流程
 
-1. **确认编号**：在下方「当前活动任务表」及阶段入口文档中确认下一个未使用的三位任务编号（当前为 **035**）。任务编号跨版本全局唯一，不重编、不复用。
+1. **确认编号**：在下方「当前活动任务表」及阶段入口文档中确认下一个未使用的三位任务编号（当前为 **036**）。任务编号跨版本全局唯一，不重编、不复用。
 2. **复制模板**：复制 [`_task-template.md`](_task-template.md) 为 `docs/tasks/NNN-short-name.md`，并按 [`branching-and-tasks.md`](../standards/branching-and-tasks.md) 创建同名一对一分支 `<type>/NNN-short-name`（`<type>` 限 `feat`、`fix`、`docs`、`refactor`、`exp`、`chore`）。
 3. **填写前言与正文**：
    - YAML 前言必填 `task_id`、`target_version`、`title`、`status`（`Proposed` / `In Progress` / `Accepted`）、`branch`、`date`。
@@ -59,5 +59,6 @@
 | 032 | v1.4.0 | Accepted | `docs/032-v14-validation-strategy` | [v1.4.0 有效性证明方案设计与定性决策矩阵](032-v14-validation-strategy.md) |
 | 033 | v1.4.0 | Accepted | `feat/033-v14-validation-alignment-and-golden-benchmark` | [v1.4.0 务实有效性方案修订、24 条规则三方规范对齐与端到端闭集黄金验证集](033-v14-validation-alignment-and-golden-benchmark.md) |
 | 034 | v1.4.0 | Accepted | `feat/034-v14-empirical-batch-and-real-pr-trial` | [v1.4.0 评估管线对接 analyze_branches 与四轨隔离真实 PR 批跑体检](034-v14-empirical-batch-and-real-pr-trial.md) |
+| 035 | v1.4.0 | Accepted | `feat/035-v14-calibration-noise-governance-and-promotion` | [v1.4.0 高噪治理、四套预设权重校准、Gatekeeper 消融与 23 条规则 validated 晋升](035-v14-calibration-noise-governance-and-promotion.md) |
 
-> 下一个未使用的任务编号为 **035**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
+> 下一个未使用的任务编号为 **036**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。

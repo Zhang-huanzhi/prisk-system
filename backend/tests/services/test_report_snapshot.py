@@ -84,7 +84,8 @@ class ConfigSnapshotUnitTests(unittest.TestCase):
         presets = list_presets()
         self.assertEqual(len(presets), 5)
         for item in presets:
-            self.assertEqual(len(item["enabled_rules"]), 29)
+            expected_enabled = 29 if item["preset"] == PRESET_LEGACY_BASELINE else 23
+            self.assertEqual(len(item["enabled_rules"]), expected_enabled, item["preset"])
             self.assertEqual(len(item["rule_weights"]), 29)
             self.assertIn("test_collaboration_weight", item)
             self.assertIn("test_collaboration_enabled", item)

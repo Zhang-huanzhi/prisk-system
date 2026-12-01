@@ -1,0 +1,1007 @@
+{
+  "schema_version": "prisk.eval.calibration.v1",
+  "dataset_prs": 76,
+  "ok_prs": 76,
+  "calibrated_balanced_digest": "f985c64093ce8ca9",
+  "noise_governance": {
+    "all_29_findings": 980,
+    "historical_5_removed": 428,
+    "research_24_findings": 552,
+    "high_noise_disabled_rules": [
+      "code.global_mutable_state"
+    ],
+    "high_noise_removed": 324,
+    "calibrated_23_findings": 228,
+    "reduction_vs_29_rate": 0.7673,
+    "reduction_vs_24_rate": 0.587
+  },
+  "preset_comparison": {
+    "schema_version": "prisk.eval.preset_comparison.v1",
+    "dataset_prs": 76,
+    "runs": [
+      {
+        "label": "legacy_baseline",
+        "preset": "legacy_baseline",
+        "config_digest": "5a629d3cd7f21dbd",
+        "config_snapshot": {
+          "schema_version": "config.snapshot.v1",
+          "preset": "legacy_baseline",
+          "preset_name": "历史兼容基线",
+          "customized": false,
+          "config_digest": "5a629d3cd7f21dbd",
+          "enabled_rule_count": 29,
+          "disabled_rule_count": 0,
+          "enabled_rules": [
+            "api.signature_changed",
+            "auth.permission_structure_changed",
+            "data.transaction_structure_changed",
+            "config.configuration_structure_changed",
+            "code.exception_structure_changed",
+            "code.swallowed_exception",
+            "code.bare_exception",
+            "code.dynamic_execution",
+            "code.unmanaged_open",
+            "code.deep_control_flow",
+            "code.hardcoded_secret",
+            "code.global_mutable_state",
+            "data.django_raw_sql_execution",
+            "auth.django_csrf_exempt_added",
+            "api.drf_viewset_action_changed",
+            "data.django_destructive_migration",
+            "auth.drf_permission_policy_downgrade",
+            "config.django_sensitive_settings_changed",
+            "data.django_non_null_constraint_tightened",
+            "auth.drf_permission_decorator_removed",
+            "auth.drf_queryset_scope_tighten_bypassed",
+            "data.django_signal_receiver_leak",
+            "data.django_field_rename_without_db_column",
+            "api.drf_public_parameter_added",
+            "api.drf_public_parameter_removed",
+            "api.django_url_pattern_changed",
+            "code.assert_in_production",
+            "code.mutable_default_argument",
+            "workflow.test_collaboration_gap"
+          ],
+          "disabled_rules": [],
+          "rule_weights": {
+            "api.signature_changed": 2,
+            "auth.permission_structure_changed": 3,
+            "data.transaction_structure_changed": 2,
+            "config.configuration_structure_changed": 1,
+            "code.exception_structure_changed": 1,
+            "code.swallowed_exception": 0,
+            "code.bare_exception": 0,
+            "code.dynamic_execution": 0,
+            "code.unmanaged_open": 0,
+            "code.deep_control_flow": 0,
+            "code.hardcoded_secret": 0,
+            "code.global_mutable_state": 0,
+            "data.django_raw_sql_execution": 0,
+            "auth.django_csrf_exempt_added": 0,
+            "api.drf_viewset_action_changed": 0,
+            "data.django_destructive_migration": 0,
+            "auth.drf_permission_policy_downgrade": 0,
+            "config.django_sensitive_settings_changed": 0,
+            "data.django_non_null_constraint_tightened": 0,
+            "auth.drf_permission_decorator_removed": 0,
+            "auth.drf_queryset_scope_tighten_bypassed": 0,
+            "data.django_signal_receiver_leak": 0,
+            "data.django_field_rename_without_db_column": 0,
+            "api.drf_public_parameter_added": 0,
+            "api.drf_public_parameter_removed": 0,
+            "api.django_url_pattern_changed": 0,
+            "code.assert_in_production": 0,
+            "code.mutable_default_argument": 0,
+            "workflow.test_collaboration_gap": 1
+          },
+          "test_collaboration_enabled": true,
+          "test_collaboration_weight": 1,
+          "thresholds": {
+            "medium": 30,
+            "high": 65
+          },
+          "rule_thresholds": {
+            "code.deep_control_flow": {
+              "max_depth": 4
+            },
+            "code.hardcoded_secret": {
+              "min_length": 8
+            }
+          }
+        },
+        "total_prs": 76,
+        "ok_prs": 76,
+        "mean_score": 29.08,
+        "median_score": 20.0,
+        "p90_score": 60.0,
+        "min_score": 0,
+        "max_score": 80,
+        "risk_level_counts": {
+          "low": 38,
+          "medium": 28,
+          "high": 10
+        },
+        "gatekeeper_lift_prs": 6,
+        "zero_finding_prs": 7,
+        "mean_findings_per_pr": 12.89
+      },
+      {
+        "label": "pre_calibration_balanced",
+        "preset": "balanced",
+        "config_digest": "ad361af7325f7fbf",
+        "config_snapshot": {
+          "schema_version": "config.snapshot.v1",
+          "preset": "balanced",
+          "preset_name": "均衡基线（校准）",
+          "customized": true,
+          "config_digest": "ad361af7325f7fbf",
+          "enabled_rule_count": 29,
+          "disabled_rule_count": 0,
+          "enabled_rules": [
+            "api.signature_changed",
+            "auth.permission_structure_changed",
+            "data.transaction_structure_changed",
+            "config.configuration_structure_changed",
+            "code.exception_structure_changed",
+            "code.swallowed_exception",
+            "code.bare_exception",
+            "code.dynamic_execution",
+            "code.unmanaged_open",
+            "code.deep_control_flow",
+            "code.hardcoded_secret",
+            "code.global_mutable_state",
+            "data.django_raw_sql_execution",
+            "auth.django_csrf_exempt_added",
+            "api.drf_viewset_action_changed",
+            "data.django_destructive_migration",
+            "auth.drf_permission_policy_downgrade",
+            "config.django_sensitive_settings_changed",
+            "data.django_non_null_constraint_tightened",
+            "auth.drf_permission_decorator_removed",
+            "auth.drf_queryset_scope_tighten_bypassed",
+            "data.django_signal_receiver_leak",
+            "data.django_field_rename_without_db_column",
+            "api.drf_public_parameter_added",
+            "api.drf_public_parameter_removed",
+            "api.django_url_pattern_changed",
+            "code.assert_in_production",
+            "code.mutable_default_argument",
+            "workflow.test_collaboration_gap"
+          ],
+          "disabled_rules": [],
+          "rule_weights": {
+            "api.signature_changed": 2,
+            "auth.permission_structure_changed": 3,
+            "data.transaction_structure_changed": 2,
+            "config.configuration_structure_changed": 2,
+            "code.exception_structure_changed": 2,
+            "code.swallowed_exception": 2,
+            "code.bare_exception": 2,
+            "code.dynamic_execution": 3,
+            "code.unmanaged_open": 2,
+            "code.deep_control_flow": 2,
+            "code.hardcoded_secret": 3,
+            "code.global_mutable_state": 1,
+            "data.django_raw_sql_execution": 2,
+            "auth.django_csrf_exempt_added": 2,
+            "api.drf_viewset_action_changed": 2,
+            "data.django_destructive_migration": 3,
+            "auth.drf_permission_policy_downgrade": 3,
+            "config.django_sensitive_settings_changed": 2,
+            "data.django_non_null_constraint_tightened": 2,
+            "auth.drf_permission_decorator_removed": 3,
+            "auth.drf_queryset_scope_tighten_bypassed": 2,
+            "data.django_signal_receiver_leak": 1,
+            "data.django_field_rename_without_db_column": 2,
+            "api.drf_public_parameter_added": 1,
+            "api.drf_public_parameter_removed": 2,
+            "api.django_url_pattern_changed": 1,
+            "code.assert_in_production": 1,
+            "code.mutable_default_argument": 1,
+            "workflow.test_collaboration_gap": 1
+          },
+          "test_collaboration_enabled": true,
+          "test_collaboration_weight": 1,
+          "thresholds": {
+            "medium": 30,
+            "high": 65
+          },
+          "rule_thresholds": {
+            "code.deep_control_flow": {
+              "max_depth": 4
+            },
+            "code.hardcoded_secret": {
+              "min_length": 8
+            }
+          }
+        },
+        "total_prs": 76,
+        "ok_prs": 76,
+        "mean_score": 8.16,
+        "median_score": 7.0,
+        "p90_score": 18.0,
+        "min_score": 0,
+        "max_score": 32,
+        "risk_level_counts": {
+          "low": 70,
+          "medium": 0,
+          "high": 6
+        },
+        "gatekeeper_lift_prs": 6,
+        "zero_finding_prs": 7,
+        "mean_findings_per_pr": 12.89
+      },
+      {
+        "label": "calibrated_balanced",
+        "preset": "balanced",
+        "config_digest": "f985c64093ce8ca9",
+        "config_snapshot": {
+          "schema_version": "config.snapshot.v1",
+          "preset": "balanced",
+          "preset_name": "均衡基线（校准）",
+          "customized": false,
+          "config_digest": "f985c64093ce8ca9",
+          "enabled_rule_count": 23,
+          "disabled_rule_count": 6,
+          "enabled_rules": [
+            "code.swallowed_exception",
+            "code.bare_exception",
+            "code.dynamic_execution",
+            "code.unmanaged_open",
+            "code.deep_control_flow",
+            "code.hardcoded_secret",
+            "data.django_raw_sql_execution",
+            "auth.django_csrf_exempt_added",
+            "api.drf_viewset_action_changed",
+            "data.django_destructive_migration",
+            "auth.drf_permission_policy_downgrade",
+            "config.django_sensitive_settings_changed",
+            "data.django_non_null_constraint_tightened",
+            "auth.drf_permission_decorator_removed",
+            "auth.drf_queryset_scope_tighten_bypassed",
+            "data.django_signal_receiver_leak",
+            "data.django_field_rename_without_db_column",
+            "api.drf_public_parameter_added",
+            "api.drf_public_parameter_removed",
+            "api.django_url_pattern_changed",
+            "code.assert_in_production",
+            "code.mutable_default_argument",
+            "workflow.test_collaboration_gap"
+          ],
+          "disabled_rules": [
+            "api.signature_changed",
+            "auth.permission_structure_changed",
+            "data.transaction_structure_changed",
+            "config.configuration_structure_changed",
+            "code.exception_structure_changed",
+            "code.global_mutable_state"
+          ],
+          "rule_weights": {
+            "api.signature_changed": 0,
+            "auth.permission_structure_changed": 0,
+            "data.transaction_structure_changed": 0,
+            "config.configuration_structure_changed": 0,
+            "code.exception_structure_changed": 0,
+            "code.swallowed_exception": 2,
+            "code.bare_exception": 3,
+            "code.dynamic_execution": 4,
+            "code.unmanaged_open": 2,
+            "code.deep_control_flow": 2,
+            "code.hardcoded_secret": 4,
+            "code.global_mutable_state": 0,
+            "data.django_raw_sql_execution": 4,
+            "auth.django_csrf_exempt_added": 4,
+            "api.drf_viewset_action_changed": 3,
+            "data.django_destructive_migration": 5,
+            "auth.drf_permission_policy_downgrade": 5,
+            "config.django_sensitive_settings_changed": 4,
+            "data.django_non_null_constraint_tightened": 3,
+            "auth.drf_permission_decorator_removed": 4,
+            "auth.drf_queryset_scope_tighten_bypassed": 4,
+            "data.django_signal_receiver_leak": 2,
+            "data.django_field_rename_without_db_column": 3,
+            "api.drf_public_parameter_added": 2,
+            "api.drf_public_parameter_removed": 3,
+            "api.django_url_pattern_changed": 3,
+            "code.assert_in_production": 2,
+            "code.mutable_default_argument": 2,
+            "workflow.test_collaboration_gap": 1
+          },
+          "test_collaboration_enabled": true,
+          "test_collaboration_weight": 1,
+          "thresholds": {
+            "medium": 6,
+            "high": 16
+          },
+          "rule_thresholds": {
+            "code.deep_control_flow": {
+              "max_depth": 4
+            },
+            "code.hardcoded_secret": {
+              "min_length": 8
+            }
+          }
+        },
+        "total_prs": 76,
+        "ok_prs": 76,
+        "mean_score": 2.54,
+        "median_score": 1.0,
+        "p90_score": 7.0,
+        "min_score": 0,
+        "max_score": 31,
+        "risk_level_counts": {
+          "low": 64,
+          "medium": 6,
+          "high": 6
+        },
+        "gatekeeper_lift_prs": 6,
+        "zero_finding_prs": 34,
+        "mean_findings_per_pr": 3.0
+      },
+      {
+        "label": "calibrated_security_focus",
+        "preset": "security_focus",
+        "config_digest": "436a1ddef8ad0b4a",
+        "config_snapshot": {
+          "schema_version": "config.snapshot.v1",
+          "preset": "security_focus",
+          "preset_name": "安全加固审查",
+          "customized": false,
+          "config_digest": "436a1ddef8ad0b4a",
+          "enabled_rule_count": 23,
+          "disabled_rule_count": 6,
+          "enabled_rules": [
+            "code.swallowed_exception",
+            "code.bare_exception",
+            "code.dynamic_execution",
+            "code.unmanaged_open",
+            "code.deep_control_flow",
+            "code.hardcoded_secret",
+            "data.django_raw_sql_execution",
+            "auth.django_csrf_exempt_added",
+            "api.drf_viewset_action_changed",
+            "data.django_destructive_migration",
+            "auth.drf_permission_policy_downgrade",
+            "config.django_sensitive_settings_changed",
+            "data.django_non_null_constraint_tightened",
+            "auth.drf_permission_decorator_removed",
+            "auth.drf_queryset_scope_tighten_bypassed",
+            "data.django_signal_receiver_leak",
+            "data.django_field_rename_without_db_column",
+            "api.drf_public_parameter_added",
+            "api.drf_public_parameter_removed",
+            "api.django_url_pattern_changed",
+            "code.assert_in_production",
+            "code.mutable_default_argument",
+            "workflow.test_collaboration_gap"
+          ],
+          "disabled_rules": [
+            "api.signature_changed",
+            "auth.permission_structure_changed",
+            "data.transaction_structure_changed",
+            "config.configuration_structure_changed",
+            "code.exception_structure_changed",
+            "code.global_mutable_state"
+          ],
+          "rule_weights": {
+            "api.signature_changed": 0,
+            "auth.permission_structure_changed": 0,
+            "data.transaction_structure_changed": 0,
+            "config.configuration_structure_changed": 0,
+            "code.exception_structure_changed": 0,
+            "code.swallowed_exception": 2,
+            "code.bare_exception": 3,
+            "code.dynamic_execution": 5,
+            "code.unmanaged_open": 2,
+            "code.deep_control_flow": 1,
+            "code.hardcoded_secret": 5,
+            "code.global_mutable_state": 0,
+            "data.django_raw_sql_execution": 5,
+            "auth.django_csrf_exempt_added": 5,
+            "api.drf_viewset_action_changed": 2,
+            "data.django_destructive_migration": 3,
+            "auth.drf_permission_policy_downgrade": 5,
+            "config.django_sensitive_settings_changed": 5,
+            "data.django_non_null_constraint_tightened": 1,
+            "auth.drf_permission_decorator_removed": 5,
+            "auth.drf_queryset_scope_tighten_bypassed": 5,
+            "data.django_signal_receiver_leak": 1,
+            "data.django_field_rename_without_db_column": 1,
+            "api.drf_public_parameter_added": 1,
+            "api.drf_public_parameter_removed": 1,
+            "api.django_url_pattern_changed": 2,
+            "code.assert_in_production": 3,
+            "code.mutable_default_argument": 1,
+            "workflow.test_collaboration_gap": 1
+          },
+          "test_collaboration_enabled": true,
+          "test_collaboration_weight": 1,
+          "thresholds": {
+            "medium": 6,
+            "high": 15
+          },
+          "rule_thresholds": {
+            "code.deep_control_flow": {
+              "max_depth": 4
+            },
+            "code.hardcoded_secret": {
+              "min_length": 6
+            }
+          }
+        },
+        "total_prs": 76,
+        "ok_prs": 76,
+        "mean_score": 2.33,
+        "median_score": 2.0,
+        "p90_score": 8.0,
+        "min_score": 0,
+        "max_score": 20,
+        "risk_level_counts": {
+          "low": 67,
+          "medium": 3,
+          "high": 6
+        },
+        "gatekeeper_lift_prs": 6,
+        "zero_finding_prs": 34,
+        "mean_findings_per_pr": 3.0
+      },
+      {
+        "label": "calibrated_framework_upgrade",
+        "preset": "framework_upgrade",
+        "config_digest": "381fea8e2215dd0e",
+        "config_snapshot": {
+          "schema_version": "config.snapshot.v1",
+          "preset": "framework_upgrade",
+          "preset_name": "框架与迁移升级",
+          "customized": false,
+          "config_digest": "381fea8e2215dd0e",
+          "enabled_rule_count": 23,
+          "disabled_rule_count": 6,
+          "enabled_rules": [
+            "code.swallowed_exception",
+            "code.bare_exception",
+            "code.dynamic_execution",
+            "code.unmanaged_open",
+            "code.deep_control_flow",
+            "code.hardcoded_secret",
+            "data.django_raw_sql_execution",
+            "auth.django_csrf_exempt_added",
+            "api.drf_viewset_action_changed",
+            "data.django_destructive_migration",
+            "auth.drf_permission_policy_downgrade",
+            "config.django_sensitive_settings_changed",
+            "data.django_non_null_constraint_tightened",
+            "auth.drf_permission_decorator_removed",
+            "auth.drf_queryset_scope_tighten_bypassed",
+            "data.django_signal_receiver_leak",
+            "data.django_field_rename_without_db_column",
+            "api.drf_public_parameter_added",
+            "api.drf_public_parameter_removed",
+            "api.django_url_pattern_changed",
+            "code.assert_in_production",
+            "code.mutable_default_argument",
+            "workflow.test_collaboration_gap"
+          ],
+          "disabled_rules": [
+            "api.signature_changed",
+            "auth.permission_structure_changed",
+            "data.transaction_structure_changed",
+            "config.configuration_structure_changed",
+            "code.exception_structure_changed",
+            "code.global_mutable_state"
+          ],
+          "rule_weights": {
+            "api.signature_changed": 0,
+            "auth.permission_structure_changed": 0,
+            "data.transaction_structure_changed": 0,
+            "config.configuration_structure_changed": 0,
+            "code.exception_structure_changed": 0,
+            "code.swallowed_exception": 1,
+            "code.bare_exception": 2,
+            "code.dynamic_execution": 2,
+            "code.unmanaged_open": 1,
+            "code.deep_control_flow": 1,
+            "code.hardcoded_secret": 2,
+            "code.global_mutable_state": 0,
+            "data.django_raw_sql_execution": 3,
+            "auth.django_csrf_exempt_added": 2,
+            "api.drf_viewset_action_changed": 4,
+            "data.django_destructive_migration": 5,
+            "auth.drf_permission_policy_downgrade": 3,
+            "config.django_sensitive_settings_changed": 2,
+            "data.django_non_null_constraint_tightened": 4,
+            "auth.drf_permission_decorator_removed": 2,
+            "auth.drf_queryset_scope_tighten_bypassed": 2,
+            "data.django_signal_receiver_leak": 3,
+            "data.django_field_rename_without_db_column": 4,
+            "api.drf_public_parameter_added": 4,
+            "api.drf_public_parameter_removed": 5,
+            "api.django_url_pattern_changed": 4,
+            "code.assert_in_production": 1,
+            "code.mutable_default_argument": 1,
+            "workflow.test_collaboration_gap": 1
+          },
+          "test_collaboration_enabled": true,
+          "test_collaboration_weight": 1,
+          "thresholds": {
+            "medium": 6,
+            "high": 16
+          },
+          "rule_thresholds": {
+            "code.deep_control_flow": {
+              "max_depth": 4
+            },
+            "code.hardcoded_secret": {
+              "min_length": 8
+            }
+          }
+        },
+        "total_prs": 76,
+        "ok_prs": 76,
+        "mean_score": 3.39,
+        "median_score": 2.0,
+        "p90_score": 8.0,
+        "min_score": 0,
+        "max_score": 41,
+        "risk_level_counts": {
+          "low": 61,
+          "medium": 9,
+          "high": 6
+        },
+        "gatekeeper_lift_prs": 6,
+        "zero_finding_prs": 34,
+        "mean_findings_per_pr": 3.0
+      },
+      {
+        "label": "calibrated_daily_review",
+        "preset": "daily_review",
+        "config_digest": "a2bef99bd3647a18",
+        "config_snapshot": {
+          "schema_version": "config.snapshot.v1",
+          "preset": "daily_review",
+          "preset_name": "日常代码合规",
+          "customized": false,
+          "config_digest": "a2bef99bd3647a18",
+          "enabled_rule_count": 23,
+          "disabled_rule_count": 6,
+          "enabled_rules": [
+            "code.swallowed_exception",
+            "code.bare_exception",
+            "code.dynamic_execution",
+            "code.unmanaged_open",
+            "code.deep_control_flow",
+            "code.hardcoded_secret",
+            "data.django_raw_sql_execution",
+            "auth.django_csrf_exempt_added",
+            "api.drf_viewset_action_changed",
+            "data.django_destructive_migration",
+            "auth.drf_permission_policy_downgrade",
+            "config.django_sensitive_settings_changed",
+            "data.django_non_null_constraint_tightened",
+            "auth.drf_permission_decorator_removed",
+            "auth.drf_queryset_scope_tighten_bypassed",
+            "data.django_signal_receiver_leak",
+            "data.django_field_rename_without_db_column",
+            "api.drf_public_parameter_added",
+            "api.drf_public_parameter_removed",
+            "api.django_url_pattern_changed",
+            "code.assert_in_production",
+            "code.mutable_default_argument",
+            "workflow.test_collaboration_gap"
+          ],
+          "disabled_rules": [
+            "api.signature_changed",
+            "auth.permission_structure_changed",
+            "data.transaction_structure_changed",
+            "config.configuration_structure_changed",
+            "code.exception_structure_changed",
+            "code.global_mutable_state"
+          ],
+          "rule_weights": {
+            "api.signature_changed": 0,
+            "auth.permission_structure_changed": 0,
+            "data.transaction_structure_changed": 0,
+            "config.configuration_structure_changed": 0,
+            "code.exception_structure_changed": 0,
+            "code.swallowed_exception": 4,
+            "code.bare_exception": 4,
+            "code.dynamic_execution": 2,
+            "code.unmanaged_open": 3,
+            "code.deep_control_flow": 4,
+            "code.hardcoded_secret": 2,
+            "code.global_mutable_state": 0,
+            "data.django_raw_sql_execution": 2,
+            "auth.django_csrf_exempt_added": 2,
+            "api.drf_viewset_action_changed": 2,
+            "data.django_destructive_migration": 2,
+            "auth.drf_permission_policy_downgrade": 2,
+            "config.django_sensitive_settings_changed": 2,
+            "data.django_non_null_constraint_tightened": 2,
+            "auth.drf_permission_decorator_removed": 2,
+            "auth.drf_queryset_scope_tighten_bypassed": 2,
+            "data.django_signal_receiver_leak": 2,
+            "data.django_field_rename_without_db_column": 2,
+            "api.drf_public_parameter_added": 1,
+            "api.drf_public_parameter_removed": 2,
+            "api.django_url_pattern_changed": 2,
+            "code.assert_in_production": 3,
+            "code.mutable_default_argument": 4,
+            "workflow.test_collaboration_gap": 3
+          },
+          "test_collaboration_enabled": true,
+          "test_collaboration_weight": 3,
+          "thresholds": {
+            "medium": 8,
+            "high": 18
+          },
+          "rule_thresholds": {
+            "code.deep_control_flow": {
+              "max_depth": 3
+            },
+            "code.hardcoded_secret": {
+              "min_length": 8
+            }
+          }
+        },
+        "total_prs": 76,
+        "ok_prs": 76,
+        "mean_score": 3.82,
+        "median_score": 4.0,
+        "p90_score": 9.0,
+        "min_score": 0,
+        "max_score": 38,
+        "risk_level_counts": {
+          "low": 66,
+          "medium": 4,
+          "high": 6
+        },
+        "gatekeeper_lift_prs": 6,
+        "zero_finding_prs": 34,
+        "mean_findings_per_pr": 3.0
+      }
+    ]
+  },
+  "gatekeeper_ablation": {
+    "config_digest": "f985c64093ce8ca9",
+    "with_gatekeeper": {
+      "low": 64,
+      "medium": 6,
+      "high": 6
+    },
+    "without_gatekeeper": {
+      "low": 64,
+      "medium": 10,
+      "high": 2
+    },
+    "gatekeeper_triggered_prs": 6,
+    "net_upgraded_prs": 4,
+    "lifted_prs": [
+      {
+        "repo": "netbox-community/netbox",
+        "pr_number": 9615,
+        "cohort": "netbox_random",
+        "url": "https://github.com/netbox-community/netbox/pull/9615",
+        "title": "Closes #9102: Add support for multi-termination cable ends",
+        "score": 31,
+        "level_without_gatekeeper": "high",
+        "level_with_gatekeeper": "high",
+        "level_changed": false,
+        "found_rule_ids": [
+          "api.django_url_pattern_changed",
+          "api.drf_public_parameter_removed",
+          "code.assert_in_production",
+          "code.deep_control_flow",
+          "code.mutable_default_argument",
+          "data.django_destructive_migration",
+          "data.django_non_null_constraint_tightened",
+          "data.django_signal_receiver_leak"
+        ]
+      },
+      {
+        "repo": "netbox-community/netbox",
+        "pr_number": 5212,
+        "cohort": "netbox_targeted",
+        "url": "https://github.com/netbox-community/netbox/pull/5212",
+        "title": "#4900: New model for cable paths",
+        "score": 20,
+        "level_without_gatekeeper": "high",
+        "level_with_gatekeeper": "high",
+        "level_changed": false,
+        "found_rule_ids": [
+          "api.django_url_pattern_changed",
+          "data.django_destructive_migration",
+          "data.django_raw_sql_execution",
+          "data.django_signal_receiver_leak"
+        ]
+      },
+      {
+        "repo": "netbox-community/netbox",
+        "pr_number": 4799,
+        "cohort": "netbox_targeted",
+        "url": "https://github.com/netbox-community/netbox/pull/4799",
+        "title": "2006 scripts reports background",
+        "score": 15,
+        "level_without_gatekeeper": "medium",
+        "level_with_gatekeeper": "high",
+        "level_changed": true,
+        "found_rule_ids": [
+          "api.django_url_pattern_changed",
+          "api.drf_viewset_action_changed",
+          "data.django_destructive_migration"
+        ]
+      },
+      {
+        "repo": "netbox-community/netbox",
+        "pr_number": 14328,
+        "cohort": "netbox_targeted",
+        "url": "https://github.com/netbox-community/netbox/pull/14328",
+        "title": "Closes #14312: Move ConfigRevision to core",
+        "score": 13,
+        "level_without_gatekeeper": "medium",
+        "level_with_gatekeeper": "high",
+        "level_changed": true,
+        "found_rule_ids": [
+          "code.swallowed_exception",
+          "data.django_destructive_migration",
+          "data.django_signal_receiver_leak"
+        ]
+      },
+      {
+        "repo": "netbox-community/netbox",
+        "pr_number": 16710,
+        "cohort": "netbox_random",
+        "url": "https://github.com/netbox-community/netbox/pull/16710",
+        "title": "9627 use ArrayField on VLANGroup for allowed VLANs",
+        "score": 13,
+        "level_without_gatekeeper": "medium",
+        "level_with_gatekeeper": "high",
+        "level_changed": true,
+        "found_rule_ids": [
+          "data.django_destructive_migration",
+          "data.django_raw_sql_execution"
+        ]
+      },
+      {
+        "repo": "netbox-community/netbox",
+        "pr_number": 18009,
+        "cohort": "netbox_targeted",
+        "url": "https://github.com/netbox-community/netbox/pull/18009",
+        "title": "Closes #11279: Replace `_name` natural key sorting with collation",
+        "score": 7,
+        "level_without_gatekeeper": "medium",
+        "level_with_gatekeeper": "high",
+        "level_changed": true,
+        "found_rule_ids": [
+          "data.django_destructive_migration"
+        ]
+      }
+    ]
+  },
+  "by_cohort_calibrated": {
+    "defectdojo_drf": {
+      "ok_prs": 16,
+      "mean_score": 1.88,
+      "risk_level_counts": {
+        "low": 14,
+        "medium": 2,
+        "high": 0
+      },
+      "medium_or_high_prs": 2,
+      "medium_or_high_rate": 0.125,
+      "gatekeeper_lift_prs": 0
+    },
+    "netbox_random": {
+      "ok_prs": 36,
+      "mean_score": 2.33,
+      "risk_level_counts": {
+        "low": 33,
+        "medium": 1,
+        "high": 2
+      },
+      "medium_or_high_prs": 3,
+      "medium_or_high_rate": 0.0833,
+      "gatekeeper_lift_prs": 2
+    },
+    "netbox_targeted": {
+      "ok_prs": 12,
+      "mean_score": 6,
+      "risk_level_counts": {
+        "low": 6,
+        "medium": 2,
+        "high": 4
+      },
+      "medium_or_high_prs": 6,
+      "medium_or_high_rate": 0.5,
+      "gatekeeper_lift_prs": 4
+    },
+    "saleor_non_drf": {
+      "ok_prs": 12,
+      "mean_score": 0.58,
+      "risk_level_counts": {
+        "low": 11,
+        "medium": 1,
+        "high": 0
+      },
+      "medium_or_high_prs": 1,
+      "medium_or_high_rate": 0.0833,
+      "gatekeeper_lift_prs": 0
+    }
+  },
+  "top_flagged_prs": [
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 9615,
+      "cohort": "netbox_random",
+      "url": "https://github.com/netbox-community/netbox/pull/9615",
+      "title": "Closes #9102: Add support for multi-termination cable ends",
+      "score": 31,
+      "risk_level": "high",
+      "gatekeeper_applied": true,
+      "found_rule_ids": [
+        "api.django_url_pattern_changed",
+        "api.drf_public_parameter_removed",
+        "code.assert_in_production",
+        "code.deep_control_flow",
+        "code.mutable_default_argument",
+        "data.django_destructive_migration",
+        "data.django_non_null_constraint_tightened",
+        "data.django_signal_receiver_leak"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 5212,
+      "cohort": "netbox_targeted",
+      "url": "https://github.com/netbox-community/netbox/pull/5212",
+      "title": "#4900: New model for cable paths",
+      "score": 20,
+      "risk_level": "high",
+      "gatekeeper_applied": true,
+      "found_rule_ids": [
+        "api.django_url_pattern_changed",
+        "data.django_destructive_migration",
+        "data.django_raw_sql_execution",
+        "data.django_signal_receiver_leak"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 4799,
+      "cohort": "netbox_targeted",
+      "url": "https://github.com/netbox-community/netbox/pull/4799",
+      "title": "2006 scripts reports background",
+      "score": 15,
+      "risk_level": "high",
+      "gatekeeper_applied": true,
+      "found_rule_ids": [
+        "api.django_url_pattern_changed",
+        "api.drf_viewset_action_changed",
+        "data.django_destructive_migration"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 14328,
+      "cohort": "netbox_targeted",
+      "url": "https://github.com/netbox-community/netbox/pull/14328",
+      "title": "Closes #14312: Move ConfigRevision to core",
+      "score": 13,
+      "risk_level": "high",
+      "gatekeeper_applied": true,
+      "found_rule_ids": [
+        "code.swallowed_exception",
+        "data.django_destructive_migration",
+        "data.django_signal_receiver_leak"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 16710,
+      "cohort": "netbox_random",
+      "url": "https://github.com/netbox-community/netbox/pull/16710",
+      "title": "9627 use ArrayField on VLANGroup for allowed VLANs",
+      "score": 13,
+      "risk_level": "high",
+      "gatekeeper_applied": true,
+      "found_rule_ids": [
+        "data.django_destructive_migration",
+        "data.django_raw_sql_execution"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 18009,
+      "cohort": "netbox_targeted",
+      "url": "https://github.com/netbox-community/netbox/pull/18009",
+      "title": "Closes #11279: Replace `_name` natural key sorting with collation",
+      "score": 7,
+      "risk_level": "high",
+      "gatekeeper_applied": true,
+      "found_rule_ids": [
+        "data.django_destructive_migration"
+      ]
+    },
+    {
+      "repo": "DefectDojo/django-DefectDojo",
+      "pr_number": 6413,
+      "cohort": "defectdojo_drf",
+      "url": "https://github.com/DefectDojo/django-DefectDojo/pull/6413",
+      "title": "Per-Project SLA Config",
+      "score": 8,
+      "risk_level": "medium",
+      "gatekeeper_applied": false,
+      "found_rule_ids": [
+        "api.django_url_pattern_changed",
+        "code.bare_exception"
+      ]
+    },
+    {
+      "repo": "DefectDojo/django-DefectDojo",
+      "pr_number": 6067,
+      "cohort": "defectdojo_drf",
+      "url": "https://github.com/DefectDojo/django-DefectDojo/pull/6067",
+      "title": "[FIX] Edit Finding's mitigated time (EDITABLE_MITIGATED_DATA)",
+      "score": 7,
+      "risk_level": "medium",
+      "gatekeeper_applied": false,
+      "found_rule_ids": [
+        "api.drf_viewset_action_changed",
+        "code.deep_control_flow"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 16800,
+      "cohort": "netbox_random",
+      "url": "https://github.com/netbox-community/netbox/pull/16800",
+      "title": "Closes #15621: User notifications",
+      "score": 7,
+      "risk_level": "medium",
+      "gatekeeper_applied": false,
+      "found_rule_ids": [
+        "api.django_url_pattern_changed",
+        "data.django_signal_receiver_leak"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 4122,
+      "cohort": "netbox_targeted",
+      "url": "https://github.com/netbox-community/netbox/pull/4122",
+      "title": "Closes #3799: Remove NaturalOrderingManager",
+      "score": 6,
+      "risk_level": "medium",
+      "gatekeeper_applied": false,
+      "found_rule_ids": [
+        "data.django_non_null_constraint_tightened",
+        "workflow.test_collaboration_gap"
+      ]
+    },
+    {
+      "repo": "saleor/saleor",
+      "pr_number": 10097,
+      "cohort": "saleor_non_drf",
+      "url": "https://github.com/saleor/saleor/pull/10097",
+      "title": "Unquote secret access when calling sqs",
+      "score": 6,
+      "risk_level": "medium",
+      "gatekeeper_applied": false,
+      "found_rule_ids": [
+        "code.hardcoded_secret"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 22459,
+      "cohort": "netbox_targeted",
+      "url": "https://github.com/netbox-community/netbox/pull/22459",
+      "title": "#21355 - Handle updates to denormalized data via PostgreSQL triggers",
+      "score": 6,
+      "risk_level": "medium",
+      "gatekeeper_applied": false,
+      "found_rule_ids": [
+        "data.django_raw_sql_execution"
+      ]
+    }
+  ]
+}

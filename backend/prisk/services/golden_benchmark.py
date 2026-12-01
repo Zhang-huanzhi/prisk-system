@@ -1531,7 +1531,10 @@ def _bulk_import_commit_pairs(repo: Path, cases: list[GoldenCase]) -> list[tuple
 
 
 def _evaluate_prepared_case(repo: Path, case: GoldenCase, base_sha: str, head_sha: str) -> dict[str, Any]:
-    config = case.config_override or {"preset": PRESET_BALANCED}
+    config = case.config_override or {
+        "preset": PRESET_BALANCED,
+        "enabled_rules": list(IMPLEMENTED_RESEARCH_RULE_IDS),
+    }
     report = analyze_branches(
         repo,
         base_sha,

@@ -1,6 +1,6 @@
 {
   "schema_version": "prisk.golden-benchmark.v1",
-  "generated_at": "2026-11-30T10:53:07Z",
+  "generated_at": "2026-12-01T07:50:40Z",
   "pipeline": "analyze_branches (stage08.branch-report.v1)",
   "summary": {
     "rules_covered": 24,
@@ -9,7 +9,7 @@
     "failed_cases": 0,
     "pass_rate": 1.0,
     "all_passed": true,
-    "elapsed_ms": 18056.4
+    "elapsed_ms": 15251.9
   },
   "by_family": {
     "code_smell": {
@@ -388,7 +388,7 @@
       "finding_count": 1,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -405,7 +405,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -426,7 +426,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -441,9 +441,9 @@
       "expected_reasons": [],
       "actual_reasons": [],
       "finding_count": 1,
-      "risk_level": "low",
+      "risk_level": "medium",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -460,7 +460,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -481,7 +481,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -496,9 +496,9 @@
       "expected_reasons": [],
       "actual_reasons": [],
       "finding_count": 1,
-      "risk_level": "low",
+      "risk_level": "medium",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -515,7 +515,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -536,7 +536,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -551,9 +551,9 @@
       "expected_reasons": [],
       "actual_reasons": [],
       "finding_count": 1,
-      "risk_level": "low",
+      "risk_level": "medium",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -570,7 +570,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -591,7 +591,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -608,7 +608,7 @@
       "finding_count": 1,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -625,7 +625,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -646,7 +646,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -663,7 +663,7 @@
       "finding_count": 1,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -680,7 +680,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -701,7 +701,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -718,7 +718,7 @@
       "finding_count": 1,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -735,7 +735,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -756,7 +756,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -773,7 +773,7 @@
       "finding_count": 1,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -790,7 +790,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -811,7 +811,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -828,7 +828,7 @@
       "finding_count": 1,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -845,7 +845,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -866,7 +866,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -883,7 +883,7 @@
       "finding_count": 1,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -900,7 +900,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -921,7 +921,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -936,9 +936,9 @@
       "expected_reasons": [],
       "actual_reasons": [],
       "finding_count": 1,
-      "risk_level": "low",
+      "risk_level": "medium",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -955,7 +955,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -976,7 +976,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -991,9 +991,9 @@
       "expected_reasons": [],
       "actual_reasons": [],
       "finding_count": 1,
-      "risk_level": "low",
+      "risk_level": "medium",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1010,7 +1010,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1031,7 +1031,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1046,9 +1046,9 @@
       "expected_reasons": [],
       "actual_reasons": [],
       "finding_count": 1,
-      "risk_level": "low",
+      "risk_level": "medium",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1065,7 +1065,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1086,7 +1086,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1101,9 +1101,9 @@
       "expected_reasons": [],
       "actual_reasons": [],
       "finding_count": 1,
-      "risk_level": "low",
+      "risk_level": "medium",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1120,7 +1120,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1141,7 +1141,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1158,7 +1158,7 @@
       "finding_count": 1,
       "risk_level": "high",
       "gatekeeper_lift": true,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1175,7 +1175,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1196,7 +1196,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1211,9 +1211,9 @@
       "expected_reasons": [],
       "actual_reasons": [],
       "finding_count": 1,
-      "risk_level": "low",
+      "risk_level": "medium",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1230,7 +1230,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1251,7 +1251,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1266,9 +1266,9 @@
       "expected_reasons": [],
       "actual_reasons": [],
       "finding_count": 1,
-      "risk_level": "low",
+      "risk_level": "medium",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1285,7 +1285,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1306,7 +1306,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1321,9 +1321,9 @@
       "expected_reasons": [],
       "actual_reasons": [],
       "finding_count": 1,
-      "risk_level": "low",
+      "risk_level": "medium",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1340,7 +1340,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1361,7 +1361,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1376,9 +1376,9 @@
       "expected_reasons": [],
       "actual_reasons": [],
       "finding_count": 1,
-      "risk_level": "low",
+      "risk_level": "medium",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1395,7 +1395,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1416,7 +1416,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1433,7 +1433,7 @@
       "finding_count": 1,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1450,7 +1450,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1471,7 +1471,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1488,7 +1488,7 @@
       "finding_count": 1,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1505,7 +1505,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1526,7 +1526,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1543,7 +1543,7 @@
       "finding_count": 1,
       "risk_level": "high",
       "gatekeeper_lift": true,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1560,7 +1560,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1581,7 +1581,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1596,9 +1596,9 @@
       "expected_reasons": [],
       "actual_reasons": [],
       "finding_count": 1,
-      "risk_level": "low",
+      "risk_level": "medium",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1615,7 +1615,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1636,7 +1636,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1651,9 +1651,9 @@
       "expected_reasons": [],
       "actual_reasons": [],
       "finding_count": 1,
-      "risk_level": "low",
+      "risk_level": "medium",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1670,7 +1670,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1691,7 +1691,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "ad361af7325f7fbf",
+      "config_digest": "63a09d10ea86c0fd",
       "passed": true,
       "errors": []
     },
@@ -1708,7 +1708,7 @@
       "finding_count": 1,
       "risk_level": "high",
       "gatekeeper_lift": true,
-      "config_digest": "48621bb17a00d89b",
+      "config_digest": "2616778cb050ac64",
       "passed": true,
       "errors": []
     },
@@ -1725,7 +1725,7 @@
       "finding_count": 1,
       "risk_level": "high",
       "gatekeeper_lift": true,
-      "config_digest": "f6aadb611f17ce61",
+      "config_digest": "97d2e58ef0c35e9a",
       "passed": true,
       "errors": []
     },
@@ -1742,7 +1742,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "71ed42c89c68a5e7",
+      "config_digest": "10486689c40fe840",
       "passed": true,
       "errors": []
     },
@@ -1759,7 +1759,7 @@
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
-      "config_digest": "b328c7dbd7b89405",
+      "config_digest": "11574f5e3d70257a",
       "passed": true,
       "errors": []
     }

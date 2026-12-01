@@ -74,7 +74,8 @@
 
 ## 6. 限制与反例
 
-- 可能误报：进程内缓存、插件注册表和测试夹具故意使用模块级字典。`global` 后只读不写仍会命中该语句。
+- 可能误报：进程内缓存、插件注册表、测试夹具，以及 Django 生态中广泛使用的声明式类属性（如 `Migration.operations = [...]`、`Migration.dependencies = [...]`、`Meta.fields = [...]`、`Meta.indexes = [...]`、`search_fields = [...]`、`fieldset = [...]` 等）均会被类体可变容器绑定命中。`global` 后只读不写仍会命中该语句。
+- Task 034/035 真实 PR 噪点治理：在 `v1.4-formal` 76 条真实 PR 抽样中，本规则独占研究期命中的 324 / 552（58.7%），且绝大多数为上述 Django 声明式类属性。Task 035 已将其在全部 4 套现代预设中默认关闭（`weight = 0` 且移出默认 `enabled_rules`），仅在用户显式启用或历史兼容基线（`legacy_baseline`）下运行；生命周期保持 `implemented`，暂不晋升为 `validated`，待后续版本收窄类体白名单或拆分为更细粒度规则后重评。
 - 可能漏报：`CACHE = Cache()` 或 `DEFAULT = defaultdict(list)`。导入后在另一个模块里修改对象也会漏报。
 - Python 动态特性限制：本规则不跨文件跟踪名字，不运行模块。
 - 规则不判断：不检测数据竞争，不判断缓存是否线程安全。

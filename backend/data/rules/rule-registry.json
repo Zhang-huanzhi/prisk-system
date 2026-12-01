@@ -6,7 +6,7 @@
       "name": "静默吞异常模式",
       "version": "v1",
       "rule_family": "code_smell",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -85,18 +85,16 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
-        "unresolved_questions": [
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
-        ]
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
+        "unresolved_questions": []
       }
     },
     {
@@ -104,7 +102,7 @@
       "name": "宽泛或裸异常捕获",
       "version": "v1",
       "rule_family": "code_smell",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -185,18 +183,17 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
-          "except* 仍待设计",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "except* 仍待设计"
         ]
       }
     },
@@ -205,7 +202,7 @@
       "name": "动态代码执行调用",
       "version": "v1",
       "rule_family": "code_smell",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -287,18 +284,16 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
-        "unresolved_questions": [
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
-        ]
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
+        "unresolved_questions": []
       }
     },
     {
@@ -306,7 +301,7 @@
       "name": "硬编码敏感字面量",
       "version": "v1",
       "rule_family": "code_smell",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -405,18 +400,16 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
-        "unresolved_questions": [
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
-        ]
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
+        "unresolved_questions": []
       }
     },
     {
@@ -424,7 +417,7 @@
       "name": "未用 with 管理的 open",
       "version": "v1",
       "rule_family": "code_smell",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -513,18 +506,17 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
-          "path.open() 这种名字接收者仍是 Unanalyzed",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "path.open() 这种名字接收者仍是 Unanalyzed"
         ]
       }
     },
@@ -620,7 +612,7 @@
       "name": "深层控制流嵌套",
       "version": "v1",
       "rule_family": "code_smell",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -698,18 +690,16 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
-        "unresolved_questions": [
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
-        ]
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
+        "unresolved_questions": []
       }
     },
     {
@@ -790,7 +780,7 @@
         ]
       },
       "limitations": {
-        "false_positive": "有意的模块级缓存、注册表，以及 global 后的不可变重新绑定都会命中。",
+        "false_positive": "Django 声明式类属性（field_order、list_display、list_filter、Meta.fields、Migration.operations、dependencies）及有意的模块级缓存/注册表均会命中；Task 034 在 76 条真实 PR 中观测到本规则占研究规则总 Findings 的 58.7%（324/552）。",
         "false_negative": "defaultdict、自定义容器、导入后在其他模块修改对象不会命中。",
         "dynamic_language": "不跨模块跟踪名字，也不分析 exec 引入的绑定。",
         "does_not_decide": "不判断数据竞争或状态是否已经串扰。",
@@ -798,17 +788,17 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "Task 033 端到端闭集黄金验证集（76/76 通过）与 Task 034 四轨 76 条隔离真实 PR 体检；因真实 Django 仓存在高噪声明式类属性命中，Task 035 已在 4 套现代预设中默认禁用（weight=0，支持工作台手动开启）。",
+        "dataset": "Task 033 闭集黄金集 + Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "已完成闭集验证与高噪治理；待后续针对 Django 声明式类属性收窄检测逻辑并复测降噪后再评估晋升 validated。",
         "unresolved_questions": [
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "Task 034 真实 PR 实证中占 58.7%（324/552）研究告警，主因为 Django 声明式类属性，已在 Task 035 现代预设默认禁用并保持 implemented"
         ]
       }
     },
@@ -817,7 +807,7 @@
       "name": "业务变更缺少测试协同",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -906,18 +896,17 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
-          "其他语言的测试命名不在当前默认分类中",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "其他语言的测试命名不在当前默认分类中"
         ]
       }
     },
@@ -926,7 +915,7 @@
       "name": "公有接口新增必填参数",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -1015,21 +1004,20 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
           "PrimaryModelSerializer 按映射表视为 ModelSerializer；RackBaseSerializer 仍不在表内",
           "省略 required 不按默认必填",
           "显式 required=True 且无 default= 对 Serializer、ModelSerializer 和映射基类使用同一设计 Hit",
-          "跨文件路由登记仍然看不见",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "跨文件路由登记仍然看不见"
         ]
       }
     },
@@ -1038,7 +1026,7 @@
       "name": "公有接口删除既有参数",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -1121,19 +1109,18 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
           "跨文件路由图明确不做",
-          "Meta.fields 的设计谓词已写明；结构对象读不出嵌套列表时必须 Unanalyzed",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "Meta.fields 的设计谓词已写明；结构对象读不出嵌套列表时必须 Unanalyzed"
         ]
       }
     },
@@ -1142,7 +1129,7 @@
       "name": "路由映射变化",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -1235,18 +1222,17 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
-          "include() 明确不跟随",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "include() 明确不跟随"
         ]
       }
     },
@@ -1255,7 +1241,7 @@
       "name": "ViewSet 暴露动作变化",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -1353,19 +1339,18 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
           "跨文件基类明确不做",
-          "http_method_names 单独变化记 Unanalyzed",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "http_method_names 单独变化记 Unanalyzed"
         ]
       }
     },
@@ -1374,7 +1359,7 @@
       "name": "权限装饰器被移除",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -1460,18 +1445,17 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
-          "抑制按同一文件的 permission_classes 赋值。收窄到同一所有者是未决提议，014 不采用",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "抑制按同一文件的 permission_classes 赋值。收窄到同一所有者是未决提议，014 不采用"
         ]
       }
     },
@@ -1480,7 +1464,7 @@
       "name": "DRF 权限策略显式降级",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -1574,18 +1558,17 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
-          "不建立权限类强弱表",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "不建立权限类强弱表"
         ]
       }
     },
@@ -1770,7 +1753,7 @@
       "name": "破坏性数据库迁移风险",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -1863,19 +1846,18 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
           "SQL 字符串不分类",
-          "迁移依赖图不建",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "迁移依赖图不建"
         ]
       }
     },
@@ -1884,7 +1866,7 @@
       "name": "非空约束收紧",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -1977,19 +1959,18 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
           "确认不了 default= 时必须 Unanalyzed，不能 Hit",
-          "父类字段不跨文件",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "父类字段不跨文件"
         ]
       }
     },
@@ -1998,7 +1979,7 @@
       "name": "绕过 ORM 的原生 SQL",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -2084,21 +2065,20 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
           "接收者没有类型，report.execute 也会命中",
           "迁移目录政策仍未设定，路径只留在证据里",
           "别名和 helper 不跟随",
-          "RunSQL 不在 Hit 闭集",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "RunSQL 不在 Hit 闭集"
         ]
       }
     },
@@ -2198,7 +2178,7 @@
       "name": "敏感配置变化",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -2285,19 +2265,18 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
           "方向不明必须 Unanalyzed",
-          "项目自定义设置名单不存在，017 不补",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "项目自定义设置名单不存在，017 不补"
         ]
       }
     },
@@ -2434,7 +2413,7 @@
       "name": "函数默认参数中的可变对象",
       "version": "v1",
       "rule_family": "code_smell",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -2529,18 +2508,17 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
-          "推导式未纳入闭集",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "推导式未纳入闭集"
         ]
       }
     },
@@ -2549,7 +2527,7 @@
       "name": "生产代码中的 assert",
       "version": "v1",
       "rule_family": "code_smell",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -2638,18 +2616,17 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
-          "不建立认证函数名单",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "不建立认证函数名单"
         ]
       }
     },
@@ -2658,7 +2635,7 @@
       "name": "新增的 Django CSRF 豁免",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -2750,18 +2727,17 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
-          "别名不解析",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "别名不解析"
         ]
       }
     },
@@ -2770,7 +2746,7 @@
       "name": "DRF 查询集收紧被绕过",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -2884,18 +2860,17 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
-          "restrict_queryset 仍不是 Hit，没有单独的辅助函数名单",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "restrict_queryset 仍不是 Hit，没有单独的辅助函数名单"
         ]
       }
     },
@@ -2904,7 +2879,7 @@
       "name": "Django 信号接收器缺少 dispatch_uid",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -3017,18 +2992,17 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
-          "是否把 Hit 收窄到接收器表达式为属性访问",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "是否把 Hit 收窄到接收器表达式为属性访问"
         ]
       }
     },
@@ -3037,7 +3011,7 @@
       "name": "模型字段改名缺少 db_column",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -3153,19 +3127,18 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "单元测试与端到端闭集黄金验证集（eval_cli golden-bench，走完整 analyze_branches 管线）已验证 Hit / NotFound / Unanalyzed 契约；正式隔离真实 PR 试跑与校准留待 Task 034–035。",
-        "dataset": "端到端闭集黄金验证集（Task 033）；正式隔离实证集（NetBox + Saleor + DefectDojo）留待 Task 034。",
+        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
+        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
           "证据切片完整率",
           "真实 PR 三态分布与高噪复核"
         ],
-        "acceptance_criteria": "端到端闭集黄金验证集 100% 通过且三方规范一致；经 Task 034–035 真实 PR 体检与权重校准后晋升 validated。",
+        "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
           "未列入的项目基类仍是 Unanalyzed",
-          "不跨文件读取 RenameField",
-          "正式隔离真实 PR 试跑体检与权重校准留待 Task 034–035"
+          "不跨文件读取 RenameField"
         ]
       }
     }

@@ -10,7 +10,7 @@
 | 规则名称 | 宽泛或裸异常捕获 |
 | 版本 | `v1` |
 | 规则阵营 | `code_smell` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 登记册 `lifecycle` 也是 `implemented`。Task 020 已将运行时检测器按本卡片新合同拆开（`except Exception:` 不再计入本规则 Hit），并接入端到端闭集黄金验证集；生命周期保持 `implemented`，正式隔离真实 PR 实证后推进 `validated`。

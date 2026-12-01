@@ -68,9 +68,11 @@ class RuleRegistryTests(unittest.TestCase):
 
     def test_registered_and_implemented_rules_have_linked_matching_cards(self) -> None:
         index = (KNOWLEDGE_BASE / "README.md").read_text(encoding="utf-8")
+        validated = [rule["rule_id"] for rule in self.registry["rules"] if rule["lifecycle"] == "validated"]
         implemented = [rule["rule_id"] for rule in self.registry["rules"] if rule["lifecycle"] == "implemented"]
+        self.assertEqual(implemented, ["code.global_mutable_state"])
         self.assertEqual(
-            implemented,
+            validated,
             [
                 "code.swallowed_exception",
                 "code.bare_exception",
@@ -78,7 +80,6 @@ class RuleRegistryTests(unittest.TestCase):
                 "code.hardcoded_secret",
                 "code.unmanaged_open",
                 "code.deep_control_flow",
-                "code.global_mutable_state",
                 "workflow.test_collaboration_gap",
                 "api.drf_public_parameter_added",
                 "api.drf_public_parameter_removed",
@@ -106,11 +107,11 @@ class RuleRegistryTests(unittest.TestCase):
 
         index = (KNOWLEDGE_BASE / "README.md").read_text(encoding="utf-8")
         catalog_ids = {item["rule_id"] for item in RULE_CATALOG}
-        # In 024, all 11 backend_contract cards are implemented
+        # All 24 active research rules (23 validated + 1 implemented) live in RULE_CATALOG
         self.assertIn("api.django_url_pattern_changed", catalog_ids)
         self.assertIn("data.django_raw_sql_execution", catalog_ids)
         self.assertTrue({"code.hardcoded_secret", "code.global_mutable_state"} <= catalog_ids)
-        for lifecycle in ("registered", "implemented"):
+        for lifecycle in ("registered", "implemented", "validated"):
             entries = [rule for rule in self.registry["rules"] if rule["lifecycle"] == lifecycle]
             for rule in entries:
                 rule_id = rule["rule_id"]
@@ -197,11 +198,12 @@ class LifecycleFieldConsistencyTests(unittest.TestCase):
         self.assertIsNone(rule["classification"]["gatekeeper_condition"])
         self.assertEqual(rule["definition"]["impact_type"], "pr_intrinsic_risk")
         lifecycles = [item["lifecycle"] for item in self.registry["rules"]]
-        # 024 promotes three high-value drafts to implemented; five drafts remain.
+        # Task 035 promotes 23 calibrated active research rules to validated;
+        # code.global_mutable_state stays implemented (default-disabled high-noise governance); 5 drafts remain.
         self.assertEqual(lifecycles.count("draft"), 5)
-        self.assertEqual(lifecycles.count("implemented"), 24)
+        self.assertEqual(lifecycles.count("implemented"), 1)
         self.assertEqual(lifecycles.count("registered"), 0)
-        self.assertEqual(lifecycles.count("validated"), 0)
+        self.assertEqual(lifecycles.count("validated"), 23)
         self.assertEqual(lifecycles.count("deprecated"), 0)
 
         card = (KNOWLEDGE_BASE / "catalog/breaking_impact/workflow.large_change_scope.md").read_text(encoding="utf-8")
@@ -261,7 +263,7 @@ class Task016DraftCardTests(unittest.TestCase):
         catalog_ids = {item["rule_id"] for item in RULE_CATALOG}
         for rule_id in all_six:
             self.assertIn(rule_id, catalog_ids)
-            self.assertEqual(self.by_id[rule_id]["lifecycle"], "implemented")
+            self.assertEqual(self.by_id[rule_id]["lifecycle"], "validated")
         index = (KNOWLEDGE_BASE / "README.md").read_text(encoding="utf-8")
         self.assertIn("011 整理的研究候选仍是 20 条", index)
         self.assertIn("016 在这 20 条之外新增 6 条草稿候选", index)
@@ -273,17 +275,17 @@ class Task016DraftCardTests(unittest.TestCase):
         self.assertIn("不是登记册里全部 23 条", readiness)
         for rule_id, (family, severity, risk, level) in all_six.items():
             rule = self.by_id[rule_id]
-            self.assertEqual(rule["lifecycle"], "implemented", rule_id)
+            self.assertEqual(rule["lifecycle"], "validated", rule_id)
             self.assertEqual(rule["rule_family"], family, rule_id)
             self.assertEqual(rule["classification"]["severity"], severity, rule_id)
             self.assertEqual(rule["classification"]["risk_nature"], risk, rule_id)
             self.assertEqual(rule["classification"]["dependency_level"], level, rule_id)
             self.assertFalse(rule["classification"]["gatekeeper"], rule_id)
             self.assertIsNone(rule["classification"]["gatekeeper_condition"], rule_id)
-            badge = re.search(rf"\[`{re.escape(rule_id)}`\]\(([^)]+)\) · `implemented`", index)
+            badge = re.search(rf"\[`{re.escape(rule_id)}`\]\(([^)]+)\) · `validated`", index)
             self.assertIsNotNone(badge, rule_id)
             card = (KNOWLEDGE_BASE / badge.group(1)).read_text(encoding="utf-8")
-            self.assertEqual(_lifecycle_tokens(card), {"implemented"}, rule_id)
+            self.assertEqual(_lifecycle_tokens(card), {"validated"}, rule_id)
             self.assertNotIn("NetBox 试点结果", card.replace("也没有 NetBox 试点结果", ""))
         mutable = (KNOWLEDGE_BASE / "catalog/code_smell/code.global_mutable_state.md").read_text(encoding="utf-8")
         self.assertIn("code.mutable_default_argument.md", mutable)
@@ -304,7 +306,7 @@ class DraftContractConsistencyTests(unittest.TestCase):
 
     def test_parameter_added_target_is_same_file_surface(self) -> None:
         rule = self._rule("api.drf_public_parameter_added")
-        self.assertEqual(rule["lifecycle"], "implemented")
+        self.assertEqual(rule["lifecycle"], "validated")
         target = rule["definition"]["target"]
         self.assertNotIn("已路由 DRF", target)
         self.assertNotIn("已路由 APIView", target)
@@ -322,7 +324,7 @@ class DraftContractConsistencyTests(unittest.TestCase):
 
     def test_decorator_removed_suppression_is_same_file(self) -> None:
         rule = self._rule("auth.drf_permission_decorator_removed")
-        self.assertEqual(rule["lifecycle"], "implemented")
+        self.assertEqual(rule["lifecycle"], "validated")
         trigger = rule["definition"]["trigger"]
         self.assertIn("同一文件的 head 出现 permission_classes 赋值", trigger)
         self.assertIn("无关类", trigger)
@@ -376,7 +378,7 @@ class Task017CardContractTests(unittest.TestCase):
         self.assertIn("restrict_queryset", mapping)
         catalog_ids = {item["rule_id"] for item in RULE_CATALOG}
         self.assertIn("api.drf_viewset_action_changed", catalog_ids)
-        self.assertEqual(self.by_id["api.drf_viewset_action_changed"]["lifecycle"], "implemented")
+        self.assertEqual(self.by_id["api.drf_viewset_action_changed"]["lifecycle"], "validated")
         added = (KNOWLEDGE_BASE / "catalog/backend_contract/api.drf_public_parameter_added.md").read_text(encoding="utf-8")
         self.assertIn("known-framework-bases.md", added)
         self.assertIn("省略 `required` 仍然 Unanalyzed", added)
@@ -474,12 +476,14 @@ def _validate_against_schema(node: object, schema: dict, root_schema: dict, path
 
 
 class RuleContractAlignmentTests(unittest.TestCase):
-    """Task 033 three-way contract guards across runtime code, registry, schema, and cards."""
+    """Task 033/035 three-way contract guards across runtime code, registry, schema, and cards."""
 
     def setUp(self) -> None:
         self.registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8-sig"))
         self.schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8-sig"))
-        self.implemented = [r for r in self.registry["rules"] if r["lifecycle"] == "implemented"]
+        self.active_research = [
+            r for r in self.registry["rules"] if r["lifecycle"] in {"implemented", "validated"}
+        ]
 
     def test_registry_strictly_matches_json_schema(self) -> None:
         errors = _validate_against_schema(self.registry, self.schema, self.schema)
@@ -491,17 +495,18 @@ class RuleContractAlignmentTests(unittest.TestCase):
 
         catalog_by_id = {item["rule_id"]: item for item in RULE_CATALOG}
         runtime_research_ids = set(catalog_by_id) - HISTORICAL_BASELINE_RULE_IDS
-        registry_impl_ids = {rule["rule_id"] for rule in self.implemented}
-        self.assertEqual(len(registry_impl_ids), 24)
-        self.assertEqual(runtime_research_ids, registry_impl_ids)
+        registry_active_ids = {rule["rule_id"] for rule in self.active_research}
+        self.assertEqual(len(registry_active_ids), 24)
+        self.assertEqual(runtime_research_ids, registry_active_ids)
 
         runtime_gk = set(gatekeeper_rules())
-        registry_gk = {rule["rule_id"] for rule in self.implemented if rule["classification"]["gatekeeper"]}
+        registry_gk = {rule["rule_id"] for rule in self.active_research if rule["classification"]["gatekeeper"]}
         self.assertEqual(runtime_gk, registry_gk)
 
         index_text = (KNOWLEDGE_BASE / "README.md").read_text(encoding="utf-8")
-        for rule in self.implemented:
+        for rule in self.active_research:
             rid = rule["rule_id"]
+            lifecycle = rule["lifecycle"]
             # Runtime severity == registry severity
             self.assertEqual(
                 catalog_by_id[rid]["severity"].lower(),
@@ -509,8 +514,8 @@ class RuleContractAlignmentTests(unittest.TestCase):
                 f"Severity mismatch for {rid}",
             )
             # Card severity & gatekeeper == registry
-            match = re.search(rf"\[`{re.escape(rid)}`\]\(([^)]+)\) · `implemented`", index_text)
-            self.assertIsNotNone(match, f"Missing card link for {rid}")
+            match = re.search(rf"\[`{re.escape(rid)}`\]\(([^)]+)\) · `{lifecycle}`", index_text)
+            self.assertIsNotNone(match, f"Missing card link for {rid} ({lifecycle})")
             card_text = (KNOWLEDGE_BASE / match.group(1)).read_text(encoding="utf-8")
             self.assertRegex(
                 card_text,
@@ -526,8 +531,9 @@ class RuleContractAlignmentTests(unittest.TestCase):
 
     def test_implemented_rules_have_authoritative_references_and_no_stale_phrases(self) -> None:
         index_text = (KNOWLEDGE_BASE / "README.md").read_text(encoding="utf-8")
-        for rule in self.implemented:
+        for rule in self.active_research:
             rid = rule["rule_id"]
+            lifecycle = rule["lifecycle"]
             refs = rule["basis"]["references"]
             self.assertGreaterEqual(len(refs), 2, f"{rid} needs at least 2 authoritative references")
             for ref in refs:
@@ -537,7 +543,7 @@ class RuleContractAlignmentTests(unittest.TestCase):
             for stale in STALE_IMPLEMENTED_PHRASES:
                 self.assertNotIn(stale, registry_blob, f"Stale phrase {stale!r} in registry for {rid}")
 
-            match = re.search(rf"\[`{re.escape(rid)}`\]\(([^)]+)\) · `implemented`", index_text)
+            match = re.search(rf"\[`{re.escape(rid)}`\]\(([^)]+)\) · `{lifecycle}`", index_text)
             self.assertIsNotNone(match, rid)
             card_text = (KNOWLEDGE_BASE / match.group(1)).read_text(encoding="utf-8")
             for stale in STALE_IMPLEMENTED_PHRASES:

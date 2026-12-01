@@ -10,7 +10,7 @@
 | 规则名称 | Django 信号接收器缺少 dispatch_uid |
 | 版本 | `v1` |
 | 规则阵营 | `backend_contract` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 阵营放在 `backend_contract`，是因为判定的是 `connect` 上有没有框架关键字。ID 的 `data` 前缀表示关注数据副作用，不把阵营改成 `breaking_impact`。这是临时归类，后续可以改阵营，不改规则 ID。

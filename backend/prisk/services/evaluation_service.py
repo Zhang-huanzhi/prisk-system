@@ -22,6 +22,7 @@ from ..domain.evaluation import (
     DEFAULT_TARGET_REPO,
     EMPIRICAL_REPORT_SCHEMA_VERSION,
     VALID_TRACKS,
+    build_calibration_report,
     build_exclusion_payload,
     compare_preset_runs,
     evaluate_annotations,
@@ -30,6 +31,7 @@ from ..domain.evaluation import (
     load_config_payload,
     load_dataset_records,
     load_exclusion_numbers_from_sources,
+    render_calibration_report_markdown,
     render_empirical_report_markdown,
     render_hit_slices_markdown,
     summarize_stage05_outcomes,
@@ -1032,3 +1034,22 @@ def run_preset_comparison(
         markdown_output.parent.mkdir(parents=True, exist_ok=True)
         markdown_output.write_text(markdown, encoding="utf-8")
     return comparison
+
+
+def run_calibration_report(
+    reports_path: Path,
+    *,
+    json_output: Path | None = None,
+    markdown_output: Path | None = None,
+    default_repo: str = DEFAULT_TARGET_REPO,
+) -> dict[str, Any]:
+    """Generate reproducible Task 035 calibration, noise-governance, and Gatekeeper ablation report."""
+    records = load_dataset_records(reports_path, default_repo=default_repo)
+    report = build_calibration_report(records)
+    if json_output is not None:
+        json_output.parent.mkdir(parents=True, exist_ok=True)
+        json_output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    if markdown_output is not None:
+        markdown_output.parent.mkdir(parents=True, exist_ok=True)
+        markdown_output.write_text(render_calibration_report_markdown(report), encoding="utf-8", newline="\n")
+    return report

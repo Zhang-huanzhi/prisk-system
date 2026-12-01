@@ -192,6 +192,8 @@ def classify_path(path: str | None, *, path_mode: str = "netbox") -> str:
     if (
         "/tests/" in padded
         or "/test/" in padded
+        or "/unittests/" in padded
+        or "/unittest/" in padded
         or base.startswith("test_")
         or base.endswith("_test.py")
     ):
