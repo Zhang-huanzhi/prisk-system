@@ -545,6 +545,18 @@ class EvalCliTests(unittest.TestCase):
             self.assertEqual(cal_data["gatekeeper_ablation"]["net_upgraded_prs"], 1)
             self.assertIn("Gatekeeper 一票抬升单刀消融", cal_md.read_text(encoding="utf-8"))
 
+            # build-samples produces a compressed full-diff interactive sample bundle
+            bundle_gz = tmp_path / "samples.jsonl.gz"
+            cb, bout, berr = _run_cli(
+                eval_main,
+                ["build-samples", str(dataset_jsonl), "--output", str(bundle_gz)],
+                gh_runner=mock_gh,
+            )
+            self.assertEqual(cb, 0, berr)
+            bundle_summary = json.loads(bout)
+            self.assertEqual(bundle_summary["ok_prs"], 1)
+            self.assertTrue(bundle_gz.is_file())
+
             # Isolation gate blocks excluded NetBox historical PR #19
             bad_jsonl = tmp_path / "bad.jsonl"
             bad_jsonl.write_text(
