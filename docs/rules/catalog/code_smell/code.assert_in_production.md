@@ -10,7 +10,7 @@
 | 规则名称 | 生产代码中的 assert |
 | 版本 | `v1` |
 | 规则阵营 | `code_smell` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 ## 2. 分类标签

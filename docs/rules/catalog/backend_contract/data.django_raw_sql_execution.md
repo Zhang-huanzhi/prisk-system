@@ -10,7 +10,7 @@
 | 规则名称 | Django 原生 SQL 执行 |
 | 版本 | `v1` |
 | 规则阵营 | `backend_contract` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 登记册 `lifecycle` 也是 `implemented`。013 按下面的闭集接入检测器和构造测试。这不是 `validated`。默认权重是 0，不改变默认可得权重。

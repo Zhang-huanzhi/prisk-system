@@ -14,7 +14,13 @@ from ..paths import project_root
 from .changes import SHA_RE
 from .config import (
     DEFAULT_CONFIG,
+    HIGH_NOISE_DEFAULT_DISABLED_IDS,
+    HISTORICAL_BASELINE_RULE_IDS,
+    PRESET_BALANCED,
+    PRESET_DAILY_REVIEW,
+    PRESET_FRAMEWORK_UPGRADE,
     PRESET_LEGACY_BASELINE,
+    PRESET_SECURITY_FOCUS,
     build_config_snapshot,
     normalize_audit_config,
 )
@@ -28,6 +34,50 @@ ANNOTATION_SCHEMA_VERSION = "prisk.eval.annotation.v1"
 EMPIRICAL_REPORT_SCHEMA_VERSION = "prisk.eval.report.v1"
 PRESET_COMPARISON_SCHEMA_VERSION = "prisk.eval.preset_comparison.v1"
 HIT_SLICES_SCHEMA_VERSION = "prisk.eval.hit_slices.v1"
+CALIBRATION_REPORT_SCHEMA_VERSION = "prisk.eval.calibration.v1"
+
+PRE_CALIBRATION_BALANCED_CONFIG: dict[str, Any] = {
+    "preset": PRESET_BALANCED,
+    "enabled_rules": [item["rule_id"] for item in RULE_CATALOG],
+    "rule_weights": {
+        "api.signature_changed": 2,
+        "auth.permission_structure_changed": 3,
+        "data.transaction_structure_changed": 2,
+        "config.configuration_structure_changed": 2,
+        "code.exception_structure_changed": 2,
+        "code.swallowed_exception": 2,
+        "code.bare_exception": 2,
+        "code.dynamic_execution": 3,
+        "code.unmanaged_open": 2,
+        "code.deep_control_flow": 2,
+        "code.hardcoded_secret": 3,
+        "code.global_mutable_state": 1,
+        "data.django_raw_sql_execution": 2,
+        "auth.django_csrf_exempt_added": 2,
+        "api.drf_viewset_action_changed": 2,
+        "data.django_destructive_migration": 3,
+        "auth.drf_permission_policy_downgrade": 3,
+        "config.django_sensitive_settings_changed": 2,
+        "data.django_non_null_constraint_tightened": 2,
+        "auth.drf_permission_decorator_removed": 3,
+        "auth.drf_queryset_scope_tighten_bypassed": 2,
+        "data.django_signal_receiver_leak": 1,
+        "data.django_field_rename_without_db_column": 2,
+        "api.drf_public_parameter_added": 1,
+        "api.drf_public_parameter_removed": 2,
+        "api.django_url_pattern_changed": 1,
+        "code.assert_in_production": 1,
+        "code.mutable_default_argument": 1,
+        COLLABORATION_RULE_ID: 1,
+    },
+    "test_collaboration_weight": 1,
+    "test_collaboration_enabled": True,
+    "thresholds": {"medium": 30, "high": 65},
+    "rule_thresholds": {
+        "code.deep_control_flow": {"max_depth": 4},
+        "code.hardcoded_secret": {"min_length": 8},
+    },
+}
 
 VALID_TRACKS = frozenset({"track_a_random", "track_b_targeted", "external_control"})
 VALID_JUDGMENTS = frozenset({"hit", "false_looking_hit", "unanalyzed", "not_applicable"})
@@ -419,8 +469,9 @@ def score_stage05_record(
     *,
     stage04_record: dict[str, Any] | None = None,
     registry: dict[str, Any] | None = None,
+    apply_gatekeeper: bool = True,
 ) -> dict[str, Any]:
-    """Score a single stage05 rule result deterministically with normalized config and gatekeeper rules."""
+    """Score a single stage05/stage08 rule result deterministically with normalized config and optional gatekeeper."""
     config_value = normalize_audit_config(config, default_preset=PRESET_LEGACY_BASELINE)
     rule_record = stage05_record
     if config and ("rule_thresholds" in config) and stage04_record:
@@ -459,12 +510,15 @@ def score_stage05_record(
     score = round(100 * earned / max_points) if max_points else 0
     thresholds = config_value["thresholds"]
     level = "high" if score >= thresholds["high"] else "medium" if score >= thresholds["medium"] else "low"
-    level, gatekeeper_basis = apply_gatekeeper_lift(
-        risk_level=level,
-        findings=selected,
-        stage_record=stage04_record or {},
-        registry=registry,
-    )
+    gatekeeper_applied = False
+    if apply_gatekeeper:
+        level, gatekeeper_basis = apply_gatekeeper_lift(
+            risk_level=level,
+            findings=selected,
+            stage_record=stage04_record or {},
+            registry=registry,
+        )
+        gatekeeper_applied = bool(gatekeeper_basis.get("gatekeeper_lift"))
     return {
         "repo": repo,
         "pr_number": pr_number,
@@ -473,7 +527,7 @@ def score_stage05_record(
         "risk_level": level,
         "finding_count": len(selected),
         "found_rule_ids": found_rule_ids,
-        "gatekeeper_applied": bool(gatekeeper_basis.get("gatekeeper_lift")),
+        "gatekeeper_applied": gatekeeper_applied,
     }
 
 
@@ -906,8 +960,9 @@ def compare_preset_runs(
     *,
     stage04_records: list[dict[str, Any]] | None = None,
     registry: dict[str, Any] | None = None,
+    apply_gatekeeper: bool = True,
 ) -> dict[str, Any]:
-    """Score the same stage05 dataset across multiple preset/custom configs with snapshot provenance."""
+    """Score the same stage05/stage08 dataset across multiple preset/custom configs with snapshot provenance."""
     loaded_registry = registry if registry is not None else load_rule_registry()
     stage04_by_key = {
         _record_key(record): record
@@ -925,6 +980,7 @@ def compare_preset_runs(
                 raw_config,
                 stage04_record=stage04_by_key.get(_record_key(record)),
                 registry=loaded_registry,
+                apply_gatekeeper=apply_gatekeeper,
             )
             for record in stage05_records
         ]
@@ -1116,6 +1172,7 @@ def render_hit_slices_markdown(slices_payload: dict[str, Any], *, max_items_per_
     return "\n".join(lines).rstrip() + "\n"
 
 
+
 def render_empirical_report_markdown(report: dict[str, Any]) -> str:
     """Render an empirical aggregation report and optional annotations/presets into Markdown tables."""
     outcomes = report["outcomes"]
@@ -1254,4 +1311,224 @@ def render_empirical_report_markdown(report: dict[str, Any]) -> str:
             )
         lines.append("")
 
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def build_calibration_report(
+    records: list[dict[str, Any]],
+    *,
+    registry: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build reproducible Task 035 before/after calibration, noise governance, and Gatekeeper ablation report."""
+    loaded_registry = registry if registry is not None else load_rule_registry()
+
+    preset_specs: list[tuple[str, dict[str, Any]]] = [
+        ("legacy_baseline", {"preset": PRESET_LEGACY_BASELINE}),
+        ("pre_calibration_balanced", PRE_CALIBRATION_BALANCED_CONFIG),
+        ("calibrated_balanced", {"preset": PRESET_BALANCED}),
+        ("calibrated_security_focus", {"preset": PRESET_SECURITY_FOCUS}),
+        ("calibrated_framework_upgrade", {"preset": PRESET_FRAMEWORK_UPGRADE}),
+        ("calibrated_daily_review", {"preset": PRESET_DAILY_REVIEW}),
+    ]
+    preset_comparison = compare_preset_runs(records, preset_specs, registry=loaded_registry, apply_gatekeeper=True)
+
+    # Single-factor Gatekeeper ablation under identical calibrated `balanced` config
+    balanced_cfg = {"preset": PRESET_BALANCED}
+    gk_on_snapshot = build_config_snapshot(balanced_cfg, default_preset=PRESET_LEGACY_BASELINE)
+    gk_on_scored = [
+        score_stage05_record(rec, balanced_cfg, registry=loaded_registry, apply_gatekeeper=True)
+        for rec in records
+    ]
+    gk_off_scored = [
+        score_stage05_record(rec, balanced_cfg, registry=loaded_registry, apply_gatekeeper=False)
+        for rec in records
+    ]
+
+    lifted_prs: list[dict[str, Any]] = []
+    on_levels: Counter[str] = Counter()
+    off_levels: Counter[str] = Counter()
+    cohort_buckets: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    top_flagged: list[dict[str, Any]] = []
+
+    for rec, s_on, s_off in zip(records, gk_on_scored, gk_off_scored):
+        if s_on["status"] != "ok":
+            continue
+        repo = _extract_repo(rec)
+        pr_number = _extract_pr_number(rec)
+        track = rec.get("track")
+        cohort = str(rec.get("cohort") or infer_cohort_label(repo, track if isinstance(track, str) else None))
+        url = str(rec.get("url") or (f"https://github.com/{repo}/pull/{pr_number}" if pr_number else ""))
+        title = str(rec.get("title") or "")
+
+        on_levels[s_on["risk_level"]] += 1
+        off_levels[s_off["risk_level"]] += 1
+        cohort_buckets[cohort].append(s_on)
+
+        if s_on["risk_level"] != s_off["risk_level"] or s_on["gatekeeper_applied"]:
+            lifted_prs.append({
+                "repo": repo,
+                "pr_number": pr_number,
+                "cohort": cohort,
+                "url": url,
+                "title": title,
+                "score": s_on["score"],
+                "level_without_gatekeeper": s_off["risk_level"],
+                "level_with_gatekeeper": s_on["risk_level"],
+                "level_changed": s_on["risk_level"] != s_off["risk_level"],
+                "found_rule_ids": s_on["found_rule_ids"],
+            })
+
+        if s_on["risk_level"] in {"medium", "high"}:
+            top_flagged.append({
+                "repo": repo,
+                "pr_number": pr_number,
+                "cohort": cohort,
+                "url": url,
+                "title": title,
+                "score": s_on["score"],
+                "risk_level": s_on["risk_level"],
+                "gatekeeper_applied": s_on["gatekeeper_applied"],
+                "found_rule_ids": s_on["found_rule_ids"],
+            })
+
+    top_flagged.sort(key=lambda item: (0 if item["risk_level"] == "high" else 1, -(item["score"] or 0), item["pr_number"] or 0))
+    lifted_prs.sort(key=lambda item: (-(item["score"] or 0), item["pr_number"] or 0))
+
+    # Noise governance finding-volume reduction
+    ok_records = [rec for rec in records if str(rec.get("status") or "") == "ok"]
+    all_findings = [
+        f for rec in ok_records for f in rec.get("findings", []) if isinstance(f, dict) and f.get("rule_id")
+    ]
+    total_29 = len(all_findings)
+    historical_count = sum(1 for f in all_findings if f["rule_id"] in HISTORICAL_BASELINE_RULE_IDS)
+    research_24 = total_29 - historical_count
+    high_noise_count = sum(1 for f in all_findings if f["rule_id"] in HIGH_NOISE_DEFAULT_DISABLED_IDS)
+    calibrated_23 = research_24 - high_noise_count
+
+    by_cohort_calibrated: dict[str, dict[str, Any]] = {}
+    for cohort_name, items in sorted(cohort_buckets.items()):
+        lv = Counter(item["risk_level"] for item in items)
+        scores = [int(item["score"]) for item in items if item["score"] is not None]
+        med_high = lv.get("medium", 0) + lv.get("high", 0)
+        by_cohort_calibrated[cohort_name] = {
+            "ok_prs": len(items),
+            "mean_score": round(statistics.mean(scores), 2) if scores else None,
+            "risk_level_counts": {k: lv.get(k, 0) for k in ("low", "medium", "high")},
+            "medium_or_high_prs": med_high,
+            "medium_or_high_rate": round(med_high / len(items), 4) if items else None,
+            "gatekeeper_lift_prs": sum(1 for item in items if item["gatekeeper_applied"]),
+        }
+
+    return {
+        "schema_version": CALIBRATION_REPORT_SCHEMA_VERSION,
+        "dataset_prs": len(records),
+        "ok_prs": len(ok_records),
+        "calibrated_balanced_digest": gk_on_snapshot["config_digest"],
+        "noise_governance": {
+            "all_29_findings": total_29,
+            "historical_5_removed": historical_count,
+            "research_24_findings": research_24,
+            "high_noise_disabled_rules": sorted(HIGH_NOISE_DEFAULT_DISABLED_IDS),
+            "high_noise_removed": high_noise_count,
+            "calibrated_23_findings": calibrated_23,
+            "reduction_vs_29_rate": round((total_29 - calibrated_23) / total_29, 4) if total_29 else 0.0,
+            "reduction_vs_24_rate": round((research_24 - calibrated_23) / research_24, 4) if research_24 else 0.0,
+        },
+        "preset_comparison": preset_comparison,
+        "gatekeeper_ablation": {
+            "config_digest": gk_on_snapshot["config_digest"],
+            "with_gatekeeper": {k: on_levels.get(k, 0) for k in ("low", "medium", "high")},
+            "without_gatekeeper": {k: off_levels.get(k, 0) for k in ("low", "medium", "high")},
+            "gatekeeper_triggered_prs": len(lifted_prs),
+            "net_upgraded_prs": sum(1 for item in lifted_prs if item["level_changed"]),
+            "lifted_prs": lifted_prs,
+        },
+        "by_cohort_calibrated": by_cohort_calibrated,
+        "top_flagged_prs": top_flagged,
+    }
+
+
+def render_calibration_report_markdown(report: dict[str, Any]) -> str:
+    """Render reproducible Task 035 calibration & Gatekeeper ablation report to Markdown."""
+    ng = report["noise_governance"]
+    gk = report["gatekeeper_ablation"]
+    lines = [
+        "# Prisk v1.4 高噪治理、24 条研究规则权重校准与消融对比报告",
+        "",
+        f"> 本报告基于完全相同的 **{report['ok_prs']} 条** 四轨隔离真实 PR 快照（`reports.jsonl`）离线重算生成，所有配置均固化 `config.snapshot.v1` 16 位 SHA-256 `config_digest`，可随时一键重跑复现。",
+        "",
+        "## 1. 高噪治理与告警收敛效果",
+        "",
+        "| 规则集合阶段 | 启用规则数 | 总 Findings 数 | 相对 29 规则降幅 | 说明 |",
+        "| :--- | :---: | :---: | :---: | :--- |",
+        f"| 旧 29 规则全量目录 | 29 | {ng['all_29_findings']} | - | 含 5 条历史演示规则（{ng['historical_5_removed']} 条）+ 24 条研究规则 |",
+        f"| 剔除 5 条历史演示规则 | 24 | {ng['research_24_findings']} | {_fmt_rate((ng['all_29_findings'] - ng['research_24_findings']) / ng['all_29_findings'] if ng['all_29_findings'] else 0.0)} | 聚焦 24 条研究规则（发现 `code.global_mutable_state` 独占 {ng['high_noise_removed']} 条） |",
+        f"| **默认禁用高噪规则（校准后推荐）** | **23** | **{ng['calibrated_23_findings']}** | **{_fmt_rate(ng['reduction_vs_29_rate'])}** | 剔除历史 5 条 + 默认关闭 `code.global_mutable_state`（研究规则告警降噪 **{_fmt_rate(ng['reduction_vs_24_rate'])}**） |",
+        "",
+        "## 2. 校准前 vs 校准后多预设对比（含 `config_digest`）",
+        "",
+        "| Label | Preset | Digest (`config_digest`) | 启用规则 | Mean | Median | P90 | Low / Med / High | Gatekeeper Lift |",
+        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for run in report["preset_comparison"]["runs"]:
+        lv = run["risk_level_counts"]
+        snap = run["config_snapshot"]
+        lines.append(
+            f"| `{run['label']}` | `{run['preset']}` | `{run['config_digest']}` | {snap['enabled_rule_count']} | "
+            f"{run['mean_score']} | {run['median_score']} | {run['p90_score']} | "
+            f"{lv['low']} / {lv['medium']} / {lv['high']} | {run['gatekeeper_lift_prs']} |"
+        )
+    lines.append("")
+
+    on_lv = gk["with_gatekeeper"]
+    off_lv = gk["without_gatekeeper"]
+    lines.extend([
+        "## 3. Gatekeeper 一票抬升单刀消融（相同校准 `balanced` 配置）",
+        "",
+        f"- 配置指纹：`{gk['config_digest']}`（仅切换 `gatekeeper_lift` 开关，权重与阈值完全不变）",
+        f"- **关闭 Gatekeeper (`OFF`)**：`Low: {off_lv['low']} / Medium: {off_lv['medium']} / High: {off_lv['high']}`",
+        f"- **开启 Gatekeeper (`ON`)**：`Low: {on_lv['low']} / Medium: {on_lv['medium']} / High: {on_lv['high']}`",
+        f"- **独立净抬升 PR 数**：`{gk['net_upgraded_prs']}` / `{gk['gatekeeper_triggered_prs']}` 条触发 Gatekeeper 规则的 PR（其中仅靠低分值未达 `high` 阈值的 PR 被 Gatekeeper 兜底拦截）",
+        "",
+        "| PR | 队列 | 纯分值 | 无 Gatekeeper 等级 | 开启 Gatekeeper 等级 | 净抬升 | 命中规则 |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :--- |",
+    ])
+    for item in gk["lifted_prs"]:
+        pr_ref = f"[{item['repo']}#{item['pr_number']}]({item['url']})" if item["url"] else f"`{item['repo']}#{item['pr_number']}`"
+        upgraded = "**YES**" if item["level_changed"] else "already high"
+        rules_str = ", ".join(f"`{r}`" for r in item["found_rule_ids"])
+        lines.append(
+            f"| {pr_ref} | `{item['cohort']}` | {item['score']} | `{item['level_without_gatekeeper']}` | "
+            f"`{item['level_with_gatekeeper']}` | {upgraded} | {rules_str} |"
+        )
+    lines.append("")
+
+    lines.extend([
+        "## 4. 四组队列校准后分层表现（`calibrated_balanced`）",
+        "",
+        "| 队列 (`cohort`) | OK PR | Mean Score | Low / Med / High | 中高危占比 (`Med+High`) | Gatekeeper Lift |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: |",
+    ])
+    for cohort_name, stats in report["by_cohort_calibrated"].items():
+        lv = stats["risk_level_counts"]
+        lines.append(
+            f"| `{cohort_name}` | {stats['ok_prs']} | {stats['mean_score']} | "
+            f"{lv['low']} / {lv['medium']} / {lv['high']} | {_fmt_rate(stats['medium_or_high_rate'])} | {stats['gatekeeper_lift_prs']} |"
+        )
+    lines.append("")
+
+    lines.extend([
+        "## 5. 校准后重点复核队列明细（`Medium` + `High` PR）",
+        "",
+        "| 等级 | Score | Gatekeeper | PR | 队列 | 命中研究规则 |",
+        "| :---: | :---: | :---: | :--- | :--- | :--- |",
+    ])
+    for item in report["top_flagged_prs"]:
+        pr_ref = f"[{item['repo']}#{item['pr_number']}]({item['url']})" if item["url"] else f"`{item['repo']}#{item['pr_number']}`"
+        rules_str = ", ".join(f"`{r}`" for r in item["found_rule_ids"])
+        gk_flag = "YES" if item["gatekeeper_applied"] else "-"
+        lines.append(
+            f"| **{item['risk_level']}** | {item['score']} | {gk_flag} | {pr_ref} | `{item['cohort']}` | {rules_str} |"
+        )
+    lines.append("")
     return "\n".join(lines).rstrip() + "\n"

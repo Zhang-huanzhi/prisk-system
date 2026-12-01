@@ -10,7 +10,7 @@
 | 规则名称 | 模型字段改名缺少 db_column |
 | 版本 | `v1` |
 | 规则阵营 | `breaking_impact` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 登记阵营是 `breaking_impact`。这不表示已经证实外部数据丢失。

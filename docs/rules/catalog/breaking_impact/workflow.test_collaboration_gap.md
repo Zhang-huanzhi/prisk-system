@@ -10,7 +10,7 @@
 | 规则名称 | 业务变更缺少测试协同 |
 | 版本 | `v1` |
 | 规则阵营 | `breaking_impact` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 登记册 `lifecycle` 也是 `implemented`。这表示 007 已接入检测器，并用构造样例检查过路径分类。它不是 `validated`。014 不改这个字段，也不改路径分类。

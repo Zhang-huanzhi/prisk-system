@@ -8,6 +8,8 @@ from typing import Any
 from prisk.domain.config import (
     CONFIG_SCHEMA_VERSION,
     DEFAULT_CONFIG,
+    HIGH_NOISE_DEFAULT_DISABLED_IDS,
+    HISTORICAL_BASELINE_RULE_IDS,
     PRESET_BALANCED,
     PRESET_DAILY_REVIEW,
     PRESET_FRAMEWORK_UPGRADE,
@@ -47,11 +49,19 @@ class TestConfigPresets(unittest.TestCase):
         all_catalog_ids = {item["rule_id"] for item in RULE_CATALOG}
         self.assertEqual(len(all_catalog_ids), 29)
 
+        expected_calibrated_ids = all_catalog_ids - HISTORICAL_BASELINE_RULE_IDS - HIGH_NOISE_DEFAULT_DISABLED_IDS
+        self.assertEqual(len(expected_calibrated_ids), 23)
+
         for name, preset in PRESETS.items():
             self.assertEqual(preset["preset"], name)
             self.assertTrue(preset["name"])
             self.assertTrue(preset["description"])
-            self.assertEqual(set(preset["enabled_rules"]), all_catalog_ids)
+            if name == PRESET_LEGACY_BASELINE:
+                self.assertEqual(set(preset["enabled_rules"]), all_catalog_ids)
+            else:
+                self.assertEqual(set(preset["enabled_rules"]), expected_calibrated_ids)
+                for disabled_id in HISTORICAL_BASELINE_RULE_IDS | HIGH_NOISE_DEFAULT_DISABLED_IDS:
+                    self.assertEqual(preset["rule_weights"][disabled_id], 0, f"{name}.{disabled_id}")
             self.assertEqual(set(preset["rule_weights"].keys()), all_catalog_ids)
             for rule_id, weight in preset["rule_weights"].items():
                 self.assertIsInstance(weight, int, f"{name}.{rule_id}")
@@ -69,15 +79,16 @@ class TestConfigPresets(unittest.TestCase):
         self.assertIn(PRESET_BALANCED, names)
         self.assertIn(PRESET_SECURITY_FOCUS, names)
         for item in items:
-            self.assertEqual(item["enabled_rule_count"], 29)
+            expected_count = 29 if item["preset"] == PRESET_LEGACY_BASELINE else 23
+            self.assertEqual(item["enabled_rule_count"], expected_count, item["preset"])
             self.assertIn("thresholds", item)
             self.assertIn("rule_thresholds", item)
 
     def test_get_preset_returns_deepcopy(self) -> None:
         p1 = get_preset(PRESET_BALANCED)
-        p1["rule_weights"]["api.signature_changed"] = 99
+        p1["rule_weights"]["code.bare_exception"] = 99
         p2 = get_preset(PRESET_BALANCED)
-        self.assertEqual(p2["rule_weights"]["api.signature_changed"], 2)
+        self.assertEqual(p2["rule_weights"]["code.bare_exception"], 3)
 
     def test_unknown_preset_raises_error(self) -> None:
         with self.assertRaises(ValueError) as ctx:
@@ -108,25 +119,32 @@ class TestConfigPresets(unittest.TestCase):
         self.assertEqual(sec["rule_weights"]["auth.drf_permission_policy_downgrade"], 5)
         self.assertEqual(sec["rule_weights"]["auth.drf_permission_decorator_removed"], 5)
         self.assertEqual(sec["rule_weights"]["code.hardcoded_secret"], 5)
-        self.assertEqual(sec["rule_weights"]["data.django_raw_sql_execution"], 4)
+        self.assertEqual(sec["rule_weights"]["data.django_raw_sql_execution"], 5)
         self.assertEqual(sec["rule_thresholds"]["code.hardcoded_secret"]["min_length"], 6)
+        self.assertEqual(sec["thresholds"], {"medium": 6, "high": 15})
 
         fw = normalize_audit_config({"preset": PRESET_FRAMEWORK_UPGRADE})
         self.assertEqual(fw["preset"], PRESET_FRAMEWORK_UPGRADE)
         self.assertEqual(fw["rule_weights"]["data.django_destructive_migration"], 5)
         self.assertEqual(fw["rule_weights"]["api.drf_viewset_action_changed"], 4)
         self.assertEqual(fw["rule_weights"]["data.django_field_rename_without_db_column"], 4)
+        self.assertEqual(fw["thresholds"], {"medium": 6, "high": 16})
 
         daily = normalize_audit_config({"preset": PRESET_DAILY_REVIEW})
         self.assertEqual(daily["preset"], PRESET_DAILY_REVIEW)
-        self.assertEqual(daily["rule_weights"]["workflow.test_collaboration_gap"], 5)
+        self.assertEqual(daily["rule_weights"]["workflow.test_collaboration_gap"], 3)
         self.assertEqual(daily["rule_weights"]["code.deep_control_flow"], 4)
         self.assertEqual(daily["rule_thresholds"]["code.deep_control_flow"]["max_depth"], 3)
+        self.assertEqual(daily["thresholds"], {"medium": 8, "high": 18})
 
         bal = normalize_audit_config({"preset": PRESET_BALANCED})
         self.assertEqual(bal["preset"], PRESET_BALANCED)
-        # All 29 rules have non-zero weight in balanced preset
-        self.assertTrue(all(w > 0 for w in bal["rule_weights"].values()))
+        self.assertEqual(bal["thresholds"], {"medium": 6, "high": 16})
+        # All 23 calibrated active research rules have non-zero weights; 5 historical + 1 governed high-noise rule are 0
+        active_nonzero = [rid for rid, w in bal["rule_weights"].items() if w > 0]
+        self.assertEqual(len(active_nonzero), 23)
+        self.assertEqual(bal["rule_weights"]["code.global_mutable_state"], 0)
+        self.assertNotIn("code.global_mutable_state", bal["enabled_rules"])
 
     def test_overrides_on_top_of_preset(self) -> None:
         custom = normalize_audit_config({

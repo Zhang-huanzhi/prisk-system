@@ -527,6 +527,24 @@ class EvalCliTests(unittest.TestCase):
             self.assertEqual(cc, 0, ec)
             self.assertEqual(len(json.loads(cmp_json.read_text(encoding="utf-8"))["runs"]), 5)
 
+            # calibration-report directly on --reports
+            cal_json = tmp_path / "calibration.json"
+            cal_md = tmp_path / "calibration.md"
+            ccal, _, ecal = _run_cli(
+                eval_main,
+                [
+                    "calibration-report",
+                    "--reports", str(reports_jsonl),
+                    "--json-output", str(cal_json),
+                    "--markdown-output", str(cal_md),
+                ],
+            )
+            self.assertEqual(ccal, 0, ecal)
+            cal_data = json.loads(cal_json.read_text(encoding="utf-8"))
+            self.assertEqual(cal_data["schema_version"], "prisk.eval.calibration.v1")
+            self.assertEqual(cal_data["gatekeeper_ablation"]["net_upgraded_prs"], 1)
+            self.assertIn("Gatekeeper 一票抬升单刀消融", cal_md.read_text(encoding="utf-8"))
+
             # Isolation gate blocks excluded NetBox historical PR #19
             bad_jsonl = tmp_path / "bad.jsonl"
             bad_jsonl.write_text(

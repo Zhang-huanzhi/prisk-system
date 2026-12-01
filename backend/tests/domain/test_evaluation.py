@@ -12,6 +12,8 @@ from prisk.domain.changes import build_from_jsonl, classify_path
 from prisk.domain.config import PRESET_LEGACY_BASELINE
 from prisk.domain.evaluation import (
     ANNOTATION_SCHEMA_VERSION,
+    CALIBRATION_REPORT_SCHEMA_VERSION,
+    build_calibration_report,
     build_exclusion_payload,
     compare_preset_runs,
     evaluate_annotations,
@@ -19,6 +21,7 @@ from prisk.domain.evaluation import (
     infer_cohort_label,
     load_config_payload,
     load_exclusion_numbers_from_sources,
+    render_calibration_report_markdown,
     render_empirical_report_markdown,
     render_hit_slices_markdown,
     score_stage05_record,
@@ -28,6 +31,7 @@ from prisk.domain.evaluation import (
 )
 from prisk.domain.rules import RULE_CATALOG, evaluate_rules
 from prisk.domain.structure import build_structure_dataset, parse_python_source
+from prisk.domain.test_collaboration import classify_collaboration_path
 from prisk.services.evaluation_service import (
     default_exclusion_list_path,
     default_pilot_manifest_path,
@@ -202,7 +206,8 @@ class EvaluationDomainTests(unittest.TestCase):
 
         by_id = {row["rule_id"]: row for row in summary["per_rule"]}
         self.assertEqual(by_id["api.signature_changed"]["registry_lifecycle"], "historical_baseline")
-        self.assertEqual(by_id["code.bare_exception"]["registry_lifecycle"], "implemented")
+        self.assertEqual(by_id["code.bare_exception"]["registry_lifecycle"], "validated")
+        self.assertEqual(by_id["code.global_mutable_state"]["registry_lifecycle"], "implemented")
         self.assertEqual(by_id["code.bare_exception"]["hit_prs"], 1)
         self.assertEqual(by_id["data.django_destructive_migration"]["hit_prs"], 1)
         self.assertEqual(by_id["workflow.test_collaboration_gap"]["hit_prs"], 2)
@@ -461,6 +466,71 @@ class EvaluationDomainTests(unittest.TestCase):
         slices_md = render_hit_slices_markdown(slices)
         self.assertIn("permission_classes = [AllowAny]", slices_md)
         self.assertNotIn("api.signature_changed", slices_md)
+
+    def test_unittest_directory_recognition_and_calibration_report_ablation(self) -> None:
+        self.assertEqual(classify_path("unittests/test_finding.py", path_mode="generic"), "test")
+        self.assertEqual(classify_path("dojo/unittests/test_api.py", path_mode="generic"), "test")
+        self.assertEqual(classify_path("pkg/unittest/helper.py", path_mode="generic"), "test")
+        self.assertEqual(classify_collaboration_path("unittests/test_finding.py"), "test")
+        self.assertEqual(classify_collaboration_path("dojo/unittests/tools/test_scan.py"), "test")
+
+        records = [
+            {
+                "schema_version": "stage08.branch-report.v1",
+                "status": "ok",
+                "repo": "netbox-community/netbox",
+                "pr_number": 9201,
+                "track": "track_b_targeted",
+                "cohort": "netbox_targeted",
+                "title": "Drop legacy column",
+                "score_basis": {"gatekeeper_lift": True},
+                "summary": {"test_collaboration_gap": True},
+                "findings": [
+                    {"rule_id": "data.django_destructive_migration", "severity": "high", "evidence": []},
+                    {"rule_id": "code.global_mutable_state", "severity": "medium", "evidence": []},
+                    {"rule_id": "api.signature_changed", "severity": "medium", "evidence": []},
+                ],
+                "rule_outcomes": [],
+            },
+            {
+                "schema_version": "stage08.branch-report.v1",
+                "status": "ok",
+                "repo": "netbox-community/netbox",
+                "pr_number": 9202,
+                "track": "track_a_random",
+                "cohort": "netbox_random",
+                "title": "Minor form layout tweak",
+                "score_basis": {"gatekeeper_lift": False},
+                "summary": {"test_collaboration_gap": False},
+                "findings": [
+                    {"rule_id": "code.global_mutable_state", "severity": "medium", "evidence": []},
+                    {"rule_id": "code.global_mutable_state", "severity": "medium", "evidence": []},
+                ],
+                "rule_outcomes": [],
+            },
+        ]
+
+        gk_on = score_stage05_record(records[0], {"preset": "balanced"}, apply_gatekeeper=True)
+        gk_off = score_stage05_record(records[0], {"preset": "balanced"}, apply_gatekeeper=False)
+        self.assertTrue(gk_on["gatekeeper_applied"])
+        self.assertEqual(gk_on["risk_level"], "high")
+        self.assertFalse(gk_off["gatekeeper_applied"])
+        self.assertEqual(gk_off["risk_level"], "medium")  # 5 + 1 = 6 -> medium without Gatekeeper
+
+        report = build_calibration_report(records)
+        self.assertEqual(report["schema_version"], CALIBRATION_REPORT_SCHEMA_VERSION)
+        self.assertEqual(report["noise_governance"]["all_29_findings"], 5)
+        self.assertEqual(report["noise_governance"]["research_24_findings"], 4)
+        self.assertEqual(report["noise_governance"]["calibrated_23_findings"], 1)
+        self.assertEqual(report["noise_governance"]["high_noise_removed"], 3)
+        self.assertEqual(report["gatekeeper_ablation"]["net_upgraded_prs"], 1)
+        self.assertEqual(report["gatekeeper_ablation"]["lifted_prs"][0]["pr_number"], 9201)
+
+        md = render_calibration_report_markdown(report)
+        self.assertIn("高噪治理与告警收敛效果", md)
+        self.assertIn("Gatekeeper 一票抬升单刀消融", md)
+        self.assertIn("code.global_mutable_state", md)
+
 
 
 if __name__ == "__main__":

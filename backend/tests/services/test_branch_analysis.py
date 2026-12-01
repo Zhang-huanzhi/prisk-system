@@ -56,3 +56,52 @@ class BranchAnalysisTests(unittest.TestCase):
             analyze_branches(self.repo, "main", "missing/branch", project=self.project)
         self.assertEqual(error.exception.code, "ref_not_found")
 
+    def test_multi_file_node_id_collision_keeps_distinct_source_segments(self):
+        git(self.repo, "checkout", "-b", "feature/multi-migrations")
+        mig_dir = self.repo / "netbox" / "dcim" / "migrations"
+        mig_dir.mkdir(parents=True, exist_ok=True)
+        (mig_dir / "0001_first.py").write_text(
+            "from django.db import migrations, models\n"
+            "class Migration(migrations.Migration):\n"
+            "    operations = [\n"
+            "        migrations.AddField(\n"
+            "            model_name='device',\n"
+            "            name='serial_code',\n"
+            "            field=models.CharField(max_length=50),\n"
+            "        ),\n"
+            "    ]\n",
+            encoding="utf-8",
+        )
+        (mig_dir / "0002_second.py").write_text(
+            "from django.db import migrations, models\n"
+            "class Migration(migrations.Migration):\n"
+            "    operations = [\n"
+            "        migrations.AddField(\n"
+            "            model_name='site',\n"
+            "            name='tags_json',\n"
+            "            field=models.JSONField(default=list),\n"
+            "        ),\n"
+            "    ]\n",
+            encoding="utf-8",
+        )
+        git(self.repo, "add", ".")
+        git(self.repo, "commit", "-m", "add two migrations with colliding node_id")
+        git(self.repo, "checkout", "main")
+
+        report = analyze_branches(
+            self.repo,
+            "main",
+            "feature/multi-migrations",
+            project=self.project,
+            config={"preset": "balanced"},
+        )
+        non_null_findings = [
+            f for f in report["findings"] if f["rule_id"] == "data.django_non_null_constraint_tightened"
+        ]
+        self.assertEqual(len(non_null_findings), 1)
+        evidence = non_null_findings[0]["evidence"][0]
+        self.assertEqual(evidence["path"], "netbox/dcim/migrations/0001_first.py")
+        self.assertIn("serial_code", evidence["source_segment"])
+        self.assertNotIn("tags_json", evidence["source_segment"])
+        self.assertNotIn("default=list", evidence["source_segment"])
+

@@ -10,7 +10,7 @@
 | 规则名称 | 深层控制流嵌套 |
 | 版本 | `v1` |
 | 规则阵营 | `code_smell` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 登记册 `lifecycle` 也是 `implemented`。005 已接入检测器。这不是 `validated`。深度阈值 4 是卡片常量，014 不改它。

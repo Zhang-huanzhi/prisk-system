@@ -10,7 +10,7 @@
 | 规则名称 | 静默吞异常模式 |
 | 版本 | `v1` |
 | 规则阵营 | `code_smell` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 登记册 `lifecycle` 也是 `implemented`。004 已接入检测器，并用构造样例检查过。这不是 `validated`。

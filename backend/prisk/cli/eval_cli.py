@@ -15,6 +15,7 @@ from ..services.evaluation_service import (
     check_isolation_files,
     load_exclusion_numbers,
     run_branch_report_batch,
+    run_calibration_report,
     run_empirical_aggregation,
     run_preset_comparison,
     sample_github_prs,
@@ -107,6 +108,11 @@ def build_parser() -> argparse.ArgumentParser:
     bench_parser = subparsers.add_parser("golden-bench", help="运行 24 条研究规则端到端闭集黄金验证集并输出核验报告")
     bench_parser.add_argument("--json-output", type=Path, help="输出 JSON 黄金验证报告路径")
     bench_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 黄金验证报告路径")
+
+    cal_parser = subparsers.add_parser("calibration-report", help="基于固化批跑快照生成校准前后对比与 Gatekeeper 单刀消融报告")
+    cal_parser.add_argument("--reports", required=True, type=Path, help="stage08.branch-report.v1 批跑报告 JSONL 路径")
+    cal_parser.add_argument("--json-output", type=Path, help="输出 JSON 校准报告路径")
+    cal_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 校准报告路径")
 
     return parser
 
@@ -221,6 +227,25 @@ def _handle_command(args: argparse.Namespace, *, gh_runner: GhRunner | None = No
             "schema_version": report["schema_version"],
             "summary": report["summary"],
             "by_family": report["by_family"],
+            "json_output": str(args.json_output) if args.json_output else None,
+            "markdown_output": str(args.markdown_output) if args.markdown_output else None,
+        }
+
+    if args.command == "calibration-report":
+        report = run_calibration_report(
+            args.reports,
+            json_output=args.json_output,
+            markdown_output=args.markdown_output,
+        )
+        return 0, {
+            "schema_version": report["schema_version"],
+            "ok_prs": report["ok_prs"],
+            "calibrated_balanced_digest": report["calibrated_balanced_digest"],
+            "noise_governance": report["noise_governance"],
+            "gatekeeper_ablation": {
+                k: v for k, v in report["gatekeeper_ablation"].items() if k != "lifted_prs"
+            },
+            "by_cohort_calibrated": report["by_cohort_calibrated"],
             "json_output": str(args.json_output) if args.json_output else None,
             "markdown_output": str(args.markdown_output) if args.markdown_output else None,
         }

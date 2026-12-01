@@ -35,7 +35,7 @@ from typing import Any
 COLLABORATION_RULE_ID = "workflow.test_collaboration_gap"
 PATH_POLICY_ID = "default_source_and_test_directories"
 
-_TEST_SEGMENTS = frozenset({"test", "tests"})
+_TEST_SEGMENTS = frozenset({"test", "tests", "unittest", "unittests"})
 _EXCLUDED_SEGMENTS = frozenset({
     "doc",
     "docs",

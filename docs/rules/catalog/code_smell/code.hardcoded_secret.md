@@ -10,7 +10,7 @@
 | 规则名称 | 硬编码敏感字面量 |
 | 版本 | `v1` |
 | 规则阵营 | `code_smell` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 登记册 `lifecycle` 也是 `implemented`。006 已接入检测器。这不是 `validated`。名字表、长度 8 和占位符表是卡片常量。命中仍不是秘密已经确认。

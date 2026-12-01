@@ -10,7 +10,7 @@
 | 规则名称 | 公有接口删除既有参数 |
 | 版本 | `v1` |
 | 规则阵营 | `backend_contract` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 登记册使用同一 ID、同一名称、同一版本和同一生命周期。

@@ -20,11 +20,13 @@
 
 ## 验证现状小结
 
-- **已接入检测器与端到端闭集黄金验证（`implemented`，共 24 条）**：
-  - 语言异味（9 条）：`code.swallowed_exception`、`code.bare_exception`、`code.dynamic_execution`、`code.unmanaged_open`、`code.deep_control_flow`、`code.hardcoded_secret`、`code.global_mutable_state`、`code.assert_in_production`、`code.mutable_default_argument`。
+- **已完成实证闭环并晋升验证态（`validated`，共 23 条）**：
+  - 语言异味（8 条）：`code.swallowed_exception`、`code.bare_exception`、`code.dynamic_execution`、`code.unmanaged_open`、`code.deep_control_flow`、`code.hardcoded_secret`、`code.assert_in_production`、`code.mutable_default_argument`。
   - 变更冲击（4 条）：`workflow.test_collaboration_gap`、`data.django_destructive_migration`、`data.django_non_null_constraint_tightened`、`data.django_field_rename_without_db_column`。
   - 框架契约（11 条）：`api.drf_public_parameter_added`、`api.drf_public_parameter_removed`、`api.django_url_pattern_changed`、`api.drf_viewset_action_changed`、`auth.drf_permission_decorator_removed`、`auth.drf_permission_policy_downgrade`、`data.django_raw_sql_execution`、`config.django_sensitive_settings_changed`、`auth.django_csrf_exempt_added`、`auth.drf_queryset_scope_tighten_bypassed`、`data.django_signal_receiver_leak`。
-  - *注：上述 24 条规则均已完成规范三方对齐与端到端闭集黄金验证，正式隔离真实 PR 试跑体检与权重校准将在 Task `034`–`035` 完成并推进 `validated` 晋升。*
+  - *注：上述 23 条规则均已通过 Task `033` 三方规范对齐与 76/76 端到端闭集黄金集、Task `034` 四轨 76 条隔离真实 PR 体检，以及 Task `035` 权重与阈值校准（校准后 `balanced` 配置指纹 `f985c64093ce8ca9`）。*
+- **高噪治理留观、默认禁用（`implemented`，共 1 条）**：
+  - `code.global_mutable_state`：Task `034` 真实 PR 体检显示该规则独占 58.7%（324/552）研究告警且主要源自 Django 声明式类属性；Task `035` 已在 4 套现代预设中默认禁用（`weight = 0`，仍支持工作台按需手动开启），保持 `implemented` 暂不晋升 `validated`。
 - **设计草稿（`draft`，共 5 条）**：
   - 延后草稿卡片（2 条）：`data.django_transaction_boundary_changed`（语句级包含关系）、`workflow.large_change_scope`（项目动态阈值与模块映射）。
   - 暂不建卡排除项（3 条）：`code.dead_code_after_exit`、`auth.drf_object_permission_bypass`、`auth.django_permission_module_changed`。
