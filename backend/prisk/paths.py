@@ -15,6 +15,11 @@ def demo_data_root() -> Path:
     return project_root() / "backend" / "data" / "demo"
 
 
+def netbox_samples_path() -> Path:
+    """Return the tracked v1.4 NetBox sample bundle used for interactive web evaluation."""
+    return project_root() / "backend" / "data" / "netbox-samples" / "netbox-prs.jsonl.gz"
+
+
 def frozen_sample_data_root() -> Path:
     """Return the optional extracted v1.0 NetBox sample.
 

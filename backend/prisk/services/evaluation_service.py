@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 from concurrent.futures import ThreadPoolExecutor
+import gzip
 import json
 import random
 import shutil
@@ -18,6 +19,7 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 from ..domain.config import PRESET_BALANCED, PRESETS
+from ..domain.rules import RULE_CATALOG
 from ..domain.evaluation import (
     DEFAULT_TARGET_REPO,
     EMPIRICAL_REPORT_SCHEMA_VERSION,
@@ -38,6 +40,7 @@ from ..domain.evaluation import (
     verify_dataset_isolation,
 )
 from ..paths import project_root
+from .analysis_cache import get_analysis_cache
 from .branch_analysis import analyze_branches
 
 GhRunner = Callable[[list[str]], Any]
@@ -1053,3 +1056,255 @@ def run_calibration_report(
         markdown_output.parent.mkdir(parents=True, exist_ok=True)
         markdown_output.write_text(render_calibration_report_markdown(report), encoding="utf-8", newline="\n")
     return report
+
+
+SAMPLE_BUNDLE_SCHEMA_VERSION = "prisk.sample-bundle.v1"
+_THRESHOLD_SENSITIVE_NODE_KINDS = frozenset({"control_flow", "literal_binding"})
+
+
+def _truncate_hunks(hunks: list[dict[str, Any]], max_lines: int) -> list[dict[str, Any]]:
+    if max_lines <= 0:
+        return hunks
+    kept: list[dict[str, Any]] = []
+    seen = 0
+    for hunk in hunks:
+        lines = hunk.get("lines") or []
+        remaining = max_lines - seen
+        if remaining <= 0:
+            break
+        if len(lines) <= remaining:
+            kept.append(hunk)
+            seen += len(lines)
+        else:
+            kept.append({**hunk, "lines": lines[:remaining]})
+            seen = max_lines
+            break
+    return kept
+
+
+def _extract_threshold_stage04(structure: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not isinstance(structure, dict):
+        return None
+    compact_files: list[dict[str, Any]] = []
+    for file_item in structure.get("files", []):
+        if not isinstance(file_item, dict):
+            continue
+        nodes = [
+            node
+            for node in file_item.get("nodes", [])
+            if isinstance(node, dict) and node.get("kind") in _THRESHOLD_SENSITIVE_NODE_KINDS
+        ]
+        compact_files.append({
+            "path": file_item.get("path"),
+            "role": file_item.get("role"),
+            "is_python": file_item.get("is_python", False),
+            "status": file_item.get("status"),
+            "parse_status": file_item.get("parse_status", {}),
+            "errors": file_item.get("errors", []),
+            "structural_changes": [],
+            "nodes": nodes,
+        })
+    return {
+        "schema_version": structure.get("schema_version", "stage04.v1"),
+        "status": structure.get("status", "ok"),
+        "repo": structure.get("repo"),
+        "pr_number": structure.get("pr_number", 0),
+        "files": compact_files,
+        "errors": structure.get("errors", []),
+    }
+
+
+def _read_sample_bundle_records(path: Path) -> list[dict[str, Any]]:
+    if not path.is_file():
+        return []
+    opener = gzip.open if path.suffix == ".gz" else Path.open
+    with opener(path, "rt", encoding="utf-8") as handle:
+        return [json.loads(line) for line in handle if line.strip()]
+
+
+def build_sample_bundle(
+    dataset_paths: list[Path],
+    *,
+    output_path: Path,
+    max_hunk_lines_per_file: int = 600,
+    resume: bool = True,
+    gh_runner: GhRunner | None = None,
+    file_fetcher: Callable[[str, str], bytes] | None = None,
+    exclusion_json_path: Path | None = None,
+    default_repo: str = DEFAULT_TARGET_REPO,
+) -> dict[str, Any]:
+    """Build a compact, full-diff, all-29-rule interactive sample bundle (.jsonl or .jsonl.gz)."""
+    if not dataset_paths:
+        raise ValueError("至少需要提供一个样本数据集路径")
+    started = time.perf_counter()
+
+    isolation = check_isolation_files(
+        dataset_paths,
+        exclusion_json_path=exclusion_json_path,
+        default_repo=default_repo,
+        require_sha=True,
+        require_track=True,
+    )
+    if not isolation["ok"]:
+        raise ValueError("样本打包前物理隔离校验未通过")
+
+    all_rows: list[dict[str, Any]] = []
+    for path in dataset_paths:
+        all_rows.extend(load_dataset_records(path, default_repo=default_repo))
+
+    existing_ok: dict[tuple[str, int], dict[str, Any]] = {}
+    if resume and output_path.is_file():
+        for row in _read_sample_bundle_records(output_path):
+            pr_num = row.get("pr_number")
+            repo_name = str(row.get("repo") or default_repo)
+            if isinstance(pr_num, int) and row.get("status") == "ok":
+                existing_ok[(repo_name, pr_num)] = row
+
+    all_29_config = {
+        "preset": PRESET_BALANCED,
+        "enabled_rules": [item["rule_id"] for item in RULE_CATALOG],
+    }
+    active_runner = gh_runner if gh_runner is not None else _make_fast_gh_runner()
+
+    def _build_one(sample_row: dict[str, Any]) -> tuple[dict[str, Any], str]:
+        repo = str(sample_row.get("repo") or default_repo)
+        pr_number = int(sample_row["pr_number"])
+        key = (repo, pr_number)
+        if key in existing_ok:
+            return existing_ok[key], "reused"
+
+        tmp_dir = Path(tempfile.mkdtemp(prefix=f"prisk-sample-{pr_number}-"))
+        try:
+            materialized = materialize_two_commit_repo(
+                repo=repo,
+                pr_number=pr_number,
+                workspace_dir=tmp_dir,
+                file_fetcher=file_fetcher,
+                gh_runner=active_runner,
+                python_only_content=(gh_runner is None and file_fetcher is None),
+            )
+            repo_dir = Path(materialized["repo_dir"]).expanduser().resolve()
+            report = analyze_branches(
+                repo_dir,
+                materialized["base_sha"],
+                materialized["head_sha"],
+                project={"name": repo, "path": str(repo_dir)},
+                config=all_29_config,
+                refresh=True,
+            )
+            cache_key = f"{repo_dir}:{materialized['base_sha']}..{materialized['head_sha']}"
+            cached_entry = get_analysis_cache().get(cache_key)
+            threshold_stage04 = _extract_threshold_stage04(
+                cached_entry.structure if cached_entry is not None else None
+            )
+
+            files_payload = []
+            for file_item in report.get("files", []):
+                if not isinstance(file_item, dict):
+                    continue
+                files_payload.append({
+                    "path": file_item.get("path"),
+                    "old_path": file_item.get("old_path"),
+                    "new_path": file_item.get("new_path"),
+                    "status": file_item.get("status"),
+                    "role": file_item.get("role"),
+                    "is_python": bool(file_item.get("is_python", False)),
+                    "binary": bool(file_item.get("binary", False)),
+                    "additions": int(file_item.get("additions") or 0),
+                    "deletions": int(file_item.get("deletions") or 0),
+                    "hunks": _truncate_hunks(file_item.get("hunks") or [], max_hunk_lines_per_file),
+                    "parse_status": file_item.get("parse_status") or {},
+                    "parse_errors": file_item.get("parse_errors") or [],
+                })
+
+            track = sample_row.get("track")
+            cohort = sample_row.get("cohort") or infer_cohort_label(repo, track if isinstance(track, str) else None)
+            record = {
+                "schema_version": SAMPLE_BUNDLE_SCHEMA_VERSION,
+                "status": report.get("status", "ok"),
+                "repo": repo,
+                "pr_number": pr_number,
+                "track": track,
+                "cohort": cohort,
+                "title": sample_row.get("title") or f"Pull Request #{pr_number}",
+                "author": sample_row.get("author"),
+                "url": sample_row.get("url") or f"https://github.com/{repo}/pull/{pr_number}",
+                "merged_at": sample_row.get("merged_at"),
+                "base_sha": materialized.get("remote_base_sha") or sample_row.get("base_sha"),
+                "head_sha": materialized.get("remote_head_sha") or sample_row.get("head_sha"),
+                "summary": report.get("summary") or {},
+                "files": files_payload,
+                "all_findings": report.get("findings", []),
+                "all_rule_outcomes": report.get("rule_outcomes", []),
+                "threshold_stage04": threshold_stage04,
+            }
+            return record, "ok"
+        except Exception as exc:  # pragma: no cover
+            track = sample_row.get("track")
+            return {
+                "schema_version": SAMPLE_BUNDLE_SCHEMA_VERSION,
+                "status": "error",
+                "repo": repo,
+                "pr_number": pr_number,
+                "track": track,
+                "cohort": sample_row.get("cohort") or infer_cohort_label(repo, track if isinstance(track, str) else None),
+                "title": sample_row.get("title") or f"Pull Request #{pr_number}",
+                "error": str(exc),
+                "files": [],
+                "all_findings": [],
+                "all_rule_outcomes": [],
+            }, "error"
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+
+    pr_workers = 4 if (gh_runner is None and file_fetcher is None) else 1
+    results: list[dict[str, Any]] = []
+    reused = 0
+    newly_ok = 0
+    newly_err = 0
+
+    if pr_workers > 1:
+        with ThreadPoolExecutor(max_workers=pr_workers) as pool:
+            for rec, kind in pool.map(_build_one, all_rows):
+                if kind == "reused":
+                    reused += 1
+                elif kind == "ok":
+                    newly_ok += 1
+                else:
+                    newly_err += 1
+                results.append(rec)
+    else:
+        for row in all_rows:
+            rec, kind = _build_one(row)
+            if kind == "reused":
+                reused += 1
+            elif kind == "ok":
+                newly_ok += 1
+            else:
+                newly_err += 1
+            results.append(rec)
+
+    results.sort(key=lambda item: (str(item.get("repo") or ""), int(item.get("pr_number") or 0)))
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    if output_path.suffix == ".gz":
+        with gzip.open(output_path, "wt", encoding="utf-8", compresslevel=9, newline="\n") as handle:
+            for rec in results:
+                handle.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    else:
+        with output_path.open("w", encoding="utf-8", newline="\n") as handle:
+            for rec in results:
+                handle.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+    size_bytes = output_path.stat().st_size
+    return {
+        "schema_version": SAMPLE_BUNDLE_SCHEMA_VERSION,
+        "output_path": str(output_path),
+        "size_kb": round(size_bytes / 1024, 1),
+        "total_prs": len(results),
+        "ok_prs": sum(1 for r in results if r.get("status") == "ok"),
+        "error_prs": sum(1 for r in results if r.get("status") != "ok"),
+        "reused_ok_prs": reused,
+        "newly_ok_prs": newly_ok,
+        "newly_error_prs": newly_err,
+        "elapsed_seconds": round(time.perf_counter() - started, 2),
+    }

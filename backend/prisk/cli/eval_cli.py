@@ -12,6 +12,7 @@ from ..domain.config import PRESETS
 from ..domain.evaluation import DEFAULT_TARGET_REPO, VALID_TRACKS
 from ..services.evaluation_service import (
     GhRunner,
+    build_sample_bundle,
     check_isolation_files,
     load_exclusion_numbers,
     run_branch_report_batch,
@@ -113,6 +114,13 @@ def build_parser() -> argparse.ArgumentParser:
     cal_parser.add_argument("--reports", required=True, type=Path, help="stage08.branch-report.v1 批跑报告 JSONL 路径")
     cal_parser.add_argument("--json-output", type=Path, help="输出 JSON 校准报告路径")
     cal_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 校准报告路径")
+
+    bundle_parser = subparsers.add_parser("build-samples", help="构建含行级 Diff 与 29 规则原始命中的交互式冻结样本包（.jsonl / .jsonl.gz）")
+    bundle_parser.add_argument("datasets", nargs="+", type=Path, help="一个或多个隔离样本 JSONL/JSON 路径")
+    bundle_parser.add_argument("--output", required=True, type=Path, help="输出样本包路径（推荐 .jsonl.gz）")
+    bundle_parser.add_argument("--max-hunk-lines", type=int, default=600, help="单文件最大保留 Diff 行数（默认 600）")
+    bundle_parser.add_argument("--no-resume", action="store_true", help="禁用断点续跑，强制全量重建")
+    bundle_parser.add_argument("--exclusion", type=Path, help="可选自定义 exclusion-list.json 路径")
 
     return parser
 
@@ -249,6 +257,17 @@ def _handle_command(args: argparse.Namespace, *, gh_runner: GhRunner | None = No
             "json_output": str(args.json_output) if args.json_output else None,
             "markdown_output": str(args.markdown_output) if args.markdown_output else None,
         }
+
+    if args.command == "build-samples":
+        summary = build_sample_bundle(
+            list(args.datasets),
+            output_path=args.output,
+            max_hunk_lines_per_file=args.max_hunk_lines,
+            resume=not args.no_resume,
+            gh_runner=gh_runner,
+            exclusion_json_path=args.exclusion,
+        )
+        return 0, summary
 
     raise ValueError(f"未知子命令: {args.command}")
 

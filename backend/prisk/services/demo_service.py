@@ -234,12 +234,15 @@ class DemoData:
             for rule in RULE_CATALOG
         ]
 
-    def dataset(self) -> dict[str, Any]:
-        analyses = [self.analyze(number, include_diff=False) for number in self.pr_numbers()]
+    def dataset(self, config: dict[str, Any] | None = None) -> dict[str, Any]:
+        analyses = [self.analyze(number, config, include_diff=False) for number in self.pr_numbers()]
         level_counts = Counter(item["risk_level"] for item in analyses if item["status"] == "ok")
         hit_count = sum(item["summary"]["finding_count"] > 0 for item in analyses if item["status"] == "ok")
+        default_pr = next((item["pr_number"] for item in analyses if item["status"] == "ok"), None)
         return {
             "schema_version": "stage06.dataset.v2",
+            "sample_source": "demo",
+            "default_pr_number": default_pr,
             "counts": {
                 "records": len(analyses),
                 "analyzable": sum(item["status"] == "ok" for item in analyses),
@@ -252,12 +255,14 @@ class DemoData:
             "prs": [
                 {
                     "pr_number": item["pr_number"],
+                    "repo": item.get("repo"),
                     "title": item["title"],
                     "author": item.get("author"),
                     "url": item.get("url"),
                     "status": item["status"],
                     "score": item["score"],
                     "risk_level": item["risk_level"],
+                    "gatekeeper_lift": bool(item["score_basis"].get("gatekeeper_lift")),
                     "finding_count": item["summary"]["finding_count"],
                     "domains": item["summary"]["domains"],
                     "additions": item["summary"]["additions"],

@@ -121,11 +121,17 @@ type Report = {
   rule_outcome_availability?: "recorded" | "unavailable";
 };
 type PRItem = {
-  pr_number: number; title: string; author?: string; url?: string; status: string;
-  score: number; risk_level: string; finding_count: number; domains: string[]; additions: number; deletions: number;
+  pr_number: number; repo?: string; cohort?: string; title: string; author?: string; url?: string; status: string;
+  score: number; risk_level: string; gatekeeper_lift?: boolean; finding_count: number; domains: string[]; additions: number; deletions: number;
 };
 type Dataset = {
-  counts: { records: number; analyzable: number; excluded: number; with_findings: number; without_findings: number; levels: Record<string, number> };
+  sample_source?: string;
+  default_preset?: string;
+  default_pr_number?: number | null;
+  counts: {
+    records: number; analyzable: number; excluded: number; with_findings: number; without_findings: number;
+    levels: Record<string, number>; gatekeeper_lift_prs?: number; cohorts?: Record<string, number>;
+  };
   rules: Rule[]; prs: PRItem[];
 };
 type Branch = { ref: string; kind: string; sha: string; short_sha: string; subject: string; committed_at: string };
@@ -283,48 +289,63 @@ function gatekeeperSummary(report: Report) {
   };
 }
 
+const CALIBRATED_DISABLED_RULE_IDS = new Set([
+  "api.signature_changed",
+  "auth.permission_structure_changed",
+  "data.transaction_structure_changed",
+  "config.configuration_structure_changed",
+  "code.exception_structure_changed",
+  "code.global_mutable_state",
+]);
+
 const initialConfig: Config = {
-  preset: "legacy_baseline",
-  enabled_rules: Object.keys(ruleLabels),
+  preset: "balanced",
+  enabled_rules: Object.keys(ruleLabels).filter((id) => !CALIBRATED_DISABLED_RULE_IDS.has(id)),
   rule_weights: {
-    "api.signature_changed": 2,
-    "auth.permission_structure_changed": 3,
-    "data.transaction_structure_changed": 2,
-    "config.configuration_structure_changed": 1,
-    "code.exception_structure_changed": 1,
-    "code.swallowed_exception": 0,
-    "code.bare_exception": 0,
-    "code.dynamic_execution": 0,
-    "code.unmanaged_open": 0,
-    "code.deep_control_flow": 0,
-    "code.hardcoded_secret": 0,
+    "api.signature_changed": 0,
+    "auth.permission_structure_changed": 0,
+    "data.transaction_structure_changed": 0,
+    "config.configuration_structure_changed": 0,
+    "code.exception_structure_changed": 0,
+    "code.swallowed_exception": 2,
+    "code.bare_exception": 3,
+    "code.dynamic_execution": 4,
+    "code.unmanaged_open": 2,
+    "code.deep_control_flow": 2,
+    "code.hardcoded_secret": 4,
     "code.global_mutable_state": 0,
-    "data.django_raw_sql_execution": 0,
-    "auth.django_csrf_exempt_added": 0,
-    "api.drf_viewset_action_changed": 0,
-    "data.django_destructive_migration": 0,
-    "auth.drf_permission_policy_downgrade": 0,
-    "config.django_sensitive_settings_changed": 0,
-    "data.django_non_null_constraint_tightened": 0,
-    "auth.drf_permission_decorator_removed": 0,
-    "auth.drf_queryset_scope_tighten_bypassed": 0,
-    "data.django_signal_receiver_leak": 0,
-    "data.django_field_rename_without_db_column": 0,
-    "api.drf_public_parameter_added": 0,
-    "api.drf_public_parameter_removed": 0,
-    "api.django_url_pattern_changed": 0,
-    "code.assert_in_production": 0,
-    "code.mutable_default_argument": 0,
+    "data.django_raw_sql_execution": 4,
+    "auth.django_csrf_exempt_added": 4,
+    "api.drf_viewset_action_changed": 3,
+    "data.django_destructive_migration": 5,
+    "auth.drf_permission_policy_downgrade": 5,
+    "config.django_sensitive_settings_changed": 4,
+    "data.django_non_null_constraint_tightened": 3,
+    "auth.drf_permission_decorator_removed": 4,
+    "auth.drf_queryset_scope_tighten_bypassed": 4,
+    "data.django_signal_receiver_leak": 2,
+    "data.django_field_rename_without_db_column": 3,
+    "api.drf_public_parameter_added": 2,
+    "api.drf_public_parameter_removed": 3,
+    "api.django_url_pattern_changed": 3,
+    "code.assert_in_production": 2,
+    "code.mutable_default_argument": 2,
     "workflow.test_collaboration_gap": 1,
   },
   test_collaboration_weight: 1,
   test_collaboration_enabled: true,
-  thresholds: { medium: 30, high: 65 },
+  thresholds: { medium: 6, high: 16 },
   rule_thresholds: {
     "code.deep_control_flow": { max_depth: 4 },
     "code.hardcoded_secret": { min_length: 8 },
   },
 };
+
+function cohortLabel(cohort?: string) {
+  if (cohort === "netbox_targeted") return "靶向高危";
+  if (cohort === "netbox_random") return "随机抽样";
+  return cohort || "";
+}
 
 function riskLabel(level: string) { return level === "high" ? "优先复核" : level === "medium" ? "建议复核" : "常规"; }
 function riskClass(level: string) { return level === "high" ? "risk-high" : level === "medium" ? "risk-medium" : "risk-low"; }
@@ -391,7 +412,10 @@ export function Dashboard() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [riskFilter, setRiskFilter] = useState("all");
+  const [cohortFilter, setCohortFilter] = useState("all");
   const [domainFilter, setDomainFilter] = useState("all");
+  const [datasetPreset, setDatasetPreset] = useState("balanced");
+  const [datasetLoading, setDatasetLoading] = useState(false);
   const [expandedRule, setExpandedRule] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -420,6 +444,25 @@ export function Dashboard() {
     else window.history.replaceState(null, "", url);
   }, []);
 
+  const refreshDataset = useCallback(async (presetName?: string): Promise<Dataset | null> => {
+    setDatasetLoading(true);
+    try {
+      const targetUrl = presetName ? `/api/dataset?preset=${encodeURIComponent(presetName)}` : "/api/dataset";
+      const response = await fetch(targetUrl);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "演示 API 暂不可用");
+      const nextData = payload as Dataset;
+      setDataset(nextData);
+      if (nextData.default_preset) setDatasetPreset(nextData.default_preset);
+      return nextData;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "加载样本列表失败");
+      return null;
+    } finally {
+      setDatasetLoading(false);
+    }
+  }, []);
+
   const loadPr = useCallback(async (prNumber: number, tab: TabId, nextConfig?: Config, historyMode: "push" | "replace" = "push") => {
     setBusy(true);
     setError("");
@@ -432,7 +475,13 @@ export function Dashboard() {
     if (nextConfig) setConfig(nextConfig);
     writeLocation(prNumber, tab, historyMode);
     try {
-      const response = await fetch(`/api/pr/${prNumber}`);
+      const response = nextConfig
+        ? await fetch("/api/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pr_number: prNumber, config: nextConfig }),
+          })
+        : await fetch(`/api/pr/${prNumber}`);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "无法载入该 PR");
       const reportConfig = nextConfig ?? configFromReport(payload as Report);
@@ -549,15 +598,23 @@ export function Dashboard() {
     }).then((data) => {
       if (cancelled) return;
       setDataset(data);
+      if (data.default_preset) setDatasetPreset(data.default_preset);
       const savedRecent = JSON.parse(window.localStorage.getItem("prisk.recentProjects") ?? "[]") as Array<string | RecentProject>;
       const recent = savedRecent.map((item) => typeof item === "string" ? { project_id: "", name: item.split(/[\\/]/).pop() ?? item, path: item } : item);
       setRecentProjects(recent);
-      const requestedProject = new URLSearchParams(window.location.search).get("project");
+      const query = new URLSearchParams(window.location.search);
+      const requestedPr = Number(query.get("pr"));
+      const requestedTab = query.get("tab") as TabId | null;
+      if (requestedPr && data.prs.some((item) => item.pr_number === requestedPr && item.status === "ok")) {
+        void loadPr(requestedPr, tabs.some((item) => item.id === requestedTab) ? (requestedTab as TabId) : "overview", undefined, "replace");
+        return;
+      }
+      const requestedProject = query.get("project");
       const selectedRecent = recent.find((item) => item.project_id === requestedProject) ?? recent[0];
       if (selectedRecent) { setProjectPath(selectedRecent.path); void loadProject(selectedRecent.path); }
     }).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "初始化失败"));
     return () => { cancelled = true; };
-  }, [loadProject]);
+  }, [loadProject, loadPr]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -595,17 +652,63 @@ export function Dashboard() {
   const filteredPrs = useMemo(() => (dataset?.prs ?? []).filter((item) => {
     if (item.status !== "ok") return false;
     if (riskFilter !== "all" && item.risk_level !== riskFilter) return false;
+    if (cohortFilter !== "all" && item.cohort !== cohortFilter) return false;
     if (domainFilter !== "all" && !item.domains.includes(domainFilter)) return false;
-    return `${item.pr_number} ${item.title} ${item.author ?? ""}`.toLowerCase().includes(search.toLowerCase());
-  }), [dataset, riskFilter, domainFilter, search]);
+    return `${item.pr_number} ${item.title} ${item.author ?? ""} ${item.cohort ?? ""}`.toLowerCase().includes(search.toLowerCase());
+  }), [dataset, riskFilter, cohortFilter, domainFilter, search]);
 
   const openTab = (tab: TabId) => {
     setActiveTab(tab);
     if (activePr !== null) writeLocation(activePr, tab);
   };
   const choosePr = (item: PRItem) => {
-    setConfig(initialConfig);
-    void loadPr(item.pr_number, "overview", initialConfig);
+    void loadPr(item.pr_number, "overview", config);
+  };
+  const openSampleExperience = async (openDrawerAfter = false) => {
+    setProject(null);
+    setError("");
+    const activeData = dataset ?? (await refreshDataset());
+    if (!activeData) return;
+    const targetPr = activeData.default_pr_number ?? activeData.prs.find((item) => item.status === "ok")?.pr_number;
+    if (targetPr === undefined || targetPr === null) {
+      setError("当前样本集中没有可分析的 PR，请确认后端 API 已启动。");
+      return;
+    }
+    await loadPr(targetPr, "overview");
+    if (openDrawerAfter) {
+      setDrawerOpen(true);
+    }
+  };
+  const handleDrawerPresetChange = async (nextPreset: string) => {
+    setDatasetPreset(nextPreset);
+    const matched = presets.find((item) => item.preset === nextPreset);
+    if (matched) {
+      selectPreset(matched);
+    }
+    await refreshDataset(nextPreset);
+    if (analysisMode === "sample" && activePr !== null && matched) {
+      const nextCfg: Config = {
+        preset: matched.preset,
+        enabled_rules: matched.enabled_rules ? [...matched.enabled_rules] : config.enabled_rules,
+        rule_weights: matched.rule_weights ? { ...matched.rule_weights } : config.rule_weights,
+        test_collaboration_weight: matched.test_collaboration_weight ?? matched.rule_weights?.["workflow.test_collaboration_gap"] ?? config.test_collaboration_weight,
+        test_collaboration_enabled: matched.test_collaboration_enabled ?? true,
+        thresholds: { ...matched.thresholds },
+        rule_thresholds: {
+          "code.deep_control_flow": { max_depth: matched.rule_thresholds?.["code.deep_control_flow"]?.max_depth ?? 4 },
+          "code.hardcoded_secret": { min_length: matched.rule_thresholds?.["code.hardcoded_secret"]?.min_length ?? 8 },
+        },
+      };
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pr_number: activePr, config: nextCfg }),
+      });
+      if (response.ok) {
+        const updated = (await response.json()) as Report;
+        setReport(updated);
+      }
+    }
   };
   const locateEvidence = (evidence: Evidence) => {
     const file = report?.files.find((item) => item.path === evidence.path || item.old_path === evidence.path || item.new_path === evidence.path);
@@ -704,8 +807,10 @@ export function Dashboard() {
     return <ProjectPicker
       path={projectPath} setPath={setProjectPath} project={project} baseRef={baseRef} setBaseRef={setBaseRef}
       headRef={headRef} setHeadRef={setHeadRef} busy={projectBusy || busy} error={error}
-      onLoad={(path) => void loadProject(path)} onAnalyze={() => project && void analyzeBranch(project, baseRef, headRef)}
-      onSample={() => { setProject(null); void loadPr(226, "overview"); }}
+      onLoad={(path) => void loadProject(path)} onAnalyze={() => project && void analyzeBranch(project, baseRef, headRef, config)}
+      onSample={() => void openSampleExperience(false)}
+      onBrowseSamples={() => void openSampleExperience(true)}
+      dataset={dataset}
       recentProjects={recentProjects}
     />;
   }
@@ -826,7 +931,7 @@ export function Dashboard() {
 
         <div className="sidebar-footer">
           <span><span className="status-dot" /> {analysisMode === "sample" ? "本地冻结样本" : "本地分支审计"}</span>
-          <span>v1.3</span>
+          <span>v1.4</span>
         </div>
       </aside>
 
@@ -922,6 +1027,17 @@ export function Dashboard() {
                   <span className="meta-badge" title={`配置确定性指纹：${report.config_snapshot.config_digest}`}>
                     预设：{report.config_snapshot.preset_name}{report.config_snapshot.customized ? " (已定制)" : ""} · #{report.config_snapshot.config_digest.slice(0, 8)}
                   </span>
+                )}
+                {analysisMode === "sample" && report.url && (
+                  <a
+                    href={report.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="meta-badge meta-link"
+                    title="在 GitHub 上查看原始 Pull Request"
+                  >
+                    GitHub 原 PR <ArrowUpRight size={12} />
+                  </a>
                 )}
               </>
             )}
@@ -1104,23 +1220,49 @@ export function Dashboard() {
           <section className="pr-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
             <header className="drawer-header">
               <div>
-                <h2 id="drawer-title">选择 Pull Request 样本</h2>
-                <small style={{ color: "#59636e" }}>{dataset?.counts.analyzable ?? 0} 条可分析 PR</small>
+                <h2 id="drawer-title">选择冻结 NetBox PR 样本</h2>
+                <small style={{ color: "#59636e" }}>
+                  {dataset?.counts.analyzable ?? 0} 条可分析 PR · {dataset?.counts.levels.high ?? 0} 优先 · {dataset?.counts.levels.medium ?? 0} 建议 · {dataset?.counts.levels.low ?? 0} 常规
+                </small>
               </div>
               <button className="icon-button" title="关闭" onClick={() => setDrawerOpen(false)}><X size={18} /></button>
             </header>
             <div className="drawer-controls">
+              <div className="drawer-preset-row">
+                <label htmlFor="drawer-preset-select">评分预设</label>
+                <select
+                  id="drawer-preset-select"
+                  className="secondary-button"
+                  style={{ flex: 1 }}
+                  value={datasetPreset}
+                  disabled={datasetLoading}
+                  onChange={(e) => void handleDrawerPresetChange(e.target.value)}
+                >
+                  {presets.map((p) => (
+                    <option key={p.preset} value={p.preset}>
+                      {p.name}（{p.enabled_rule_count} 规则 · {p.thresholds.medium}/{p.thresholds.high}）
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="gh-search-input-box" style={{ height: 34, marginBottom: 8 }}>
                 <Search size={15} />
                 <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="搜索 PR 编号、标题或作者..." />
               </div>
-              <div style={{ display: "flex", gap: 8 }}>
+              <div style={{ display: "flex", gap: 6 }}>
                 <select className="secondary-button" style={{ flex: 1 }} value={riskFilter} onChange={(e) => setRiskFilter(e.target.value)}>
                   <option value="all">全部风险等级</option>
                   <option value="high">优先复核</option>
                   <option value="medium">建议复核</option>
                   <option value="low">常规</option>
                 </select>
+                {dataset?.counts.cohorts && Object.keys(dataset.counts.cohorts).length > 1 && (
+                  <select className="secondary-button" style={{ flex: 1 }} value={cohortFilter} onChange={(e) => setCohortFilter(e.target.value)}>
+                    <option value="all">全部队列</option>
+                    <option value="netbox_targeted">靶向高危</option>
+                    <option value="netbox_random">随机抽样</option>
+                  </select>
+                )}
                 <select className="secondary-button" style={{ flex: 1 }} value={domainFilter} onChange={(e) => setDomainFilter(e.target.value)}>
                   <option value="all">全部关注域</option>
                   {Object.entries(domainLabels).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -1128,20 +1270,35 @@ export function Dashboard() {
               </div>
             </div>
             <div className="drawer-pr-list">
-              {filteredPrs.map((item) => (
+              {filteredPrs.length === 0 ? (
+                <div className="empty-state" style={{ padding: 28 }}>没有符合当前筛选条件的 PR 样本。</div>
+              ) : filteredPrs.map((item) => (
                 <button
                   key={item.pr_number}
                   className={`drawer-pr ${item.pr_number === activePr ? "selected" : ""}`}
                   onClick={() => choosePr(item)}
                 >
-                  <div>
-                    <span style={{ color: "#0969da", fontFamily: "var(--mono)", fontSize: 13, fontWeight: 600 }}>#{item.pr_number}</span>
+                  <div className="drawer-pr-left">
+                    <div className="drawer-pr-meta-row">
+                      <span style={{ color: "#0969da", fontFamily: "var(--mono)", fontSize: 13, fontWeight: 600 }}>#{item.pr_number}</span>
+                      {item.cohort && (
+                        <span className={`cohort-badge ${item.cohort === "netbox_targeted" ? "cohort-targeted" : "cohort-random"}`}>
+                          {cohortLabel(item.cohort)}
+                        </span>
+                      )}
+                      {item.gatekeeper_lift && (
+                        <span className="drawer-gk-badge">一票抬升</span>
+                      )}
+                    </div>
                     <strong>{item.title}</strong>
-                    <small>{item.author ?? "NetBox contributor"}</small>
+                    <small>
+                      {item.author ?? "NetBox contributor"} · <span className="plus">+{item.additions}</span> / <span className="minus">−{item.deletions}</span>
+                    </small>
                   </div>
-                  <div style={{ textAlign: "right" }}>
+                  <div className="drawer-pr-right">
+                    <span className="drawer-score">{item.score}<small>/100</small></span>
                     <span className={`risk-pill ${riskClass(item.risk_level)}`}>{riskLabel(item.risk_level)}</span>
-                    <small style={{ display: "block", marginTop: 4 }}>{item.finding_count} 命中</small>
+                    <small style={{ display: "block", marginTop: 2 }}>{item.finding_count} 命中</small>
                   </div>
                 </button>
               ))}
@@ -1158,13 +1315,17 @@ export function Dashboard() {
    ========================================================================== */
 function ProjectPicker({
   path, setPath, project, baseRef, setBaseRef, headRef, setHeadRef, busy, error,
-  onLoad, onAnalyze, onSample, recentProjects,
+  onLoad, onAnalyze, onSample, onBrowseSamples, dataset, recentProjects,
 }: {
   path: string; setPath: (value: string) => void; project: Project | null; baseRef: string; setBaseRef: (value: string) => void;
   headRef: string; setHeadRef: (value: string) => void; busy: boolean; error: string; onLoad: (path: string) => void;
-  onAnalyze: () => void; onSample: () => void; recentProjects: RecentProject[];
+  onAnalyze: () => void; onSample: () => void; onBrowseSamples: () => void; dataset: Dataset | null; recentProjects: RecentProject[];
 }) {
   const branches = project?.branches ?? [];
+  const sampleCount = dataset?.counts.analyzable ?? 0;
+  const highCount = dataset?.counts.levels.high ?? 0;
+  const medCount = dataset?.counts.levels.medium ?? 0;
+  const lowCount = dataset?.counts.levels.low ?? 0;
   return (
     <main className="project-picker-shell">
       <header className="picker-topbar">
@@ -1252,11 +1413,22 @@ function ProjectPicker({
         <div className="sample-entry">
           <div>
             <strong>需要体验？</strong>
-            <span>可以加载已验证的冻结 NetBox PR 样本，查阅完整的审计与三态结果。</span>
+            <span>
+              {sampleCount > 1
+                ? `已内置 ${sampleCount} 条已验证的冻结 NetBox PR 样本（${highCount} 优先复核 · ${medCount} 建议复核 · ${lowCount} 常规），支持三态审查、行级 Diff 定位与实时预设调权。`
+                : "可以加载已验证的冻结 NetBox PR 样本，查阅完整的审计与三态结果。"}
+            </span>
           </div>
-          <button className="secondary-button" onClick={onSample}>
-            <FileText size={15} /> 加载冻结 NetBox 样本
-          </button>
+          <div className="sample-entry-actions">
+            <button className="secondary-button" onClick={onSample} disabled={busy}>
+              <FileText size={15} /> 加载冻结 NetBox 样本
+            </button>
+            {sampleCount > 1 && (
+              <button className="secondary-button" onClick={onBrowseSamples} disabled={busy}>
+                <ListFilter size={15} /> 浏览全部打分列表 ({sampleCount})
+              </button>
+            )}
+          </div>
         </div>
       </section>
     </main>

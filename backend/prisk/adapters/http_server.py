@@ -4,34 +4,42 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 from ..domain.config import list_presets
 from ..services.analysis_cache import get_analysis_cache
 from ..services.branch_analysis import analyze_branches
 from ..services.demo_service import DemoData
 from ..services.project_service import ProjectError, ProjectRegistry
-from ..paths import demo_data_root
+from ..services.sample_service import SampleBundleData
+from ..paths import demo_data_root, netbox_samples_path
 
 
 def build_parser() -> argparse.ArgumentParser:
-    # Transitional default: start from the small tracked dataset. The extracted
-    # v1.0 NetBox sample remains at frozen_sample_data_root() for a later
-    # validation run; its large stage04 file is gitignored and is not required
-    # to boot. Pass --stage03, --stage04, and --stage05 to use that extract.
+    # Transitional default: start from the small tracked dataset when explicit
+    # stage paths are provided; otherwise main() auto-loads the tracked v1.4
+    # NetBox sample bundle at netbox_samples_path() when present.
     current = demo_data_root()
     parser = argparse.ArgumentParser(description="启动本地 Prisk 演示 API")
     parser.add_argument("--stage03", type=Path, default=current / "stage03-change-objects.jsonl")
     parser.add_argument("--stage04", type=Path, default=current / "stage04-structure-objects.jsonl")
     parser.add_argument("--stage05", type=Path, default=current / "stage05-rule-results.jsonl")
+    parser.add_argument(
+        "--samples",
+        type=Path,
+        default=None,
+        help="可选冻结样本包路径（.jsonl / .jsonl.gz）；未显式传 stage03..05 时自动加载 v1.4 NetBox 样本包",
+    )
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     return parser
 
 
-def create_handler(data: DemoData, projects: ProjectRegistry | None = None) -> type[BaseHTTPRequestHandler]:
+def create_handler(data: Any, projects: ProjectRegistry | None = None) -> type[BaseHTTPRequestHandler]:
     registry = projects or ProjectRegistry()
 
     class Handler(BaseHTTPRequestHandler):
@@ -48,6 +56,9 @@ def create_handler(data: DemoData, projects: ProjectRegistry | None = None) -> t
 
         def do_GET(self) -> None:
             parsed = urlparse(self.path)
+            query = parse_qs(parsed.query)
+            preset_param = (query.get("preset") or [None])[0]
+            preset_cfg = {"preset": preset_param} if preset_param else None
             if parsed.path == "/api/health":
                 self._send(200, {"status": "ok"})
             elif parsed.path == "/api/config/presets":
@@ -55,13 +66,20 @@ def create_handler(data: DemoData, projects: ProjectRegistry | None = None) -> t
             elif parsed.path == "/api/cache/stats":
                 self._send(200, {"status": "ok", "cache": get_analysis_cache().stats()})
             elif parsed.path == "/api/dataset":
-                self._send(200, data.dataset())
+                try:
+                    payload = data.dataset(preset_cfg) if preset_cfg is not None else data.dataset()
+                    self._send(200, payload)
+                except ValueError as exc:
+                    self._send(400, {"error": str(exc)})
             elif parsed.path.startswith("/api/pr/"):
                 try:
                     number = int(parsed.path.rsplit("/", 1)[-1])
-                    self._send(200, data.analyze(number))
-                except (ValueError, KeyError) as exc:
+                    self._send(200, data.analyze(number, preset_cfg))
+                except KeyError as exc:
                     self._send(404, {"error": str(exc)})
+                except ValueError as exc:
+                    status = 400 if preset_cfg is not None else 404
+                    self._send(status, {"error": str(exc)})
             elif parsed.path.startswith("/api/projects/") and parsed.path.endswith("/branches"):
                 key = parsed.path.split("/")[3]
                 try:
@@ -112,13 +130,34 @@ def create_handler(data: DemoData, projects: ProjectRegistry | None = None) -> t
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    for path in (args.stage03, args.stage04, args.stage05):
-        if not path.is_file():
-            raise SystemExit(f"输入文件不存在: {path}")
-    data = DemoData(args.stage03, args.stage04, args.stage05)
+    raw_argv = list(sys.argv[1:]) if argv is None else list(argv)
+    args = build_parser().parse_args(raw_argv)
+    explicit_stage = any(
+        token == flag or token.startswith(f"{flag}=")
+        for token in raw_argv
+        for flag in ("--stage03", "--stage04", "--stage05")
+    )
+
+    sample_path: Path | None = None
+    if args.samples is not None:
+        sample_path = args.samples
+    elif not explicit_stage and netbox_samples_path().is_file():
+        sample_path = netbox_samples_path()
+
+    if sample_path is not None:
+        if not sample_path.is_file():
+            raise SystemExit(f"样本包文件不存在: {sample_path}")
+        data: Any = SampleBundleData(sample_path)
+        banner = f"samples: {len(data.pr_numbers())} PRs ({sample_path.name}, default preset: {data.default_preset})"
+    else:
+        for path in (args.stage03, args.stage04, args.stage05):
+            if not path.is_file():
+                raise SystemExit(f"输入文件不存在: {path}")
+        data = DemoData(args.stage03, args.stage04, args.stage05)
+        banner = f"demo: {len(data.pr_numbers())} PRs ({args.stage05.parent.name})"
+
     server = ThreadingHTTPServer((args.host, args.port), create_handler(data, ProjectRegistry()))
-    print(f"Prisk Demo API: http://{args.host}:{args.port}")
+    print(f"Prisk Demo API: http://{args.host}:{args.port} [{banner}]")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
