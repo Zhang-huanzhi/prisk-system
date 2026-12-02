@@ -1,0 +1,46 @@
+{
+  "schema_version": "prisk.eval.sample.v1",
+  "repo": "saleor/saleor",
+  "track": "external_control",
+  "seed": 20261202,
+  "target_count": 8,
+  "selected_count": 8,
+  "candidate_count": 73,
+  "windows": [
+    "2020-01-01..2021-12-31",
+    "2022-01-01..2023-12-31",
+    "2024-01-01..2026-10-31"
+  ],
+  "query_terms": [],
+  "skipped_counts": {
+    "bot_author": 1,
+    "excluded_historical": 6,
+    "no_python_changes": 6,
+    "too_many_files": 4
+  },
+  "by_window": {
+    "2020-01-01..2021-12-31": 3,
+    "2022-01-01..2023-12-31": 3,
+    "2024-01-01..2026-10-31": 2
+  },
+  "by_size_band": {
+    "large": 3,
+    "medium": 3,
+    "small": 2
+  },
+  "isolation": {
+    "ok": true,
+    "total_records": 8,
+    "unique_records": 8,
+    "repos": [
+      "saleor/saleor"
+    ],
+    "by_track": {
+      "external_control": 8
+    },
+    "duplicate_prs": [],
+    "overlap_prs": [],
+    "invalid_records": []
+  },
+  "output_path": "docs\\evaluation\\formal-v1.4\\runs\\v1.4-formal-scaleup\\saleor-external-batch2.jsonl"
+}

@@ -557,6 +557,24 @@ class EvalCliTests(unittest.TestCase):
             self.assertEqual(bundle_summary["ok_prs"], 1)
             self.assertTrue(bundle_gz.is_file())
 
+            # distribution-audit directly on --reports
+            dist_json = tmp_path / "dist.json"
+            dist_md = tmp_path / "dist.md"
+            cd, dout, derr = _run_cli(
+                eval_main,
+                [
+                    "distribution-audit",
+                    "--reports", str(reports_jsonl),
+                    "--trials", "3",
+                    "--json-output", str(dist_json),
+                    "--markdown-output", str(dist_md),
+                ],
+            )
+            self.assertEqual(cd, 0, derr)
+            dist_payload = json.loads(dist_json.read_text(encoding="utf-8"))
+            self.assertEqual(dist_payload["schema_version"], "prisk.eval.distribution-audit.v1")
+            self.assertIn("右偏长尾", dist_md.read_text(encoding="utf-8"))
+
             # Isolation gate blocks excluded NetBox historical PR #19
             bad_jsonl = tmp_path / "bad.jsonl"
             bad_jsonl.write_text(

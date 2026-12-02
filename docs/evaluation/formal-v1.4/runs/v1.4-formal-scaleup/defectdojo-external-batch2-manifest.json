@@ -1,0 +1,45 @@
+{
+  "schema_version": "prisk.eval.sample.v1",
+  "repo": "DefectDojo/django-DefectDojo",
+  "track": "external_control",
+  "seed": 20261202,
+  "target_count": 12,
+  "selected_count": 12,
+  "candidate_count": 51,
+  "windows": [
+    "2020-01-01..2021-12-31",
+    "2022-01-01..2023-12-31",
+    "2024-01-01..2026-10-31"
+  ],
+  "query_terms": [],
+  "skipped_counts": {
+    "bot_author": 16,
+    "excluded_historical": 5,
+    "no_python_changes": 18
+  },
+  "by_window": {
+    "2020-01-01..2021-12-31": 4,
+    "2022-01-01..2023-12-31": 5,
+    "2024-01-01..2026-10-31": 3
+  },
+  "by_size_band": {
+    "large": 2,
+    "medium": 5,
+    "small": 5
+  },
+  "isolation": {
+    "ok": true,
+    "total_records": 12,
+    "unique_records": 12,
+    "repos": [
+      "DefectDojo/django-DefectDojo"
+    ],
+    "by_track": {
+      "external_control": 12
+    },
+    "duplicate_prs": [],
+    "overlap_prs": [],
+    "invalid_records": []
+  },
+  "output_path": "docs\\evaluation\\formal-v1.4\\runs\\v1.4-formal-scaleup\\defectdojo-external-batch2.jsonl"
+}

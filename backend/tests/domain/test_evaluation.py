@@ -13,15 +13,21 @@ from prisk.domain.config import PRESET_LEGACY_BASELINE
 from prisk.domain.evaluation import (
     ANNOTATION_SCHEMA_VERSION,
     CALIBRATION_REPORT_SCHEMA_VERSION,
+    DISTRIBUTION_AUDIT_SCHEMA_VERSION,
     build_calibration_report,
+    build_distribution_audit_report,
     build_exclusion_payload,
     compare_preset_runs,
+    compute_distribution_stats,
+    compute_mann_whitney_u,
+    compute_spearman_rho,
     evaluate_annotations,
     extract_hit_slices,
     infer_cohort_label,
     load_config_payload,
     load_exclusion_numbers_from_sources,
     render_calibration_report_markdown,
+    render_distribution_audit_markdown,
     render_empirical_report_markdown,
     render_hit_slices_markdown,
     score_stage05_record,
@@ -530,6 +536,63 @@ class EvaluationDomainTests(unittest.TestCase):
         self.assertIn("高噪治理与告警收敛效果", md)
         self.assertIn("Gatekeeper 一票抬升单刀消融", md)
         self.assertIn("code.global_mutable_state", md)
+
+    def test_distribution_audit_stats_mann_whitney_spearman_and_out_of_sample(self) -> None:
+        # Right-skewed score distribution
+        stats = compute_distribution_stats([0, 0, 0, 0, 1, 1, 2, 6, 15, 31])
+        self.assertEqual(stats["n"], 10)
+        self.assertAlmostEqual(stats["zero_rate"], 0.4)
+        self.assertGreater(stats["skewness"], 1.5)
+        self.assertEqual(stats["bins"], {"0": 4, "1-5": 3, "6-15": 2, "16-30": 0, "31+": 1})
+
+        # Mann-Whitney U & Cliff's Delta clearly separate higher group from lower group
+        mw = compute_mann_whitney_u([15, 20, 31, 13, 7], [0, 0, 1, 1, 0, 4, 0, 1])
+        self.assertEqual(mw["cliffs_delta"], 1.0)
+        self.assertEqual(mw["effect_magnitude"], "large")
+        self.assertLess(mw["p_value"], 0.01)
+
+        # Spearman rank correlation
+        self.assertEqual(compute_spearman_rho([1, 2, 3, 4, 5], [10, 20, 30, 40, 50]), 1.0)
+        self.assertEqual(compute_spearman_rho([1, 2, 3, 4, 5], [50, 40, 30, 20, 10]), -1.0)
+
+        def _rec(pr: int, cohort: str, batch: str, rules: list[str], collab: bool = False) -> dict:
+            return {
+                "schema_version": "stage08.branch-report.v1",
+                "status": "ok",
+                "repo": "netbox-community/netbox",
+                "pr_number": pr,
+                "cohort": cohort,
+                "batch": batch,
+                "summary": {"test_collaboration_gap": collab},
+                "findings": [{"rule_id": r, "severity": "high", "evidence": []} for r in rules],
+                "rule_outcomes": [{"rule_id": r, "state": "Hit", "reasons": []} for r in rules],
+            }
+
+        records = [
+            _rec(1, "netbox_targeted", "batch1", ["data.django_destructive_migration", "data.django_raw_sql_execution"]),
+            _rec(2, "netbox_targeted", "batch1", ["data.django_destructive_migration"]),
+            _rec(3, "netbox_random", "batch1", [], collab=True),
+            _rec(4, "netbox_random", "batch1", []),
+            _rec(5, "netbox_random", "batch1", []),
+            _rec(6, "netbox_targeted", "batch2", ["data.django_destructive_migration", "code.hardcoded_secret"]),
+            _rec(7, "netbox_targeted", "batch2", ["data.django_raw_sql_execution", "api.django_url_pattern_changed"]),
+            _rec(8, "netbox_random", "batch2", [], collab=True),
+            _rec(9, "netbox_random", "batch2", []),
+            _rec(10, "netbox_random", "batch2", []),
+        ]
+        audit = build_distribution_audit_report(records, perturbation_trials=5, perturbation_seed=42)
+        self.assertEqual(audit["schema_version"], DISTRIBUTION_AUDIT_SCHEMA_VERSION)
+        self.assertEqual(audit["ok_prs"], 10)
+        self.assertIn("equal_weights_23", audit["schemes"])
+        self.assertIn("severity_tiered_23", audit["schemes"])
+        self.assertEqual(audit["out_of_sample"]["batch1"]["ok_prs"], 5)
+        self.assertEqual(audit["out_of_sample"]["batch2"]["ok_prs"], 5)
+        self.assertIn("code.hardcoded_secret", audit["rule_coverage"]["newly_triggered_in_batch2"])
+        self.assertGreaterEqual(audit["perturbation_sensitivity"]["mean_spearman_raw"], 0.9)
+        md = render_distribution_audit_markdown(audit)
+        self.assertIn("右偏长尾", md)
+        self.assertIn("样本外泛化检验", md)
+        self.assertIn("权重方法论消融", md)
 
 
 
