@@ -25,6 +25,7 @@ from ..domain.evaluation import (
     EMPIRICAL_REPORT_SCHEMA_VERSION,
     VALID_TRACKS,
     build_calibration_report,
+    build_distribution_audit_report,
     build_exclusion_payload,
     compare_preset_runs,
     evaluate_annotations,
@@ -34,6 +35,7 @@ from ..domain.evaluation import (
     load_dataset_records,
     load_exclusion_numbers_from_sources,
     render_calibration_report_markdown,
+    render_distribution_audit_markdown,
     render_empirical_report_markdown,
     render_hit_slices_markdown,
     summarize_stage05_outcomes,
@@ -1055,6 +1057,41 @@ def run_calibration_report(
     if markdown_output is not None:
         markdown_output.parent.mkdir(parents=True, exist_ok=True)
         markdown_output.write_text(render_calibration_report_markdown(report), encoding="utf-8", newline="\n")
+    return report
+
+
+def run_distribution_audit(
+    reports_path: Path,
+    *,
+    batch1_reports_path: Path | None = None,
+    json_output: Path | None = None,
+    markdown_output: Path | None = None,
+    perturbation_trials: int = 10,
+    perturbation_seed: int = 20261202,
+    default_repo: str = DEFAULT_TARGET_REPO,
+) -> dict[str, Any]:
+    """Run Task 037 distribution shape, out-of-sample, and weight sensitivity audit."""
+    records = load_dataset_records(reports_path, default_repo=default_repo)
+    batch1_keys: set[tuple[str, int]] | None = None
+    if batch1_reports_path is not None:
+        b1_rows = load_dataset_records(batch1_reports_path, default_repo=default_repo)
+        batch1_keys = {
+            (str(r.get("repo") or default_repo), int(r["pr_number"]))
+            for r in b1_rows
+            if isinstance(r.get("pr_number"), int)
+        }
+    report = build_distribution_audit_report(
+        records,
+        batch1_keys=batch1_keys,
+        perturbation_trials=perturbation_trials,
+        perturbation_seed=perturbation_seed,
+    )
+    if json_output is not None:
+        json_output.parent.mkdir(parents=True, exist_ok=True)
+        json_output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    if markdown_output is not None:
+        markdown_output.parent.mkdir(parents=True, exist_ok=True)
+        markdown_output.write_text(render_distribution_audit_markdown(report), encoding="utf-8", newline="\n")
     return report
 
 

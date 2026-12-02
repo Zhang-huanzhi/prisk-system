@@ -17,6 +17,7 @@ from ..services.evaluation_service import (
     load_exclusion_numbers,
     run_branch_report_batch,
     run_calibration_report,
+    run_distribution_audit,
     run_empirical_aggregation,
     run_preset_comparison,
     sample_github_prs,
@@ -114,6 +115,14 @@ def build_parser() -> argparse.ArgumentParser:
     cal_parser.add_argument("--reports", required=True, type=Path, help="stage08.branch-report.v1 批跑报告 JSONL 路径")
     cal_parser.add_argument("--json-output", type=Path, help="输出 JSON 校准报告路径")
     cal_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 校准报告路径")
+
+    dist_parser = subparsers.add_parser("distribution-audit", help="执行风险分分布形态、样本外稳定性、权重消融与 ±1 扰动敏感性审计")
+    dist_parser.add_argument("--reports", required=True, type=Path, help="合并后的全量批跑报告 JSONL 路径")
+    dist_parser.add_argument("--batch1-reports", type=Path, help="可选 Batch 1 报告 JSONL，用于自动拆分样本外盲测对比")
+    dist_parser.add_argument("--trials", type=int, default=10, help="±1 随机权重扰动试验次数（默认 10）")
+    dist_parser.add_argument("--seed", type=int, default=20261202, help="扰动试验确定性随机种子")
+    dist_parser.add_argument("--json-output", type=Path, help="输出 JSON 审计报告路径")
+    dist_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 审计报告路径")
 
     bundle_parser = subparsers.add_parser("build-samples", help="构建含行级 Diff 与 29 规则原始命中的交互式冻结样本包（.jsonl / .jsonl.gz）")
     bundle_parser.add_argument("datasets", nargs="+", type=Path, help="一个或多个隔离样本 JSONL/JSON 路径")
@@ -254,6 +263,31 @@ def _handle_command(args: argparse.Namespace, *, gh_runner: GhRunner | None = No
                 k: v for k, v in report["gatekeeper_ablation"].items() if k != "lifted_prs"
             },
             "by_cohort_calibrated": report["by_cohort_calibrated"],
+            "json_output": str(args.json_output) if args.json_output else None,
+            "markdown_output": str(args.markdown_output) if args.markdown_output else None,
+        }
+
+    if args.command == "distribution-audit":
+        report = run_distribution_audit(
+            args.reports,
+            batch1_reports_path=args.batch1_reports,
+            json_output=args.json_output,
+            markdown_output=args.markdown_output,
+            perturbation_trials=args.trials,
+            perturbation_seed=args.seed,
+        )
+        return 0, {
+            "schema_version": report["schema_version"],
+            "ok_prs": report["ok_prs"],
+            "calibrated_distribution": report["schemes"]["calibrated_balanced_23"]["distribution"],
+            "targeted_vs_random_lift": report["schemes"]["calibrated_balanced_23"]["targeted_vs_random_lift"],
+            "mann_whitney": report["schemes"]["calibrated_balanced_23"]["mann_whitney_targeted_vs_random"],
+            "perturbation_sensitivity": report["perturbation_sensitivity"],
+            "gatekeeper_ablation": report["gatekeeper_ablation"],
+            "rule_coverage_summary": {
+                k: v for k, v in report["rule_coverage"].items() if k != "per_rule"
+            },
+            "weight_decision_gate": report["weight_decision_gate"],
             "json_output": str(args.json_output) if args.json_output else None,
             "markdown_output": str(args.markdown_output) if args.markdown_output else None,
         }

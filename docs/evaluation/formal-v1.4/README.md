@@ -13,6 +13,7 @@
 | [`runs/v1.4-formal/empirical-health-report.md`](runs/v1.4-formal/empirical-health-report.md) / [`.json`](runs/v1.4-formal/empirical-health-report.json) | 76 条四轨隔离真实 PR（NetBox 随机 36 + 靶向 12 + Saleor 12 + DefectDojo 16）三态分布、高噪候选与预设初跑体检报告 | 已实跑固化（Task 034） |
 | [`runs/v1.4-formal/hit-slices-review.md`](runs/v1.4-formal/hit-slices-review.md) | 24 条研究规则在 76 条真实 PR 中触发的全部 552 条 `Hit` 代码切片透明审阅清单 | 已实跑固化（Task 034） |
 | [`runs/v1.4-formal/calibration-report.md`](runs/v1.4-formal/calibration-report.md) / [`.json`](runs/v1.4-formal/calibration-report.json) | 76 条真实 PR 离线重算的校准前后预设对比、高噪治理减噪量化、四组队列分层表现与 Gatekeeper 单刀消融报告 | 已实跑固化（Task 035） |
+| [`runs/v1.4-formal-scaleup/system-evaluation-report.md`](runs/v1.4-formal-scaleup/system-evaluation-report.md) & [`distribution-audit.md`](runs/v1.4-formal-scaleup/distribution-audit.md) | 扩样至 **152 条** 隔离真实 PR（NetBox 104 + DefectDojo 28 + Saleor 20）的分布形态、Batch 1 vs Batch 2 样本外盲测、权重消融/±1 扰动敏感性与客观不足评估报告 | 已实跑固化（Task 037） |
 | [`annotation-guide.md`](annotation-guide.md) | 真实 `Hit` 切片透明审阅与四值归类格式参考（`prisk.eval.annotation.v1`） | 辅助参考（Task 033 对齐） |
 | [`exclusion-list.json`](exclusion-list.json) | 机器可读的永久排除清单：合并导出 `v1.0.0`（120 条）与 `v1.1.0`（16 条）共 136 个 NetBox PR 编号及源 SHA-256 指纹 | 已同步生成（Task 031） |
 
@@ -60,6 +61,13 @@ backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli calibration-report `
   --reports docs/evaluation/formal-v1.4/runs/v1.4-formal/reports.jsonl `
   --json-output docs/evaluation/formal-v1.4/runs/v1.4-formal/calibration-report.json `
   --markdown-output docs/evaluation/formal-v1.4/runs/v1.4-formal/calibration-report.md
+
+# 6. 基于 152 条扩样全集运行分布形态、样本外稳定性、权重消融与 ±1 扰动敏感性审计
+backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli distribution-audit `
+  --reports docs/evaluation/formal-v1.4/runs/v1.4-formal-scaleup/reports-152.jsonl `
+  --batch1-reports docs/evaluation/formal-v1.4/runs/v1.4-formal/reports.jsonl `
+  --json-output docs/evaluation/formal-v1.4/runs/v1.4-formal-scaleup/distribution-audit.json `
+  --markdown-output docs/evaluation/formal-v1.4/runs/v1.4-formal-scaleup/distribution-audit.md
 ```
 
-> 注：Task `035` 已基于 76 条四轨真实 PR 固化快照完成多文件 `node_id` 冲突修复、`unittests/` 测试目录识别、高噪规则 `code.global_mutable_state` 默认禁用（研究规则告警降噪 58.7%）、4 套现代预设 23 规则权重/阈值校准、Gatekeeper 单刀消融量化以及 23 条活跃研究规则 `implemented → validated` 生命周期晋升。
+> 注：Task `037` 已在严格物理隔离下将正式实证样本扩至 **152 条**（Batch 1 76 条 + 全新盲测 Batch 2 76 条，含 NetBox 104 条），完成右偏长尾分布检验、样本外稳健性验证与客观系统评估报告归档。

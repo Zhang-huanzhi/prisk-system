@@ -1,0 +1,56 @@
+{
+  "schema_version": "prisk.eval.sample.v1",
+  "repo": "netbox-community/netbox",
+  "track": "track_b_targeted",
+  "seed": 20261202,
+  "target_count": 12,
+  "selected_count": 12,
+  "candidate_count": 60,
+  "windows": [
+    "2020-01-01..2022-06-30",
+    "2022-07-01..2024-06-30",
+    "2024-07-01..2026-10-31"
+  ],
+  "query_terms": [
+    "migrations",
+    "permission",
+    "raw sql",
+    "csrf_exempt",
+    "AllowAny",
+    "RenameField",
+    "SECRET_KEY",
+    "eval"
+  ],
+  "skipped_counts": {
+    "duplicate_candidate": 3,
+    "excluded_historical": 15,
+    "no_python_changes": 5,
+    "release_pr": 26,
+    "too_many_files": 3
+  },
+  "by_window": {
+    "2020-01-01..2022-06-30": 6,
+    "2022-07-01..2024-06-30": 3,
+    "2024-07-01..2026-10-31": 3
+  },
+  "by_size_band": {
+    "large": 4,
+    "medium": 4,
+    "small": 4
+  },
+  "isolation": {
+    "ok": true,
+    "total_records": 12,
+    "unique_records": 12,
+    "repos": [
+      "netbox-community/netbox"
+    ],
+    "by_track": {
+      "track_b_targeted": 12
+    },
+    "duplicate_prs": [],
+    "overlap_prs": [],
+    "invalid_records": []
+  },
+  "output_path": "docs\\evaluation\\formal-v1.4\\runs\\v1.4-formal-scaleup\\netbox-track-b-batch2.jsonl"
+}
