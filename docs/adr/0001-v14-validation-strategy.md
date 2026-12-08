@@ -5,7 +5,7 @@
 | **编号** | ADR-0001 |
 | **状态** | `Superseded` by [ADR-0002](0002-v14-pragmatic-validation-plan.md) |
 | **决策日期** | 2026-11-13 |
-| **关联任务** | [Task 032：v1.4.0 有效性证明方案设计与定性决策矩阵](../tasks/032-v14-validation-strategy.md)（分支 `docs/032-v14-validation-strategy`） |
+| **关联任务** | [Task 032：v1.4.0 有效性证明方案设计与定性决策矩阵](../versions/v1.4.0/tasks/032-v14-validation-strategy.md)（分支 `docs/032-v14-validation-strategy`） |
 | **关联规范** | [`validation-strategy.md`](../evaluation/formal-v1.4/validation-strategy.md)、[`protocol.md`](../evaluation/formal-v1.4/protocol.md)、[`rule-responsibility-matrix.md`](../rules/rule-responsibility-matrix.md) |
 | **影响范围** | `analyze_branches` 审查报告输出（`stage08.branch-report.v1`）、`eval_cli` 后续聚合适配、24 条研究规则 vs 5 条历史演示规则边界、`netbox-community/netbox` 主仓库、非 DRF 退避对照仓 `saleor/saleor`（G3a）与真实 DRF 迁移对照仓（G3b，待 Task `033` 筛选） |
 

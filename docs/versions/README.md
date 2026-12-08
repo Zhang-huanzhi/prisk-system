@@ -66,3 +66,19 @@
 - [基线摘要](v1.3.0/00-baseline-summary.md)
 - [v1.3 迭代入口总结](v1.3.0/v1.3-entry.md)
 - [已归档任务 025–029](v1.3.0/tasks/)
+
+## v1.4.0
+
+| 项目 | 内容 |
+| --- | --- |
+| 路径 | [docs/versions/v1.4.0/](v1.4.0/README.md) |
+| 范围 | 规模型实证打靶、高噪治理与默认权重校准（136 条物理隔离校验、`ADR-0002` 四步务实验证闭环、24 条研究规则三方对齐与 79 用例闭集黄金验证集、152 条跨 3 仓 4 轨实证评估与稳健性审计、`code.global_mutable_state` 默认禁用与两处误报修复、4 套场景预设权重校准固化、23 条规则晋升 `validated`、48 条冻结 NetBox 体验样本包） |
+| 冻结 | Frozen / Milestone Archive |
+| 任务索引 | 包含 Task 030 至 038 任务记录，归档于 [tasks/](v1.4.0/tasks/) |
+
+### 档案文件
+
+- [README](v1.4.0/README.md)
+- [基线摘要](v1.4.0/00-baseline-summary.md)
+- [v1.4 迭代入口总结](v1.4.0/v1.4-entry.md)
+- [已归档任务 030–038](v1.4.0/tasks/)

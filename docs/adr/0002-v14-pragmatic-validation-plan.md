@@ -6,7 +6,7 @@
 | **状态** | `Accepted` |
 | **替代关系** | `Supersedes` [ADR-0001](0001-v14-validation-strategy.md) |
 | **决策日期** | 2026-11-30 |
-| **关联任务** | [Task 033：v1.4.0 务实有效性方案修订、24 条规则三方规范对齐与端到端闭集黄金验证集](../tasks/033-v14-validation-alignment-and-golden-benchmark.md)（分支 `feat/033-v14-validation-alignment-and-golden-benchmark`） |
+| **关联任务** | [Task 033：v1.4.0 务实有效性方案修订、24 条规则三方规范对齐与端到端闭集黄金验证集](../versions/v1.4.0/tasks/033-v14-validation-alignment-and-golden-benchmark.md)（分支 `feat/033-v14-validation-alignment-and-golden-benchmark`） |
 | **关联规范** | [`validation-strategy.md`](../evaluation/formal-v1.4/validation-strategy.md)、[`protocol.md`](../evaluation/formal-v1.4/protocol.md)、[`rule-responsibility-matrix.md`](../rules/rule-responsibility-matrix.md) |
 | **影响范围** | `analyze_branches` 审查报告（`stage08.branch-report.v1`）、24 条 `implemented` 研究规则 vs 5 条历史演示规则边界、端到端闭集黄金验证集（`eval_cli golden-bench`）、主仓 `netbox-community/netbox`、非 DRF 退避对照仓 `saleor/saleor` 与真实 DRF 迁移对照仓 `DefectDojo/django-DefectDojo` |
 

@@ -17,7 +17,7 @@ API：
 uv run --project backend python -m prisk.cli.web_cli
 ```
 
-API 默认读取仓库内 `backend/data/demo/` 的小型已跟踪演示数据，因此干净检出不依赖 gitignore 的大型 frozen-netbox stage04。`backend/data/frozen-netbox/` 仍是 v1.0 提取样本的本地路径，供以后的验证迭代通过 `--stage03`、`--stage04`、`--stage05` 显式使用；其中的大型 stage04 继续被 gitignore，不作为当前默认输入。默认启动不读取 `docs/versions/v1.0.0/` 或上一级笔记工作区。
+API 冻结样本入口默认优先加载随仓交付的 `backend/data/netbox-samples/netbox-prs.jsonl.gz`（48 条离线交互 NetBox PR），同时保留 `backend/data/demo/` 小型演示数据支持，因此干净检出不依赖 gitignore 的大型 `frozen-netbox` stage04。`backend/data/frozen-netbox/` 仍是 v1.0 提取样本的本地路径，供显式通过 `--stage03`、`--stage04`、`--stage05` 使用。默认启动不读取 `docs/versions/` 或上一级笔记工作区。
 
 前端：
 
@@ -32,10 +32,12 @@ npm --prefix frontend run dev
 ## 检查与报告
 
 ```powershell
-uv run --project backend python -m unittest discover -s backend/tests -t backend
+backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -t backend
+$env:PYTHONPATH = "backend"; backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli golden-bench
 npm --prefix frontend run lint
 npm --prefix frontend run typecheck
 npm --prefix frontend run build
+git diff --check
 ```
 
 阶段 CLI 的输入和输出路径由命令参数指定。生成产物写入用户明确指定的输出路径；不覆盖阶段 JSONL。仓库不保留大型实验数据或旧 MVP 的报告目录。

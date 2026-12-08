@@ -2,10 +2,10 @@
 
 本文件描述当前系统的工程实现。目标系统规格见 [核心蓝图](blueprint.md)。
 
-- **当前实现与目标边界**：蓝图中的机器学习、大规模实证权重校准属于后续目标；当前已落地 29 条局部 AST/Diff 三态规则、5 套运行时配置预设、三级快照局部重跑缓存与可复现配置快照报告导出。
-- **运行时规则目录**：当前维护 29 条规则（5 条历史结构规则、9 条代码异味、11 条 Django/DRF 契约、4 条变更冲击）。研究登记册（29 条，24 implemented / 5 draft）与规则卡片（26 张，24 implemented / 2 draft）均已全面对齐。
+- **当前实现与目标边界**：当前已落地 29 条局部 AST/Diff 三态规则、5 套运行时配置预设（含 4 套经 152 条跨仓实证校准的现代预设）、三级快照局部重跑缓存、可复现配置快照报告导出、端到端闭集黄金验证集与评估批跑管线；蓝图中的机器学习、跨文件全局继承/调用图分析仍属远期目标。
+- **运行时规则目录**：当前维护 29 条规则（5 条历史结构规则、9 条代码异味、11 条 Django/DRF 契约、4 条变更冲击）。研究登记册（29 条：`23 validated / 1 implemented / 5 draft`）与规则卡片（26 张：`23 validated / 1 implemented / 2 draft`）保持三方一致；其中高噪规则 `code.global_mutable_state` 维持 `implemented` 并在 4 套校准预设中默认禁用（可手动开启）。
 - **三态执行**：新鲜分析为运行时全部 29 条规则记录显式终态（`Hit` / `NotFound` / `Unanalyzed`）。上下文不成立时不记 NotFound，已保存历史不补写终态。
-- **延后设计项（Deferred Drafts）**：知识库中剩余 2 张草稿卡片按原设计保持 `draft`：`data.django_transaction_boundary_changed`（依赖语句级 `atomic` 包含关系）与 `workflow.large_change_scope`（依赖项目级阈值与模块映射政策）。
+- **延后设计项（Deferred Drafts）**：知识库中剩余 2 张草稿卡片按原设计保持 `draft`：`data.django_transaction_boundary_changed`（依赖语句级 `atomic` 包含关系）与 `workflow.large_change_scope`（依赖项目级阈值与模块映射政策）；另有 3 条无卡片预留项保持 `draft`。
 
 ## 运行链路
 
@@ -22,12 +22,12 @@
 
 分析只读取已提交快照，不执行 checkout、fetch、merge、pull，不纳入未提交工作区。
 
-代码异味与框架契约检测器读取 head AST 中与新增行相交的节点（或在路由、视图动作、迁移与字段中配对 base/head 结构），并统一进入 Finding 管道。已接入规则包含 9 条语言异味（含吞异常、裸异常、动态执行、硬编码秘密、未管理 open、深层控制流、全局可变状态、生产 assert、可变默认参数）、11 条后端契约（含 DRF 增删参数、ViewSet 动作变更、路由变更、权限装饰器删除、权限策略降级、原生 SQL、敏感配置、CSRF 豁免、QuerySet 绕过、信号泄漏等）与 4 条变更冲击（含破坏性迁移、非空约束收紧、字段改名无 db_column、测试协同缺失）。它们不替换既有五条历史结构规则，命中仅作为复核线索，不代表缺陷必然发生。`workflow.test_collaboration_gap` 依据三点 Diff 留下的文件状态和增删行数判定，证据不足时记入 `summary.unanalyzed`。
+代码异味与框架契约检测器读取 head AST 中与新增行相交的节点（或在路由、视图动作、迁移与字段中配对 base/head 结构），并统一进入 Finding 管道。已接入规则包含 9 条语言异味（含吞异常、裸异常、动态执行、硬编码秘密、未管理 open、深层控制流、全局可变状态、生产 assert、可变默认参数）、11 条后端契约（含 DRF 增删参数、ViewSet 动作变更、路由变更、权限装饰器删除、权限策略降级、原生 SQL、敏感配置、CSRF 豁免、QuerySet 绕过、信号泄漏等）与 4 条变更冲击（含破坏性迁移、非空约束收紧、字段改名无 db_column、测试协同缺失）。它们不替换既有五条历史结构规则，命中仅作为复核线索，不代表缺陷必然发生。针对实证误报收敛，`code.hardcoded_secret` 对测试路径文件直接记 `NotFound` 以避免测试夹具干扰，`data.django_non_null_constraint_tightened` 在 `AddField` 上排除 `ManyToManyField` 与 squashed migration。`workflow.test_collaboration_gap` 依据三点 Diff 留下的文件状态和增删行数判定，证据不足时记入 `summary.unanalyzed`。
 
 ## 运行时配置预设与快照局部重跑
 
 - **运行时配置解耦（`prisk/domain/config.py`）**：
-  - 支持 5 套场景化预设：`balanced`（均衡基线）、`security_focus`（安全加固审查）、`framework_upgrade`（框架与迁移升级）、`daily_review`（日常代码合规）与 `legacy_baseline`（历史兼容基线，保持 10 分分母不变）。
+  - 支持 5 套场景化预设：`balanced`（均衡基线，v1.4 校准权重，阈值 `6/16`，指纹 `f985c64093ce8ca9`）、`security_focus`（安全加固审查，`6/15`）、`framework_upgrade`（框架与迁移升级，`6/16`）、`daily_review`（日常代码合规，`8/18`）与 `legacy_baseline`（历史兼容基线，保持 10 分分母不变）。4 套现代预设默认启用 23 条校准研究规则，剔除 5 条历史演示规则并默认禁用高噪规则 `code.global_mutable_state`。
   - 支持细粒度覆盖 `enabled_rules`、`rule_weights`（0–5）、`thresholds`（`medium` / `high`）及规则内部判定参数 `rule_thresholds`（`code.deep_control_flow.max_depth` 与 `code.hardcoded_secret.min_length`）。
 - **三级快照局部重跑缓存（`prisk/services/analysis_cache.py`）**：
   - 按 `f"{repo}:{base_sha}..{head_sha}"` 线程安全缓存 Stage03 Diff 与 Stage04 AST 结构对象；
@@ -68,9 +68,9 @@ backend/prisk/cli/       正式命令实现
 
 ## 稳定契约
 
-- CLI：`python -m prisk.cli.web_cli`、`dataset_cli`、`structure_cli`、`structure_audit_cli`、`rules_cli`、`scoring_cli`；
+- CLI：`python -m prisk.cli.web_cli`、`eval_cli`（`golden-bench`、`sync-exclusion`、`check-isolation`、`run-batch`、`aggregate`、`calibration-report`、`distribution-audit`、`build-samples`）、`dataset_cli`、`structure_cli`、`structure_audit_cli`、`rules_cli`、`scoring_cli`；
 - API：冻结样本 `/api/health`、`/api/dataset`、`/api/pr/<number>`、`/api/analyze`，配置与缓存 `/api/config/presets`、`/api/cache/stats`，本地项目 `/api/projects/load`、`/api/projects/<id>/branches`、`/api/branch-analysis`；
-- 数据：stage03.v1 至 stage08.branch-report.v1，配置快照 `config.snapshot.v1`；教师演示 API 与评分 CLI 的当前默认输入是已跟踪的 `backend/data/demo/`。`frozen_sample_data_root()` 仍指向可选的 `backend/data/frozen-netbox/` 提取样本，供以后的验证迭代显式传入，不是启动依赖。
+- 数据：stage03.v1 至 stage08.branch-report.v1，配置快照 `config.snapshot.v1`；冻结体验样本默认使用随仓交付的 `backend/data/netbox-samples/netbox-prs.jsonl.gz`（48 条离线交互 NetBox PR），小型演示与评分 CLI 默认输入仍兼容 `backend/data/demo/`。`frozen_sample_data_root()` 保留为可选的 `backend/data/frozen-netbox/` 历史路径，不是启动依赖。
 
 ## 前端
 

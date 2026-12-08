@@ -2,12 +2,13 @@
 
 本目录保存当前阶段尚未随里程碑冻结归档的活动任务记录、阶段入口文档与任务记录模板。
 
-- **当前阶段入口**：[v1.4 下一阶段入口](v1.4-entry.md)
+- **最新冻结里程碑**：[`v1.4.0` 规模型实证打靶与权重校准](../versions/v1.4.0/README.md)（原定 `v1.1.0`–`v1.4.0` 路线图已全部闭环，后续维护或扩展任务按需开启）
 - **标准任务模板**：[`_task-template.md`](_task-template.md)（模板文件以 `_` 开头，不占用三位任务编号）
 - **历史归档任务**：
   - v1.1.0 阶段的 Task 001–018 已归档至 [`docs/versions/v1.1.0/tasks/`](../versions/v1.1.0/tasks/)
   - v1.2.0 阶段的 Task 019–024 已归档至 [`docs/versions/v1.2.0/tasks/`](../versions/v1.2.0/tasks/)
   - v1.3.0 阶段的 Task 025–029 已归档至 [`docs/versions/v1.3.0/tasks/`](../versions/v1.3.0/tasks/)
+  - v1.4.0 阶段的 Task 030–038 已归档至 [`docs/versions/v1.4.0/tasks/`](../versions/v1.4.0/tasks/)
 
 ---
 
@@ -23,12 +24,12 @@
 
 ## 2. 新建与维护流程
 
-1. **确认编号**：在下方「当前活动任务表」及阶段入口文档中确认下一个未使用的三位任务编号（当前为 **039**）。任务编号跨版本全局唯一，不重编、不复用。
+1. **确认编号**：在下方「当前活动任务表」中确认下一个未使用的三位任务编号（当前为 **040**）。任务编号跨版本全局唯一，不重编、不复用。
 2. **复制模板**：复制 [`_task-template.md`](_task-template.md) 为 `docs/tasks/NNN-short-name.md`，并按 [`branching-and-tasks.md`](../standards/branching-and-tasks.md) 创建同名一对一分支 `<type>/NNN-short-name`（`<type>` 限 `feat`、`fix`、`docs`、`refactor`、`exp`、`chore`）。
 3. **填写前言与正文**：
    - YAML 前言必填 `task_id`、`target_version`、`title`、`status`（`Proposed` / `In Progress` / `Accepted`）、`branch`、`date`。
    - 任务启动时填写 `1. 背景与目标`、`2. 范围与边界`、`3. 技术方案与契约设计`；实施与验证完成后补齐 `4. 交付物与改动清单`、`5. 验证与验收` 与 `6. 已知限制与残余风险`。
-4. **登记索引**：在本文件「当前活动任务表」与当前阶段入口（[`v1.4-entry.md`](v1.4-entry.md)）中同步登记。同一任务目标下的后续提交与评审修复均复用同一编号与分支。
+4. **登记索引**：在本文件「当前活动任务表」（以及如存在新阶段入口文档时同步）中登记。同一任务目标下的后续提交与评审修复均复用同一编号与分支。
 
 ---
 
@@ -54,14 +55,6 @@
 
 | 任务 | 目标版本 | 状态 | 分支 (`branch`) | 任务记录 |
 | :---: | :---: | :---: | :--- | :--- |
-| 030 | v1.3.0 | Accepted | `docs/030-v13-milestone-closure` | [v1.3 阶段里程碑收工归档与文档对齐](030-v13-milestone-closure.md) |
-| 031 | v1.4.0 | Accepted | `feat/031-formal-eval-pipeline` | [v1.4.0 正式实证评估协议、物理隔离校验与批量评估基础设施](031-formal-eval-pipeline.md) |
-| 032 | v1.4.0 | Accepted | `docs/032-v14-validation-strategy` | [v1.4.0 有效性证明方案设计与定性决策矩阵](032-v14-validation-strategy.md) |
-| 033 | v1.4.0 | Accepted | `feat/033-v14-validation-alignment-and-golden-benchmark` | [v1.4.0 务实有效性方案修订、24 条规则三方规范对齐与端到端闭集黄金验证集](033-v14-validation-alignment-and-golden-benchmark.md) |
-| 034 | v1.4.0 | Accepted | `feat/034-v14-empirical-batch-and-real-pr-trial` | [v1.4.0 评估管线对接 analyze_branches 与四轨隔离真实 PR 批跑体检](034-v14-empirical-batch-and-real-pr-trial.md) |
-| 035 | v1.4.0 | Accepted | `feat/035-v14-calibration-noise-governance-and-promotion` | [v1.4.0 高噪治理、四套预设权重校准、Gatekeeper 消融与 23 条规则 validated 晋升](035-v14-calibration-noise-governance-and-promotion.md) |
-| 036 | v1.4.0 | Accepted | `feat/036-v14-netbox-samples-experience` | [v1.4.0 修复前端冻结 NetBox 样本入口与 48 条真实 PR 交互式体验样本包](036-v14-netbox-samples-experience.md) |
-| 037 | v1.4.0 | Accepted | `exp/037-v14-scale-up-152-and-distribution-audit` | [v1.4.0 扩大四轨隔离实证至 152 条、分布与权重稳健性审计及系统客观评估报告](037-v14-scale-up-152-and-distribution-audit.md) |
-| 038 | v1.4.0 | Accepted | `fix/038-fix-secret-test-and-nonnull-migration-fp` | [v1.4.0 修复硬编码凭据测试夹具误报与非空约束特殊迁移误报](038-fix-secret-test-and-nonnull-migration-fp.md) |
+| 039 | v1.4.0 | Accepted | `docs/039-v14-milestone-closure` | [v1.4 阶段里程碑冻结归档与全仓文档对齐](039-v14-milestone-closure.md) |
 
-> 下一个未使用的任务编号为 **039**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
+> 下一个未使用的任务编号为 **040**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
