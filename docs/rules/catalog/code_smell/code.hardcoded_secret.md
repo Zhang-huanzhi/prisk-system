@@ -51,7 +51,7 @@
 - **检测对象**：head AST 上的三类绑定。赋值或带值的注解赋值，目标是直接名称或属性的 `attr`；调用的关键字参数名；函数或方法参数的默认值。不扫描任意字符串内容。
 - **触发条件**：绑定节点的行范围与新增行相交；名字整段属于下面的集合（大小写不敏感）；值是 `str` 常量，长度大于等于 8，并且不在占位符表中。每个绑定一条 Finding。严重度 `Medium`。
 - **触发特征**：`credential_binding_name`（`source` 为绑定名字；`value_type` 为 `string`；`operator` 为 `contains`；`threshold` 为名字集合；`required` 为 true）。`string_literal_value`（`source` 为非空 `str` 常量、长度不少于 8、且不在占位符表；`value_type` 为 `boolean`；`operator` 为 `eq`；`threshold` 为 `true`；`required` 为 true）。`binding_changed`（`source` 为行范围与新增行相交；`value_type` 为 `boolean`；`operator` 为 `eq`；`threshold` 为 `true`；`required` 为 true）。
-- **不触发条件**：`os.getenv`、名字、f-string、隐式拼接、`bytes`；空串和短于 8 的字符串；占位符表中的值；比较表达式；没有默认值的参数；只有注解没有值的赋值；注释和文档字符串。`db_password` 或 `password_changed_at` 与表中名字不相等，不触发。
+- **不触发条件**：测试文件路径（路径分类为 `test` 的文件，如 `tests/`、`unittests/`、`test_*.py`）；`os.getenv`、名字、f-string、隐式拼接、`bytes`；空串和短于 8 的字符串；占位符表中的值；比较表达式；没有默认值的参数；只有注解没有值的赋值；注释和文档字符串。`db_password` 或 `password_changed_at` 与表中名字不相等，不触发。
 - **输入**：head Python AST 和三点 Diff 新增行。新解析写入 `literal_binding`。这些节点不进入既有五条规则的 `structural_changes`。
 - **Finding**：绑定名、绑定形式、值长度和前后各两个字符的预览，`pr_intrinsic_risk`，严重度 `Medium`。完整字面量不是必须展示的字段。说明这是字面量复核，不是秘密已确认。
 - **证据位置**：文件、绑定名、行范围。

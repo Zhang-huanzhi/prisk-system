@@ -23,7 +23,7 @@
 
 ## 2. 新建与维护流程
 
-1. **确认编号**：在下方「当前活动任务表」及阶段入口文档中确认下一个未使用的三位任务编号（当前为 **038**）。任务编号跨版本全局唯一，不重编、不复用。
+1. **确认编号**：在下方「当前活动任务表」及阶段入口文档中确认下一个未使用的三位任务编号（当前为 **039**）。任务编号跨版本全局唯一，不重编、不复用。
 2. **复制模板**：复制 [`_task-template.md`](_task-template.md) 为 `docs/tasks/NNN-short-name.md`，并按 [`branching-and-tasks.md`](../standards/branching-and-tasks.md) 创建同名一对一分支 `<type>/NNN-short-name`（`<type>` 限 `feat`、`fix`、`docs`、`refactor`、`exp`、`chore`）。
 3. **填写前言与正文**：
    - YAML 前言必填 `task_id`、`target_version`、`title`、`status`（`Proposed` / `In Progress` / `Accepted`）、`branch`、`date`。
@@ -62,5 +62,6 @@
 | 035 | v1.4.0 | Accepted | `feat/035-v14-calibration-noise-governance-and-promotion` | [v1.4.0 高噪治理、四套预设权重校准、Gatekeeper 消融与 23 条规则 validated 晋升](035-v14-calibration-noise-governance-and-promotion.md) |
 | 036 | v1.4.0 | Accepted | `feat/036-v14-netbox-samples-experience` | [v1.4.0 修复前端冻结 NetBox 样本入口与 48 条真实 PR 交互式体验样本包](036-v14-netbox-samples-experience.md) |
 | 037 | v1.4.0 | Accepted | `exp/037-v14-scale-up-152-and-distribution-audit` | [v1.4.0 扩大四轨隔离实证至 152 条、分布与权重稳健性审计及系统客观评估报告](037-v14-scale-up-152-and-distribution-audit.md) |
+| 038 | v1.4.0 | Accepted | `fix/038-fix-secret-test-and-nonnull-migration-fp` | [v1.4.0 修复硬编码凭据测试夹具误报与非空约束特殊迁移误报](038-fix-secret-test-and-nonnull-migration-fp.md) |
 
-> 下一个未使用的任务编号为 **038**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
+> 下一个未使用的任务编号为 **039**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。

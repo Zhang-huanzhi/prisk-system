@@ -89,7 +89,7 @@ Django 写明 `null` 的默认值是 `False`，并且 `AlterField` 的 `preserve
 
 ### 不触发条件
 
-`null=True` 保持或被加上；同一收紧或 `AddField` 上能看见 `default=`；只改 `blank`、`help_text` 或 `verbose_name`；`CreateModel` 或新模型类体里的默认 `CharField()`；`RemoveField`。
+`null=True` 保持或被加上；同一收紧或 `AddField` 上能看见 `default=`；只改 `blank`、`help_text` 或 `verbose_name`；`CreateModel` 或新模型类体里的默认 `CharField()`；`RemoveField`；`ManyToManyField`（数据库侧建中间表而非非空列）；以及 squashed 合并迁移文件（路径匹配 `_squashed*.py` 或声明 `Migration.replaces`）中的 `AddField`。
 
 ### 输入
 

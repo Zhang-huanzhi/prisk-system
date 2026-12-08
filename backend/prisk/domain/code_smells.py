@@ -15,6 +15,7 @@ import textwrap
 from typing import Any
 
 from .structure import _container_kind, _exception_type_names, _expr_text, _literal_facts
+from .test_collaboration import classify_collaboration_path
 
 
 BROAD_HANDLER_NAMES = ("bare", "BaseException")
@@ -1084,6 +1085,8 @@ def _secret_findings(
     """
     if "code.hardcoded_secret" not in enabled:
         return [], True, False
+    if file_item.get("role") == "test" or classify_collaboration_path(path) == "test":
+        return [], True, True
     kind = node.get("kind")
     if kind == "literal_binding":
         details = node.get("details") or {}

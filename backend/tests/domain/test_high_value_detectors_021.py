@@ -296,6 +296,58 @@ class NonNullTests(unittest.TestCase):
         self.assertEqual(findings(result, self.rule_id), [])
         self.assertEqual(outcome(result, self.rule_id)["state"], "NotFound")
 
+    def test_many_to_many_add_field_is_not_found(self) -> None:
+        root, repo = init_repo()
+        self.addCleanup(shutil.rmtree, root, True)
+        path = "netbox/extras/migrations/0056_sitegroup.py"
+        base = commit(repo, path, "from django.db import migrations\n", "base")
+        head = commit(
+            repo,
+            path,
+            (
+                "from django.db import migrations, models\n\n"
+                "class Migration(migrations.Migration):\n"
+                "    operations = [\n"
+                "        migrations.AddField(\n"
+                "            model_name='configcontext',\n"
+                "            name='site_groups',\n"
+                "            field=models.ManyToManyField(blank=True, to='dcim.SiteGroup'),\n"
+                "        ),\n"
+                "    ]\n"
+            ),
+            "m2m",
+        )
+        result = evaluate_repo(repo, base, head)
+        self.assertEqual(findings(result, self.rule_id), [])
+        self.assertEqual(outcome(result, self.rule_id)["state"], "NotFound")
+
+    def test_squashed_migration_add_field_is_not_found(self) -> None:
+        root, repo = init_repo()
+        self.addCleanup(shutil.rmtree, root, True)
+        path = "netbox/dcim/migrations/0002_squashed_0130.py"
+        base = commit(repo, path, "from django.db import migrations\n", "base")
+        head = commit(
+            repo,
+            path,
+            (
+                "from django.db import migrations, models\n"
+                "import django.db.models.deletion\n\n"
+                "class Migration(migrations.Migration):\n"
+                "    replaces = [('dcim', '0001_initial')]\n"
+                "    operations = [\n"
+                "        migrations.AddField(\n"
+                "            model_name='interface',\n"
+                "            name='device',\n"
+                "            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='dcim.device'),\n"
+                "        ),\n"
+                "    ]\n"
+            ),
+            "squashed",
+        )
+        result = evaluate_repo(repo, base, head)
+        self.assertEqual(findings(result, self.rule_id), [])
+        self.assertEqual(outcome(result, self.rule_id)["state"], "NotFound")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -252,6 +252,15 @@ def build_golden_cases() -> list[GoldenCase]:
             expected_state="Unanalyzed",
             expected_reasons=("syntax_error",),
         ),
+        GoldenCase(
+            case_id="code.hardcoded_secret.test_file_skipped",
+            rule_id="code.hardcoded_secret",
+            kind="negative",
+            description="测试文件中的凭据夹具字面量不应触发 Hit",
+            base_files={"tests/test_client.py": "TIMEOUT = 10\n"},
+            head_files={"tests/test_client.py": 'TIMEOUT = 10\nsecret_key = "secret+/access"\n'},
+            expected_state="NotFound",
+        ),
         # 5. code.unmanaged_open
         GoldenCase(
             case_id="code.unmanaged_open.positive",
@@ -1268,6 +1277,49 @@ def build_golden_cases() -> list[GoldenCase]:
                     "from django.db import models\n\n"
                     "class Asset(models.Model):\n"
                     '    tag = models.CharField(max_length=50, null=False, default="")\n'
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="data.django_non_null_constraint_tightened.many_to_many_not_found",
+            rule_id="data.django_non_null_constraint_tightened",
+            kind="negative",
+            description="迁移 AddField 使用 ManyToManyField 不产生非空列约束应为 NotFound",
+            base_files={"app/migrations/0002_tags.py": "from django.db import migrations\n"},
+            head_files={
+                "app/migrations/0002_tags.py": (
+                    "from django.db import migrations, models\n\n"
+                    "class Migration(migrations.Migration):\n"
+                    "    operations = [\n"
+                    "        migrations.AddField(\n"
+                    "            model_name='asset',\n"
+                    "            name='tags',\n"
+                    "            field=models.ManyToManyField(blank=True, to='app.Tag'),\n"
+                    "        ),\n"
+                    "    ]\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="data.django_non_null_constraint_tightened.squashed_migration_not_found",
+            rule_id="data.django_non_null_constraint_tightened",
+            kind="negative",
+            description="squashed 合并迁移中的 AddField 不应触发非空收紧 Hit",
+            base_files={"app/migrations/0002_squashed_0010.py": "from django.db import migrations\n"},
+            head_files={
+                "app/migrations/0002_squashed_0010.py": (
+                    "from django.db import migrations, models\n\n"
+                    "class Migration(migrations.Migration):\n"
+                    "    replaces = [('app', '0001_initial')]\n"
+                    "    operations = [\n"
+                    "        migrations.AddField(\n"
+                    "            model_name='asset',\n"
+                    "            name='owner',\n"
+                    "            field=models.ForeignKey(on_delete=models.CASCADE, to='app.User'),\n"
+                    "        ),\n"
+                    "    ]\n"
                 )
             },
             expected_state="NotFound",

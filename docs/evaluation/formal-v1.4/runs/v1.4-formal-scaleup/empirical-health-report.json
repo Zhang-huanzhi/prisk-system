@@ -17,14 +17,14 @@
     },
     "outcomes_available_prs": 152,
     "outcomes_unavailable_prs": 0,
-    "zero_hit_ok_prs": 9,
+    "zero_hit_ok_prs": 10,
     "gatekeeper_lift_prs": 8,
-    "total_findings": 1915,
+    "total_findings": 1882,
     "research_summary": {
       "rule_count": 24,
-      "total_findings": 988,
-      "rules_with_hits": 16,
-      "zero_hit_ok_prs": 48,
+      "total_findings": 955,
+      "rules_with_hits": 15,
+      "zero_hit_ok_prs": 49,
       "high_noise_watch": [
         {
           "rule_id": "code.global_mutable_state",
@@ -40,7 +40,7 @@
       "context_not_established": 1917,
       "missing_framework_context": 650,
       "path_classification_unavailable": 71,
-      "unsupported_stage04_details": 96
+      "unsupported_stage04_details": 97
     },
     "per_rule": [
       {
@@ -229,15 +229,15 @@
         "rule_family": "code_smell",
         "registry_lifecycle": "validated",
         "default_weight": 0,
-        "hit_prs": 2,
-        "not_found_prs": 150,
+        "hit_prs": 0,
+        "not_found_prs": 152,
         "unanalyzed_prs": 0,
         "unavailable_prs": 0,
-        "finding_count": 3,
+        "finding_count": 0,
         "applicable_prs": 152,
         "coverage_rate": 1.0,
-        "hit_rate_over_ok": 0.0132,
-        "hit_rate_over_applicable": 0.0132,
+        "hit_rate_over_ok": 0.0,
+        "hit_rate_over_applicable": 0.0,
         "unanalyzed_reasons": {}
       },
       {
@@ -378,19 +378,19 @@
         "rule_family": "breaking_impact",
         "registry_lifecycle": "validated",
         "default_weight": 0,
-        "hit_prs": 5,
-        "not_found_prs": 43,
-        "unanalyzed_prs": 104,
+        "hit_prs": 3,
+        "not_found_prs": 44,
+        "unanalyzed_prs": 105,
         "unavailable_prs": 0,
-        "finding_count": 59,
-        "applicable_prs": 48,
-        "coverage_rate": 0.3158,
-        "hit_rate_over_ok": 0.0329,
-        "hit_rate_over_applicable": 0.1042,
+        "finding_count": 29,
+        "applicable_prs": 47,
+        "coverage_rate": 0.3092,
+        "hit_rate_over_ok": 0.0197,
+        "hit_rate_over_applicable": 0.0638,
         "unanalyzed_reasons": {
           "context_not_established": 91,
           "missing_framework_context": 3,
-          "unsupported_stage04_details": 11
+          "unsupported_stage04_details": 12
         }
       },
       {
@@ -592,14 +592,14 @@
         },
         "outcomes_available_prs": 48,
         "outcomes_unavailable_prs": 0,
-        "zero_hit_ok_prs": 3,
+        "zero_hit_ok_prs": 4,
         "gatekeeper_lift_prs": 0,
-        "total_findings": 546,
+        "total_findings": 543,
         "research_summary": {
           "rule_count": 24,
-          "total_findings": 204,
-          "rules_with_hits": 11,
-          "zero_hit_ok_prs": 21,
+          "total_findings": 201,
+          "rules_with_hits": 10,
+          "zero_hit_ok_prs": 22,
           "high_noise_watch": [
             {
               "rule_id": "code.global_mutable_state",
@@ -803,15 +803,15 @@
             "rule_family": "code_smell",
             "registry_lifecycle": "validated",
             "default_weight": 0,
-            "hit_prs": 2,
-            "not_found_prs": 46,
+            "hit_prs": 0,
+            "not_found_prs": 48,
             "unanalyzed_prs": 0,
             "unavailable_prs": 0,
-            "finding_count": 3,
+            "finding_count": 0,
             "applicable_prs": 48,
             "coverage_rate": 1.0,
-            "hit_rate_over_ok": 0.0417,
-            "hit_rate_over_applicable": 0.0417,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
             "unanalyzed_reasons": {}
           },
           {
@@ -1166,10 +1166,10 @@
         "outcomes_unavailable_prs": 0,
         "zero_hit_ok_prs": 6,
         "gatekeeper_lift_prs": 2,
-        "total_findings": 743,
+        "total_findings": 742,
         "research_summary": {
           "rule_count": 24,
-          "total_findings": 433,
+          "total_findings": 432,
           "rules_with_hits": 12,
           "zero_hit_ok_prs": 24,
           "high_noise_watch": [
@@ -1530,15 +1530,15 @@
             "rule_family": "breaking_impact",
             "registry_lifecycle": "validated",
             "default_weight": 0,
-            "hit_prs": 2,
-            "not_found_prs": 25,
+            "hit_prs": 1,
+            "not_found_prs": 26,
             "unanalyzed_prs": 53,
             "unavailable_prs": 0,
-            "finding_count": 10,
+            "finding_count": 9,
             "applicable_prs": 27,
             "coverage_rate": 0.3375,
-            "hit_rate_over_ok": 0.025,
-            "hit_rate_over_applicable": 0.0741,
+            "hit_rate_over_ok": 0.0125,
+            "hit_rate_over_applicable": 0.037,
             "unanalyzed_reasons": {
               "context_not_established": 50,
               "unsupported_stage04_details": 3
@@ -1742,10 +1742,10 @@
         "outcomes_unavailable_prs": 0,
         "zero_hit_ok_prs": 0,
         "gatekeeper_lift_prs": 6,
-        "total_findings": 626,
+        "total_findings": 597,
         "research_summary": {
           "rule_count": 24,
-          "total_findings": 351,
+          "total_findings": 322,
           "rules_with_hits": 10,
           "zero_hit_ok_prs": 3,
           "high_noise_watch": [
@@ -1764,14 +1764,6 @@
               "hit_rate_over_ok": 0.1667,
               "finding_count": 56,
               "mean_findings_per_ok_pr": 2.33
-            },
-            {
-              "rule_id": "data.django_non_null_constraint_tightened",
-              "rule_family": "breaking_impact",
-              "hit_prs": 3,
-              "hit_rate_over_ok": 0.125,
-              "finding_count": 49,
-              "mean_findings_per_ok_pr": 2.04
             }
           ]
         },
@@ -1779,7 +1771,7 @@
           "context_not_established": 256,
           "missing_framework_context": 118,
           "path_classification_unavailable": 11,
-          "unsupported_stage04_details": 21
+          "unsupported_stage04_details": 22
         },
         "per_rule": [
           {
@@ -2105,18 +2097,18 @@
             "rule_family": "breaking_impact",
             "registry_lifecycle": "validated",
             "default_weight": 0,
-            "hit_prs": 3,
+            "hit_prs": 2,
             "not_found_prs": 7,
-            "unanalyzed_prs": 14,
+            "unanalyzed_prs": 15,
             "unavailable_prs": 0,
-            "finding_count": 49,
-            "applicable_prs": 10,
-            "coverage_rate": 0.4167,
-            "hit_rate_over_ok": 0.125,
-            "hit_rate_over_applicable": 0.3,
+            "finding_count": 20,
+            "applicable_prs": 9,
+            "coverage_rate": 0.375,
+            "hit_rate_over_ok": 0.0833,
+            "hit_rate_over_applicable": 0.2222,
             "unanalyzed_reasons": {
               "context_not_established": 9,
-              "unsupported_stage04_details": 5
+              "unsupported_stage04_details": 6
             }
           },
           {
@@ -2883,10 +2875,10 @@
         "outcomes_unavailable_prs": 0,
         "zero_hit_ok_prs": 6,
         "gatekeeper_lift_prs": 2,
-        "total_findings": 743,
+        "total_findings": 742,
         "research_summary": {
           "rule_count": 24,
-          "total_findings": 433,
+          "total_findings": 432,
           "rules_with_hits": 12,
           "zero_hit_ok_prs": 24,
           "high_noise_watch": [
@@ -3247,15 +3239,15 @@
             "rule_family": "breaking_impact",
             "registry_lifecycle": "validated",
             "default_weight": 0,
-            "hit_prs": 2,
-            "not_found_prs": 25,
+            "hit_prs": 1,
+            "not_found_prs": 26,
             "unanalyzed_prs": 53,
             "unavailable_prs": 0,
-            "finding_count": 10,
+            "finding_count": 9,
             "applicable_prs": 27,
             "coverage_rate": 0.3375,
-            "hit_rate_over_ok": 0.025,
-            "hit_rate_over_applicable": 0.0741,
+            "hit_rate_over_ok": 0.0125,
+            "hit_rate_over_applicable": 0.037,
             "unanalyzed_reasons": {
               "context_not_established": 50,
               "unsupported_stage04_details": 3
@@ -3459,10 +3451,10 @@
         "outcomes_unavailable_prs": 0,
         "zero_hit_ok_prs": 0,
         "gatekeeper_lift_prs": 6,
-        "total_findings": 626,
+        "total_findings": 597,
         "research_summary": {
           "rule_count": 24,
-          "total_findings": 351,
+          "total_findings": 322,
           "rules_with_hits": 10,
           "zero_hit_ok_prs": 3,
           "high_noise_watch": [
@@ -3481,14 +3473,6 @@
               "hit_rate_over_ok": 0.1667,
               "finding_count": 56,
               "mean_findings_per_ok_pr": 2.33
-            },
-            {
-              "rule_id": "data.django_non_null_constraint_tightened",
-              "rule_family": "breaking_impact",
-              "hit_prs": 3,
-              "hit_rate_over_ok": 0.125,
-              "finding_count": 49,
-              "mean_findings_per_ok_pr": 2.04
             }
           ]
         },
@@ -3496,7 +3480,7 @@
           "context_not_established": 256,
           "missing_framework_context": 118,
           "path_classification_unavailable": 11,
-          "unsupported_stage04_details": 21
+          "unsupported_stage04_details": 22
         },
         "per_rule": [
           {
@@ -3822,18 +3806,18 @@
             "rule_family": "breaking_impact",
             "registry_lifecycle": "validated",
             "default_weight": 0,
-            "hit_prs": 3,
+            "hit_prs": 2,
             "not_found_prs": 7,
-            "unanalyzed_prs": 14,
+            "unanalyzed_prs": 15,
             "unavailable_prs": 0,
-            "finding_count": 49,
-            "applicable_prs": 10,
-            "coverage_rate": 0.4167,
-            "hit_rate_over_ok": 0.125,
-            "hit_rate_over_applicable": 0.3,
+            "finding_count": 20,
+            "applicable_prs": 9,
+            "coverage_rate": 0.375,
+            "hit_rate_over_ok": 0.0833,
+            "hit_rate_over_applicable": 0.2222,
             "unanalyzed_reasons": {
               "context_not_established": 9,
-              "unsupported_stage04_details": 5
+              "unsupported_stage04_details": 6
             }
           },
           {
@@ -4035,14 +4019,14 @@
         },
         "outcomes_available_prs": 20,
         "outcomes_unavailable_prs": 0,
-        "zero_hit_ok_prs": 1,
+        "zero_hit_ok_prs": 2,
         "gatekeeper_lift_prs": 0,
-        "total_findings": 380,
+        "total_findings": 377,
         "research_summary": {
           "rule_count": 24,
-          "total_findings": 151,
-          "rules_with_hits": 6,
-          "zero_hit_ok_prs": 10,
+          "total_findings": 148,
+          "rules_with_hits": 5,
+          "zero_hit_ok_prs": 11,
           "high_noise_watch": [
             {
               "rule_id": "code.global_mutable_state",
@@ -4241,15 +4225,15 @@
             "rule_family": "code_smell",
             "registry_lifecycle": "validated",
             "default_weight": 0,
-            "hit_prs": 2,
-            "not_found_prs": 18,
+            "hit_prs": 0,
+            "not_found_prs": 20,
             "unanalyzed_prs": 0,
             "unavailable_prs": 0,
-            "finding_count": 3,
+            "finding_count": 0,
             "applicable_prs": 20,
             "coverage_rate": 1.0,
-            "hit_rate_over_ok": 0.1,
-            "hit_rate_over_applicable": 0.1,
+            "hit_rate_over_ok": 0.0,
+            "hit_rate_over_applicable": 0.0,
             "unanalyzed_reasons": {}
           },
           {
@@ -4696,8 +4680,8 @@
           "high": 15
         },
         "gatekeeper_lift_prs": 8,
-        "zero_finding_prs": 9,
-        "mean_findings_per_pr": 12.6
+        "zero_finding_prs": 10,
+        "mean_findings_per_pr": 12.38
       },
       {
         "label": "balanced",
@@ -4792,19 +4776,19 @@
         },
         "total_prs": 152,
         "ok_prs": 152,
-        "mean_score": 2.16,
+        "mean_score": 2.03,
         "median_score": 1.0,
-        "p90_score": 7.0,
+        "p90_score": 6.0,
         "min_score": 0,
         "max_score": 31,
         "risk_level_counts": {
-          "low": 132,
-          "medium": 12,
+          "low": 135,
+          "medium": 9,
           "high": 8
         },
         "gatekeeper_lift_prs": 8,
-        "zero_finding_prs": 66,
-        "mean_findings_per_pr": 2.81
+        "zero_finding_prs": 68,
+        "mean_findings_per_pr": 2.59
       },
       {
         "label": "security_focus",
@@ -4899,19 +4883,19 @@
         },
         "total_prs": 152,
         "ok_prs": 152,
-        "mean_score": 2.01,
+        "mean_score": 1.88,
         "median_score": 2.0,
         "p90_score": 5.0,
         "min_score": 0,
         "max_score": 20,
         "risk_level_counts": {
-          "low": 139,
-          "medium": 5,
+          "low": 141,
+          "medium": 3,
           "high": 8
         },
         "gatekeeper_lift_prs": 8,
-        "zero_finding_prs": 66,
-        "mean_findings_per_pr": 2.81
+        "zero_finding_prs": 68,
+        "mean_findings_per_pr": 2.59
       },
       {
         "label": "framework_upgrade",
@@ -5006,19 +4990,19 @@
         },
         "total_prs": 152,
         "ok_prs": 152,
-        "mean_score": 2.91,
+        "mean_score": 2.78,
         "median_score": 2.0,
         "p90_score": 8.0,
         "min_score": 0,
         "max_score": 41,
         "risk_level_counts": {
-          "low": 124,
-          "medium": 20,
+          "low": 125,
+          "medium": 19,
           "high": 8
         },
         "gatekeeper_lift_prs": 8,
-        "zero_finding_prs": 66,
-        "mean_findings_per_pr": 2.81
+        "zero_finding_prs": 68,
+        "mean_findings_per_pr": 2.59
       },
       {
         "label": "daily_review",
@@ -5113,24 +5097,24 @@
         },
         "total_prs": 152,
         "ok_prs": 152,
-        "mean_score": 3.64,
+        "mean_score": 3.55,
         "median_score": 4.0,
         "p90_score": 7.0,
         "min_score": 0,
         "max_score": 38,
         "risk_level_counts": {
-          "low": 134,
-          "medium": 10,
+          "low": 135,
+          "medium": 9,
           "high": 8
         },
         "gatekeeper_lift_prs": 8,
-        "zero_finding_prs": 66,
-        "mean_findings_per_pr": 2.81
+        "zero_finding_prs": 68,
+        "mean_findings_per_pr": 2.59
       }
     ]
   },
   "hit_slices_summary": {
-    "total_hits": 988,
-    "rules_triggered": 16
+    "total_hits": 955,
+    "rules_triggered": 15
   }
 }
