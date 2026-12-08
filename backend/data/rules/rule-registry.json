@@ -369,7 +369,7 @@
             "required": true
           }
         ],
-        "non_trigger": "环境变量、非字面量、短字符串、占位符、名字不是整段匹配、比较、注释，以及 head AST 不可用时不把文件记为通过。",
+        "non_trigger": "测试文件路径（tests/unittests/test_*.py）；环境变量、非字面量、短字符串、占位符、名字不是整段匹配、比较、注释，以及 head AST 不可用时不把文件记为通过。",
         "inputs": [
           "head Python 源码 AST",
           "三点 Diff 新增行"
@@ -1928,7 +1928,7 @@
             "threshold": true
           }
         ],
-        "non_trigger": "只改 blank；null=True 保持或被加上；看见 default=；新建模型的默认字段；RemoveField。",
+        "non_trigger": "只改 blank；null=True 保持或被加上；看见 default=；新建模型的默认字段；RemoveField；ManyToManyField；squashed 合并迁移文件中的 AddField。",
         "inputs": [
           "同一文件的 base/head Python AST",
           "未截断调用切片",

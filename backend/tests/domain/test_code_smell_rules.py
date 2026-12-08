@@ -1405,3 +1405,18 @@ class RemainingCodeSmellTests(unittest.TestCase):
             report["score_basis"]["earned_points"],
             report["score_basis"]["configuration"]["test_collaboration_weight"],
         )
+
+    def test_hardcoded_secret_skips_test_file_fixtures(self) -> None:
+        root, repo = init_repo()
+        try:
+            base = commit(repo, "tests/api/test_webhooks.py", "def test_stub():\n    return 1\n", "base")
+            head = commit(
+                repo,
+                "tests/api/test_webhooks.py",
+                'PRIVATE_KEY = "private_key"\n\ndef test_stub():\n    secret_key = "secret+/access"\n    return secret_key\n',
+                "head",
+            )
+            _structure, result = evaluate_repo(repo, base, head)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+        self.assertEqual(findings_for("code.hardcoded_secret", result), [])

@@ -4,18 +4,18 @@
 
 - 总 PR 数：`152`（`status == "ok"`：`152`，非 ok：`0`）
 - 含完整 `rule_outcomes`：`152`；缺失回退：`0`
-- 24 条研究规则总 Findings：`988`（命中规则数：`16` / `24`，零命中 `ok` PR 数：`48`）
+- 24 条研究规则总 Findings：`955`（命中规则数：`15` / `24`，零命中 `ok` PR 数：`49`）
 - Gatekeeper 抬升触发 PR 数：`8`
-- 全量 29 条目录总 Findings（含 5 条历史基线）：`1915`
+- 全量 29 条目录总 Findings（含 5 条历史基线）：`1882`
 
 ## 2. 四组队列分列体检总览
 
 | 队列 (`cohort`) | 总 PR | OK PR | 研究规则 Findings | 研究零命中 PR | Gatekeeper Lift | `backend_contract` Hit PR 合计 | `backend_contract` Unanalyzed 规则×PR |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `defectdojo_drf` | 28 | 28 | 53 | 11 | 0 | 5 | 256 |
-| `netbox_random` | 80 | 80 | 433 | 24 | 2 | 17 | 779 |
-| `netbox_targeted` | 24 | 24 | 351 | 3 | 6 | 10 | 224 |
-| `saleor_non_drf` | 20 | 20 | 151 | 10 | 0 | 0 | 188 |
+| `netbox_random` | 80 | 80 | 432 | 24 | 2 | 17 | 779 |
+| `netbox_targeted` | 24 | 24 | 322 | 3 | 6 | 10 | 224 |
+| `saleor_non_drf` | 20 | 20 | 148 | 11 | 0 | 0 | 188 |
 
 ## 3. 高频/高噪重点观察候选（待 Task 035 结合切片治噪）
 
@@ -30,7 +30,7 @@
 | `context_not_established` | 1917 |
 | `missing_framework_context` | 650 |
 | `path_classification_unavailable` | 71 |
-| `unsupported_stage04_details` | 96 |
+| `unsupported_stage04_details` | 97 |
 
 ## 5. 24 条研究规则三态命中与覆盖分布
 
@@ -41,7 +41,7 @@
 | `code.dynamic_execution` | `code_smell` | `validated` | 0 | 136 | 16 | 89.5% | 0.0% | 0.0% | 0 |
 | `code.unmanaged_open` | `code_smell` | `validated` | 1 | 134 | 17 | 88.8% | 0.7% | 0.7% | 1 |
 | `code.deep_control_flow` | `code_smell` | `validated` | 10 | 101 | 41 | 73.0% | 6.6% | 9.0% | 31 |
-| `code.hardcoded_secret` | `code_smell` | `validated` | 2 | 150 | 0 | 100.0% | 1.3% | 1.3% | 3 |
+| `code.hardcoded_secret` | `code_smell` | `validated` | 0 | 152 | 0 | 100.0% | 0.0% | 0.0% | 0 |
 | `code.global_mutable_state` | `code_smell` | `implemented` | 59 | 78 | 15 | 90.1% | 38.8% | 43.1% | 561 |
 | `data.django_raw_sql_execution` | `backend_contract` | `validated` | 3 | 127 | 22 | 85.5% | 2.0% | 2.3% | 3 |
 | `auth.django_csrf_exempt_added` | `backend_contract` | `validated` | 0 | 36 | 116 | 23.7% | 0.0% | 0.0% | 0 |
@@ -49,7 +49,7 @@
 | `data.django_destructive_migration` | `breaking_impact` | `validated` | 8 | 21 | 123 | 19.1% | 5.3% | 27.6% | 73 |
 | `auth.drf_permission_policy_downgrade` | `backend_contract` | `validated` | 0 | 2 | 150 | 1.3% | 0.0% | 0.0% | 0 |
 | `config.django_sensitive_settings_changed` | `backend_contract` | `validated` | 0 | 0 | 152 | 0.0% | 0.0% | - | 0 |
-| `data.django_non_null_constraint_tightened` | `breaking_impact` | `validated` | 5 | 43 | 104 | 31.6% | 3.3% | 10.4% | 59 |
+| `data.django_non_null_constraint_tightened` | `breaking_impact` | `validated` | 3 | 44 | 105 | 30.9% | 2.0% | 6.4% | 29 |
 | `auth.drf_permission_decorator_removed` | `backend_contract` | `validated` | 0 | 13 | 139 | 8.6% | 0.0% | 0.0% | 0 |
 | `auth.drf_queryset_scope_tighten_bypassed` | `backend_contract` | `validated` | 0 | 0 | 152 | 0.0% | 0.0% | - | 0 |
 | `data.django_signal_receiver_leak` | `backend_contract` | `validated` | 6 | 0 | 146 | 4.0% | 4.0% | 100.0% | 6 |
@@ -76,7 +76,7 @@
 | Label | Preset | Digest (`config_digest`) | OK PRs | Mean | Median | P90 | Low / Med / High | Gatekeeper Lift |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | `legacy_baseline` | `legacy_baseline` | `5a629d3cd7f2` | 152 | 30.2 | 30.0 | 60.0 | 72 / 65 / 15 | 8 |
-| `balanced` | `balanced` | `f985c64093ce` | 152 | 2.16 | 1.0 | 7.0 | 132 / 12 / 8 | 8 |
-| `security_focus` | `security_focus` | `436a1ddef8ad` | 152 | 2.01 | 2.0 | 5.0 | 139 / 5 / 8 | 8 |
-| `framework_upgrade` | `framework_upgrade` | `381fea8e2215` | 152 | 2.91 | 2.0 | 8.0 | 124 / 20 / 8 | 8 |
-| `daily_review` | `daily_review` | `a2bef99bd364` | 152 | 3.64 | 4.0 | 7.0 | 134 / 10 / 8 | 8 |
+| `balanced` | `balanced` | `f985c64093ce` | 152 | 2.03 | 1.0 | 6.0 | 135 / 9 / 8 | 8 |
+| `security_focus` | `security_focus` | `436a1ddef8ad` | 152 | 1.88 | 2.0 | 5.0 | 141 / 3 / 8 | 8 |
+| `framework_upgrade` | `framework_upgrade` | `381fea8e2215` | 152 | 2.78 | 2.0 | 8.0 | 125 / 19 / 8 | 8 |
+| `daily_review` | `daily_review` | `a2bef99bd364` | 152 | 3.55 | 4.0 | 7.0 | 135 / 9 / 8 | 8 |

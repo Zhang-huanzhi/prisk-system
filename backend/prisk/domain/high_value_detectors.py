@@ -84,6 +84,8 @@ HIGH_VALUE_RULE_IDS = frozenset(_RULES_BY_ID)
 _REASON_DETAILS = "unsupported_stage04_details"
 _REASON_FRAMEWORK = "missing_framework_context"
 _MIGRATIONS = re.compile(r"(?:^|/)migrations(?:/|$)", re.I)
+_SQUASHED_MIGRATION = re.compile(r"_squashed(?:_[^/]+)?\.py$", re.I)
+_MANY_TO_MANY_FIELD = re.compile(r"\bManyToManyField\s*\(")
 _DESTRUCTIVE = frozenset({"DeleteModel", "RemoveField"})
 _RUN_OPS = frozenset({"RunSQL", "RunPython", "SeparateDatabaseAndState"})
 _VIEWSET_NATIVE = frozenset({"ViewSet", "GenericViewSet", "ModelViewSet", "ReadOnlyModelViewSet"})
@@ -98,6 +100,22 @@ def _path(file_item: dict[str, Any]) -> str:
 
 def _migrations_path(path: str) -> bool:
     return bool(_MIGRATIONS.search(path.replace("\\", "/")))
+
+
+def _is_squashed_migration(file_item: dict[str, Any], path: str) -> bool:
+    if _SQUASHED_MIGRATION.search(path.replace("\\", "/")):
+        return True
+    for node in _nodes(file_item, side="head"):
+        kind = node.get("kind")
+        if kind == "field":
+            qname = str(node.get("qualified_name") or "")
+            if node.get("name") == "replaces" and (qname == "Migration.replaces" or qname.endswith(".replaces")):
+                return True
+        elif kind == "mutable_state":
+            targets = (node.get("details") or {}).get("binding_targets") or []
+            if any(str(t) == "replaces" or str(t).endswith(".replaces") for t in targets):
+                return True
+    return False
 
 
 def _last_segment(text: str | None) -> str | None:
@@ -868,6 +886,9 @@ def _collect_non_null(file_item: dict[str, Any], enabled: set[str]) -> tuple[lis
         # only field constructors
         if "Field" not in segment and "ForeignKey" not in segment and "OneToOne" not in segment and "ManyToMany" not in segment:
             continue
+        if _MANY_TO_MANY_FIELD.search(segment):
+            examined += 1
+            continue
         head_state = _null_state_from_segment(segment, truncated=bool(node.get("source_segment_truncated")), details=details)
         node_id = str(node.get("node_id") or "")
         if head_state["status"] != "ready":
@@ -904,6 +925,7 @@ def _collect_non_null(file_item: dict[str, Any], enabled: set[str]) -> tuple[lis
             ))
 
     # migration AlterField / AddField
+    is_squashed = in_migrations and _is_squashed_migration(file_item, path)
     for node in _nodes(file_item, side="head", kind="call"):
         if not _changed(node):
             continue
@@ -919,12 +941,17 @@ def _collect_non_null(file_item: dict[str, Any], enabled: set[str]) -> tuple[lis
         if truncated:
             gaps.append({"path": path, "node_id": str(node.get("node_id") or ""), "reason": _REASON_DETAILS})
             continue
+        if _MANY_TO_MANY_FIELD.search(segment):
+            examined += 1
+            continue
         # field= kw expression: look for nested field ctor text
         has_default = "default=" in segment
         null_true = bool(re.search(r"null\s*=\s*True", segment))
         null_false = bool(re.search(r"null\s*=\s*False", segment))
         examined += 1
         if segment_name == "AddField":
+            if is_squashed:
+                continue
             if not null_true and not has_default:
                 findings.append(_finding(
                     NON_NULL_RULE_ID,

@@ -1,21 +1,21 @@
 {
   "schema_version": "prisk.golden-benchmark.v1",
-  "generated_at": "2026-12-01T07:50:40Z",
+  "generated_at": "2026-12-08T12:15:46Z",
   "pipeline": "analyze_branches (stage08.branch-report.v1)",
   "summary": {
     "rules_covered": 24,
-    "total_cases": 76,
-    "passed_cases": 76,
+    "total_cases": 79,
+    "passed_cases": 79,
     "failed_cases": 0,
     "pass_rate": 1.0,
     "all_passed": true,
-    "elapsed_ms": 15251.9
+    "elapsed_ms": 24167.5
   },
   "by_family": {
     "code_smell": {
       "rules": 9,
-      "cases": 29,
-      "passed": 29
+      "cases": 30,
+      "passed": 30
     },
     "backend_contract": {
       "rules": 11,
@@ -24,8 +24,8 @@
     },
     "breaking_impact": {
       "rules": 4,
-      "cases": 13,
-      "passed": 13
+      "cases": 15,
+      "passed": 15
     }
   },
   "per_rule": [
@@ -74,8 +74,8 @@
     {
       "rule_id": "code.hardcoded_secret",
       "rule_family": "code_smell",
-      "cases": 4,
-      "passed": 4,
+      "cases": 5,
+      "passed": 5,
       "positive": true,
       "negative": true,
       "unanalyzed": true,
@@ -348,8 +348,8 @@
     {
       "rule_id": "data.django_non_null_constraint_tightened",
       "rule_family": "breaking_impact",
-      "cases": 3,
-      "passed": 3,
+      "cases": 5,
+      "passed": 5,
       "positive": true,
       "negative": true,
       "unanalyzed": true,
@@ -588,6 +588,23 @@
       "actual_reasons": [
         "syntax_error"
       ],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "63a09d10ea86c0fd",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "code.hardcoded_secret.test_file_skipped",
+      "rule_id": "code.hardcoded_secret",
+      "rule_family": "code_smell",
+      "kind": "negative",
+      "description": "测试文件中的凭据夹具字面量不应触发 Hit",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
       "finding_count": 0,
       "risk_level": "low",
       "gatekeeper_lift": false,
@@ -1608,6 +1625,40 @@
       "rule_family": "breaking_impact",
       "kind": "negative",
       "description": "模型字段收紧为 null=False 但提供了 default= 应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "63a09d10ea86c0fd",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_non_null_constraint_tightened.many_to_many_not_found",
+      "rule_id": "data.django_non_null_constraint_tightened",
+      "rule_family": "breaking_impact",
+      "kind": "negative",
+      "description": "迁移 AddField 使用 ManyToManyField 不产生非空列约束应为 NotFound",
+      "expected_state": "NotFound",
+      "actual_state": "NotFound",
+      "expected_reasons": [],
+      "actual_reasons": [],
+      "finding_count": 0,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "config_digest": "63a09d10ea86c0fd",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "case_id": "data.django_non_null_constraint_tightened.squashed_migration_not_found",
+      "rule_id": "data.django_non_null_constraint_tightened",
+      "rule_family": "breaking_impact",
+      "kind": "negative",
+      "description": "squashed 合并迁移中的 AddField 不应触发非空收紧 Hit",
       "expected_state": "NotFound",
       "actual_state": "NotFound",
       "expected_reasons": [],
