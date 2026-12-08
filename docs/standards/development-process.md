@@ -4,7 +4,7 @@
 | --- | --- |
 | 状态 | Active |
 | 更新时间 | 2026-11-06 |
-| 任务 | [008](../tasks/008-docs-structure-blueprint.md) |
+| 任务 | [008](../versions/v1.1.0/tasks/008-docs-structure-blueprint.md) |
 
 ## 迭代生命周期
 

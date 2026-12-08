@@ -1,6 +1,6 @@
 # 规范索引
 
-现行规范属于任务 [008](../tasks/008-docs-structure-blueprint.md)，分支 `docs/008-docs-structure-blueprint`。
+现行规范起源于任务 [008](../versions/v1.1.0/tasks/008-docs-structure-blueprint.md)，分支 `docs/008-docs-structure-blueprint`。
 
 - [文档结构](document-structure.md)
 - [任务与分支](branching-and-tasks.md)
