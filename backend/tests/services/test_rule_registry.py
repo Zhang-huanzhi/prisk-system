@@ -490,11 +490,11 @@ class RuleContractAlignmentTests(unittest.TestCase):
         self.assertEqual(errors, [], "\n".join(errors))
 
     def test_runtime_catalog_and_registry_implemented_rules_align_three_way(self) -> None:
-        from prisk.domain.gatekeeper import gatekeeper_rules
+        from prisk.domain.scoring import gatekeeper_rules
         from prisk.domain.rules import RULE_CATALOG
 
         catalog_by_id = {item["rule_id"]: item for item in RULE_CATALOG}
-        runtime_research_ids = set(catalog_by_id) - HISTORICAL_BASELINE_RULE_IDS
+        runtime_research_ids = set(catalog_by_id)
         registry_active_ids = {rule["rule_id"] for rule in self.active_research}
         self.assertEqual(len(registry_active_ids), 24)
         self.assertEqual(runtime_research_ids, registry_active_ids)

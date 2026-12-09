@@ -1,23 +1,24 @@
-"""Interactive frozen sample bundle service for v1.4 NetBox PR evaluation in Web UI."""
+"""Interactive frozen sample bundle service serving the 48 real NetBox PRs."""
 
 from __future__ import annotations
 
-import gzip
-import json
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from ..domain.config import (
-    PRESET_BALANCED,
+from ..adapters.jsonl_store import load_jsonl
+from ..domain.rules import RULE_ID_SET, enriched_rule_catalog, evaluate_rules, rule_domain
+from ..domain.scoring import (
+    DEFAULT_PRESET,
     PRESETS,
     build_config_snapshot,
     normalize_audit_config,
+    score_rule_results,
 )
-from ..domain.evaluation import collaboration_points, summed_rule_points
-from ..domain.gatekeeper import apply_gatekeeper_lift
-from ..domain.rules import RULE_CATALOG, evaluate_rules, rule_domain
-from .demo_service import RULE_SCOPES
+
+
+SAMPLE_REPORT_SCHEMA_VERSION = "prisk.sample-report.v2"
+SAMPLE_DATASET_SCHEMA_VERSION = "prisk.sample-dataset.v2"
 
 _THRESHOLD_SENSITIVE_RULES = frozenset({
     "code.deep_control_flow",
@@ -28,19 +29,13 @@ _DEFAULT_HARDCODED_SECRET_MIN_LEN = 8
 _LEVEL_RANK = {"high": 0, "medium": 1, "low": 2}
 
 
-def _load_bundle_records(bundle_path: Path) -> list[dict[str, Any]]:
-    opener = gzip.open if bundle_path.suffix == ".gz" else Path.open
-    with opener(bundle_path, "rt", encoding="utf-8") as handle:
-        return [json.loads(line) for line in handle if line.strip()]
-
-
 class SampleBundleData:
-    """Serve real frozen v1.4 NetBox PRs with full diffs, three-state outcomes, and live rescoring."""
+    """Serve frozen NetBox PRs with full diffs, three-state outcomes, and live rescoring."""
 
-    def __init__(self, bundle_path: Path, *, default_preset: str = PRESET_BALANCED) -> None:
+    def __init__(self, bundle_path: Path, *, default_preset: str = DEFAULT_PRESET) -> None:
         self.bundle_path = bundle_path
         self.default_preset = default_preset
-        raw_records = _load_bundle_records(bundle_path)
+        raw_records = load_jsonl(bundle_path)
         self.records: dict[int, dict[str, Any]] = {
             int(item["pr_number"]): item
             for item in raw_records
@@ -67,16 +62,22 @@ class SampleBundleData:
         record: dict[str, Any],
         config_value: dict[str, Any],
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str, bool]:
-        all_findings = list(record.get("all_findings") or record.get("findings") or [])
-        all_outcomes = list(record.get("all_rule_outcomes") or record.get("rule_outcomes") or [])
+        all_findings = [
+            f for f in (record.get("all_findings") or record.get("findings") or [])
+            if isinstance(f, dict) and f.get("rule_id") in RULE_ID_SET
+        ]
+        all_outcomes = [
+            o for o in (record.get("all_rule_outcomes") or record.get("rule_outcomes") or [])
+            if isinstance(o, dict) and o.get("rule_id") in RULE_ID_SET
+        ]
 
-        threshold_stage04 = record.get("threshold_stage04")
-        if self._needs_threshold_rerun(config_value) and isinstance(threshold_stage04, dict):
+        threshold_structure = record.get("threshold_structure")
+        if self._needs_threshold_rerun(config_value) and isinstance(threshold_structure, dict):
             rerun_cfg = {
                 **config_value,
                 "enabled_rules": sorted(_THRESHOLD_SENSITIVE_RULES),
             }
-            rerun_res = evaluate_rules(threshold_stage04, rerun_cfg)
+            rerun_res = evaluate_rules(threshold_structure, rerun_cfg)
             fresh_findings = [
                 f for f in rerun_res.get("findings", [])
                 if isinstance(f, dict) and f.get("rule_id") in _THRESHOLD_SENSITIVE_RULES
@@ -88,16 +89,15 @@ class SampleBundleData:
             }
             merged_findings = [
                 f for f in all_findings
-                if isinstance(f, dict) and f.get("rule_id") not in _THRESHOLD_SENSITIVE_RULES
+                if f.get("rule_id") not in _THRESHOLD_SENSITIVE_RULES
             ] + fresh_findings
             merged_outcomes = [
                 fresh_outcomes_by_id.get(str(o.get("rule_id")), o)
                 for o in all_outcomes
-                if isinstance(o, dict)
             ]
-            return merged_findings, merged_outcomes, "stage05_rules_rerun", False
+            return merged_findings, merged_outcomes, "rules_rerun", False
 
-        return all_findings, all_outcomes, "stage07_rescore_only", True
+        return all_findings, all_outcomes, "rescore_only", True
 
     def analyze(
         self,
@@ -116,32 +116,16 @@ class SampleBundleData:
         )
 
         enabled = set(config_value["enabled_rules"])
-        selected = [
-            finding for finding in all_findings
-            if isinstance(finding, dict) and finding.get("rule_id") in enabled
-        ]
-        found_rule_ids = {str(finding["rule_id"]) for finding in selected if finding.get("rule_id")}
-        max_points = summed_rule_points(enabled, config_value["rule_weights"])
-        earned = summed_rule_points(found_rule_ids, config_value["rule_weights"])
+        selected = [finding for finding in all_findings if finding.get("rule_id") in enabled]
         summary = dict(record.get("summary") or {})
-        collaboration = bool(summary.get("test_collaboration_gap") or summary.get("test_collaboration"))
-        collab_max, collab_earned = collaboration_points(config_value, collaboration)
-        max_points += collab_max
-        earned += collab_earned
-
-        score = round(100 * earned / max_points) if max_points else 0
-        thresholds = config_value["thresholds"]
-        level = "high" if score >= thresholds["high"] else "medium" if score >= thresholds["medium"] else "low"
-        level, gatekeeper_basis = apply_gatekeeper_lift(
-            risk_level=level,
+        score, level, score_basis = score_rule_results(
             findings=selected,
-            stage_record={},
+            config=config_value,
+            structure_record={},
         )
+        collaboration = bool(score_basis.get("test_collaboration"))
 
-        rule_outcomes = [
-            item for item in all_outcomes
-            if isinstance(item, dict) and item.get("rule_id") in enabled
-        ]
+        rule_outcomes = [item for item in all_outcomes if item.get("rule_id") in enabled]
         domains = sorted({rule_domain(str(item["rule_id"])) for item in selected if item.get("rule_id")})
 
         raw_files = record.get("files") or []
@@ -165,7 +149,7 @@ class SampleBundleData:
         ]
 
         return {
-            "schema_version": "stage07.report.v2",
+            "schema_version": SAMPLE_REPORT_SCHEMA_VERSION,
             "snapshot_meta": {
                 "cache_hit": True,
                 "rerun_tier": rerun_tier,
@@ -188,15 +172,8 @@ class SampleBundleData:
             "head_sha": record.get("head_sha"),
             "score": score,
             "risk_level": level,
-            "score_label": "复核优先级（v1.4 校准结构评分）",
-            "score_basis": {
-                "earned_points": earned,
-                "maximum_points": max_points,
-                "matched_rule_ids": sorted(found_rule_ids),
-                "test_collaboration": collaboration,
-                "configuration": config_value,
-                **gatekeeper_basis,
-            },
+            "score_label": "复核优先级（校准结构评分）",
+            "score_basis": score_basis,
             "summary": {
                 **summary,
                 "finding_count": len(selected),
@@ -219,7 +196,7 @@ class SampleBundleData:
             "rule_outcome_availability": "recorded",
             "limitations": [
                 "分数用于排列人工复核优先级，不是缺陷概率或安全结论。",
-                "当前默认采用 v1.4 经 76 条四轨隔离真实 PR 校准后的均衡基线预设（23 条活跃研究规则），可随时切换场景预设或微调权重并实时重算。",
+                "默认采用经跨仓实证校准的均衡基线预设（23 条活跃研究规则），可随时切换预设或微调权重并实时重算。",
                 "规则命中仅表示对应静态结构值得人工复核，需结合业务上下文确认。",
                 "未发现仅表示该规则在适用上下文中完整执行且未命中；无法分析（Unanalyzed）不是通过，也不表示代码安全。",
             ],
@@ -227,17 +204,10 @@ class SampleBundleData:
 
     def catalog(self) -> list[dict[str, Any]]:
         preset_cfg = PRESETS[self.default_preset]
-        enabled_set = set(preset_cfg["enabled_rules"])
-        weights = preset_cfg["rule_weights"]
-        return [
-            {
-                **rule,
-                "applicable_scope": RULE_SCOPES.get(rule["rule_id"], ""),
-                "default_weight": weights.get(rule["rule_id"], 0),
-                "enabled_by_default": rule["rule_id"] in enabled_set,
-            }
-            for rule in RULE_CATALOG
-        ]
+        return enriched_rule_catalog(
+            default_weights=preset_cfg["rule_weights"],
+            default_enabled=set(preset_cfg["enabled_rules"]),
+        )
 
     def dataset(self, config: dict[str, Any] | None = None) -> dict[str, Any]:
         _, config_snapshot = self._resolve_config(config)
@@ -277,8 +247,8 @@ class SampleBundleData:
         default_pr = next((item["pr_number"] for item in prs if item["status"] == "ok"), None)
 
         return {
-            "schema_version": "stage06.dataset.v2",
-            "sample_source": "netbox-v1.4",
+            "schema_version": SAMPLE_DATASET_SCHEMA_VERSION,
+            "sample_source": "netbox-48",
             "default_preset": config_snapshot["preset"],
             "default_pr_number": default_pr,
             "config_snapshot": config_snapshot,

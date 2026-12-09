@@ -9,15 +9,25 @@ uv sync --project backend --locked
 npm --prefix frontend ci
 ```
 
+如需运行后端 FastAPI 接口契约测试（依赖 `httpx`）：
+
+```powershell
+uv sync --project backend --locked --extra dev
+```
+
 ## 启动
 
-API：
+API（FastAPI + Uvicorn，默认监听 `127.0.0.1:8765`）：
 
 ```powershell
 uv run --project backend python -m prisk.cli.web_cli
 ```
 
-API 冻结样本入口默认优先加载随仓交付的 `backend/data/netbox-samples/netbox-prs.jsonl.gz`（48 条离线交互 NetBox PR），同时保留 `backend/data/demo/` 小型演示数据支持，因此干净检出不依赖 gitignore 的大型 `frozen-netbox` stage04。`backend/data/frozen-netbox/` 仍是 v1.0 提取样本的本地路径，供显式通过 `--stage03`、`--stage04`、`--stage05` 使用。默认启动不读取 `docs/versions/` 或上一级笔记工作区。
+API 启动后提供：
+
+- 健康检查：`http://127.0.0.1:8765/api/health`
+- OpenAPI 交互文档：`http://127.0.0.1:8765/docs`
+- 离线体验样本：默认加载随仓交付的 `backend/data/netbox-samples/netbox-prs.jsonl.gz`（48 条离线交互 NetBox PR，严格对齐 24 条研究规则），不读取冻结文档目录或上一级笔记工作区。
 
 前端：
 
@@ -25,11 +35,11 @@ API 冻结样本入口默认优先加载随仓交付的 `backend/data/netbox-sam
 npm --prefix frontend run dev
 ```
 
-生产构建检查后可使用 `npm --prefix frontend run start`。健康接口为 `http://127.0.0.1:8765/api/health`。
+生产构建检查后可使用 `npm --prefix frontend run start`。
 
 在 PyCharm 中选择 `Prisk Full Stack` 可同时启动后端 API 和前端开发服务器；也可以分别运行 `Prisk Backend API` 与 `Prisk Frontend Dev`。
 
-## 检查与报告
+## 检查与验证
 
 ```powershell
 backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -t backend
@@ -40,7 +50,7 @@ npm --prefix frontend run build
 git diff --check
 ```
 
-阶段 CLI 的输入和输出路径由命令参数指定。生成产物写入用户明确指定的输出路径；不覆盖阶段 JSONL。仓库不保留大型实验数据或旧 MVP 的报告目录。
+`eval_cli` 的输入和输出路径均由命令参数显式指定；生成产物写入调用方指定路径，仓库不保留大型临时实验数据或旧版演示报告目录。
 
 ## 工作区保护
 
@@ -48,4 +58,4 @@ git diff --check
 - 不把工作区未提交改动纳入分支审计；
 - `.venv`、`.uv-cache`、`frontend/node_modules`、`frontend/.next`、npm 缓存、`backend/tests/_tmp` 和 `backend/tests/_runtime` 不进入 Git；
 - 不把本地凭证、完整实验仓库或 API 缓存复制进代码仓库；运行时冻结样本只保留已脱敏、可复核的必要产物；
-- 恢复时重新克隆代码仓库、运行 `uv sync --project backend --locked` 和 `npm --prefix frontend ci`；真实阶段数据由调用方显式传入，不要求存在 Prisk note 工作区。
+- 恢复时重新克隆代码仓库、运行 `uv sync --project backend --locked` 和 `npm --prefix frontend ci`；真实评估数据由调用方显式传入，不要求存在上级笔记工作区。

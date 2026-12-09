@@ -8,9 +8,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from ..domain.config import PRESETS
-from ..domain.evaluation import DEFAULT_TARGET_REPO, VALID_TRACKS
-from ..services.evaluation_service import (
+from ..domain.scoring import PRESETS
+from ..evaluation.metrics import DEFAULT_TARGET_REPO, VALID_TRACKS
+from ..evaluation.runner import (
     GhRunner,
     build_sample_bundle,
     check_isolation_files,
@@ -23,7 +23,7 @@ from ..services.evaluation_service import (
     sample_github_prs,
     sync_exclusion_list,
 )
-from ..services.golden_benchmark import (
+from ..evaluation.golden_benchmark import (
     render_golden_benchmark_markdown,
     run_golden_benchmark,
 )
@@ -78,7 +78,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     batch_parser = subparsers.add_parser("run-batch", help="校验物理隔离并基于 analyze_branches 批跑正式 PR 样本")
     batch_parser.add_argument("datasets", nargs="+", type=Path, help="一个或多个隔离样本 JSONL/JSON 路径")
-    batch_parser.add_argument("--output", required=True, type=Path, help="输出精简 stage08.branch-report.v1 JSONL 路径")
+    batch_parser.add_argument("--output", required=True, type=Path, help="输出精简 prisk.branch-report.v2 JSONL 路径")
     batch_parser.add_argument("--preset", choices=sorted(PRESETS), default="balanced", help="批跑使用的命名预设（默认 balanced）")
     batch_parser.add_argument("--config", type=Path, help="可选自定义配置 JSON 覆盖")
     batch_parser.add_argument("--no-resume", action="store_true", help="禁用断点续跑，强制全量重跑")
@@ -86,9 +86,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     agg_parser = subparsers.add_parser("aggregate", help="汇总规则三态分布、Unanalyzed 原因、Hit 切片清单与预设对比")
     agg_group = agg_parser.add_mutually_exclusive_group(required=True)
-    agg_group.add_argument("--reports", type=Path, help="stage08.branch-report.v1 批跑报告 JSONL（推荐）")
-    agg_group.add_argument("--stage05", type=Path, help="历史 stage05 规则结果 JSONL（向后兼容）")
-    agg_parser.add_argument("--stage04", type=Path, help="可选 stage04 结构对象 JSONL")
+    agg_group.add_argument("--reports", type=Path, help="prisk.branch-report.v2 批跑报告 JSONL（推荐）")
+    agg_group.add_argument("--rule-results", dest="rule_results", type=Path, help="规则评估结果 JSONL 路径")
+    agg_parser.add_argument("--structures", dest="structures", type=Path, help="可选 AST 结构对象 JSONL")
     agg_parser.add_argument("--dataset", type=Path, help="可选抽样/数据集 JSONL（用于绑定 track / cohort）")
     agg_parser.add_argument("--annotations", type=Path, help="可选人工核验 annotations.jsonl")
     agg_parser.add_argument("--preset", action="append", choices=sorted(PRESETS), help="附带对比的预设名称（可重复）")
@@ -97,12 +97,12 @@ def build_parser() -> argparse.ArgumentParser:
     agg_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 汇总报告路径")
     agg_parser.add_argument("--hit-slices-output", type=Path, help="输出 24 条研究规则真实 Hit 切片透明审阅 Markdown 路径")
 
-    cmp_parser = subparsers.add_parser("compare-presets", help="在同一批跑报告或 stage05 数据集上对比多套预设与自定义权重分布")
+    cmp_parser = subparsers.add_parser("compare-presets", help="在同一批跑报告或规则评估数据集上对比多套预设与自定义权重分布")
     cmp_group = cmp_parser.add_mutually_exclusive_group(required=True)
-    cmp_group.add_argument("--reports", type=Path, help="stage08.branch-report.v1 批跑报告 JSONL（推荐）")
-    cmp_group.add_argument("--stage05", type=Path, help="历史 stage05 规则结果 JSONL（向后兼容）")
-    cmp_parser.add_argument("--stage04", type=Path, help="可选 stage04 结构对象 JSONL")
-    cmp_parser.add_argument("--preset", action="append", choices=sorted(PRESETS), help="对比预设名（默认全部 5 套）")
+    cmp_group.add_argument("--reports", type=Path, help="prisk.branch-report.v2 批跑报告 JSONL（推荐）")
+    cmp_group.add_argument("--rule-results", dest="rule_results", type=Path, help="规则评估结果 JSONL 路径")
+    cmp_parser.add_argument("--structures", dest="structures", type=Path, help="可选 AST 结构对象 JSONL")
+    cmp_parser.add_argument("--preset", action="append", choices=sorted(PRESETS), help="对比预设名（默认全部 4 套校准预设）")
     cmp_parser.add_argument("--config", action="append", type=Path, help="对比自定义配置 JSON（可重复）")
     cmp_parser.add_argument("--json-output", type=Path, help="输出 JSON 对比报告路径")
     cmp_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 对比报告路径")
@@ -112,7 +112,7 @@ def build_parser() -> argparse.ArgumentParser:
     bench_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 黄金验证报告路径")
 
     cal_parser = subparsers.add_parser("calibration-report", help="基于固化批跑快照生成校准前后对比与 Gatekeeper 单刀消融报告")
-    cal_parser.add_argument("--reports", required=True, type=Path, help="stage08.branch-report.v1 批跑报告 JSONL 路径")
+    cal_parser.add_argument("--reports", required=True, type=Path, help="prisk.branch-report.v2 批跑报告 JSONL 路径")
     cal_parser.add_argument("--json-output", type=Path, help="输出 JSON 校准报告路径")
     cal_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 校准报告路径")
 
@@ -124,7 +124,7 @@ def build_parser() -> argparse.ArgumentParser:
     dist_parser.add_argument("--json-output", type=Path, help="输出 JSON 审计报告路径")
     dist_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 审计报告路径")
 
-    bundle_parser = subparsers.add_parser("build-samples", help="构建含行级 Diff 与 29 规则原始命中的交互式冻结样本包（.jsonl / .jsonl.gz）")
+    bundle_parser = subparsers.add_parser("build-samples", help="构建含行级 Diff 与 24 条研究规则原始命中的交互式冻结样本包（.jsonl / .jsonl.gz）")
     bundle_parser.add_argument("datasets", nargs="+", type=Path, help="一个或多个隔离样本 JSONL/JSON 路径")
     bundle_parser.add_argument("--output", required=True, type=Path, help="输出样本包路径（推荐 .jsonl.gz）")
     bundle_parser.add_argument("--max-hunk-lines", type=int, default=600, help="单文件最大保留 Diff 行数（默认 600）")
@@ -206,9 +206,9 @@ def _handle_command(args: argparse.Namespace, *, gh_runner: GhRunner | None = No
 
     if args.command == "aggregate":
         report = run_empirical_aggregation(
-            args.stage05,
+            args.rule_results,
             reports_path=args.reports,
-            stage04_path=args.stage04,
+            structures_path=args.structures,
             dataset_path=args.dataset,
             annotations_path=args.annotations,
             presets=args.preset,
@@ -221,9 +221,9 @@ def _handle_command(args: argparse.Namespace, *, gh_runner: GhRunner | None = No
 
     if args.command == "compare-presets":
         comparison = run_preset_comparison(
-            args.stage05,
+            args.rule_results,
             reports_path=args.reports,
-            stage04_path=args.stage04,
+            structures_path=args.structures,
             presets=args.preset,
             config_paths=args.config,
             json_output=args.json_output,

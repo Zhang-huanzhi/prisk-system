@@ -1,16 +1,18 @@
 # Prisk-System
 
-Prisk-System 是一个本地 Git 分支静态代码变更风险审查工具。它读取已提交的 `base` 和 `head` 分支，以 `base...head` 三点 Diff 为基础，生成统一变更、Python AST 结构证据、29 条规则三态终态（`Hit` / `NotFound` / `Unanalyzed`）、Gatekeeper 一票抬升与可复现的人工复核优先级报告。
+Prisk-System 是一个本地 Git 分支静态代码变更风险审查工具。它读取已提交的 `base` 和 `head` 分支，以 `base...head` 三点 Diff 为基础，生成统一变更、Python AST 结构证据、24 条研究规则三态终态（`Hit` / `NotFound` / `Unanalyzed`）、Gatekeeper 一票抬升与可复现的人工复核优先级报告。
 
 评分和规则命中用于辅助人工复核排序，不表示已经确认存在缺陷，也不代表缺陷概率。系统只读本地仓库，不执行 checkout、fetch、merge、pull 或其他会改变仓库状态的操作。
 
-## 当前版本
+## 当前版本（v2.0.0）
 
-当前仓库已完成原定 `v1.0.0`–`v1.4.0` 四个演进里程碑的冻结归档（最新冻结基线见 [`docs/versions/v1.4.0/`](docs/versions/v1.4.0/README.md)）：
+`v2.0.0` 在 `v1.0.0`–`v1.4.0` 四个冻结里程碑（见 [`docs/versions/v1.4.0/`](docs/versions/v1.4.0/README.md)）的基础上完成了全栈架构去历史化、后端 FastAPI 迁移与前端交互工作台模块化重构：
 
-- **规则与三态引擎**：运行时维护 29 条规则（5 条历史结构规则 + 9 条语言代码异味 + 11 条 Django/DRF 契约 + 4 条变更冲击），规则登记册当前为 `23 validated / 1 implemented / 5 draft`；
-- **运行时配置与局部重跑**：支持 5 套场景预设（4 套现代校准预设聚焦 23 条活跃研究规则、默认禁用高噪 `code.global_mutable_state`，`legacy_baseline` 保持 10 分兼容基线）、三级快照缓存（Tier 0/1/2）与 `config.snapshot.v1`（SHA-256 指纹）报告固化导出；
-- **离线实证与验证**：端到端闭集黄金验证集 `79 / 79` 通过；在严格物理隔离历史 136 条样本的 152 条跨 3 仓（NetBox / DefectDojo / Saleor）真实 PR 上完成分布、样本外盲测、权重稳健性与 Gatekeeper 消融评估（见 [`docs/evaluation/formal-v1.4/`](docs/evaluation/formal-v1.4/README.md)）。
+- **24 条研究规则与单一注册中心**：移除 `v1.0` 历史演示规则、旧兼容基线、`stage03..08` 编号与 `test_collaboration` 双轨字段，运行时由 `RuleRegistry` 联动 `rule-registry.json` 作为唯一数据源（24 条活跃研究规则：`23 validated / 1 implemented`），按 `api`、`auth`、`data`、`config`、`code`、`workflow` 六域拆分；
+- **多语言解析协议与纯领域分层**：建立 `LanguageParser` / `ParserRegistry` 解析抽象协议（内置 `PythonAstParser`）与 `DiffProvider` / `SourceLoader` 领域端口，`domain/` 对 `adapters/`、`services/`、`evaluation/` 保持零反向依赖；
+- **4 套校准预设与局部重跑**：保留 `balanced`（默认，23 条活跃规则、默认关闭高噪 `code.global_mutable_state`，单轨 `config.snapshot.v2` 指纹 `cf4dddce36803b54`）、`security_focus`、`framework_upgrade`、`daily_review` 4 套经 152 条跨仓实证校准的预设，支持三级快照缓存（`full_run` / `rules_rerun` / `rescore_only`）与服务端统一 Markdown/JSON 报告导出；
+- **FastAPI + OpenAPI 后端与模块化交互工作台**：HTTP 层全面迁移至 FastAPI + Pydantic v2 + Uvicorn（提供 `/docs` 交互式接口文档与 `/api/rules/catalog` 单一事实源）；前端按组件域拆分并升级为 GitHub Primer 风格原地切换分支、Diff 行内风险批注卡片与 `1/N` 证据步进器审查流；
+- **离线实证与基准验证**：24 条研究规则闭集黄金验证集 `79 / 79` 全量通过；152 条跨 3 仓实证冻结资产保存于 [`docs/evaluation/formal-v1.4/`](docs/evaluation/formal-v1.4/README.md)。
 
 后续维护或扩展工作在 [`docs/tasks/`](docs/tasks/README.md) 中按编号新建任务，不回写已冻结的 `docs/versions/` 目录。目标系统规格见 [核心蓝图](docs/blueprint.md)，当前工程实现以 [架构说明](docs/architecture.md) 为准。
 
@@ -18,23 +20,24 @@ Prisk-System 是一个本地 Git 分支静态代码变更风险审查工具。�
 
 ```text
 Prisk-System/
-├─ backend/                 Python 工作区
+├─ backend/                 Python 工作区（FastAPI + Pydantic v2 + Uvicorn）
 │  ├─ prisk/
-│  │  ├─ domain/            Diff、AST、规则、检测器、配置、报告导出与 Gatekeeper
-│  │  ├─ services/          数据集、快照缓存、评估批跑、项目与分支审计编排
-│  │  ├─ adapters/          Git、JSONL、HTTP 与文件边界
-│  │  └─ cli/               正式命令行入口（含 web_cli、eval_cli 等）
-│  ├─ data/                 规则登记册、小型演示数据与 48 条冻结 NetBox 体验样本
-│  ├─ tests/                Python 单元与集成测试
-│  └─ pyproject.toml        Python 依赖和包配置
-├─ frontend/                Next.js 交互审查工作台
+│  │  ├─ domain/            核心领域模型：diff / ast / rules / scoring
+│  │  ├─ services/          分析编排、快照缓存、本地项目管理与冻结样本服务
+│  │  ├─ adapters/          外部边界：git_client / jsonl_store / api (FastAPI)
+│  │  ├─ evaluation/        离线实证评估管线与黄金基准（与在线审计解耦）
+│  │  └─ cli/               正式命令行入口（web_cli、eval_cli）
+│  ├─ data/                 规则登记册（rule-registry.json）与 48 条 NetBox 体验样本
+│  ├─ tests/                按 domain / services / evaluation / api 分层的测试套件
+│  └─ pyproject.toml        Python 依赖与包配置（uv.lock 锁定）
+├─ frontend/                Next.js + Tailwind v4 模块化交互审查工作台
 ├─ docs/                    蓝图、架构、规范、任务、规则卡片、实证资产与冻结版本
 └─ AGENTS.md                协作与工程边界
 ```
 
 ## 初始化开发环境
 
-Python 需要 3.12 或更高版本，Node.js 用于看板开发。
+Python 需要 3.12 或更高版本，Node.js 用于前端工作台开发。
 
 Python 只保留一个项目虚拟环境：`backend/.venv`。根目录不创建 `.venv`；使用 `uv --project backend` 时，uv 会自动使用或创建后端环境。
 
@@ -43,11 +46,15 @@ uv sync --project backend --locked
 npm --prefix frontend ci
 ```
 
-Python 运行时仅依赖标准库；前端依赖由 `frontend/package-lock.json` 固定。
+如需运行后端接口契约测试（依赖 `httpx`），可追加 `--extra dev`：
 
-## 启动本地看板
+```powershell
+uv sync --project backend --locked --extra dev
+```
 
-先启动只读 API：
+## 启动本地工作台
+
+先启动 FastAPI 只读 API（默认监听 `127.0.0.1:8765`，自动提供 OpenAPI 文档 `http://127.0.0.1:8765/docs`）：
 
 ```powershell
 uv run --project backend python -m prisk.cli.web_cli
@@ -69,6 +76,7 @@ npm --prefix frontend run dev
 
 ```powershell
 backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -t backend
+$env:PYTHONPATH = "backend"; backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli golden-bench
 npm --prefix frontend run lint
 npm --prefix frontend run typecheck
 npm --prefix frontend run build
@@ -81,34 +89,36 @@ git diff --check
 
 ```text
 项目路径 + base/head
-→ merge-base(base, head) & base...head 三点 Diff（Stage03）
-→ Python AST 结构证据（Stage04）
-→ 三级快照缓存与局部重跑判定（Tier 0 / Tier 1 / Tier 2）
-→ 29 条三态结构规则评估（Stage05）
-→ 透明复核评分 + Gatekeeper 一票抬升 + config.snapshot.v1 固化（Stage07/08）
+→ Git 三点 Diff（domain/diff）
+→ Python AST 结构证据（domain/ast）
+→ 三级快照缓存与局部重跑判定（full_run / rules_rerun / rescore_only）
+→ 24 条三态研究规则评估（domain/rules，prisk.rules.v2）
+→ 单轨透明复核评分 + Gatekeeper 一票抬升 + config.snapshot.v2 固化（domain/scoring）
 ```
 
-HTTP API 端点：
+FastAPI 端点（OpenAPI 契约见 `/docs`）：
 
 ```text
-GET  /api/health
-GET  /api/config/presets
-GET  /api/cache/stats
-GET  /api/dataset
-GET  /api/pr/<number>
-POST /api/analyze
-POST /api/projects/load
-GET  /api/projects/<project_id>/branches
-POST /api/branch-analysis
+GET    /api/health
+GET    /api/cache/stats
+DELETE /api/cache
+GET    /api/config/presets
+GET    /api/rules/catalog
+GET    /api/samples
+GET    /api/samples/{pr_number}
+POST   /api/samples/{pr_number}/analyze
+POST   /api/projects/load
+GET    /api/projects/{project_id}/branches
+POST   /api/analysis/branches
+POST   /api/reports/export
 ```
 
 ## 命令行入口
 
-- **Web 服务**：`python -m prisk.cli.web_cli`
-- **评估与基准**：`python -m prisk.cli.eval_cli`（`golden-bench`、`sync-exclusion`、`check-isolation`、`run-batch`、`aggregate`、`calibration-report`、`distribution-audit`、`build-samples`）
-- **分阶段数据 CLI**：`dataset_cli`、`structure_cli`、`structure_audit_cli`、`rules_cli`、`scoring_cli`
+- **Web API 服务**：`python -m prisk.cli.web_cli`（基于 Uvicorn 启动 FastAPI 应用）
+- **实证评估与黄金基准**：`python -m prisk.cli.eval_cli`（`golden-bench`、`sync-exclusion`、`check-isolation`、`run-batch`、`aggregate`、`calibration-report`、`distribution-audit`、`build-samples`）
 
-演示与离线体验数据默认使用仓库内跟踪的 `backend/data/demo/` 与 `backend/data/netbox-samples/netbox-prs.jsonl.gz`，不读取冻结文档目录或上一级笔记工作区。
+离线体验样本默认使用仓库内跟踪的 `backend/data/netbox-samples/netbox-prs.jsonl.gz`（48 条离线交互 NetBox PR），不读取冻结文档目录或上一级笔记工作区。
 
 ## 当前边界
 
