@@ -12,7 +12,7 @@ from typing import Any
 
 @dataclass
 class CachedSnapshot:
-    """保存某次分析的 Git Diff (Stage03)、AST 结构 (Stage04) 及规则计算结果 (Stage05)。"""
+    """保存某次分析的 Git Diff、AST 结构及规则计算结果快照。"""
     key: str
     change: dict[str, Any]
     structure: dict[str, Any]

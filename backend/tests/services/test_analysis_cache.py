@@ -2,14 +2,14 @@ import shutil
 import unittest
 from pathlib import Path
 
-from prisk.domain.config import normalize_audit_config
+from prisk.domain.scoring import normalize_audit_config
 from prisk.services.analysis_cache import (
     AnalysisSnapshotCache,
     CachedSnapshot,
     clear_analysis_cache,
     get_analysis_cache,
 )
-from prisk.services.branch_analysis import analyze_branches
+from prisk.services.analysis_service import analyze_branches
 from prisk.services.project_service import inspect_project
 from tests.support import git, make_temp_dir
 
@@ -126,7 +126,7 @@ class BranchAnalysisCacheIntegrationTests(unittest.TestCase):
         )
         meta2 = report2.get("snapshot_meta", {})
         self.assertTrue(meta2["cache_hit"])
-        self.assertEqual(meta2["rerun_tier"], "stage07_rescore_only")
+        self.assertEqual(meta2["rerun_tier"], "rescore_only")
         self.assertTrue(meta2["diff_reused"])
         self.assertTrue(meta2["ast_reused"])
         self.assertTrue(meta2["rules_reused"])
@@ -140,7 +140,7 @@ class BranchAnalysisCacheIntegrationTests(unittest.TestCase):
         )
         meta3 = report3.get("snapshot_meta", {})
         self.assertTrue(meta3["cache_hit"])
-        self.assertEqual(meta3["rerun_tier"], "stage05_rules_rerun")
+        self.assertEqual(meta3["rerun_tier"], "rules_rerun")
         self.assertTrue(meta3["diff_reused"])
         self.assertTrue(meta3["ast_reused"])
         self.assertFalse(meta3["rules_reused"])
