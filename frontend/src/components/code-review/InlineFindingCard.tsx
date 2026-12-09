@@ -1,0 +1,73 @@
+"use client";
+
+import { Info } from "lucide-react";
+import { evidenceDetail, ruleDomain, ruleLabel } from "@/lib/formatters";
+import type { Evidence, Finding, RuleCatalogItem } from "@/types/audit";
+import { DomainIcon, GatekeeperPill, SeverityPill } from "@/components/shared/Badges";
+
+type Props = {
+  finding: Finding;
+  evidence: Evidence;
+  catalogMap: Map<string, RuleCatalogItem>;
+  focused?: boolean;
+  onOpenRuleCard: (ruleId: string) => void;
+};
+
+/**
+ * GitHub PR Review Comment style inline finding annotation embedded directly
+ * under the matched diff line inside the Code Review view.
+ */
+export function InlineFindingCard({
+  finding,
+  evidence,
+  catalogMap,
+  focused = false,
+  onOpenRuleCard,
+}: Props) {
+  const meta = catalogMap.get(finding.rule_id);
+  const detail = evidenceDetail(evidence);
+
+  return (
+    <div
+      className={`mx-3 my-2 rounded-md border bg-white text-[13px] shadow-xs ${
+        focused ? "border-[#d4a72c] ring-2 ring-[#d4a72c]/35" : "border-[#ff8182]"
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ffd8d8] bg-[#ffebe9]/60 px-3 py-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[#cf222e]">
+            <DomainIcon domain={ruleDomain(finding.rule_id)} size={14} />
+          </span>
+          <strong className="font-semibold text-[#1f2328]">
+            {ruleLabel(finding.rule_id, catalogMap)}
+          </strong>
+          <code className="font-mono text-[11px] text-[#59636e]">{finding.rule_id}</code>
+          <SeverityPill severity={finding.severity} />
+          {meta?.gatekeeper && <GatekeeperPill compact />}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onOpenRuleCard(finding.rule_id)}
+          className="inline-flex items-center gap-1 rounded border border-[#d0d7de] bg-white px-2 py-0.5 text-[11px] font-medium text-[#1f2328] hover:border-[#0969da] hover:text-[#0969da]"
+        >
+          <Info size={12} /> 规则卡片
+        </button>
+      </div>
+
+      <div className="space-y-1.5 px-3 py-2 text-xs text-[#1f2328]">
+        <p className="m-0 leading-relaxed">{finding.message}</p>
+        {detail && (
+          <div className="inline-flex items-center gap-1.5 rounded bg-[#f6f8fa] px-2 py-0.5 font-mono text-[11px] text-[#59636e]">
+            <span>特征：{detail}</span>
+            {evidence.qualified_name && <span>· {evidence.qualified_name}</span>}
+          </div>
+        )}
+        <p className="m-0 text-[#59636e]">
+          <strong className="font-medium text-[#1f2328]">复核建议：</strong>
+          {finding.suggested_action}
+        </p>
+      </div>
+    </div>
+  );
+}
