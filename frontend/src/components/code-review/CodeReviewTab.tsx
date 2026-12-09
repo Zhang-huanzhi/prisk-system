@@ -1,0 +1,265 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, MessageSquareCode, ShieldAlert } from "lucide-react";
+import { buildFileTree } from "@/lib/file-tree";
+import { ruleLabel } from "@/lib/formatters";
+import type { EvidenceJumpItem, Report, RuleCatalogItem } from "@/types/audit";
+import { DiffFileCard, type MatchedEvidencePair } from "./DiffFileCard";
+import { FileTreePanel, type FileFilterMode } from "./FileTreePanel";
+
+type Props = {
+  report: Report;
+  catalogMap: Map<string, RuleCatalogItem>;
+  selectedPath: string;
+  setSelectedPath: (path: string) => void;
+  focusLines: number[];
+  jumpableEvidence: EvidenceJumpItem[];
+  activeEvidenceIdx: number;
+  onStepEvidence: (dir: -1 | 1) => void;
+  onOpenRuleCard: (ruleId: string) => void;
+};
+
+export function CodeReviewTab({
+  report,
+  catalogMap,
+  selectedPath,
+  setSelectedPath,
+  focusLines,
+  jumpableEvidence,
+  activeEvidenceIdx,
+  onStepEvidence,
+  onOpenRuleCard,
+}: Props) {
+  const [fileSearch, setFileSearch] = useState("");
+  const [fileFilter, setFileFilter] = useState<FileFilterMode>("all");
+  const [viewMode, setViewMode] = useState<"stream" | "single">("stream");
+  const [showInlineComments, setShowInlineComments] = useState(true);
+  const [collapsedFiles, setCollapsedFiles] = useState<Record<string, boolean>>({});
+  const [viewedFiles, setViewedFiles] = useState<Record<string, boolean>>({});
+
+  // Map every file path to its matched (finding, evidence) pairs
+  const findingsByFile = useMemo(() => {
+    const map = new Map<string, MatchedEvidencePair[]>();
+    for (const finding of report.findings) {
+      for (const ev of finding.evidence) {
+        const matched = report.files.find(
+          (f) => f.path === ev.path || f.new_path === ev.path || f.old_path === ev.path,
+        );
+        if (!matched) continue;
+        const list = map.get(matched.path) ?? [];
+        list.push({ finding, evidence: ev });
+        map.set(matched.path, list);
+      }
+    }
+    return map;
+  }, [report]);
+
+  const findingCountMap = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const [k, v] of findingsByFile.entries()) m.set(k, v.length);
+    return m;
+  }, [findingsByFile]);
+
+  const riskyFileCount = useMemo(
+    () => report.files.filter((f) => (findingCountMap.get(f.path) ?? 0) > 0).length,
+    [report.files, findingCountMap],
+  );
+
+  const filteredFiles = useMemo(
+    () =>
+      report.files.filter((f) => {
+        if (fileSearch && !f.path.toLowerCase().includes(fileSearch.toLowerCase())) return false;
+        if (fileFilter === "risky") return (findingCountMap.get(f.path) ?? 0) > 0;
+        if (fileFilter === "business") return f.role === "business";
+        if (fileFilter === "unviewed") return !viewedFiles[f.path];
+        return true;
+      }),
+    [report.files, fileSearch, fileFilter, findingCountMap, viewedFiles],
+  );
+
+  const treeNodes = useMemo(
+    () => buildFileTree(filteredFiles, findingCountMap),
+    [filteredFiles, findingCountMap],
+  );
+
+  const viewedCount = Object.values(viewedFiles).filter(Boolean).length;
+  const totalCount = report.files.length;
+  const currentJump = jumpableEvidence[activeEvidenceIdx];
+
+  const toggleViewed = (path: string) => {
+    setViewedFiles((prev) => {
+      const next = !prev[path];
+      if (next) setCollapsedFiles((c) => ({ ...c, [path]: true }));
+      return { ...prev, [path]: next };
+    });
+  };
+
+  const selectAndScroll = (path: string) => {
+    setSelectedPath(path);
+    setCollapsedFiles((prev) => ({ ...prev, [path]: false }));
+    if (viewMode === "stream") {
+      window.setTimeout(() => {
+        const target = document.getElementById(`diff-file-${encodeURIComponent(path)}`);
+        target?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 30);
+    }
+  };
+
+  const filesToRender =
+    viewMode === "single"
+      ? report.files.filter((f) => f.path === selectedPath)
+      : filteredFiles;
+
+  return (
+    <div className="flex items-start gap-4">
+      <FileTreePanel
+        treeNodes={treeNodes}
+        filteredCount={filteredFiles.length}
+        totalCount={totalCount}
+        riskyCount={riskyFileCount}
+        fileSearch={fileSearch}
+        setFileSearch={setFileSearch}
+        fileFilter={fileFilter}
+        setFileFilter={setFileFilter}
+        selectedPath={selectedPath}
+        viewedFiles={viewedFiles}
+        onSelectFile={selectAndScroll}
+      />
+
+      <section className="min-w-0 flex-1 space-y-3" aria-label="代码差异与行内风险审查">
+        {/* Top Review Toolbar + Finding Stepper */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#d0d7de] bg-white px-3.5 py-2.5 text-xs">
+          {/* Finding Stepper (1 / N) */}
+          {jumpableEvidence.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 font-semibold text-[#cf222e]">
+                <ShieldAlert size={14} />
+                线索步进 {activeEvidenceIdx + 1} / {jumpableEvidence.length}
+              </span>
+              <div className="inline-flex overflow-hidden rounded-md border border-[#d0d7de]">
+                <button
+                  type="button"
+                  onClick={() => onStepEvidence(-1)}
+                  className="bg-[#f6f8fa] px-2 py-1 text-[#1f2328] hover:bg-[#eaeef2]"
+                  title="上一条风险证据"
+                >
+                  <ChevronLeft size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onStepEvidence(1)}
+                  className="border-l border-[#d0d7de] bg-[#f6f8fa] px-2 py-1 text-[#1f2328] hover:bg-[#eaeef2]"
+                  title="下一条风险证据"
+                >
+                  <ChevronRight size={13} />
+                </button>
+              </div>
+              {currentJump && (
+                <span className="max-w-[260px] truncate text-[#59636e]">
+                  {ruleLabel(currentJump.ruleId, catalogMap)} ·{" "}
+                  <code className="font-mono">{currentJump.evidence.path.split("/").pop()}</code>
+                </span>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 text-[#59636e]">
+              <span>已审阅 {viewedCount} / {totalCount}</span>
+              <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[#d0d7de]">
+                <div
+                  className="h-full bg-[#1a7f37] transition-all"
+                  style={{ width: `${(viewedCount / Math.max(1, totalCount)) * 100}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* View Controls */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {jumpableEvidence.length > 0 && (
+              <span className="mr-1 text-[11px] text-[#59636e]">
+                已审阅 {viewedCount}/{totalCount}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowInlineComments((v) => !v)}
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium ${
+                showInlineComments
+                  ? "border-[#0969da] bg-[#ddf4ff] text-[#0969da]"
+                  : "border-[#d0d7de] bg-[#f6f8fa] text-[#59636e]"
+              }`}
+              title="在 Diff 命中行下方直接展开或隐藏风险批注卡片"
+            >
+              <MessageSquareCode size={13} /> 行内批注
+            </button>
+            <button
+              type="button"
+              onClick={() => setCollapsedFiles({})}
+              className="primer-btn px-2 py-1 text-xs"
+            >
+              全部展开
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const all: Record<string, boolean> = {};
+                for (const f of report.files) all[f.path] = true;
+                setCollapsedFiles(all);
+              }}
+              className="primer-btn px-2 py-1 text-xs"
+            >
+              全部折叠
+            </button>
+            <div className="inline-flex overflow-hidden rounded-md border border-[#d0d7de]">
+              <button
+                type="button"
+                onClick={() => setViewMode("stream")}
+                className={`px-2 py-1 text-xs font-medium ${
+                  viewMode === "stream" ? "bg-[#1f2328] text-white" : "bg-[#f6f8fa] text-[#59636e]"
+                }`}
+              >
+                连续流
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("single")}
+                className={`border-l border-[#d0d7de] px-2 py-1 text-xs font-medium ${
+                  viewMode === "single" ? "bg-[#1f2328] text-white" : "bg-[#f6f8fa] text-[#59636e]"
+                }`}
+              >
+                单文件
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* File Diff Cards */}
+        {filesToRender.length > 0 ? (
+          filesToRender.map((file) => (
+            <DiffFileCard
+              key={file.path}
+              file={file}
+              fileFindings={findingsByFile.get(file.path) ?? []}
+              catalogMap={catalogMap}
+              collapsed={Boolean(collapsedFiles[file.path])}
+              viewed={Boolean(viewedFiles[file.path])}
+              focusLines={focusLines}
+              isSelectedFile={selectedPath === file.path}
+              showInlineComments={showInlineComments}
+              onToggleCollapse={() =>
+                setCollapsedFiles((prev) => ({ ...prev, [file.path]: !prev[file.path] }))
+              }
+              onToggleViewed={() => toggleViewed(file.path)}
+              onOpenRuleCard={onOpenRuleCard}
+            />
+          ))
+        ) : (
+          <div className="rounded-lg border border-[#d0d7de] bg-white p-10 text-center text-xs text-[#59636e]">
+            没有符合当前过滤条件的变更文件。
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
