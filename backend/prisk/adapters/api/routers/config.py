@@ -1,4 +1,4 @@
-"""Configuration presets and canonical 24-rule catalog routes."""
+"""Configuration presets and canonical 24-rule catalog routes under /api/v1."""
 
 from __future__ import annotations
 
@@ -8,12 +8,19 @@ from fastapi import APIRouter
 
 from ....domain.rules import DOMAIN_LABELS, enriched_rule_catalog
 from ....domain.scoring import DEFAULT_PRESET, PRESETS, list_presets
+from ..errors import error_responses
+from ..schemas import PresetsResponse, RuleCatalogResponse
 
 
-router = APIRouter(prefix="/api", tags=["config"])
+router = APIRouter(tags=["config"])
 
 
-@router.get("/config/presets")
+@router.get(
+    "/config/presets",
+    summary="获取 4 套实证校准评分预设",
+    response_model=PresetsResponse,
+    responses=error_responses(500),
+)
 def get_presets() -> dict[str, Any]:
     return {
         "status": "ok",
@@ -22,7 +29,12 @@ def get_presets() -> dict[str, Any]:
     }
 
 
-@router.get("/rules/catalog")
+@router.get(
+    "/rules/catalog",
+    summary="获取 24 条活跃研究规则单一事实源目录",
+    response_model=RuleCatalogResponse,
+    responses=error_responses(500),
+)
 def get_rule_catalog() -> dict[str, Any]:
     default_cfg = PRESETS[DEFAULT_PRESET]
     rules = enriched_rule_catalog(

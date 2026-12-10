@@ -11,7 +11,7 @@ Prisk-System 是一个本地 Git 分支静态代码变更风险审查工具。�
 - **24 条研究规则与单一注册中心**：移除 `v1.0` 历史演示规则、旧兼容基线、`stage03..08` 编号与 `test_collaboration` 双轨字段，运行时由 `RuleRegistry` 联动 `rule-registry.json` 作为唯一数据源（24 条活跃研究规则：`23 validated / 1 implemented`），按 `api`、`auth`、`data`、`config`、`code`、`workflow` 六域拆分；
 - **多语言解析协议与纯领域分层**：建立 `LanguageParser` / `ParserRegistry` 解析抽象协议（内置 `PythonAstParser`）与 `DiffProvider` / `SourceLoader` 领域端口，`domain/` 对 `adapters/`、`services/`、`evaluation/` 保持零反向依赖；
 - **4 套校准预设与局部重跑**：保留 `balanced`（默认，23 条活跃规则、默认关闭高噪 `code.global_mutable_state`，单轨 `config.snapshot.v2` 指纹 `cf4dddce36803b54`）、`security_focus`、`framework_upgrade`、`daily_review` 4 套经 152 条跨仓实证校准的预设，支持三级快照缓存（`full_run` / `rules_rerun` / `rescore_only`）与服务端统一 Markdown/JSON 报告导出；
-- **FastAPI + OpenAPI 后端与模块化交互工作台**：HTTP 层全面迁移至 FastAPI + Pydantic v2 + Uvicorn（提供 `/docs` 交互式接口文档与 `/api/rules/catalog` 单一事实源）；前端按组件域拆分并升级为 GitHub Primer 风格原地切换分支、Diff 行内风险批注卡片与 `1/N` 证据步进器审查流；
+- **FastAPI `/api/v1` + OpenAPI 后端与开发者 CLI**：HTTP 层基于 FastAPI + Pydantic v2 + Uvicorn 输出标准 `/api/v1/*` 契约、统一错误载荷（`{"error": {"code", "message", "status", "details"}}`）与完整 `/docs` OpenAPI 文档；新增面向日常研发与 CI 门禁的统一 CLI（`prisk check base..head` 与 `prisk serve`）；前端按组件域拆分并升级为 GitHub Primer 风格原地切换分支、Diff 行内风险批注卡片与 `1/N` 证据步进器审查流；
 - **离线实证与基准验证**：24 条研究规则闭集黄金验证集 `79 / 79` 全量通过；152 条跨 3 仓实证冻结资产保存于 [`docs/evaluation/formal-v1.4/`](docs/evaluation/formal-v1.4/README.md)。
 
 后续维护或扩展工作在 [`docs/tasks/`](docs/tasks/README.md) 中按编号新建任务，不回写已冻结的 `docs/versions/` 目录。目标系统规格见 [核心蓝图](docs/blueprint.md)，当前工程实现以 [架构说明](docs/architecture.md) 为准。
@@ -26,7 +26,7 @@ Prisk-System/
 │  │  ├─ services/          分析编排、快照缓存、本地项目管理与冻结样本服务
 │  │  ├─ adapters/          外部边界：git_client / jsonl_store / api (FastAPI)
 │  │  ├─ evaluation/        离线实证评估管线与黄金基准（与在线审计解耦）
-│  │  └─ cli/               正式命令行入口（web_cli、eval_cli）
+│  │  └─ cli/               正式命令行入口（main / check_cli / serve_cli / web_cli / eval_cli）
 │  ├─ data/                 规则登记册（rule-registry.json）与 48 条 NetBox 体验样本
 │  ├─ tests/                按 domain / services / evaluation / api 分层的测试套件
 │  └─ pyproject.toml        Python 依赖与包配置（uv.lock 锁定）
@@ -52,15 +52,28 @@ npm --prefix frontend ci
 uv sync --project backend --locked --extra dev
 ```
 
-## 启动本地工作台
+## 启动本地工作台与日常 CLI
 
-先启动 FastAPI 只读 API（默认监听 `127.0.0.1:8765`，自动提供 OpenAPI 文档 `http://127.0.0.1:8765/docs`）：
+启动 FastAPI 只读 API（默认监听 `127.0.0.1:8765`，提供 `/api/v1/*` 端点与 OpenAPI 文档 `http://127.0.0.1:8765/docs`）：
 
 ```powershell
-uv run --project backend python -m prisk.cli.web_cli
+uv run --project backend prisk serve
 ```
 
-另开终端启动前端：
+如需一键同时拉起后端 API 与前端开发服务器：
+
+```powershell
+uv run --project backend prisk serve --with-frontend
+```
+
+在本地终端或 CI 流水线执行分支变更门禁检查（默认 `--fail-on high`，退出码 `0` 通过 / `1` 触发门禁 / `2` 运行错误）：
+
+```powershell
+uv run --project backend prisk check main..HEAD
+uv run --project backend prisk check main..HEAD --preset security_focus --format markdown --output audit.md
+```
+
+如需单独启动前端：
 
 ```powershell
 npm --prefix frontend run start
@@ -96,26 +109,28 @@ git diff --check
 → 单轨透明复核评分 + Gatekeeper 一票抬升 + config.snapshot.v2 固化（domain/scoring）
 ```
 
-FastAPI 端点（OpenAPI 契约见 `/docs`）：
+FastAPI 端点（统一 `/api/v1` 边界，OpenAPI 契约见 `/docs`）：
 
 ```text
-GET    /api/health
-GET    /api/cache/stats
-DELETE /api/cache
-GET    /api/config/presets
-GET    /api/rules/catalog
-GET    /api/samples
-GET    /api/samples/{pr_number}
-POST   /api/samples/{pr_number}/analyze
-POST   /api/projects/load
-GET    /api/projects/{project_id}/branches
-POST   /api/analysis/branches
-POST   /api/reports/export
+GET    /api/v1/health
+GET    /api/v1/cache/stats
+DELETE /api/v1/cache
+GET    /api/v1/config/presets
+GET    /api/v1/rules/catalog
+GET    /api/v1/samples
+GET    /api/v1/samples/{pr_number}
+POST   /api/v1/samples/{pr_number}/analyze
+POST   /api/v1/projects/load
+GET    /api/v1/projects/{project_id}/branches
+POST   /api/v1/analysis/branches
+POST   /api/v1/reports/export
 ```
 
 ## 命令行入口
 
-- **Web API 服务**：`python -m prisk.cli.web_cli`（基于 Uvicorn 启动 FastAPI 应用）
+- **开发者统一 CLI（`prisk` / `python -m prisk`）**：
+  - `prisk check base..head`：本地终端与 CI 门禁只读三点 Diff 审计（支持 `text` / `json` / `markdown`、`--preset`、`--config`、`--fail-on`、`--max-score`）
+  - `prisk serve`：基于 Uvicorn 启动 FastAPI `/api/v1` 应用，可选 `--with-frontend` 联动启动前端工作台（`python -m prisk.cli.web_cli` 保留为兼容代理）
 - **实证评估与黄金基准**：`python -m prisk.cli.eval_cli`（`golden-bench`、`sync-exclusion`、`check-isolation`、`run-batch`、`aggregate`、`calibration-report`、`distribution-audit`、`build-samples`）
 
 离线体验样本默认使用仓库内跟踪的 `backend/data/netbox-samples/netbox-prs.jsonl.gz`（48 条离线交互 NetBox PR），不读取冻结文档目录或上一级笔记工作区。

@@ -3,7 +3,7 @@
 本文件描述 `v2.0.0` 的工程实现架构。目标系统规格见 [核心蓝图](blueprint.md)。
 
 - **当前实现与目标边界**：当前已落地 24 条局部 AST/Diff 三态研究规则、4 套经 152 条跨仓实证校准的运行时配置预设、三级快照局部重跑缓存、FastAPI 强类型 HTTP 契约、可复现配置快照报告导出、模块化 Next.js 交互审查工作台以及与在线审计解耦的离线评估管线；蓝图中的机器学习、跨文件全局继承/调用图分析仍属远期目标。
-- **运行时规则目录（真正单一数据源）**：`prisk/domain/rules/registry.py`（`RuleRegistry`）直接从 `backend/data/rules/rule-registry.json` 加载 24 条活跃研究规则（`23 validated / 1 implemented`）的全部权威元数据，并与运行时执行绑定及可调参数 Schema 执行 1:1 双向校验；彻底移除 `v1.0` 历史演示规则、`stage03..08` 编号与 `test_collaboration` 双轨字段。高噪规则 `code.global_mutable_state` 保持 `implemented` 并在 4 套预设中默认禁用（可按需手动开启）。规则目录经 `GET /api/rules/catalog` 统一提供给前端。
+- **运行时规则目录（真正单一数据源）**：`prisk/domain/rules/registry.py`（`RuleRegistry`）直接从 `backend/data/rules/rule-registry.json` 加载 24 条活跃研究规则（`23 validated / 1 implemented`）的全部权威元数据，并与运行时执行绑定及可调参数 Schema 执行 1:1 双向校验；彻底移除 `v1.0` 历史演示规则、`stage03..08` 编号与 `test_collaboration` 双轨字段。高噪规则 `code.global_mutable_state` 保持 `implemented` 并在 4 套预设中默认禁用（可按需手动开启）。规则目录经 `GET /api/v1/rules/catalog` 统一提供给前端。
 - **三态执行**：每次新鲜分析为全部已启用规则记录显式终态（`Hit` / `NotFound` / `Unanalyzed`）。上下文不成立时不记 `NotFound`。
 - **延后设计项（Deferred Drafts）**：研究登记册中 5 条 `draft` 项（含 2 张草稿卡片 `data.django_transaction_boundary_changed` 与 `workflow.large_change_scope`，以及 3 条预留项）未进入运行时，保留在研究资产中。
 
@@ -42,10 +42,10 @@ backend/prisk/
 ├─ adapters/                    外部基础设施边界
 │  ├─ git_client.py             唯一只读 Git 子进程封装与 LocalGitProvider 端口适配器
 │  ├─ jsonl_store.py            JSONL / JSONL.GZ 读写边界
-│  └─ api/                      FastAPI 应用工厂（app.py）、Pydantic v2 契约（schemas.py）、
-│                               依赖注入（dependencies.py）与分域路由（routers/{system,config,samples,projects,analysis,reports}.py）
+│  └─ api/                      FastAPI 应用工厂（app.py）、统一错误映射（errors.py）、Pydantic v2 请求/响应契约（schemas.py）、
+│                               依赖注入（dependencies.py）与 /api/v1 分域路由（routers/{system,config,samples,projects,analysis,reports}.py）
 ├─ evaluation/                  离线实证评估与黄金基准（metrics.py / runner.py / golden_benchmark.py，与在线核心零反向耦合）
-└─ cli/                         正式命令行入口（web_cli.py / eval_cli.py）
+└─ cli/                         正式命令行入口（main.py / check_cli.py / serve_cli.py / web_cli.py 兼容代理 / eval_cli.py 离线评估）
 ```
 
 ### 检测器领域映射（24 条研究规则）
@@ -75,7 +75,7 @@ backend/prisk/
 - **评分与 Gatekeeper 一票抬升（`prisk/domain/scoring/scorer.py` & `gatekeeper.py`）**：
   - 统一由 `score_rule_results` 计算 0–100 人工复核优先级分数并判定 `low` / `medium` / `high`；
   - 当命中 `gatekeeper=true` 规则（`data.django_destructive_migration` 或 `auth.drf_permission_policy_downgrade`）时，无论综合得分是否达到高风险阈值，均强制将 `risk_level` 抬升至 `"high"` 并记录 `gatekeeper_lift=True` 与命中证据。
-- **报告固化导出（`prisk/domain/scoring/report_export.py` + `POST /api/reports/export`）**：
+- **报告固化导出（`prisk/domain/scoring/report_export.py` + `POST /api/v1/reports/export`）**：
   - 报告内嵌 `config_snapshot`（`config.snapshot.v2`）与确定性 16 位 SHA-256 指纹 `config_digest`；
   - Markdown 与 JSON 导出完全由后端统一渲染，确保下载产物与运行时评分快照严格一致。
 
@@ -89,14 +89,17 @@ backend/prisk/
 
 ## 稳定契约
 
-- **CLI**：`python -m prisk.cli.web_cli`、`python -m prisk.cli.eval_cli`（`golden-bench`、`sync-exclusion`、`check-isolation`、`run-batch`、`aggregate`、`calibration-report`、`distribution-audit`、`build-samples`）；
-- **HTTP API（FastAPI）**：
-  - 系统与缓存：`GET /api/health`、`GET /api/cache/stats`、`DELETE /api/cache`
-  - 策略与规则目录：`GET /api/config/presets`、`GET /api/rules/catalog`
-  - 冻结体验样本：`GET /api/samples`、`GET /api/samples/{pr_number}`、`POST /api/samples/{pr_number}/analyze`
-  - 本地仓库与分支分析：`POST /api/projects/load`、`GET /api/projects/{project_id}/branches`、`POST /api/analysis/branches`
-  - 统一报告导出：`POST /api/reports/export`
-  - OpenAPI 文档：`GET /docs`、`GET /openapi.json`
+- **开发者 CLI（`prisk` / `python -m prisk`）**：
+  - `prisk check base..head`：本地终端与 CI 门禁只读三点 Diff 审计（支持 `text` / `json` / `markdown`、`--preset`、`--config`、`--enable-rule` / `--disable-rule`、`--fail-on high|medium|gatekeeper|none`、`--max-score`，退出码 `0` 通过 / `1` 触发门禁 / `2` 运行错误）；
+  - `prisk serve`：启动本地 FastAPI `/api/v1` 服务（支持 `--host`、`--port`、`--samples`、`--no-samples`、`--reload`、`--with-frontend`；`python -m prisk.cli.web_cli` 保留为兼容代理）；
+  - **离线实证评估 CLI**：`python -m prisk.cli.eval_cli`（`golden-bench`、`sync-exclusion`、`check-isolation`、`run-batch`、`aggregate`、`calibration-report`、`distribution-audit`、`build-samples`，与在线入口隔离）；
+- **HTTP API（FastAPI `/api/v1` + 统一错误结构 `{"error": {"code", "message", "status", "details"}}`）**：
+  - 系统与缓存：`GET /api/v1/health`、`GET /api/v1/cache/stats`、`DELETE /api/v1/cache`
+  - 策略与规则目录：`GET /api/v1/config/presets`、`GET /api/v1/rules/catalog`
+  - 冻结体验样本：`GET /api/v1/samples`、`GET /api/v1/samples/{pr_number}`、`POST /api/v1/samples/{pr_number}/analyze`
+  - 本地仓库与分支分析：`POST /api/v1/projects/load`、`GET /api/v1/projects/{project_id}/branches`、`POST /api/v1/analysis/branches`
+  - 统一报告导出：`POST /api/v1/reports/export`
+  - OpenAPI 文档：`GET /docs`、`GET /redoc`、`GET /openapi.json`
 - **数据 Schema**：`prisk.diff.v2`、`prisk.structure.v2`、`prisk.rules.v2`、`config.v2`、`config.snapshot.v2`、`prisk.branch-report.v2`、`prisk.sample-report.v2`、`prisk.sample-dataset.v2`；离线体验数据统一加载 `backend/data/netbox-samples/netbox-prs.jsonl.gz`（48 条纯净 24 规则 NetBox PR）。
 
 ## 前端模块化工作台与交互设计
@@ -118,7 +121,7 @@ frontend/src/
    ├─ source/                   WelcomeLauncher、ProjectSwitchModal、SampleDrawer
    ├─ overview/                 OverviewTab（风险总览、命中队列与复核结论）
    ├─ code-review/              CodeReviewTab、FileTreePanel（风险角标与过滤）、DiffFileCard、InlineFindingCard（行内批注）
-   ├─ rules/                    RulesTab、RuleDetailDrawer（消费 /api/rules/catalog 单一事实源）
+   ├─ rules/                    RulesTab、RuleDetailDrawer（消费 /api/v1/rules/catalog 单一事实源）
    └─ policy/                   PolicyTab（4 套预设、权重与阈值编辑、底部粘性脏状态应用条）
 ```
 

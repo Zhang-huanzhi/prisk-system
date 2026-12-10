@@ -1,4 +1,4 @@
-"""FastAPI contract tests covering all v2.0 HTTP routes, validation, errors, and OpenAPI."""
+"""FastAPI /api/v1 contract tests covering all REST routes, unified errors, and OpenAPI docs."""
 
 from __future__ import annotations
 
@@ -43,19 +43,44 @@ class FastApiContractTests(unittest.TestCase):
         self.client.close()
         shutil.rmtree(self.repo, ignore_errors=True)
 
-    def test_system_config_and_openapi_endpoints(self) -> None:
-        r_health = self.client.get("/api/health")
-        self.assertEqual(r_health.status_code, 200)
-        self.assertEqual(r_health.json()["version"], "2.0.0")
-        self.assertEqual(r_health.json()["samples_loaded"], 48)
+    def _assert_unified_error(
+        self,
+        response,
+        *,
+        expected_status: int,
+        expected_code: str | None = None,
+    ) -> dict:
+        self.assertEqual(response.status_code, expected_status)
+        body = response.json()
+        self.assertIn("error", body)
+        self.assertNotIn("detail", body)
+        err = body["error"]
+        self.assertEqual(err["status"], expected_status)
+        self.assertIsInstance(err["code"], str)
+        self.assertTrue(err["code"])
+        self.assertIsInstance(err["message"], str)
+        self.assertTrue(err["message"])
+        self.assertIsInstance(err["details"], list)
+        if expected_code is not None:
+            self.assertEqual(err["code"], expected_code)
+        return err
 
-        r_presets = self.client.get("/api/config/presets")
+    def test_system_config_and_openapi_endpoints(self) -> None:
+        r_health = self.client.get("/api/v1/health")
+        self.assertEqual(r_health.status_code, 200)
+        health = r_health.json()
+        self.assertEqual(health["status"], "ok")
+        self.assertEqual(health["version"], "2.0.0")
+        self.assertEqual(health["api_version"], "v1")
+        self.assertEqual(health["samples_loaded"], 48)
+
+        r_presets = self.client.get("/api/v1/config/presets")
         self.assertEqual(r_presets.status_code, 200)
         body = r_presets.json()
         self.assertEqual(body["default_preset"], PRESET_BALANCED)
         self.assertEqual(len(body["presets"]), 4)
 
-        r_cat = self.client.get("/api/rules/catalog")
+        r_cat = self.client.get("/api/v1/rules/catalog")
         self.assertEqual(r_cat.status_code, 200)
         cat = r_cat.json()
         self.assertEqual(cat["count"], 24)
@@ -64,67 +89,96 @@ class FastApiContractTests(unittest.TestCase):
 
         r_openapi = self.client.get("/openapi.json")
         self.assertEqual(r_openapi.status_code, 200)
-        self.assertEqual(r_openapi.json()["info"]["version"], "2.0.0")
+        spec = r_openapi.json()
+        self.assertEqual(spec["info"]["version"], "2.0.0")
+        expected_paths = {
+            "/api/v1/health",
+            "/api/v1/cache/stats",
+            "/api/v1/cache",
+            "/api/v1/config/presets",
+            "/api/v1/rules/catalog",
+            "/api/v1/samples",
+            "/api/v1/samples/{pr_number}",
+            "/api/v1/samples/{pr_number}/analyze",
+            "/api/v1/projects/load",
+            "/api/v1/projects/{project_id}/branches",
+            "/api/v1/analysis/branches",
+            "/api/v1/reports/export",
+        }
+        self.assertEqual(set(spec["paths"].keys()), expected_paths)
+        schemas = spec["components"]["schemas"]
+        for schema_name in (
+            "ErrorResponse",
+            "HealthResponse",
+            "PresetsResponse",
+            "RuleCatalogResponse",
+            "ProjectLoadResponse",
+            "BranchReportResponse",
+            "SampleDatasetResponse",
+            "SampleReportResponse",
+        ):
+            self.assertIn(schema_name, schemas)
 
     def test_samples_endpoints_and_report_export(self) -> None:
-        r_list = self.client.get("/api/samples")
+        r_list = self.client.get("/api/v1/samples")
         self.assertEqual(r_list.status_code, 200)
         ds = r_list.json()
         self.assertEqual(ds["counts"]["analyzable"], 48)
 
-        r_sec = self.client.get(f"/api/samples?preset={PRESET_SECURITY_FOCUS}")
+        r_sec = self.client.get(f"/api/v1/samples?preset={PRESET_SECURITY_FOCUS}")
         self.assertEqual(r_sec.status_code, 200)
         self.assertEqual(r_sec.json()["default_preset"], PRESET_SECURITY_FOCUS)
 
-        r_bad = self.client.get("/api/samples?preset=nonexistent")
-        self.assertEqual(r_bad.status_code, 400)
-        self.assertIn("error", r_bad.json())
+        r_bad = self.client.get("/api/v1/samples?preset=nonexistent")
+        self._assert_unified_error(r_bad, expected_status=400, expected_code="invalid_request")
 
-        r_pr = self.client.get("/api/samples/9615")
+        r_pr = self.client.get("/api/v1/samples/9615")
         self.assertEqual(r_pr.status_code, 200)
         report = r_pr.json()
         self.assertEqual(report["pr_number"], 9615)
         self.assertEqual(len(report["rule_outcomes"]), 23)
 
-        r_missing = self.client.get("/api/samples/999999")
-        self.assertEqual(r_missing.status_code, 404)
+        r_missing = self.client.get("/api/v1/samples/999999")
+        self._assert_unified_error(r_missing, expected_status=404, expected_code="not_found")
 
         r_re = self.client.post(
-            "/api/samples/9615/analyze",
+            "/api/v1/samples/9615/analyze",
             json={"config": {"preset": PRESET_FRAMEWORK_UPGRADE}},
         )
         self.assertEqual(r_re.status_code, 200)
         self.assertEqual(r_re.json()["config_snapshot"]["preset"], PRESET_FRAMEWORK_UPGRADE)
 
-        r_md = self.client.post("/api/reports/export", json={"format": "md", "report": report})
+        r_md = self.client.post("/api/v1/reports/export", json={"format": "md", "report": report})
         self.assertEqual(r_md.status_code, 200)
         self.assertIn(report["config_snapshot"]["config_digest"], r_md.text)
 
-        r_json = self.client.post("/api/reports/export", json={"format": "json", "report": report})
+        r_json = self.client.post("/api/v1/reports/export", json={"format": "json", "report": report})
         self.assertEqual(r_json.status_code, 200)
         self.assertIn("config_snapshot", r_json.json())
 
     def test_projects_branch_analysis_cache_and_validation(self) -> None:
-        r_bad_load = self.client.post("/api/projects/load", json={})
-        self.assertEqual(r_bad_load.status_code, 422)
+        r_bad_load = self.client.post("/api/v1/projects/load", json={})
+        err_422 = self._assert_unified_error(r_bad_load, expected_status=422, expected_code="validation_error")
+        self.assertGreaterEqual(len(err_422["details"]), 1)
+        self.assertEqual(err_422["details"][0]["loc"], "body.path")
 
-        r_load = self.client.post("/api/projects/load", json={"path": str(self.repo)})
+        r_load = self.client.post("/api/v1/projects/load", json={"path": str(self.repo)})
         self.assertEqual(r_load.status_code, 200)
         pid = r_load.json()["project"]["project_id"]
 
-        r_branches = self.client.get(f"/api/projects/{pid}/branches")
+        r_branches = self.client.get(f"/api/v1/projects/{pid}/branches")
         self.assertEqual(r_branches.status_code, 200)
         self.assertEqual({b["ref"] for b in r_branches.json()["project"]["branches"]}, {"main", "feature/api"})
 
         r1 = self.client.post(
-            "/api/analysis/branches",
+            "/api/v1/analysis/branches",
             json={"project_id": pid, "base_ref": "main", "head_ref": "feature/api"},
         )
         self.assertEqual(r1.status_code, 200)
         self.assertFalse(r1.json()["snapshot_meta"]["cache_hit"])
 
         r2 = self.client.post(
-            "/api/analysis/branches",
+            "/api/v1/analysis/branches",
             json={"project_id": pid, "base_ref": "main", "head_ref": "feature/api"},
         )
         self.assertEqual(r2.status_code, 200)
@@ -132,19 +186,67 @@ class FastApiContractTests(unittest.TestCase):
         self.assertEqual(r2.json()["snapshot_meta"]["rerun_tier"], "rescore_only")
 
         r3 = self.client.post(
-            "/api/analysis/branches",
+            "/api/v1/analysis/branches",
             json={"project_id": pid, "base_ref": "main", "head_ref": "feature/api", "refresh": True},
         )
         self.assertEqual(r3.status_code, 200)
         self.assertFalse(r3.json()["snapshot_meta"]["cache_hit"])
 
-        r_stats = self.client.get("/api/cache/stats")
+        r_same = self.client.post(
+            "/api/v1/analysis/branches",
+            json={"project_id": pid, "base_ref": "main", "head_ref": "main"},
+        )
+        self._assert_unified_error(r_same, expected_status=400, expected_code="same_ref")
+
+        r_bad_thresh = self.client.post(
+            "/api/v1/analysis/branches",
+            json={
+                "project_id": pid,
+                "base_ref": "main",
+                "head_ref": "feature/api",
+                "config": {"thresholds": {"medium": 20, "high": 10}},
+            },
+        )
+        self._assert_unified_error(r_bad_thresh, expected_status=422, expected_code="validation_error")
+
+        r_bad_weight = self.client.post(
+            "/api/v1/analysis/branches",
+            json={
+                "project_id": pid,
+                "base_ref": "main",
+                "head_ref": "feature/api",
+                "config": {"rule_weights": {"code.swallowed_exception": 9}},
+            },
+        )
+        self._assert_unified_error(r_bad_weight, expected_status=422, expected_code="validation_error")
+
+        r_stats = self.client.get("/api/v1/cache/stats")
         self.assertEqual(r_stats.status_code, 200)
         self.assertGreaterEqual(r_stats.json()["cache"]["hits"], 1)
 
-        r_clear = self.client.delete("/api/cache")
+        r_clear = self.client.delete("/api/v1/cache")
         self.assertEqual(r_clear.status_code, 200)
         self.assertEqual(r_clear.json()["cache"]["size"], 0)
+
+    def test_unified_error_envelope_for_http_and_unmounted_routes(self) -> None:
+        r_legacy = self.client.get("/api/health")
+        self._assert_unified_error(r_legacy, expected_status=404, expected_code="not_found")
+
+        r_unknown = self.client.get("/api/v1/not-a-real-endpoint")
+        self._assert_unified_error(r_unknown, expected_status=404, expected_code="not_found")
+
+        r_method = self.client.post("/api/v1/health")
+        self._assert_unified_error(r_method, expected_status=405, expected_code="method_not_allowed")
+
+        r_missing_proj = self.client.get("/api/v1/projects/nonexistent/branches")
+        self._assert_unified_error(r_missing_proj, expected_status=404, expected_code="project_not_loaded")
+
+        no_sample_client = TestClient(create_app(sample_bundle=None))
+        try:
+            r_unavail = no_sample_client.get("/api/v1/samples")
+            self._assert_unified_error(r_unavail, expected_status=503, expected_code="samples_unavailable")
+        finally:
+            no_sample_client.close()
 
 
 if __name__ == "__main__":

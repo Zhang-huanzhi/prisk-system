@@ -15,21 +15,32 @@ npm --prefix frontend ci
 uv sync --project backend --locked --extra dev
 ```
 
-## 启动
+## 启动与日常 CLI
 
-API（FastAPI + Uvicorn，默认监听 `127.0.0.1:8765`）：
+API（FastAPI `/api/v1` + Uvicorn，默认监听 `127.0.0.1:8765`）：
 
 ```powershell
-uv run --project backend python -m prisk.cli.web_cli
+uv run --project backend prisk serve
+# 或一键联动启动前端工作台：
+uv run --project backend prisk serve --with-frontend
 ```
 
 API 启动后提供：
 
-- 健康检查：`http://127.0.0.1:8765/api/health`
-- OpenAPI 交互文档：`http://127.0.0.1:8765/docs`
-- 离线体验样本：默认加载随仓交付的 `backend/data/netbox-samples/netbox-prs.jsonl.gz`（48 条离线交互 NetBox PR，严格对齐 24 条研究规则），不读取冻结文档目录或上一级笔记工作区。
+- 健康检查：`http://127.0.0.1:8765/api/v1/health`
+- OpenAPI 交互文档：`http://127.0.0.1:8765/docs`（`/redoc`、`/openapi.json`）
+- 离线体验样本：默认加载随仓交付的 `backend/data/netbox-samples/netbox-prs.jsonl.gz`（48 条离线交互 NetBox PR，严格对齐 24 条研究规则；可通过 `--no-samples` 禁用），不读取冻结文档目录或上一级笔记工作区。
 
-前端：
+本地终端与 CI 门禁检查（只读三点 Diff）：
+
+```powershell
+uv run --project backend prisk check main..HEAD
+uv run --project backend prisk check main..HEAD --preset security_focus --fail-on high --format json
+```
+
+旧入口 `uv run --project backend python -m prisk.cli.web_cli` 保留为 `prisk serve` 兼容代理。
+
+前端（如需独立启动）：
 
 ```powershell
 npm --prefix frontend run dev
