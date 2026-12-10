@@ -67,14 +67,15 @@ export function FileTreePanel({
       }
 
       const f = node.file;
-      const isSelected = selectedPath === f.path;
-      const isViewed = Boolean(viewedFiles[f.path]);
+      const filePath = node.fullPath;
+      const isSelected = selectedPath === filePath;
+      const isViewed = Boolean(viewedFiles[filePath]);
       return (
         <button
-          key={f.path}
+          key={filePath}
           type="button"
-          onClick={() => onSelectFile(f.path)}
-          title={f.path}
+          onClick={() => onSelectFile(filePath)}
+          title={filePath}
           className={`flex w-full items-center gap-1.5 rounded px-2 py-1 text-left text-xs transition ${
             isSelected
               ? "bg-[#ddf4ff] font-semibold text-[#0969da]"

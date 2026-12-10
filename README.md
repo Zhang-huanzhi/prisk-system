@@ -60,10 +60,10 @@ uv sync --project backend --locked --extra dev
 uv run --project backend prisk serve
 ```
 
-如需一键同时拉起后端 API 与前端开发服务器：
+如需一键同时拉起后端 API 与前端开发服务器（可加 `--open` 就绪后自动打开浏览器）：
 
 ```powershell
-uv run --project backend prisk serve --with-frontend
+uv run --project backend prisk serve --with-frontend --open
 ```
 
 在本地终端或 CI 流水线执行分支变更门禁检查（默认 `--fail-on high`，退出码 `0` 通过 / `1` 触发门禁 / `2` 运行错误）：
@@ -88,8 +88,10 @@ npm --prefix frontend run dev
 ## 测试与检查
 
 ```powershell
+backend/.venv/Scripts/python.exe backend/scripts/export_openapi.py --check
 backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -t backend
 $env:PYTHONPATH = "backend"; backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli golden-bench
+npm --prefix frontend run check:types
 npm --prefix frontend run lint
 npm --prefix frontend run typecheck
 npm --prefix frontend run build

@@ -1,6 +1,8 @@
 "use client";
 
+import { useMemo } from "react";
 import { ArrowUpRight, Info, ShieldAlert, SlidersHorizontal } from "lucide-react";
+import { groupFindingsByRuleAndFile } from "@/lib/evidence-groups";
 import {
   outcomesRecorded,
   rerunTierLabel,
@@ -38,6 +40,11 @@ export function ReviewSidebar({
   const notFoundCount = outcomes.filter((o) => o.state === "NotFound").length;
   const unanalyzedCount = outcomes.filter((o) => o.state === "Unanalyzed").length;
   const disabledCount = Math.max(0, totalRules - outcomes.length);
+
+  const groupedRules = useMemo(
+    () => (report ? groupFindingsByRuleAndFile(report, catalogMap) : []),
+    [report, catalogMap],
+  );
 
   return (
     <aside className="flex w-[268px] shrink-0 flex-col border-r border-[#d0d7de] bg-[#f6f8fa] text-[13px] text-[#1f2328]">
@@ -149,75 +156,86 @@ export function ReviewSidebar({
 
         <div className="mt-2 grid grid-cols-2 gap-1.5 text-[11px] text-[#59636e]">
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#cf222e]" /> 命中 <strong className="text-[#1f2328]">{hitCount}</strong>
+            <span className="h-2 w-2 rounded-full bg-[#cf222e]" /> 命中{" "}
+            <strong className="text-[#1f2328]">{hitCount}</strong>
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#2da44e]" /> 未发现 <strong className="text-[#1f2328]">{notFoundCount}</strong>
+            <span className="h-2 w-2 rounded-full bg-[#2da44e]" /> 未发现{" "}
+            <strong className="text-[#1f2328]">{notFoundCount}</strong>
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#bf8700]" /> 无法分析 <strong className="text-[#1f2328]">{unanalyzedCount}</strong>
+            <span className="h-2 w-2 rounded-full bg-[#bf8700]" /> 无法分析{" "}
+            <strong className="text-[#1f2328]">{unanalyzedCount}</strong>
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#afb8c1]" /> 未启用 <strong className="text-[#1f2328]">{disabledCount}</strong>
+            <span className="h-2 w-2 rounded-full bg-[#afb8c1]" /> 未启用{" "}
+            <strong className="text-[#1f2328]">{disabledCount}</strong>
           </span>
         </div>
       </div>
 
-      {/* Hit Findings Quick-Jump Navigator */}
+      {/* Grouped Hit Rules Quick-Jump Navigator */}
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex items-center justify-between px-3.5 pt-3 pb-1.5">
-          <span className="text-xs font-semibold text-[#1f2328]">命中线索速跳</span>
-          <span className="rounded-full bg-[#eaeef2] px-1.5 py-0.5 text-[11px] font-semibold text-[#59636e]">
-            {report?.findings.length ?? 0}
+          <span className="text-xs font-semibold text-[#1f2328]">命中规则速跳</span>
+          <span
+            className="rounded-full bg-[#eaeef2] px-1.5 py-0.5 text-[11px] font-semibold text-[#59636e]"
+            title={report ? `${groupedRules.length} 条命中规则，共 ${report.findings.length} 条线索` : undefined}
+          >
+            {groupedRules.length}
+            {report && report.findings.length > groupedRules.length ? `/${report.findings.length}` : ""}
           </span>
         </div>
 
         <div className="flex-1 overflow-y-auto px-2 pb-3">
-          {report && report.findings.length > 0 ? (
+          {report && groupedRules.length > 0 ? (
             <div className="space-y-1">
-              {report.findings.map((finding, idx) => {
-                const firstEv = finding.evidence[0];
-                const meta = catalogMap.get(finding.rule_id);
-                return (
-                  <div
-                    key={`${finding.rule_id}-${idx}`}
-                    className="group flex items-start gap-1 rounded-md border border-transparent bg-white p-2 shadow-2xs transition hover:border-[#0969da]/40"
+              {groupedRules.map((group) => (
+                <div
+                  key={group.ruleId}
+                  className="group flex items-start gap-1 rounded-md border border-transparent bg-white p-2 shadow-2xs transition hover:border-[#0969da]/40"
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      group.firstEvidence ? onLocateEvidence(group.firstEvidence) : onOpenRuleCard(group.ruleId)
+                    }
+                    className="flex min-w-0 flex-1 items-start gap-2 text-left"
                   >
-                    <button
-                      type="button"
-                      onClick={() => (firstEv ? onLocateEvidence(firstEv) : onOpenRuleCard(finding.rule_id))}
-                      className="flex min-w-0 flex-1 items-start gap-2 text-left"
-                    >
-                      <span className="mt-0.5 shrink-0 text-[#cf222e]">
-                        <DomainIcon domain={ruleDomain(finding.rule_id)} size={14} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1">
-                          <strong className="truncate text-xs font-semibold text-[#1f2328]">
-                            {ruleLabel(finding.rule_id, catalogMap)}
-                          </strong>
-                          {meta?.gatekeeper && <ShieldAlert size={11} className="shrink-0 text-[#cf222e]" />}
-                        </div>
-                        <small className="block truncate text-[11px] text-[#59636e]">
-                          {firstEv?.path ?? finding.rule_id} · {finding.evidence.length} 证据
-                        </small>
+                    <span className="mt-0.5 shrink-0 text-[#cf222e]">
+                      <DomainIcon domain={ruleDomain(group.ruleId)} size={14} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1">
+                        <strong className="truncate text-xs font-semibold text-[#1f2328]">
+                          {ruleLabel(group.ruleId, catalogMap)}
+                        </strong>
+                        {group.gatekeeper && <ShieldAlert size={11} className="shrink-0 text-[#cf222e]" />}
+                        {group.totalFindings > 1 && (
+                          <span className="shrink-0 rounded-full bg-[#ffebe9] px-1.5 py-0.2 font-mono text-[10px] font-semibold text-[#cf222e]">
+                            ×{group.totalFindings}
+                          </span>
+                        )}
                       </div>
-                      <ArrowUpRight
-                        size={13}
-                        className="mt-0.5 shrink-0 text-[#8c959f] opacity-0 transition group-hover:opacity-100"
-                      />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenRuleCard(finding.rule_id)}
-                      className="shrink-0 rounded p-1 text-[#8c959f] hover:bg-[#f6f8fa] hover:text-[#0969da]"
-                      title="查看规则定义卡片"
-                    >
-                      <Info size={13} />
-                    </button>
-                  </div>
-                );
-              })}
+                      <small className="block truncate text-[11px] text-[#59636e]">
+                        {group.fileCount} 文件 · {group.totalEvidence} 证据
+                      </small>
+                    </div>
+                    <ArrowUpRight
+                      size={13}
+                      className="mt-0.5 shrink-0 text-[#8c959f] opacity-0 transition group-hover:opacity-100"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenRuleCard(group.ruleId)}
+                    className="shrink-0 rounded p-1 text-[#8c959f] hover:bg-[#f6f8fa] hover:text-[#0969da]"
+                    title="查看规则定义卡片"
+                  >
+                    <Info size={13} />
+                  </button>
+                </div>
+              ))}
             </div>
           ) : (
             <div className="mx-1.5 mt-1 rounded-md border border-dashed border-[#d0d7de] bg-white/60 p-3 text-center text-xs text-[#59636e]">
@@ -230,7 +248,7 @@ export function ReviewSidebar({
       {/* Footer */}
       <div className="flex items-center justify-between border-t border-[#d0d7de] px-3.5 py-2 text-[11px] text-[#59636e]">
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#2da44e]" /> FastAPI v2.0
+          <span className="h-2 w-2 rounded-full bg-[#2da44e]" /> FastAPI /api/v1
         </span>
         <span>24 条研究规则</span>
       </div>

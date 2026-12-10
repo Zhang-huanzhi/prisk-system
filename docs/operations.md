@@ -21,8 +21,8 @@ API（FastAPI `/api/v1` + Uvicorn，默认监听 `127.0.0.1:8765`）：
 
 ```powershell
 uv run --project backend prisk serve
-# 或一键联动启动前端工作台：
-uv run --project backend prisk serve --with-frontend
+# 或一键联动启动前端工作台并自动打开浏览器：
+uv run --project backend prisk serve --with-frontend --open
 ```
 
 API 启动后提供：
@@ -52,9 +52,20 @@ npm --prefix frontend run dev
 
 ## 检查与验证
 
+修改 FastAPI Pydantic Schema 后，同步导出 OpenAPI 契约并刷新前端 TypeScript 类型：
+
 ```powershell
+backend/.venv/Scripts/python.exe backend/scripts/export_openapi.py
+npm --prefix frontend run gen:types
+```
+
+全量检查与回归命令：
+
+```powershell
+backend/.venv/Scripts/python.exe backend/scripts/export_openapi.py --check
 backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -t backend
 $env:PYTHONPATH = "backend"; backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli golden-bench
+npm --prefix frontend run check:types
 npm --prefix frontend run lint
 npm --prefix frontend run typecheck
 npm --prefix frontend run build

@@ -1,12 +1,17 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useMemo } from "react";
 import { AlertCircle, ChevronDown, ChevronRight, ShieldAlert } from "lucide-react";
-import { fileStatusLabel, roleLabel } from "@/lib/formatters";
-import type { DiffFile, Evidence, Finding, RuleCatalogItem } from "@/types/audit";
+import {
+  groupInlineEvidencePairs,
+  summarizeFileFindingsByRule,
+  type MatchedEvidencePair,
+} from "@/lib/evidence-groups";
+import { fileStatusLabel, roleLabel, ruleLabel } from "@/lib/formatters";
+import type { DiffFile, RuleCatalogItem } from "@/types/audit";
 import { InlineFindingCard } from "./InlineFindingCard";
 
-export type MatchedEvidencePair = { finding: Finding; evidence: Evidence };
+export type { MatchedEvidencePair };
 
 type Props = {
   file: DiffFile;
@@ -35,6 +40,16 @@ export function DiffFileCard({
   onToggleViewed,
   onOpenRuleCard,
 }: Props) {
+  const filePath = file.path ?? file.new_path ?? file.old_path ?? "";
+  const hunks = file.hunks ?? [];
+  const parseStatus = file.parse_status ?? {};
+  const parseErrors = file.parse_errors ?? [];
+
+  const summaryChips = useMemo(
+    () => summarizeFileFindingsByRule(fileFindings, catalogMap),
+    [fileFindings, catalogMap],
+  );
+
   // Attach each evidence item to its first line in the diff; any evidence without lines shows at top of file.
   const lineToFindings = new Map<number, MatchedEvidencePair[]>();
   const fileLevelFindings: MatchedEvidencePair[] = [];
@@ -52,10 +67,10 @@ export function DiffFileCard({
 
   // Track which line keys were rendered inside hunks so unmatched lines still show at file top
   const renderedLineKeys = new Set<number>();
-  for (const hunk of file.hunks) {
-    for (const line of hunk.lines) {
-      if (line.new_line !== null && lineToFindings.has(line.new_line)) renderedLineKeys.add(line.new_line);
-      if (line.old_line !== null && lineToFindings.has(line.old_line)) renderedLineKeys.add(line.old_line);
+  for (const hunk of hunks) {
+    for (const line of hunk.lines ?? []) {
+      if (line.new_line != null && lineToFindings.has(line.new_line)) renderedLineKeys.add(line.new_line);
+      if (line.old_line != null && lineToFindings.has(line.old_line)) renderedLineKeys.add(line.old_line);
     }
   }
   for (const [lineNum, pairs] of lineToFindings.entries()) {
@@ -64,9 +79,11 @@ export function DiffFileCard({
     }
   }
 
+  const fileLevelGroups = groupInlineEvidencePairs(fileLevelFindings);
+
   return (
     <article
-      id={`diff-file-${encodeURIComponent(file.path)}`}
+      id={`diff-file-${encodeURIComponent(filePath)}`}
       className="overflow-hidden rounded-lg border border-[#d0d7de] bg-white"
     >
       {/* Sticky File Header */}
@@ -81,13 +98,13 @@ export function DiffFileCard({
             {collapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
           </button>
 
-          <div className="min-w-0 truncate font-mono text-[12.5px] text-[#1f2328]" title={file.path}>
+          <div className="min-w-0 truncate font-mono text-[12.5px] text-[#1f2328]" title={filePath}>
             {file.old_path && file.new_path && file.old_path !== file.new_path ? (
               <>
                 <span className="text-[#59636e]">{file.old_path}</span> → <strong>{file.new_path}</strong>
               </>
             ) : (
-              <strong>{file.path}</strong>
+              <strong>{filePath}</strong>
             )}
           </div>
 
@@ -97,15 +114,15 @@ export function DiffFileCard({
           <span className="rounded border border-[#d0d7de] bg-white px-1.5 py-0.5 text-[10px] text-[#59636e]">
             {fileStatusLabel(file.status)}
           </span>
-          {file.parse_status.head && (
+          {parseStatus.head && (
             <span
               className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${
-                file.parse_status.head === "ok"
+                parseStatus.head === "ok"
                   ? "border-[#4ac26b] bg-[#dafbe1] text-[#1a7f37]"
                   : "border-[#d4a72c] bg-[#fff8c5] text-[#9a6700]"
               }`}
             >
-              AST {file.parse_status.head === "ok" ? "正常" : "降级"}
+              AST {parseStatus.head === "ok" ? "正常" : "降级"}
             </span>
           )}
           {fileFindings.length > 0 && (
@@ -129,24 +146,45 @@ export function DiffFileCard({
 
       {!collapsed && (
         <div>
-          {file.parse_errors.length > 0 && (
+          {/* Compact per-file rule summary strip when a file has dense findings */}
+          {fileFindings.length >= 3 && summaryChips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-[#ffd8d8] bg-[#ffebe9]/45 px-3 py-1.5 text-[11px]">
+              <span className="font-semibold text-[#cf222e]">本文件风险分布：</span>
+              {summaryChips.map((chip) => (
+                <button
+                  key={chip.ruleId}
+                  type="button"
+                  onClick={() => onOpenRuleCard(chip.ruleId)}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#ff8182]/70 bg-white px-2 py-0.5 text-[11px] text-[#1f2328] hover:border-[#0969da] hover:text-[#0969da]"
+                  title="点击查看规则详情卡片"
+                >
+                  <span>{ruleLabel(chip.ruleId, catalogMap)}</span>
+                  <strong className="font-mono text-[#cf222e]">×{chip.count}</strong>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {parseErrors.length > 0 && (
             <div className="flex items-center gap-2 border-b border-[#d4a72c] bg-[#fff8c5] px-3.5 py-2 text-xs text-[#6a4c00]">
               <AlertCircle size={14} className="shrink-0" />
               <span>
-                {file.parse_errors
-                  .map((e) => `${e.side ?? "版本"}：${e.message ?? "解析异常"}${e.line ? ` (${e.line}:${e.column ?? 0})` : ""}`)
+                {parseErrors
+                  .map(
+                    (e) =>
+                      `${e.side ?? "版本"}：${e.message ?? "解析异常"}${e.line ? ` (${e.line}:${e.column ?? 0})` : ""}`,
+                  )
                   .join("；")}
               </span>
             </div>
           )}
 
-          {showInlineComments && fileLevelFindings.length > 0 && (
+          {showInlineComments && fileLevelGroups.length > 0 && (
             <div className="border-b border-[#d8dee4] bg-[#f6f8fa]/60 py-1">
-              {fileLevelFindings.map((pair, idx) => (
+              {fileLevelGroups.map((group) => (
                 <InlineFindingCard
-                  key={`fl-${pair.finding.rule_id}-${idx}`}
-                  finding={pair.finding}
-                  evidence={pair.evidence}
+                  key={`fl-${group.ruleId}`}
+                  group={group}
                   catalogMap={catalogMap}
                   onOpenRuleCard={onOpenRuleCard}
                 />
@@ -156,18 +194,18 @@ export function DiffFileCard({
 
           {file.binary ? (
             <div className="p-6 text-center text-xs text-[#59636e]">二进制文件差异暂不支持文本预览。</div>
-          ) : file.hunks.length === 0 ? (
+          ) : hunks.length === 0 ? (
             <div className="p-6 text-center text-xs text-[#59636e]">此文件无行级文本变动（纯重命名或权限变更）。</div>
           ) : (
             <div className="diff-table">
-              {file.hunks.map((hunk, hIdx) => {
+              {hunks.map((hunk, hIdx) => {
                 const shownInThisHunk = new Set<number>();
                 return (
                   <div key={`${hunk.old_start}-${hunk.new_start}-${hIdx}`}>
                     <div className="diff-hunk-head">
                       @@ -{hunk.old_start},{hunk.old_count} +{hunk.new_start},{hunk.new_count} @@
                     </div>
-                    {hunk.lines.map((line, lIdx) => {
+                    {(hunk.lines ?? []).map((line, lIdx) => {
                       const highlighted =
                         isSelectedFile &&
                         focusLines.some((num) => line.old_line === num || line.new_line === num);
@@ -176,7 +214,7 @@ export function DiffFileCard({
                         const candidateKey =
                           line.kind === "delete" ? line.old_line : (line.new_line ?? line.old_line);
                         if (
-                          candidateKey !== null &&
+                          candidateKey != null &&
                           lineToFindings.has(candidateKey) &&
                           !shownInThisHunk.has(candidateKey)
                         ) {
@@ -184,13 +222,14 @@ export function DiffFileCard({
                           inlinePairs.push(...(lineToFindings.get(candidateKey) ?? []));
                         }
                       }
+                      const inlineGroups = groupInlineEvidencePairs(inlinePairs);
                       const prefix = line.kind === "add" ? "+" : line.kind === "delete" ? "−" : " ";
 
                       return (
                         <Fragment key={`${line.kind}-${line.old_line}-${line.new_line}-${lIdx}`}>
                           <div
                             className={`diff-row diff-${line.kind}${highlighted ? " diff-highlight" : ""}`}
-                            data-file-path={file.path}
+                            data-file-path={filePath}
                             data-diff-old-line={line.old_line ?? undefined}
                             data-diff-new-line={line.new_line ?? undefined}
                           >
@@ -199,11 +238,10 @@ export function DiffFileCard({
                             <span className="diff-sign">{prefix}</span>
                             <code className="diff-code">{line.text || " "}</code>
                           </div>
-                          {inlinePairs.map((pair, pIdx) => (
+                          {inlineGroups.map((group) => (
                             <InlineFindingCard
-                              key={`${pair.finding.rule_id}-${pIdx}`}
-                              finding={pair.finding}
-                              evidence={pair.evidence}
+                              key={`${group.ruleId}-${lIdx}`}
+                              group={group}
                               catalogMap={catalogMap}
                               focused={highlighted}
                               onOpenRuleCard={onOpenRuleCard}

@@ -42,14 +42,15 @@ export function CodeReviewTab({
   const findingsByFile = useMemo(() => {
     const map = new Map<string, MatchedEvidencePair[]>();
     for (const finding of report.findings) {
-      for (const ev of finding.evidence) {
+      for (const ev of finding.evidence ?? []) {
         const matched = report.files.find(
           (f) => f.path === ev.path || f.new_path === ev.path || f.old_path === ev.path,
         );
-        if (!matched) continue;
-        const list = map.get(matched.path) ?? [];
+        const matchedPath = matched?.path ?? matched?.new_path ?? matched?.old_path;
+        if (!matchedPath) continue;
+        const list = map.get(matchedPath) ?? [];
         list.push({ finding, evidence: ev });
-        map.set(matched.path, list);
+        map.set(matchedPath, list);
       }
     }
     return map;
@@ -62,17 +63,22 @@ export function CodeReviewTab({
   }, [findingsByFile]);
 
   const riskyFileCount = useMemo(
-    () => report.files.filter((f) => (findingCountMap.get(f.path) ?? 0) > 0).length,
+    () =>
+      report.files.filter((f) => {
+        const path = f.path ?? f.new_path ?? f.old_path ?? "";
+        return (findingCountMap.get(path) ?? 0) > 0;
+      }).length,
     [report.files, findingCountMap],
   );
 
   const filteredFiles = useMemo(
     () =>
       report.files.filter((f) => {
-        if (fileSearch && !f.path.toLowerCase().includes(fileSearch.toLowerCase())) return false;
-        if (fileFilter === "risky") return (findingCountMap.get(f.path) ?? 0) > 0;
+        const path = f.path ?? f.new_path ?? f.old_path ?? "";
+        if (fileSearch && !path.toLowerCase().includes(fileSearch.toLowerCase())) return false;
+        if (fileFilter === "risky") return (findingCountMap.get(path) ?? 0) > 0;
         if (fileFilter === "business") return f.role === "business";
-        if (fileFilter === "unviewed") return !viewedFiles[f.path];
+        if (fileFilter === "unviewed") return !viewedFiles[path];
         return true;
       }),
     [report.files, fileSearch, fileFilter, findingCountMap, viewedFiles],
@@ -108,7 +114,7 @@ export function CodeReviewTab({
 
   const filesToRender =
     viewMode === "single"
-      ? report.files.filter((f) => f.path === selectedPath)
+      ? report.files.filter((f) => (f.path ?? f.new_path ?? f.old_path) === selectedPath)
       : filteredFiles;
 
   return (
@@ -158,13 +164,15 @@ export function CodeReviewTab({
               {currentJump && (
                 <span className="max-w-[260px] truncate text-[#59636e]">
                   {ruleLabel(currentJump.ruleId, catalogMap)} ·{" "}
-                  <code className="font-mono">{currentJump.evidence.path.split("/").pop()}</code>
+                  <code className="font-mono">{(currentJump.evidence.path ?? "").split("/").pop()}</code>
                 </span>
               )}
             </div>
           ) : (
             <div className="flex items-center gap-2 text-[#59636e]">
-              <span>已审阅 {viewedCount} / {totalCount}</span>
+              <span>
+                已审阅 {viewedCount} / {totalCount}
+              </span>
               <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[#d0d7de]">
                 <div
                   className="h-full bg-[#1a7f37] transition-all"
@@ -204,7 +212,10 @@ export function CodeReviewTab({
               type="button"
               onClick={() => {
                 const all: Record<string, boolean> = {};
-                for (const f of report.files) all[f.path] = true;
+                for (const f of report.files) {
+                  const path = f.path ?? f.new_path ?? f.old_path;
+                  if (path) all[path] = true;
+                }
                 setCollapsedFiles(all);
               }}
               className="primer-btn px-2 py-1 text-xs"
@@ -236,24 +247,27 @@ export function CodeReviewTab({
 
         {/* File Diff Cards */}
         {filesToRender.length > 0 ? (
-          filesToRender.map((file) => (
-            <DiffFileCard
-              key={file.path}
-              file={file}
-              fileFindings={findingsByFile.get(file.path) ?? []}
-              catalogMap={catalogMap}
-              collapsed={Boolean(collapsedFiles[file.path])}
-              viewed={Boolean(viewedFiles[file.path])}
-              focusLines={focusLines}
-              isSelectedFile={selectedPath === file.path}
-              showInlineComments={showInlineComments}
-              onToggleCollapse={() =>
-                setCollapsedFiles((prev) => ({ ...prev, [file.path]: !prev[file.path] }))
-              }
-              onToggleViewed={() => toggleViewed(file.path)}
-              onOpenRuleCard={onOpenRuleCard}
-            />
-          ))
+          filesToRender.map((file, idx) => {
+            const filePath = file.path ?? file.new_path ?? file.old_path ?? `file-${idx}`;
+            return (
+              <DiffFileCard
+                key={filePath}
+                file={file}
+                fileFindings={findingsByFile.get(filePath) ?? []}
+                catalogMap={catalogMap}
+                collapsed={Boolean(collapsedFiles[filePath])}
+                viewed={Boolean(viewedFiles[filePath])}
+                focusLines={focusLines}
+                isSelectedFile={selectedPath === filePath}
+                showInlineComments={showInlineComments}
+                onToggleCollapse={() =>
+                  setCollapsedFiles((prev) => ({ ...prev, [filePath]: !prev[filePath] }))
+                }
+                onToggleViewed={() => toggleViewed(filePath)}
+                onOpenRuleCard={onOpenRuleCard}
+              />
+            );
+          })
         ) : (
           <div className="rounded-lg border border-[#d0d7de] bg-white p-10 text-center text-xs text-[#59636e]">
             没有符合当前过滤条件的变更文件。

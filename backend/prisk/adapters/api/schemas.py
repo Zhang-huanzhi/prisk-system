@@ -137,6 +137,51 @@ class CacheStatsResponse(BaseModel):
     cache: CacheStatsModel
 
 
+class DeepControlFlowThresholdModel(BaseModel):
+    """Internal parameter threshold for ``code.deep_control_flow``."""
+
+    model_config = ConfigDict(extra="allow")
+
+    max_depth: int = Field(default=4, description="深层控制流触发的最大嵌套深度阈值")
+
+
+class HardcodedSecretThresholdModel(BaseModel):
+    """Internal parameter threshold for ``code.hardcoded_secret``."""
+
+    model_config = ConfigDict(extra="allow")
+
+    min_length: int = Field(default=8, description="硬编码凭据触发的最小字面量长度阈值")
+
+
+class RuleThresholdsModel(BaseModel):
+    """Typed map of tunable internal rule parameters (extensible via extra keys)."""
+
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+    deep_control_flow: DeepControlFlowThresholdModel | None = Field(
+        default=None,
+        alias="code.deep_control_flow",
+        serialization_alias="code.deep_control_flow",
+    )
+    hardcoded_secret: HardcodedSecretThresholdModel | None = Field(
+        default=None,
+        alias="code.hardcoded_secret",
+        serialization_alias="code.hardcoded_secret",
+    )
+
+
+class AuditConfigModel(BaseModel):
+    """Normalized runtime audit configuration snapshot embedded in score basis."""
+
+    model_config = ConfigDict(extra="allow")
+
+    preset: str | None = None
+    enabled_rules: list[str]
+    rule_weights: dict[str, int]
+    thresholds: ThresholdsModel
+    rule_thresholds: RuleThresholdsModel = Field(default_factory=RuleThresholdsModel)
+
+
 class PresetItemModel(BaseModel):
     preset: str
     name: str
@@ -145,7 +190,7 @@ class PresetItemModel(BaseModel):
     enabled_rules: list[str]
     rule_weights: dict[str, int]
     thresholds: ThresholdsModel
-    rule_thresholds: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    rule_thresholds: RuleThresholdsModel = Field(default_factory=RuleThresholdsModel)
 
 
 class PresetsResponse(BaseModel):
@@ -222,6 +267,20 @@ class ProjectModel(BaseModel):
     branches: list[BranchModel]
 
 
+class ProjectSummaryModel(BaseModel):
+    """Project metadata embedded in branch audit reports (supports both registered and ad-hoc repos)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    project_id: str | None = None
+    name: str
+    path: str
+    default_branch: str | None = None
+    current_head: str | None = None
+    current_branch: str | None = None
+    branches: list[BranchModel] = Field(default_factory=list)
+
+
 class ProjectLoadResponse(BaseModel):
     status: Literal["ok"] = "ok"
     project: ProjectModel
@@ -259,7 +318,7 @@ class ConfigSnapshotModel(BaseModel):
     disabled_rules: list[str]
     rule_weights: dict[str, int]
     thresholds: ThresholdsModel
-    rule_thresholds: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    rule_thresholds: RuleThresholdsModel = Field(default_factory=RuleThresholdsModel)
 
 
 class GatekeeperHitModel(BaseModel):
@@ -278,7 +337,7 @@ class ScoreBasisModel(BaseModel):
     maximum_points: int
     matched_rule_ids: list[str]
     test_collaboration: bool
-    configuration: dict[str, Any]
+    configuration: AuditConfigModel
     gatekeeper_lift: bool = False
     gatekeeper_finding_rule_ids: list[str] = Field(default_factory=list)
     gatekeeper_structural_rule_ids: list[str] = Field(default_factory=list)
@@ -347,6 +406,15 @@ class HunkModel(BaseModel):
     lines: list[DiffLineModel] = Field(default_factory=list)
 
 
+class ParseErrorModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    side: str | None = None
+    message: str | None = None
+    line: int | None = None
+    column: int | None = None
+
+
 class DiffFileModel(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -360,8 +428,16 @@ class DiffFileModel(BaseModel):
     additions: int = 0
     deletions: int = 0
     hunks: list[HunkModel] = Field(default_factory=list)
-    parse_status: dict[str, Any] = Field(default_factory=dict)
-    parse_errors: list[dict[str, Any]] = Field(default_factory=list)
+    parse_status: dict[str, str] = Field(default_factory=dict)
+    parse_errors: list[ParseErrorModel] = Field(default_factory=list)
+
+
+class UnanalyzedItemModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    path: str = ""
+    reason: str
+    node_ids: list[str] = Field(default_factory=list)
 
 
 class ReportSummaryModel(BaseModel):
@@ -379,7 +455,7 @@ class ReportSummaryModel(BaseModel):
     test_cochanged: bool = False
     test_collaboration_gap: bool = False
     parse_degraded: bool = False
-    unanalyzed: list[dict[str, Any]] = Field(default_factory=list)
+    unanalyzed: list[UnanalyzedItemModel] = Field(default_factory=list)
 
 
 class BranchReportResponse(BaseModel):
@@ -389,7 +465,7 @@ class BranchReportResponse(BaseModel):
     status: str
     snapshot_meta: SnapshotMetaModel
     config_snapshot: ConfigSnapshotModel
-    project: dict[str, Any]
+    project: ProjectSummaryModel
     repo: str
     title: str
     author: str

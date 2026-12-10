@@ -91,7 +91,7 @@ backend/prisk/
 
 - **开发者 CLI（`prisk` / `python -m prisk`）**：
   - `prisk check base..head`：本地终端与 CI 门禁只读三点 Diff 审计（支持 `text` / `json` / `markdown`、`--preset`、`--config`、`--enable-rule` / `--disable-rule`、`--fail-on high|medium|gatekeeper|none`、`--max-score`，退出码 `0` 通过 / `1` 触发门禁 / `2` 运行错误）；
-  - `prisk serve`：启动本地 FastAPI `/api/v1` 服务（支持 `--host`、`--port`、`--samples`、`--no-samples`、`--reload`、`--with-frontend`；`python -m prisk.cli.web_cli` 保留为兼容代理）；
+  - `prisk serve`：启动本地 FastAPI `/api/v1` 服务（支持 `--host`、`--port`、`--samples`、`--no-samples`、`--reload`、`--with-frontend`、`--open`；`python -m prisk.cli.web_cli` 保留为兼容代理）；
   - **离线实证评估 CLI**：`python -m prisk.cli.eval_cli`（`golden-bench`、`sync-exclusion`、`check-isolation`、`run-batch`、`aggregate`、`calibration-report`、`distribution-audit`、`build-samples`，与在线入口隔离）；
 - **HTTP API（FastAPI `/api/v1` + 统一错误结构 `{"error": {"code", "message", "status", "details"}}`）**：
   - 系统与缓存：`GET /api/v1/health`、`GET /api/v1/cache/stats`、`DELETE /api/v1/cache`
@@ -110,25 +110,33 @@ backend/prisk/
 
 ```text
 frontend/src/
-├─ types/audit.ts               强类型 API 与工作台领域模型
-├─ lib/                         api.ts（强类型 HTTP 客户端）、formatters.ts、file-tree.ts
-├─ hooks/useWorkbench.ts        数据源、分支切换、策略草稿脏状态、重算、导出与审查状态机
+├─ types/
+│  ├─ generated/openapi.ts      由 openapi-typescript 从 docs/schemas/openapi-v1.json 自动生成的 /api/v1 契约类型
+│  └─ audit.ts                  派生自 OpenAPI 契约的前端强类型模型与 UI 状态类型
+├─ lib/                         api.ts（强类型 /api/v1 客户端）、evidence-groups.ts（规则→文件→节点聚合）、formatters.ts、file-tree.ts
+├─ hooks/
+│  ├─ useWorkbench.ts           主工作台编排（数据源、分支切换、重算、导出与 URL 同步）
+│  ├─ useWorkbenchConfig.ts     策略草稿、已应用配置与脏状态 / 预期重跑层级推导
+│  ├─ useEvidenceNavigation.ts  证据步进器、高亮行与 Diff 平滑滚动定位
+│  └─ useProjectHistory.ts      本地最近项目列表持久化
 ├─ app/                         layout.tsx、page.tsx、globals.css（GitHub Primer @theme 语义色板）
 └─ components/
    ├─ Workbench.tsx             主工作台容器
    ├─ shared/Badges.tsx         风险等级、三态、Gatekeeper、缓存重跑层级徽标
-   ├─ layout/                   TopContextBar（原地分支/样本切换）、ReviewSidebar（可折叠三态汇总）、PrHeaderBar
+   ├─ layout/                   TopContextBar（原地分支/样本切换）、ReviewSidebar（聚合规则速跳与三态汇总）、PrHeaderBar
    ├─ source/                   WelcomeLauncher、ProjectSwitchModal、SampleDrawer
-   ├─ overview/                 OverviewTab（风险总览、命中队列与复核结论）
-   ├─ code-review/              CodeReviewTab、FileTreePanel（风险角标与过滤）、DiffFileCard、InlineFindingCard（行内批注）
-   ├─ rules/                    RulesTab、RuleDetailDrawer（消费 /api/v1/rules/catalog 单一事实源）
-   └─ policy/                   PolicyTab（4 套预设、权重与阈值编辑、底部粘性脏状态应用条）
+   ├─ overview/                 OverviewTab（风险总览、聚合重点规则与复核结论）
+   ├─ code-review/              CodeReviewTab、FileTreePanel（风险角标与过滤）、DiffFileCard（文件风险摘要条）、InlineFindingCard（同类行内折叠）
+   ├─ rules/                    RulesTab（规则→文件两级折叠手风琴 + 24 规则三态矩阵）、RuleDetailDrawer（按文件折叠证据）
+   └─ policy/                   PolicyTab、PresetGrid、RuleWeightsMatrix、ThresholdsSidebar
 ```
 
 ### 核心审查交互
 
 - **GitHub Primer 视觉规范**：高对比度炭黑文字（`#1f2328`）、清晰边框（`#d0d7de`）与统一语义徽标；
+- **前后端 OpenAPI 契约同步**：后端 `backend/scripts/export_openapi.py` 导出权威 `docs/schemas/openapi-v1.json`，前端 `npm --prefix frontend run gen:types` 生成 `src/types/generated/openapi.ts`，并由 `backend/tests/api/test_openapi_contract.py` 与 `npm --prefix frontend run check:types` 双端校验零漂移；
+- **大 PR 证据折叠聚合**：单规则重复 Finding 在概览页、侧边栏、规则三态页（规则 → 文件 → 节点两级手风琴）、规则详情抽屉及 Diff 行内批注中统一聚合折叠，大文件顶部提供紧凑风险分布条；
 - **原地上下文切换（TopContextBar）**：审查中可直接在顶栏下拉切换 `base` / `head` 分支、快速互换分支方向、打开样本抽屉或切换本地项目，无需退回欢迎页；
-- **Diff 行内风险批注与 `1/N` 步进器**：在代码审查视图中，命中线索以 GitHub Review Comment 形式直接锚定在对应 Diff 新增行下方，顶部提供 `上一处 / 下一处` 步进器跨文件跳转；
+- **Diff 行内风险批注与 `1/N` 步进器**：在代码审查视图中，命中线索以 GitHub Review Comment 形式直接锚定在对应 Diff 行下方（同行重复规则自动折叠展开），顶部提供 `上一处 / 下一处` 步进器跨文件跳转；
 - **文件树风险聚合与已审阅状态**：左侧 Sticky 目录树自动合并单子目录、展示单文件命中角标并支持「全部 / 仅风险文件 / 未审阅」过滤，与每个 Diff 卡片的 `Viewed` 勾选状态实时联动；
 - **策略脏状态闭环**：在「策略配置」页调整预设、规则开关、权重或阈值时，底部浮现粘性待应用提示条并提示预计触发的局部重跑层级（Tier 1 规则重跑 / Tier 2 评分重算），一键应用并刷新报告。
