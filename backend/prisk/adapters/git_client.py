@@ -52,6 +52,25 @@ def project_id(path: Path) -> str:
     return hashlib.sha256(resolved.casefold().encode("utf-8")).hexdigest()[:16]
 
 
+def resolve_repository_root(value: str | Path) -> Path:
+    """Resolve any directory inside a local Git working tree to its worktree root."""
+    raw_path = Path(value).expanduser()
+    if not raw_path.exists() or not raw_path.is_dir():
+        raise ProjectError("invalid_path", f"仓库路径不存在或不是文件夹: {raw_path}")
+    path = raw_path.resolve()
+    try:
+        inside = str(run_git(path, ["rev-parse", "--is-inside-work-tree"])).strip()
+    except GitError as exc:
+        raise ProjectError("not_git_repository", f"指定目录不是 Git 工作树: {path}") from exc
+    if inside != "true":
+        raise ProjectError("not_git_repository", f"指定目录不是 Git 工作树: {path}")
+    try:
+        top_level = str(run_git(path, ["rev-parse", "--show-toplevel"])).strip()
+    except GitError as exc:
+        raise ProjectError("not_git_repository", f"无法定位 Git 工作树根目录: {path}") from exc
+    return Path(top_level).resolve()
+
+
 def inspect_repository(value: str | Path) -> dict[str, Any]:
     """Validate a local Git working tree root and list its local/remote branches."""
     raw_path = Path(value).expanduser()

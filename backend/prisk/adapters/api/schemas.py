@@ -1,15 +1,58 @@
-"""Pydantic v2 request and response schemas for the Prisk FastAPI layer."""
+"""Pydantic v2 request, response, and unified error schemas for the Prisk /api/v1 layer."""
 
 from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+# ---------------------------------------------------------------------------
+# Unified Error Schemas
+# ---------------------------------------------------------------------------
+
+
+class ApiErrorDetail(BaseModel):
+    """Granular validation or diagnostic detail entry attached to an API error."""
+
+    model_config = ConfigDict(extra="allow")
+
+    loc: str | None = Field(default=None, description="出错字段路径，例如 body.path")
+    message: str = Field(..., description="面向开发者的错误详情")
+    type: str | None = Field(default=None, description="机器可读的校验错误类型")
+
+
+class ApiErrorBody(BaseModel):
+    """Canonical structured error body returned by all /api/v1 error responses."""
+
+    code: str = Field(..., description="稳定机器可读错误码，例如 validation_error / ref_not_found")
+    message: str = Field(..., description="面向调用方的中文或诊断错误说明")
+    status: int = Field(..., ge=400, le=599, description="对应的 HTTP 状态码")
+    details: list[ApiErrorDetail] = Field(default_factory=list, description="可选结构化错误明细列表")
+
+
+class ErrorResponse(BaseModel):
+    """Top-level unified error envelope."""
+
+    error: ApiErrorBody
+
+
+# ---------------------------------------------------------------------------
+# Request Schemas
+# ---------------------------------------------------------------------------
 
 
 class ThresholdsModel(BaseModel):
-    medium: int = Field(..., ge=0, le=99)
-    high: int = Field(..., ge=1, le=100)
+    """Review priority score thresholds separating low / medium / high levels."""
+
+    medium: int = Field(..., ge=0, le=99, description="建议复核（medium）起始分值，需小于 high")
+    high: int = Field(..., ge=1, le=100, description="优先复核（high）起始分值，需大于 medium")
+
+    @model_validator(mode="after")
+    def validate_order(self) -> ThresholdsModel:
+        if self.medium >= self.high:
+            raise ValueError("风险阈值需满足 0 ≤ medium < high ≤ 100")
+        return self
 
 
 class AuditConfigRequest(BaseModel):
@@ -17,32 +60,420 @@ class AuditConfigRequest(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    preset: str | None = None
-    enabled_rules: list[str] | None = None
-    rule_weights: dict[str, int] | None = None
-    thresholds: ThresholdsModel | None = None
-    rule_thresholds: dict[str, dict[str, Any]] | None = None
+    preset: str | None = Field(default=None, description="预设名称：balanced / security_focus / framework_upgrade / daily_review")
+    enabled_rules: list[str] | None = Field(default=None, description="启用的规则 ID 列表")
+    rule_weights: dict[str, int] | None = Field(default=None, description="规则权重覆盖（每条规则 0..5）")
+    thresholds: ThresholdsModel | None = Field(default=None, description="复核优先级分段阈值覆盖")
+    rule_thresholds: dict[str, dict[str, Any]] | None = Field(default=None, description="规则内部参数阈值覆盖")
+
+    @field_validator("rule_weights")
+    @classmethod
+    def validate_rule_weights(cls, value: dict[str, int] | None) -> dict[str, int] | None:
+        if value is None:
+            return None
+        for rule_id, weight in value.items():
+            if isinstance(weight, bool) or not 0 <= weight <= 5:
+                raise ValueError(f"规则权重必须是 0 到 5 的整数: {rule_id}={weight}")
+        return value
 
     def to_domain_dict(self) -> dict[str, Any]:
         return self.model_dump(exclude_none=True)
 
 
 class ProjectLoadRequest(BaseModel):
+    """Register and inspect a local Git working tree root."""
+
     path: str = Field(..., min_length=1, description="本地 Git 仓库工作树根目录绝对路径")
 
 
 class BranchAnalysisRequest(BaseModel):
-    project_id: str = Field(..., min_length=1)
-    base_ref: str = Field(..., min_length=1)
-    head_ref: str = Field(..., min_length=1)
-    config: AuditConfigRequest | None = None
-    refresh: bool = False
+    """Execute a read-only three-dot diff analysis between two committed Git refs."""
+
+    project_id: str = Field(..., min_length=1, description="通过 /api/v1/projects/load 获得的本地项目 ID")
+    base_ref: str = Field(..., min_length=1, description="基准分支名、Tag 或提交 SHA")
+    head_ref: str = Field(..., min_length=1, description="目标分支名、Tag 或提交 SHA")
+    config: AuditConfigRequest | None = Field(default=None, description="可选运行时配置覆盖")
+    refresh: bool = Field(default=False, description="是否绕过快照缓存强制执行 Tier 0 全量分析")
 
 
 class SampleAnalyzeRequest(BaseModel):
-    config: AuditConfigRequest | None = None
+    """Re-evaluate a frozen NetBox sample PR under an optional runtime configuration."""
+
+    config: AuditConfigRequest | None = Field(default=None, description="可选运行时配置覆盖")
 
 
 class ReportExportRequest(BaseModel):
-    format: Literal["md", "json"] = "md"
-    report: dict[str, Any]
+    """Render an audit report into Markdown or JSON with a sealed config snapshot."""
+
+    format: Literal["md", "json"] = Field(default="md", description="导出格式：md 或 json")
+    report: dict[str, Any] = Field(..., description="分析端点返回的分支或样本审计报告对象")
+
+
+# ---------------------------------------------------------------------------
+# Response Schemas — System, Config, and Rule Catalog
+# ---------------------------------------------------------------------------
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok"] = "ok"
+    version: str = Field(..., description="Prisk 后端版本号")
+    api_version: Literal["v1"] = Field(default="v1", description="当前 REST API 版本号")
+    samples_loaded: int = Field(..., ge=0, description="当前已加载的冻结体验样本 PR 数量")
+
+
+class CacheStatsModel(BaseModel):
+    size: int = Field(..., ge=0)
+    max_size: int = Field(..., ge=0)
+    capacity: int = Field(..., ge=0)
+    hits: int = Field(..., ge=0)
+    misses: int = Field(..., ge=0)
+    hit_ratio: float = Field(..., ge=0.0, le=1.0)
+    tier1_reruns: int = Field(..., ge=0)
+    tier2_rescores: int = Field(..., ge=0)
+
+
+class CacheStatsResponse(BaseModel):
+    status: Literal["ok"] = "ok"
+    cache: CacheStatsModel
+
+
+class PresetItemModel(BaseModel):
+    preset: str
+    name: str
+    description: str
+    enabled_rule_count: int
+    enabled_rules: list[str]
+    rule_weights: dict[str, int]
+    thresholds: ThresholdsModel
+    rule_thresholds: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
+class PresetsResponse(BaseModel):
+    status: Literal["ok"] = "ok"
+    default_preset: str
+    presets: list[PresetItemModel]
+
+
+class RuleParamModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    label: str | None = None
+    default: int | float | str | None = None
+    min: int | float | None = None
+    max: int | float | None = None
+
+
+class RuleCatalogItemModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    rule_id: str
+    name: str
+    domain: str
+    domain_label: str
+    rule_family: str
+    lifecycle: str
+    severity: str
+    evidence_type: str
+    risk_nature: str | None = None
+    dependency_level: str | None = None
+    gatekeeper: bool
+    gatekeeper_condition: str | None = None
+    trigger: str
+    applicable_scope: str
+    suggested_action: str
+    limitations: str
+    references: list[str] = Field(default_factory=list)
+    default_weight: int
+    enabled_by_default: bool
+    params: list[RuleParamModel] = Field(default_factory=list)
+
+
+class RuleCatalogResponse(BaseModel):
+    status: Literal["ok"] = "ok"
+    count: int
+    domains: dict[str, str]
+    rules: list[RuleCatalogItemModel]
+
+
+# ---------------------------------------------------------------------------
+# Response Schemas — Local Projects
+# ---------------------------------------------------------------------------
+
+
+class BranchModel(BaseModel):
+    ref: str
+    kind: Literal["local", "remote"] | str
+    sha: str
+    short_sha: str
+    subject: str
+    committed_at: str
+
+
+class ProjectModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    project_id: str
+    name: str
+    path: str
+    default_branch: str
+    current_head: str
+    current_branch: str
+    branches: list[BranchModel]
+
+
+class ProjectLoadResponse(BaseModel):
+    status: Literal["ok"] = "ok"
+    project: ProjectModel
+    errors: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ProjectBranchesResponse(BaseModel):
+    status: Literal["ok"] = "ok"
+    project: ProjectModel
+
+
+# ---------------------------------------------------------------------------
+# Response Schemas — Audit Reports & Frozen Samples
+# ---------------------------------------------------------------------------
+
+
+class SnapshotMetaModel(BaseModel):
+    cache_hit: bool
+    rerun_tier: Literal["full_run", "rules_rerun", "rescore_only"] | str
+    diff_reused: bool
+    ast_reused: bool
+    rules_reused: bool
+    cache_key: str | None = None
+
+
+class ConfigSnapshotModel(BaseModel):
+    schema_version: str
+    preset: str
+    preset_name: str
+    customized: bool
+    config_digest: str
+    enabled_rule_count: int
+    disabled_rule_count: int
+    enabled_rules: list[str]
+    disabled_rules: list[str]
+    rule_weights: dict[str, int]
+    thresholds: ThresholdsModel
+    rule_thresholds: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
+class GatekeeperHitModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    rule_id: str
+    path: str | None = None
+    node_id: str | None = None
+    operation: str | None = None
+
+
+class ScoreBasisModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    earned_points: int
+    maximum_points: int
+    matched_rule_ids: list[str]
+    test_collaboration: bool
+    configuration: dict[str, Any]
+    gatekeeper_lift: bool = False
+    gatekeeper_finding_rule_ids: list[str] = Field(default_factory=list)
+    gatekeeper_structural_rule_ids: list[str] = Field(default_factory=list)
+    gatekeeper_structural_hits: list[GatekeeperHitModel] = Field(default_factory=list)
+    registry_gatekeeper_rule_ids: list[str] = Field(default_factory=list)
+
+
+class EvidenceModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    path: str | None = None
+    node_id: str | None = None
+    node_kind: str | None = None
+    structural_change_type: str | None = None
+    lines: list[int] = Field(default_factory=list)
+    qualified_name: str | None = None
+    source_segment: str | None = None
+
+
+class FindingModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    rule_id: str
+    severity: str
+    message: str
+    suggested_action: str
+    evidence: list[EvidenceModel] = Field(default_factory=list)
+
+
+class OutcomeObjectModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    path: str | None = None
+    node_id: str | None = None
+
+
+class RuleOutcomeReasonModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    reason: str
+    objects: list[OutcomeObjectModel] = Field(default_factory=list)
+
+
+class RuleOutcomeModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    rule_id: str
+    state: Literal["Hit", "NotFound", "Unanalyzed"]
+    reasons: list[RuleOutcomeReasonModel] = Field(default_factory=list)
+
+
+class DiffLineModel(BaseModel):
+    kind: Literal["context", "add", "delete"] | str
+    old_line: int | None = None
+    new_line: int | None = None
+    text: str
+
+
+class HunkModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    old_start: int
+    old_count: int
+    new_start: int
+    new_count: int
+    lines: list[DiffLineModel] = Field(default_factory=list)
+
+
+class DiffFileModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    path: str | None = None
+    old_path: str | None = None
+    new_path: str | None = None
+    role: str | None = None
+    status: str | None = None
+    is_python: bool = False
+    binary: bool = False
+    additions: int = 0
+    deletions: int = 0
+    hunks: list[HunkModel] = Field(default_factory=list)
+    parse_status: dict[str, Any] = Field(default_factory=dict)
+    parse_errors: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ReportSummaryModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    finding_count: int
+    domains: list[str] = Field(default_factory=list)
+    files_changed: int = 0
+    business_files: int = 0
+    test_files: int = 0
+    additions: int = 0
+    deletions: int = 0
+    business_changed: bool = False
+    test_changed: bool = False
+    test_cochanged: bool = False
+    test_collaboration_gap: bool = False
+    parse_degraded: bool = False
+    unanalyzed: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class BranchReportResponse(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    schema_version: str
+    status: str
+    snapshot_meta: SnapshotMetaModel
+    config_snapshot: ConfigSnapshotModel
+    project: dict[str, Any]
+    repo: str
+    title: str
+    author: str
+    base_ref: str
+    head_ref: str
+    base_sha: str
+    head_sha: str
+    merge_base_sha: str | None = None
+    diff_mode: str = "three_dot"
+    score: int = Field(..., ge=0, le=100)
+    risk_level: Literal["low", "medium", "high"] | str
+    score_basis: ScoreBasisModel
+    summary: ReportSummaryModel
+    files: list[DiffFileModel]
+    findings: list[FindingModel]
+    rule_outcomes: list[RuleOutcomeModel]
+    rule_outcome_availability: Literal["recorded", "unavailable"] | str
+    limitations: list[str]
+    errors: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class SampleReportResponse(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    schema_version: str
+    snapshot_meta: SnapshotMetaModel
+    config_snapshot: ConfigSnapshotModel
+    status: str
+    repo: str
+    pr_number: int
+    track: str | None = None
+    cohort: str | None = None
+    title: str
+    author: str | None = None
+    url: str | None = None
+    merged_at: str | None = None
+    base_sha: str | None = None
+    head_sha: str | None = None
+    score: int = Field(..., ge=0, le=100)
+    risk_level: Literal["low", "medium", "high"] | str
+    score_label: str | None = None
+    score_basis: ScoreBasisModel
+    summary: ReportSummaryModel
+    files: list[DiffFileModel]
+    findings: list[FindingModel]
+    rule_outcomes: list[RuleOutcomeModel]
+    rule_outcome_availability: Literal["recorded", "unavailable"] | str
+    limitations: list[str]
+
+
+class SamplePRItemModel(BaseModel):
+    pr_number: int
+    repo: str | None = None
+    cohort: str | None = None
+    title: str
+    author: str | None = None
+    url: str | None = None
+    status: str
+    score: int = Field(..., ge=0, le=100)
+    risk_level: Literal["low", "medium", "high"] | str
+    gatekeeper_lift: bool = False
+    finding_count: int
+    domains: list[str]
+    additions: int
+    deletions: int
+
+
+class SampleCountsModel(BaseModel):
+    records: int
+    analyzable: int
+    excluded: int
+    with_findings: int
+    without_findings: int
+    levels: dict[str, int]
+    gatekeeper_lift_prs: int = 0
+    cohorts: dict[str, int] = Field(default_factory=dict)
+
+
+class SampleDatasetResponse(BaseModel):
+    schema_version: str
+    sample_source: str
+    default_preset: str
+    default_pr_number: int | None = None
+    config_snapshot: ConfigSnapshotModel
+    counts: SampleCountsModel
+    rules: list[RuleCatalogItemModel]
+    prs: list[SamplePRItemModel]

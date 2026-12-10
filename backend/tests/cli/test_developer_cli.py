@@ -1,0 +1,300 @@
+"""Tests for the unified developer CLI: ``prisk check`` and ``prisk serve``."""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import shutil
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from prisk.cli import check_cli, main as cli_main, serve_cli, web_cli
+from prisk.domain.scoring import PRESET_SECURITY_FOCUS
+from tests.support import git, make_temp_dir
+
+
+class RefRangeParsingTests(unittest.TestCase):
+    def test_parse_ref_range_variants(self) -> None:
+        self.assertEqual(check_cli.parse_ref_range("main..feature/auth"), ("main", "feature/auth"))
+        self.assertEqual(check_cli.parse_ref_range("main...feature/auth"), ("main", "feature/auth"))
+        self.assertEqual(check_cli.parse_ref_range("main.."), ("main", "HEAD"))
+        self.assertEqual(check_cli.parse_ref_range("main"), ("main", "HEAD"))
+        self.assertEqual(check_cli.parse_ref_range(None, base_ref="main", head_ref="dev"), ("main", "dev"))
+        self.assertEqual(check_cli.parse_ref_range(None, base_ref="main"), ("main", "HEAD"))
+
+    def test_parse_ref_range_rejects_invalid_combinations(self) -> None:
+        with self.assertRaises(ValueError):
+            check_cli.parse_ref_range(None)
+        with self.assertRaises(ValueError):
+            check_cli.parse_ref_range("main..HEAD", base_ref="main")
+        with self.assertRaises(ValueError):
+            check_cli.parse_ref_range("..HEAD")
+        with self.assertRaises(ValueError):
+            check_cli.parse_ref_range(None, head_ref="HEAD")
+
+
+class PriskCheckCliTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.repo = make_temp_dir("prisk-cli-check-")
+        git(self.repo, "init", "-b", "main")
+        git(self.repo, "config", "user.name", "Test")
+        git(self.repo, "config", "user.email", "test@example.com")
+
+        (self.repo / "app" / "migrations").mkdir(parents=True)
+        (self.repo / "app" / "views.py").write_text("def health():\n    return {'ok': True}\n", encoding="utf-8")
+        (self.repo / "app" / "migrations" / "0001_initial.py").write_text(
+            "from django.db import migrations\nclass Migration(migrations.Migration):\n    operations = []\n",
+            encoding="utf-8",
+        )
+        git(self.repo, "add", ".")
+        git(self.repo, "commit", "-m", "initial")
+
+        # Branch 1: low-risk change
+        git(self.repo, "checkout", "-b", "feature/safe")
+        (self.repo / "app" / "views.py").write_text(
+            "def health():\n    return {'ok': True, 'v': 1}\n",
+            encoding="utf-8",
+        )
+        git(self.repo, "commit", "-am", "safe change")
+
+        # Branch 2: Gatekeeper destructive migration (high risk via gatekeeper_lift)
+        git(self.repo, "checkout", "main")
+        git(self.repo, "checkout", "-b", "feature/destructive")
+        (self.repo / "app" / "migrations" / "0002_drop_legacy.py").write_text(
+            "from django.db import migrations\n"
+            "class Migration(migrations.Migration):\n"
+            "    operations = [\n"
+            "        migrations.DeleteModel(name='LegacyAudit'),\n"
+            "    ]\n",
+            encoding="utf-8",
+        )
+        git(self.repo, "add", ".")
+        git(self.repo, "commit", "-m", "destructive migration")
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.repo, ignore_errors=True)
+
+    def _run_cli(self, argv: list[str]) -> tuple[int, str, str]:
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = cli_main.main(argv)
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def test_check_low_risk_branch_passes_from_subdirectory(self) -> None:
+        code, out, err = self._run_cli([
+            "check",
+            "main..feature/safe",
+            "--repo",
+            str(self.repo / "app"),
+            "--no-color",
+        ])
+        self.assertEqual(code, check_cli.EXIT_OK, msg=err)
+        self.assertIn("Prisk Code Audit", out)
+        self.assertIn("Gate: PASS", out)
+
+    def test_check_gatekeeper_branch_respects_fail_on_and_max_score(self) -> None:
+        # Default --fail-on high should fail due to Gatekeeper lift
+        code_high, out_high, _ = self._run_cli([
+            "check",
+            "main..feature/destructive",
+            "--repo",
+            str(self.repo),
+            "--no-color",
+        ])
+        self.assertEqual(code_high, check_cli.EXIT_GATE_FAILED)
+        self.assertIn("data.django_destructive_migration", out_high)
+        self.assertIn("TRIGGERED", out_high)
+        self.assertIn("Gate: FAIL", out_high)
+
+        # --fail-on gatekeeper also fails
+        code_gk, _, _ = self._run_cli([
+            "check",
+            "main...feature/destructive",
+            "--repo",
+            str(self.repo),
+            "--fail-on",
+            "gatekeeper",
+            "--no-color",
+        ])
+        self.assertEqual(code_gk, check_cli.EXIT_GATE_FAILED)
+
+        # --fail-on none passes
+        code_none, out_none, _ = self._run_cli([
+            "check",
+            "--base",
+            "main",
+            "--head",
+            "feature/destructive",
+            "--repo",
+            str(self.repo),
+            "--fail-on",
+            "none",
+            "--no-color",
+        ])
+        self.assertEqual(code_none, check_cli.EXIT_OK)
+        self.assertIn("Gate: PASS", out_none)
+
+        # --fail-on none with --max-score 0 still fails when score > 0
+        code_max, _, _ = self._run_cli([
+            "check",
+            "main..feature/destructive",
+            "--repo",
+            str(self.repo),
+            "--fail-on",
+            "none",
+            "--max-score",
+            "0",
+            "--no-color",
+        ])
+        self.assertEqual(code_max, check_cli.EXIT_GATE_FAILED)
+
+    def test_check_json_markdown_output_and_config_file(self) -> None:
+        code_json, out_json, _ = self._run_cli([
+            "check",
+            "main..feature/destructive",
+            "--repo",
+            str(self.repo),
+            "--preset",
+            PRESET_SECURITY_FOCUS,
+            "--format",
+            "json",
+            "--fail-on",
+            "none",
+        ])
+        self.assertEqual(code_json, check_cli.EXIT_OK)
+        parsed = json.loads(out_json)
+        self.assertEqual(parsed["schema_version"], "prisk.branch-report.v2")
+        self.assertEqual(parsed["config_snapshot"]["preset"], PRESET_SECURITY_FOCUS)
+
+        # Save exported JSON report and pass it back via --config + write markdown to --output
+        cfg_file = self.repo / "repro-report.json"
+        cfg_file.write_text(out_json, encoding="utf-8")
+        md_file = self.repo / "out" / "audit.md"
+
+        code_md, out_md, _ = self._run_cli([
+            "check",
+            "main..feature/destructive",
+            "--repo",
+            str(self.repo),
+            "--config",
+            str(cfg_file),
+            "--disable-rule",
+            "data.django_destructive_migration",
+            "--format",
+            "markdown",
+            "--output",
+            str(md_file),
+            "--fail-on",
+            "high",
+        ])
+        # Structural Gatekeeper still lifts DeleteModel to high even when the rule is disabled
+        self.assertEqual(code_md, check_cli.EXIT_GATE_FAILED)
+        self.assertIn("Prisk report written to", out_md)
+        md_content = md_file.read_text(encoding="utf-8")
+        self.assertIn("## 运行配置快照（可复现封存）", md_content)
+        self.assertIn("`security_focus`", md_content)
+        self.assertIn("`data.django_destructive_migration`", md_content)
+
+    def test_check_show_outcomes_and_error_exit_codes(self) -> None:
+        code_out, out, _ = self._run_cli([
+            "check",
+            "main..feature/safe",
+            "--repo",
+            str(self.repo),
+            "--show-outcomes",
+            "--no-color",
+        ])
+        self.assertEqual(code_out, check_cli.EXIT_OK)
+        self.assertIn("Rule Outcomes", out)
+
+        code_same, _, err_same = self._run_cli([
+            "check",
+            "main..main",
+            "--repo",
+            str(self.repo),
+        ])
+        self.assertEqual(code_same, check_cli.EXIT_ERROR)
+        self.assertIn("同一个提交", err_same)
+
+        code_bad_rule, _, err_rule = self._run_cli([
+            "check",
+            "main..feature/safe",
+            "--repo",
+            str(self.repo),
+            "--enable-rule",
+            "unknown.rule_id",
+        ])
+        self.assertEqual(code_bad_rule, check_cli.EXIT_ERROR)
+        self.assertIn("未知规则 ID", err_rule)
+
+
+class PriskServeCliTests(unittest.TestCase):
+    def test_serve_runs_uvicorn_with_app_and_supports_no_samples(self) -> None:
+        with mock.patch("prisk.cli.serve_cli.uvicorn.run") as mock_run:
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = cli_main.main(["serve", "--no-samples", "--host", "127.0.0.1", "--port", "9001"])
+        self.assertEqual(code, serve_cli.EXIT_OK)
+        mock_run.assert_called_once()
+        args, kwargs = mock_run.call_args
+        self.assertEqual(kwargs["host"], "127.0.0.1")
+        self.assertEqual(kwargs["port"], 9001)
+        self.assertIsNone(args[0].state.prisk.sample_bundle)
+        self.assertIn("/api/v1/health", stdout.getvalue())
+
+    def test_serve_reload_uses_factory_and_web_cli_compatibility(self) -> None:
+        with mock.patch("prisk.cli.serve_cli.uvicorn.run") as mock_run:
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = web_cli.main(["--reload", "--no-samples", "--port", "8766"])
+        self.assertEqual(code, serve_cli.EXIT_OK)
+        mock_run.assert_called_once()
+        args, kwargs = mock_run.call_args
+        self.assertEqual(args[0], "prisk.adapters.api:create_default_app")
+        self.assertTrue(kwargs["factory"])
+        self.assertTrue(kwargs["reload"])
+        self.assertEqual(kwargs["port"], 8766)
+
+    def test_serve_rejects_invalid_sample_args(self) -> None:
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code = cli_main.main(["serve", "--samples", "nonexistent-bundle.jsonl.gz"])
+        self.assertEqual(code, serve_cli.EXIT_ERROR)
+        self.assertIn("样本包文件不存在", stderr.getvalue())
+
+        stderr2 = io.StringIO()
+        with contextlib.redirect_stderr(stderr2):
+            code2 = cli_main.main(["serve", "--samples", "a.jsonl", "--no-samples"])
+        self.assertEqual(code2, serve_cli.EXIT_ERROR)
+        self.assertIn("不能同时指定", stderr2.getvalue())
+
+    def test_serve_with_frontend_spawns_and_stops_process(self) -> None:
+        fake_proc = mock.MagicMock()
+        fake_proc.poll.return_value = None
+        with (
+            mock.patch("prisk.cli.serve_cli._start_frontend_process", return_value=fake_proc) as mock_start,
+            mock.patch("prisk.cli.serve_cli.uvicorn.run") as mock_run,
+        ):
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = cli_main.main(["serve", "--no-samples", "--with-frontend", "--frontend-port", "3100"])
+        self.assertEqual(code, serve_cli.EXIT_OK)
+        mock_start.assert_called_once_with(api_host="127.0.0.1", api_port=8765, frontend_port=3100)
+        mock_run.assert_called_once()
+        fake_proc.terminate.assert_called_once()
+        self.assertIn("http://localhost:3100", stdout.getvalue())
+
+    def test_top_level_version_flag(self) -> None:
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            with self.assertRaises(SystemExit) as ctx:
+                cli_main.main(["--version"])
+        self.assertEqual(ctx.exception.code, 0)
+        self.assertIn("prisk 2.0.0", stdout.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

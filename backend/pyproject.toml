@@ -16,6 +16,9 @@ dev = [
     "httpx>=0.28.0",
 ]
 
+[project.scripts]
+prisk = "prisk.cli.main:main"
+
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
