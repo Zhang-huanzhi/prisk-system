@@ -65,19 +65,19 @@ export function severityLabel(value: string): string {
   return "低";
 }
 
-export function cohortLabel(cohort?: string): string {
+export function cohortLabel(cohort?: string | null): string {
   if (cohort === "netbox_targeted") return "靶向高危";
   if (cohort === "netbox_random") return "随机抽样";
   return cohort || "";
 }
 
-export function roleLabel(role: string): string {
+export function roleLabel(role?: string | null): string {
   if (role === "business") return "业务";
   if (role === "test") return "测试";
   return "其他";
 }
 
-export function fileStatusLabel(status: string): string {
+export function fileStatusLabel(status?: string | null): string {
   if (status === "added") return "新增";
   if (status === "deleted") return "删除";
   if (status === "renamed") return "重命名";
@@ -85,7 +85,7 @@ export function fileStatusLabel(status: string): string {
   return "修改";
 }
 
-export function shortSha(value?: string): string {
+export function shortSha(value?: string | null): string {
   return value ? value.slice(0, 7) : "—";
 }
 
@@ -108,7 +108,7 @@ export function outcomeNote(outcome: RuleOutcome): string {
   if (outcome.state !== "Unanalyzed") return "";
   return (outcome.reasons ?? [])
     .map((item) => {
-      const objects = item.objects
+      const objects = (item.objects ?? [])
         .map((obj) => (obj.node_id ? `${obj.path || "本次变更"}:${obj.node_id}` : obj.path || "本次变更"))
         .filter(Boolean);
       const shown = objects.slice(0, 3).join("、");
@@ -279,11 +279,11 @@ export function predictRerunTier(
 export function flattenJumpableEvidence(report: Report): EvidenceJumpItem[] {
   const items: EvidenceJumpItem[] = [];
   report.findings.forEach((finding, findingIndex) => {
-    finding.evidence.forEach((ev, evIndex) => {
+    (finding.evidence ?? []).forEach((ev, evIndex) => {
       const matchedFile = report.files.find(
         (f) => f.path === ev.path || f.new_path === ev.path || f.old_path === ev.path,
       );
-      if (!matchedFile) return;
+      if (!matchedFile || !matchedFile.path) return;
       items.push({
         id: `${finding.rule_id}-${findingIndex}-${evIndex}`,
         findingIndex,

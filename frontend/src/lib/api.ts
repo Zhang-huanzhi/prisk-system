@@ -1,19 +1,54 @@
 import type {
+  ApiErrorResponse,
   AuditConfig,
-  PresetItem,
+  AuditConfigRequest,
+  BranchAnalysisRequest,
+  BranchReport,
+  PresetsResponse,
   Project,
+  ProjectBranchesResponse,
+  ProjectLoadRequest,
+  ProjectLoadResponse,
   Report,
-  RuleCatalogItem,
+  ReportExportRequest,
+  RuleCatalogResponse,
+  SampleAnalyzeRequest,
   SampleDataset,
+  SampleReport,
 } from "@/types/audit";
 
 const API_V1_BASE = "/api/v1";
 
+function toAuditConfigRequest(config: AuditConfig): AuditConfigRequest {
+  const rawThresholds: Record<string, Record<string, unknown>> = {};
+  const srcThresholds = config.rule_thresholds ?? {};
+  for (const [key, val] of Object.entries(srcThresholds)) {
+    if (val && typeof val === "object") {
+      rawThresholds[key] = val as Record<string, unknown>;
+    }
+  }
+  return {
+    preset: config.preset ?? null,
+    enabled_rules: config.enabled_rules,
+    rule_weights: config.rule_weights,
+    thresholds: config.thresholds,
+    rule_thresholds: rawThresholds,
+  };
+}
+
 async function parseError(response: Response, fallback: string): Promise<string> {
   try {
-    const payload = await response.json();
-    if (typeof payload?.error === "string") return payload.error;
-    if (typeof payload?.error?.message === "string") return payload.error.message;
+    const payload = (await response.json()) as Partial<ApiErrorResponse> & {
+      detail?: string | { message?: string };
+    };
+    if (typeof payload?.error?.message === "string" && payload.error.message.trim()) {
+      const details = payload.error.details ?? [];
+      if (details.length > 0 && details[0]?.message && details[0].message !== payload.error.message) {
+        const loc = details[0].loc ? `${details[0].loc}: ` : "";
+        return `${payload.error.message}（${loc}${details[0].message}）`;
+      }
+      return payload.error.message;
+    }
     if (typeof payload?.detail === "string") return payload.detail;
     if (typeof payload?.detail?.message === "string") return payload.detail.message;
   } catch {
@@ -22,20 +57,16 @@ async function parseError(response: Response, fallback: string): Promise<string>
   return fallback;
 }
 
-export async function fetchPresets(): Promise<{ default_preset: string; presets: PresetItem[] }> {
+export async function fetchPresets(): Promise<PresetsResponse> {
   const res = await fetch(`${API_V1_BASE}/config/presets`);
   if (!res.ok) throw new Error(await parseError(res, "无法加载评分预设"));
-  return res.json();
+  return (await res.json()) as PresetsResponse;
 }
 
-export async function fetchRuleCatalog(): Promise<{
-  count: number;
-  domains: Record<string, string>;
-  rules: RuleCatalogItem[];
-}> {
+export async function fetchRuleCatalog(): Promise<RuleCatalogResponse> {
   const res = await fetch(`${API_V1_BASE}/rules/catalog`);
   if (!res.ok) throw new Error(await parseError(res, "无法加载规则目录"));
-  return res.json();
+  return (await res.json()) as RuleCatalogResponse;
 }
 
 export async function fetchSamples(preset?: string): Promise<SampleDataset> {
@@ -44,44 +75,46 @@ export async function fetchSamples(preset?: string): Promise<SampleDataset> {
     : `${API_V1_BASE}/samples`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(await parseError(res, "无法加载冻结 NetBox 样本"));
-  return res.json();
+  return (await res.json()) as SampleDataset;
 }
 
-export async function fetchSampleReport(prNumber: number, preset?: string): Promise<Report> {
+export async function fetchSampleReport(prNumber: number, preset?: string): Promise<SampleReport> {
   const url = preset
     ? `${API_V1_BASE}/samples/${prNumber}?preset=${encodeURIComponent(preset)}`
     : `${API_V1_BASE}/samples/${prNumber}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(await parseError(res, `无法载入 PR #${prNumber}`));
-  return res.json();
+  return (await res.json()) as SampleReport;
 }
 
-export async function analyzeSample(prNumber: number, config: AuditConfig): Promise<Report> {
+export async function analyzeSample(prNumber: number, config: AuditConfig): Promise<SampleReport> {
+  const body: SampleAnalyzeRequest = { config: toAuditConfigRequest(config) };
   const res = await fetch(`${API_V1_BASE}/samples/${prNumber}/analyze`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ config }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(await parseError(res, "样本重算失败"));
-  return res.json();
+  return (await res.json()) as SampleReport;
 }
 
 export async function loadProjectApi(path: string): Promise<Project> {
+  const body: ProjectLoadRequest = { path };
   const res = await fetch(`${API_V1_BASE}/projects/load`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ path }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(await parseError(res, "项目加载失败"));
-  const data = await res.json();
-  return data.project as Project;
+  const data = (await res.json()) as ProjectLoadResponse;
+  return data.project;
 }
 
 export async function refreshBranchesApi(projectId: string): Promise<Project> {
   const res = await fetch(`${API_V1_BASE}/projects/${encodeURIComponent(projectId)}/branches`);
   if (!res.ok) throw new Error(await parseError(res, "刷新分支列表失败"));
-  const data = await res.json();
-  return data.project as Project;
+  const data = (await res.json()) as ProjectBranchesResponse;
+  return data.project;
 }
 
 export async function analyzeBranchApi(params: {
@@ -90,21 +123,32 @@ export async function analyzeBranchApi(params: {
   head_ref: string;
   config?: AuditConfig;
   refresh?: boolean;
-}): Promise<Report> {
+}): Promise<BranchReport> {
+  const body: BranchAnalysisRequest = {
+    project_id: params.project_id,
+    base_ref: params.base_ref,
+    head_ref: params.head_ref,
+    config: params.config ? toAuditConfigRequest(params.config) : null,
+    refresh: Boolean(params.refresh),
+  };
   const res = await fetch(`${API_V1_BASE}/analysis/branches`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(params),
+    body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(await parseError(res, "分支分析失败"));
-  return res.json();
+  return (await res.json()) as BranchReport;
 }
 
 export async function exportReportApi(format: "md" | "json", report: Report): Promise<string> {
+  const body: ReportExportRequest = {
+    format,
+    report: report as Record<string, unknown>,
+  };
   const res = await fetch(`${API_V1_BASE}/reports/export`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ format, report }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(await parseError(res, "报告导出失败"));
   return res.text();

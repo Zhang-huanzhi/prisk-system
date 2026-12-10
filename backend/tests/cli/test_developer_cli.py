@@ -274,6 +274,7 @@ class PriskServeCliTests(unittest.TestCase):
     def test_serve_with_frontend_spawns_and_stops_process(self) -> None:
         fake_proc = mock.MagicMock()
         fake_proc.poll.return_value = None
+        fake_proc.pid = None
         with (
             mock.patch("prisk.cli.serve_cli._start_frontend_process", return_value=fake_proc) as mock_start,
             mock.patch("prisk.cli.serve_cli.uvicorn.run") as mock_run,
@@ -286,6 +287,62 @@ class PriskServeCliTests(unittest.TestCase):
         mock_run.assert_called_once()
         fake_proc.terminate.assert_called_once()
         self.assertIn("http://localhost:3100", stdout.getvalue())
+
+    def test_serve_open_schedules_browser_for_docs_or_frontend(self) -> None:
+        with (
+            mock.patch("prisk.cli.serve_cli._schedule_browser_open") as mock_open,
+            mock.patch("prisk.cli.serve_cli.uvicorn.run"),
+        ):
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = cli_main.main(["serve", "--no-samples", "--port", "8899", "--open"])
+        self.assertEqual(code, serve_cli.EXIT_OK)
+        mock_open.assert_called_once()
+        kwargs = mock_open.call_args.kwargs
+        self.assertEqual(kwargs["port"], 8899)
+        self.assertEqual(kwargs["url"], "http://127.0.0.1:8899/docs")
+
+        fake_proc = mock.MagicMock()
+        fake_proc.poll.return_value = 0
+        with (
+            mock.patch("prisk.cli.serve_cli._start_frontend_process", return_value=fake_proc),
+            mock.patch("prisk.cli.serve_cli._schedule_browser_open") as mock_open_fe,
+            mock.patch("prisk.cli.serve_cli.uvicorn.run"),
+        ):
+            stdout2 = io.StringIO()
+            with contextlib.redirect_stdout(stdout2):
+                code2 = cli_main.main(
+                    ["serve", "--no-samples", "--with-frontend", "--frontend-port", "3123", "--open"]
+                )
+        self.assertEqual(code2, serve_cli.EXIT_OK)
+        mock_open_fe.assert_called_once()
+        fe_kwargs = mock_open_fe.call_args.kwargs
+        self.assertEqual(fe_kwargs["port"], 3123)
+        self.assertEqual(fe_kwargs["url"], "http://localhost:3123")
+
+    def test_start_frontend_requires_node_modules_and_stop_process_kills_windows_tree(self) -> None:
+        tmp_root = make_temp_dir("prisk-fe-missing-")
+        try:
+            (tmp_root / "frontend").mkdir()
+            (tmp_root / "frontend" / "package.json").write_text("{}", encoding="utf-8")
+            with mock.patch("prisk.cli.serve_cli.project_root", return_value=tmp_root):
+                with self.assertRaises(FileNotFoundError) as ctx:
+                    serve_cli._start_frontend_process(api_host="127.0.0.1", api_port=8765, frontend_port=3000)
+            self.assertIn("npm --prefix frontend ci", str(ctx.exception))
+        finally:
+            shutil.rmtree(tmp_root, ignore_errors=True)
+
+        fake_nt_proc = mock.MagicMock()
+        fake_nt_proc.poll.return_value = None
+        fake_nt_proc.pid = 43210
+        with (
+            mock.patch("prisk.cli.serve_cli.os.name", "nt"),
+            mock.patch("prisk.cli.serve_cli.subprocess.run") as mock_taskkill,
+        ):
+            serve_cli._stop_process(fake_nt_proc)
+        mock_taskkill.assert_called_once()
+        self.assertEqual(mock_taskkill.call_args.args[0], ["taskkill", "/PID", "43210", "/T", "/F"])
+        fake_nt_proc.wait.assert_called_once()
 
     def test_top_level_version_flag(self) -> None:
         stdout = io.StringIO()

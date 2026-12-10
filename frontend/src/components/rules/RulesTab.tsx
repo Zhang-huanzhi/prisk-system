@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   AlertCircle,
   ArrowUpRight,
   ChevronDown,
   ChevronRight,
   CircleHelp,
+  FileCode2,
   ShieldAlert,
 } from "lucide-react";
+import { groupFindingsByRuleAndFile, type FileEvidenceGroup } from "@/lib/evidence-groups";
 import {
   catalogState,
   DOMAIN_LABELS,
@@ -30,6 +32,14 @@ type Props = {
   onOpenRuleCard: (ruleId: string) => void;
 };
 
+function lineRangeLabel(group: FileEvidenceGroup): string {
+  if (group.firstLine === null) return "文件级证据";
+  if (group.lastLine !== null && group.lastLine !== group.firstLine) {
+    return `L${group.firstLine}..L${group.lastLine}`;
+  }
+  return `L${group.firstLine}`;
+}
+
 export function RulesTab({
   report,
   catalog,
@@ -37,10 +47,16 @@ export function RulesTab({
   onLocate,
   onOpenRuleCard,
 }: Props) {
-  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [expandedRules, setExpandedRules] = useState<Record<string, boolean>>({});
+  const [expandedFiles, setExpandedFiles] = useState<Record<string, boolean>>({});
   const [stateFilter, setStateFilter] = useState("all");
   const [domainFilter, setDomainFilter] = useState("all");
   const [gatekeeperOnly, setGatekeeperOnly] = useState(false);
+
+  const groupedRules = useMemo(
+    () => groupFindingsByRuleAndFile(report, catalogMap),
+    [report, catalogMap],
+  );
 
   const recorded = outcomesRecorded(report);
   const outcomes = recorded && report.rule_outcomes ? report.rule_outcomes : [];
@@ -55,20 +71,74 @@ export function RulesTab({
     return catalogState(report, rule.rule_id).stateKey === stateFilter;
   });
 
+  const isFileExpanded = (ruleId: string, fileGroup: FileEvidenceGroup, fileCount: number): boolean => {
+    const key = `${ruleId}::${fileGroup.path}`;
+    if (key in expandedFiles) return expandedFiles[key];
+    return fileCount <= 2 && fileGroup.entries.length <= 5;
+  };
+
+  const toggleRule = (ruleId: string) => {
+    setExpandedRules((prev) => ({ ...prev, [ruleId]: !prev[ruleId] }));
+  };
+
+  const toggleFile = (ruleId: string, fileGroup: FileEvidenceGroup, fileCount: number) => {
+    const key = `${ruleId}::${fileGroup.path}`;
+    const current = isFileExpanded(ruleId, fileGroup, fileCount);
+    setExpandedFiles((prev) => ({ ...prev, [key]: !current }));
+  };
+
+  const expandAll = () => {
+    const nextRules: Record<string, boolean> = {};
+    const nextFiles: Record<string, boolean> = {};
+    for (const group of groupedRules) {
+      nextRules[group.ruleId] = true;
+      for (const file of group.files) {
+        nextFiles[`${group.ruleId}::${file.path}`] = true;
+      }
+    }
+    setExpandedRules(nextRules);
+    setExpandedFiles(nextFiles);
+  };
+
+  const collapseAll = () => {
+    const nextRules: Record<string, boolean> = {};
+    const nextFiles: Record<string, boolean> = {};
+    for (const group of groupedRules) {
+      nextRules[group.ruleId] = false;
+      for (const file of group.files) {
+        nextFiles[`${group.ruleId}::${file.path}`] = false;
+      }
+    }
+    setExpandedRules(nextRules);
+    setExpandedFiles(nextFiles);
+  };
+
   return (
     <div className="space-y-4">
-      {/* Matched Findings Accordion */}
+      {/* Two-Level Rule -> File -> Evidence Accordion */}
       <section className="overflow-hidden rounded-lg border border-[#d0d7de] bg-white">
-        <div className="flex items-center justify-between border-b border-[#d0d7de] bg-[#f6f8fa] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d0d7de] bg-[#f6f8fa] px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-[#1f2328]">本次命中线索 (Findings)</h2>
+            <h2 className="text-sm font-semibold text-[#1f2328]">本次命中线索 (按规则与文件聚合)</h2>
             <p className="text-xs text-[#59636e]">
-              {report.findings.length} 条命中 · {outcomeSummary} · 点击展开证据节点或直达代码行内批注
+              {groupedRules.length} 条命中规则 · 共 {report.findings.length} 条线索 · {outcomeSummary}
             </p>
           </div>
-          <span className="rounded-full bg-[#eaeef2] px-2.5 py-0.5 text-xs font-semibold text-[#1f2328]">
-            {report.findings.length}
-          </span>
+          <div className="flex items-center gap-1.5">
+            {groupedRules.length > 0 && (
+              <>
+                <button type="button" onClick={expandAll} className="primer-btn px-2 py-1 text-xs">
+                  全部展开
+                </button>
+                <button type="button" onClick={collapseAll} className="primer-btn px-2 py-1 text-xs">
+                  全部折叠
+                </button>
+              </>
+            )}
+            <span className="rounded-full bg-[#eaeef2] px-2.5 py-0.5 text-xs font-semibold text-[#1f2328]">
+              {groupedRules.length} 规则 / {report.findings.length} 线索
+            </span>
+          </div>
         </div>
 
         {report.summary.unanalyzed && report.summary.unanalyzed.length > 0 && (
@@ -83,70 +153,137 @@ export function RulesTab({
           </div>
         )}
 
-        {report.findings.length > 0 ? (
+        {groupedRules.length > 0 ? (
           <div className="divide-y divide-[#d8dee4]">
-            {report.findings.map((finding, idx) => {
-              const key = `${finding.rule_id}-${idx}`;
-              const isOpen = expandedKey === key;
-              const meta = catalogMap.get(finding.rule_id);
+            {groupedRules.map((group) => {
+              const isOpen = Boolean(expandedRules[group.ruleId]);
               return (
-                <article key={key}>
+                <article key={group.ruleId}>
                   <button
                     type="button"
-                    onClick={() => setExpandedKey(isOpen ? null : key)}
+                    onClick={() => toggleRule(group.ruleId)}
                     aria-expanded={isOpen}
                     className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[#f6f8fa]"
                   >
                     <span className="shrink-0 text-[#cf222e]">
-                      <DomainIcon domain={ruleDomain(finding.rule_id)} size={16} />
+                      <DomainIcon domain={ruleDomain(group.ruleId)} size={16} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <strong className="text-[13px] font-semibold text-[#1f2328]">
-                          {ruleLabel(finding.rule_id, catalogMap)}
+                          {ruleLabel(group.ruleId, catalogMap)}
                         </strong>
-                        <code className="font-mono text-[11px] text-[#59636e]">{finding.rule_id}</code>
-                        {meta?.gatekeeper && <GatekeeperPill compact />}
+                        <code className="font-mono text-[11px] text-[#59636e]">{group.ruleId}</code>
+                        {group.gatekeeper && <GatekeeperPill compact />}
+                        {group.totalFindings > 1 && (
+                          <span className="rounded-full bg-[#ffebe9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#cf222e]">
+                            ×{group.totalFindings} 命中
+                          </span>
+                        )}
                       </div>
-                      <p className="mt-0.5 truncate text-xs text-[#59636e]">{finding.message}</p>
+                      <p className="mt-0.5 truncate text-xs text-[#59636e]">{group.message}</p>
                     </div>
-                    <SeverityPill severity={finding.severity} />
-                    <span className="shrink-0 text-xs text-[#59636e]">{finding.evidence.length} 证据</span>
+                    <SeverityPill severity={group.severity} />
+                    <span className="shrink-0 text-xs text-[#59636e]">
+                      {group.fileCount} 文件 · {group.totalEvidence} 证据
+                    </span>
                     {isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
                   </button>
 
                   {isOpen && (
-                    <div className="space-y-2.5 border-t border-[#d8dee4] bg-[#f6f8fa] px-4 py-3 text-xs">
-                      <p className="m-0 text-[#1f2328]">
-                        <strong>复核建议：</strong>
-                        {finding.suggested_action}
-                      </p>
+                    <div className="space-y-3 border-t border-[#d8dee4] bg-[#f6f8fa] px-4 py-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="m-0 text-[#1f2328]">
+                          <strong>复核建议：</strong>
+                          {group.suggestedAction}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => onOpenRuleCard(group.ruleId)}
+                          className="primer-btn px-2 py-1 text-xs"
+                        >
+                          查看规则卡片
+                        </button>
+                      </div>
+
                       <div className="space-y-2">
-                        {finding.evidence.map((ev, eIdx) => (
-                          <div
-                            key={`${ev.node_id ?? eIdx}-${eIdx}`}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#d0d7de] bg-white px-3 py-2"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <strong className="block truncate font-mono text-xs text-[#1f2328]">{ev.path}</strong>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[#59636e]">
-                                <code className="rounded bg-[#f6f8fa] px-1.5 py-0.5 font-mono text-[#0969da]">
-                                  {ev.lines.length ? ev.lines.map((l) => `L${l}`).join(", ") : "文件级证据"}
-                                </code>
-                                {ev.node_kind && <span>{ev.node_kind}</span>}
-                                {ev.qualified_name && <span className="font-mono">{ev.qualified_name}</span>}
-                                {evidenceDetail(ev) && <span>· {evidenceDetail(ev)}</span>}
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => onLocate(ev)}
-                              className="primer-btn text-xs"
+                        {group.files.map((fileGroup) => {
+                          const fileOpen = isFileExpanded(group.ruleId, fileGroup, group.fileCount);
+                          return (
+                            <div
+                              key={fileGroup.path}
+                              className="overflow-hidden rounded-md border border-[#d0d7de] bg-white"
                             >
-                              定位代码 <ArrowUpRight size={13} />
-                            </button>
-                          </div>
-                        ))}
+                              <button
+                                type="button"
+                                onClick={() => toggleFile(group.ruleId, fileGroup, group.fileCount)}
+                                aria-expanded={fileOpen}
+                                className="flex w-full items-center justify-between gap-2 bg-[#f6f8fa]/70 px-3 py-2 text-left transition hover:bg-[#eaeef2]/70"
+                              >
+                                <div className="flex min-w-0 flex-1 items-center gap-2">
+                                  {fileOpen ? (
+                                    <ChevronDown size={14} className="shrink-0 text-[#59636e]" />
+                                  ) : (
+                                    <ChevronRight size={14} className="shrink-0 text-[#59636e]" />
+                                  )}
+                                  <FileCode2 size={14} className="shrink-0 text-[#0969da]" />
+                                  <strong className="truncate font-mono text-xs text-[#1f2328]">
+                                    {fileGroup.path}
+                                  </strong>
+                                </div>
+                                <div className="flex shrink-0 items-center gap-2 text-[11px] text-[#59636e]">
+                                  <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[#0969da]">
+                                    {lineRangeLabel(fileGroup)}
+                                  </code>
+                                  <span className="rounded-full bg-[#eaeef2] px-2 py-0.5 font-semibold text-[#1f2328]">
+                                    {fileGroup.entries.length} 处证据
+                                  </span>
+                                </div>
+                              </button>
+
+                              {fileOpen && (
+                                <div className="divide-y divide-[#d8dee4] border-t border-[#d8dee4]">
+                                  {fileGroup.entries.map((entry) => {
+                                    const ev = entry.evidence;
+                                    const lines = ev.lines ?? [];
+                                    const detail = evidenceDetail(ev);
+                                    return (
+                                      <div
+                                        key={`${entry.findingIndex}-${entry.evidenceIndex}-${ev.node_id ?? ""}`}
+                                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                                      >
+                                        <div className="min-w-0 flex-1">
+                                          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#59636e]">
+                                            <code className="rounded bg-[#f6f8fa] px-1.5 py-0.5 font-mono text-[#0969da]">
+                                              {lines.length ? lines.map((l) => `L${l}`).join(", ") : "文件级证据"}
+                                            </code>
+                                            {ev.node_kind && <span>{ev.node_kind}</span>}
+                                            {ev.qualified_name && (
+                                              <span className="font-mono text-[#1f2328]">{ev.qualified_name}</span>
+                                            )}
+                                            {detail && <span>· {detail}</span>}
+                                          </div>
+                                          {entry.finding.message !== group.message && (
+                                            <p className="mt-1 mb-0 text-[11px] text-[#59636e]">
+                                              {entry.finding.message}
+                                            </p>
+                                          )}
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() => onLocate(ev)}
+                                          className="primer-btn text-xs"
+                                        >
+                                          定位代码 <ArrowUpRight size={13} />
+                                        </button>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -237,7 +374,7 @@ export function RulesTab({
                       <code className="block font-mono text-[11px] text-[#59636e]">{rule.rule_id}</code>
                       {st.note && <small className="mt-0.5 block text-[11px] text-[#9a6700]">{st.note}</small>}
                     </td>
-                    <td className="px-3 py-2.5 text-xs text-[#59636e] whitespace-nowrap">{rule.domain_label}</td>
+                    <td className="px-3 py-2.5 text-xs whitespace-nowrap text-[#59636e]">{rule.domain_label}</td>
                     <td className="px-3 py-2.5">
                       <SeverityPill severity={rule.severity} />
                     </td>

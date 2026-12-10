@@ -5,8 +5,12 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
+import socket
 import subprocess
 import sys
+import threading
+import time
+import webbrowser
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +56,12 @@ def configure_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser
         default=3000,
         help="联动启动前端工作台时的监听端口（默认 3000，仅配合 --with-frontend 生效）",
     )
+    parser.add_argument(
+        "--open",
+        dest="open_browser",
+        action="store_true",
+        help="服务就绪后自动在默认浏览器中打开前端工作台（或 OpenAPI 文档）",
+    )
     return parser
 
 
@@ -80,6 +90,10 @@ def _start_frontend_process(*, api_host: str, api_port: int, frontend_port: int)
     frontend_dir = project_root() / "frontend"
     if not (frontend_dir / "package.json").is_file():
         raise FileNotFoundError(f"未找到前端工作台目录: {frontend_dir}")
+    if not (frontend_dir / "node_modules").is_dir():
+        raise FileNotFoundError(
+            f"前端依赖尚未安装（缺少 {frontend_dir / 'node_modules'}），请先运行: npm --prefix frontend ci"
+        )
     npm_bin = shutil.which("npm.cmd") or shutil.which("npm")
     if not npm_bin:
         raise FileNotFoundError("未找到 npm 命令，请确认已安装 Node.js 或省略 --with-frontend 单独启动后端")
@@ -98,12 +112,64 @@ def _start_frontend_process(*, api_host: str, api_port: int, frontend_port: int)
 def _stop_process(proc: subprocess.Popen[Any] | None) -> None:
     if proc is None or proc.poll() is not None:
         return
+    pid = getattr(proc, "pid", None)
+    if os.name == "nt" and isinstance(pid, int) and pid > 0:
+        # On Windows, npm.cmd spawns a child node.exe (Next.js) that proc.terminate() alone can leave orphaned.
+        subprocess.run(
+            ["taskkill", "/PID", str(pid), "/T", "/F"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        try:
+            proc.wait(timeout=5)
+            return
+        except subprocess.TimeoutExpired:
+            pass
+
     proc.terminate()
     try:
         proc.wait(timeout=5)
     except subprocess.TimeoutExpired:
         proc.kill()
         proc.wait(timeout=3)
+
+
+def _wait_and_open_browser(
+    *,
+    host: str,
+    port: int,
+    url: str,
+    stop_event: threading.Event,
+    timeout_seconds: float = 20.0,
+) -> None:
+    probe_host = "127.0.0.1" if host in {"0.0.0.0", "::", "localhost"} else host
+    deadline = time.monotonic() + timeout_seconds
+    while not stop_event.is_set() and time.monotonic() < deadline:
+        try:
+            with socket.create_connection((probe_host, port), timeout=0.5):
+                if not stop_event.is_set():
+                    webbrowser.open(url)
+                return
+        except OSError:
+            stop_event.wait(0.25)
+
+
+def _schedule_browser_open(
+    *,
+    host: str,
+    port: int,
+    url: str,
+    stop_event: threading.Event,
+) -> threading.Thread:
+    thread = threading.Thread(
+        target=_wait_and_open_browser,
+        kwargs={"host": host, "port": port, "url": url, "stop_event": stop_event},
+        name="prisk-browser-open",
+        daemon=True,
+    )
+    thread.start()
+    return thread
 
 
 def run_serve(args: argparse.Namespace) -> int:
@@ -135,11 +201,31 @@ def run_serve(args: argparse.Namespace) -> int:
             print(f"prisk serve error: {exc}", file=sys.stderr)
             return EXIT_ERROR
 
+    browser_host = "127.0.0.1" if args.host in {"0.0.0.0", "::"} else args.host
     print(f"Prisk API v2.0 (FastAPI /api/v1): http://{args.host}:{args.port} [{banner}]")
-    print(f"Health Check: http://{args.host}:{args.port}/api/v1/health")
-    print(f"OpenAPI Docs: http://{args.host}:{args.port}/docs")
+    print(f"Health Check: http://{browser_host}:{args.port}/api/v1/health")
+    print(f"OpenAPI Docs: http://{browser_host}:{args.port}/docs")
     if frontend_proc is not None:
         print(f"Frontend Workbench: http://localhost:{args.frontend_port}")
+
+    stop_open_event = threading.Event()
+    if getattr(args, "open_browser", False):
+        if frontend_proc is not None:
+            target_url = f"http://localhost:{args.frontend_port}"
+            _schedule_browser_open(
+                host="127.0.0.1",
+                port=args.frontend_port,
+                url=target_url,
+                stop_event=stop_open_event,
+            )
+        else:
+            target_url = f"http://{browser_host}:{args.port}/docs"
+            _schedule_browser_open(
+                host=browser_host,
+                port=args.port,
+                url=target_url,
+                stop_event=stop_open_event,
+            )
 
     try:
         if args.reload:
@@ -163,6 +249,7 @@ def run_serve(args: argparse.Namespace) -> int:
     except KeyboardInterrupt:
         pass
     finally:
+        stop_open_event.set()
         _stop_process(frontend_proc)
 
     return EXIT_OK

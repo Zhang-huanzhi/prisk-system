@@ -25,7 +25,9 @@ export function buildFileTree(
   const root: IntermediateDir = { dirs: {}, files: [] };
 
   for (const file of files) {
-    const parts = file.path.split("/");
+    const filePath = file.path ?? file.new_path ?? file.old_path ?? "";
+    if (!filePath) continue;
+    const parts = filePath.split("/");
     let cur = root;
     for (let i = 0; i < parts.length - 1; i++) {
       const segment = parts[i];
@@ -65,15 +67,18 @@ export function buildFileTree(
       });
     }
 
-    const fileEntries = [...dir.files].sort((a, b) => a.path.localeCompare(b.path));
+    const fileEntries = [...dir.files].sort((a, b) =>
+      (a.path ?? "").localeCompare(b.path ?? ""),
+    );
     for (const file of fileEntries) {
-      const parts = file.path.split("/");
+      const filePath = file.path ?? file.new_path ?? file.old_path ?? "";
+      const parts = filePath.split("/");
       result.push({
         kind: "file",
         name: parts[parts.length - 1],
-        fullPath: file.path,
+        fullPath: filePath,
         file,
-        findingCount: findingsByPath.get(file.path) ?? 0,
+        findingCount: findingsByPath.get(filePath) ?? 0,
       });
     }
     return result;

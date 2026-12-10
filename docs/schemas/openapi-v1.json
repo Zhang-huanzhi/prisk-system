@@ -1,0 +1,3219 @@
+{
+  "components": {
+    "schemas": {
+      "ApiErrorBody": {
+        "description": "Canonical structured error body returned by all /api/v1 error responses.",
+        "properties": {
+          "code": {
+            "description": "稳定机器可读错误码，例如 validation_error / ref_not_found",
+            "title": "Code",
+            "type": "string"
+          },
+          "details": {
+            "description": "可选结构化错误明细列表",
+            "items": {
+              "$ref": "#/components/schemas/ApiErrorDetail"
+            },
+            "title": "Details",
+            "type": "array"
+          },
+          "message": {
+            "description": "面向调用方的中文或诊断错误说明",
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "description": "对应的 HTTP 状态码",
+            "maximum": 599.0,
+            "minimum": 400.0,
+            "title": "Status",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "status"
+        ],
+        "title": "ApiErrorBody",
+        "type": "object"
+      },
+      "ApiErrorDetail": {
+        "additionalProperties": true,
+        "description": "Granular validation or diagnostic detail entry attached to an API error.",
+        "properties": {
+          "loc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "出错字段路径，例如 body.path",
+            "title": "Loc"
+          },
+          "message": {
+            "description": "面向开发者的错误详情",
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "机器可读的校验错误类型",
+            "title": "Type"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "ApiErrorDetail",
+        "type": "object"
+      },
+      "AuditConfigModel": {
+        "additionalProperties": true,
+        "description": "Normalized runtime audit configuration snapshot embedded in score basis.",
+        "properties": {
+          "enabled_rules": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Enabled Rules",
+            "type": "array"
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset"
+          },
+          "rule_thresholds": {
+            "$ref": "#/components/schemas/RuleThresholdsModel"
+          },
+          "rule_weights": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Rule Weights",
+            "type": "object"
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/ThresholdsModel"
+          }
+        },
+        "required": [
+          "enabled_rules",
+          "rule_weights",
+          "thresholds"
+        ],
+        "title": "AuditConfigModel",
+        "type": "object"
+      },
+      "AuditConfigRequest": {
+        "description": "Runtime audit configuration override payload.",
+        "properties": {
+          "enabled_rules": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "启用的规则 ID 列表",
+            "title": "Enabled Rules"
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "预设名称：balanced / security_focus / framework_upgrade / daily_review",
+            "title": "Preset"
+          },
+          "rule_thresholds": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "规则内部参数阈值覆盖",
+            "title": "Rule Thresholds"
+          },
+          "rule_weights": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "规则权重覆盖（每条规则 0..5）",
+            "title": "Rule Weights"
+          },
+          "thresholds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThresholdsModel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "复核优先级分段阈值覆盖"
+          }
+        },
+        "title": "AuditConfigRequest",
+        "type": "object"
+      },
+      "BranchAnalysisRequest": {
+        "description": "Execute a read-only three-dot diff analysis between two committed Git refs.",
+        "properties": {
+          "base_ref": {
+            "description": "基准分支名、Tag 或提交 SHA",
+            "minLength": 1,
+            "title": "Base Ref",
+            "type": "string"
+          },
+          "config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditConfigRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "可选运行时配置覆盖"
+          },
+          "head_ref": {
+            "description": "目标分支名、Tag 或提交 SHA",
+            "minLength": 1,
+            "title": "Head Ref",
+            "type": "string"
+          },
+          "project_id": {
+            "description": "通过 /api/v1/projects/load 获得的本地项目 ID",
+            "minLength": 1,
+            "title": "Project Id",
+            "type": "string"
+          },
+          "refresh": {
+            "default": false,
+            "description": "是否绕过快照缓存强制执行 Tier 0 全量分析",
+            "title": "Refresh",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project_id",
+          "base_ref",
+          "head_ref"
+        ],
+        "title": "BranchAnalysisRequest",
+        "type": "object"
+      },
+      "BranchModel": {
+        "properties": {
+          "committed_at": {
+            "title": "Committed At",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "local",
+                  "remote"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Kind"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "sha": {
+            "title": "Sha",
+            "type": "string"
+          },
+          "short_sha": {
+            "title": "Short Sha",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "kind",
+          "sha",
+          "short_sha",
+          "subject",
+          "committed_at"
+        ],
+        "title": "BranchModel",
+        "type": "object"
+      },
+      "BranchReportResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "base_ref": {
+            "title": "Base Ref",
+            "type": "string"
+          },
+          "base_sha": {
+            "title": "Base Sha",
+            "type": "string"
+          },
+          "config_snapshot": {
+            "$ref": "#/components/schemas/ConfigSnapshotModel"
+          },
+          "diff_mode": {
+            "default": "three_dot",
+            "title": "Diff Mode",
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/DiffFileModel"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingModel"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "head_ref": {
+            "title": "Head Ref",
+            "type": "string"
+          },
+          "head_sha": {
+            "title": "Head Sha",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "merge_base_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merge Base Sha"
+          },
+          "project": {
+            "$ref": "#/components/schemas/ProjectSummaryModel"
+          },
+          "repo": {
+            "title": "Repo",
+            "type": "string"
+          },
+          "risk_level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Risk Level"
+          },
+          "rule_outcome_availability": {
+            "anyOf": [
+              {
+                "enum": [
+                  "recorded",
+                  "unavailable"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Rule Outcome Availability"
+          },
+          "rule_outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOutcomeModel"
+            },
+            "title": "Rule Outcomes",
+            "type": "array"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "score": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "integer"
+          },
+          "score_basis": {
+            "$ref": "#/components/schemas/ScoreBasisModel"
+          },
+          "snapshot_meta": {
+            "$ref": "#/components/schemas/SnapshotMetaModel"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ReportSummaryModel"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_version",
+          "status",
+          "snapshot_meta",
+          "config_snapshot",
+          "project",
+          "repo",
+          "title",
+          "author",
+          "base_ref",
+          "head_ref",
+          "base_sha",
+          "head_sha",
+          "score",
+          "risk_level",
+          "score_basis",
+          "summary",
+          "files",
+          "findings",
+          "rule_outcomes",
+          "rule_outcome_availability",
+          "limitations"
+        ],
+        "title": "BranchReportResponse",
+        "type": "object"
+      },
+      "CacheStatsModel": {
+        "properties": {
+          "capacity": {
+            "minimum": 0.0,
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "hit_ratio": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Hit Ratio",
+            "type": "number"
+          },
+          "hits": {
+            "minimum": 0.0,
+            "title": "Hits",
+            "type": "integer"
+          },
+          "max_size": {
+            "minimum": 0.0,
+            "title": "Max Size",
+            "type": "integer"
+          },
+          "misses": {
+            "minimum": 0.0,
+            "title": "Misses",
+            "type": "integer"
+          },
+          "size": {
+            "minimum": 0.0,
+            "title": "Size",
+            "type": "integer"
+          },
+          "tier1_reruns": {
+            "minimum": 0.0,
+            "title": "Tier1 Reruns",
+            "type": "integer"
+          },
+          "tier2_rescores": {
+            "minimum": 0.0,
+            "title": "Tier2 Rescores",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "size",
+          "max_size",
+          "capacity",
+          "hits",
+          "misses",
+          "hit_ratio",
+          "tier1_reruns",
+          "tier2_rescores"
+        ],
+        "title": "CacheStatsModel",
+        "type": "object"
+      },
+      "CacheStatsResponse": {
+        "properties": {
+          "cache": {
+            "$ref": "#/components/schemas/CacheStatsModel"
+          },
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cache"
+        ],
+        "title": "CacheStatsResponse",
+        "type": "object"
+      },
+      "ConfigSnapshotModel": {
+        "properties": {
+          "config_digest": {
+            "title": "Config Digest",
+            "type": "string"
+          },
+          "customized": {
+            "title": "Customized",
+            "type": "boolean"
+          },
+          "disabled_rule_count": {
+            "title": "Disabled Rule Count",
+            "type": "integer"
+          },
+          "disabled_rules": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Disabled Rules",
+            "type": "array"
+          },
+          "enabled_rule_count": {
+            "title": "Enabled Rule Count",
+            "type": "integer"
+          },
+          "enabled_rules": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Enabled Rules",
+            "type": "array"
+          },
+          "preset": {
+            "title": "Preset",
+            "type": "string"
+          },
+          "preset_name": {
+            "title": "Preset Name",
+            "type": "string"
+          },
+          "rule_thresholds": {
+            "$ref": "#/components/schemas/RuleThresholdsModel"
+          },
+          "rule_weights": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Rule Weights",
+            "type": "object"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/ThresholdsModel"
+          }
+        },
+        "required": [
+          "schema_version",
+          "preset",
+          "preset_name",
+          "customized",
+          "config_digest",
+          "enabled_rule_count",
+          "disabled_rule_count",
+          "enabled_rules",
+          "disabled_rules",
+          "rule_weights",
+          "thresholds"
+        ],
+        "title": "ConfigSnapshotModel",
+        "type": "object"
+      },
+      "DeepControlFlowThresholdModel": {
+        "additionalProperties": true,
+        "description": "Internal parameter threshold for ``code.deep_control_flow``.",
+        "properties": {
+          "max_depth": {
+            "default": 4,
+            "description": "深层控制流触发的最大嵌套深度阈值",
+            "title": "Max Depth",
+            "type": "integer"
+          }
+        },
+        "title": "DeepControlFlowThresholdModel",
+        "type": "object"
+      },
+      "DiffFileModel": {
+        "additionalProperties": true,
+        "properties": {
+          "additions": {
+            "default": 0,
+            "title": "Additions",
+            "type": "integer"
+          },
+          "binary": {
+            "default": false,
+            "title": "Binary",
+            "type": "boolean"
+          },
+          "deletions": {
+            "default": 0,
+            "title": "Deletions",
+            "type": "integer"
+          },
+          "hunks": {
+            "items": {
+              "$ref": "#/components/schemas/HunkModel"
+            },
+            "title": "Hunks",
+            "type": "array"
+          },
+          "is_python": {
+            "default": false,
+            "title": "Is Python",
+            "type": "boolean"
+          },
+          "new_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Path"
+          },
+          "old_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Path"
+          },
+          "parse_errors": {
+            "items": {
+              "$ref": "#/components/schemas/ParseErrorModel"
+            },
+            "title": "Parse Errors",
+            "type": "array"
+          },
+          "parse_status": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Parse Status",
+            "type": "object"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "DiffFileModel",
+        "type": "object"
+      },
+      "DiffLineModel": {
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "context",
+                  "add",
+                  "delete"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Kind"
+          },
+          "new_line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Line"
+          },
+          "old_line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Line"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "DiffLineModel",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "description": "Top-level unified error envelope.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ApiErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "EvidenceModel": {
+        "additionalProperties": true,
+        "properties": {
+          "lines": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "node_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Kind"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "qualified_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualified Name"
+          },
+          "source_segment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Segment"
+          },
+          "structural_change_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structural Change Type"
+          }
+        },
+        "title": "EvidenceModel",
+        "type": "object"
+      },
+      "FindingModel": {
+        "additionalProperties": true,
+        "properties": {
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceModel"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "suggested_action": {
+            "title": "Suggested Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id",
+          "severity",
+          "message",
+          "suggested_action"
+        ],
+        "title": "FindingModel",
+        "type": "object"
+      },
+      "GatekeeperHitModel": {
+        "additionalProperties": true,
+        "properties": {
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "operation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operation"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id"
+        ],
+        "title": "GatekeeperHitModel",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HardcodedSecretThresholdModel": {
+        "additionalProperties": true,
+        "description": "Internal parameter threshold for ``code.hardcoded_secret``.",
+        "properties": {
+          "min_length": {
+            "default": 8,
+            "description": "硬编码凭据触发的最小字面量长度阈值",
+            "title": "Min Length",
+            "type": "integer"
+          }
+        },
+        "title": "HardcodedSecretThresholdModel",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "api_version": {
+            "const": "v1",
+            "default": "v1",
+            "description": "当前 REST API 版本号",
+            "title": "Api Version",
+            "type": "string"
+          },
+          "samples_loaded": {
+            "description": "当前已加载的冻结体验样本 PR 数量",
+            "minimum": 0.0,
+            "title": "Samples Loaded",
+            "type": "integer"
+          },
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "description": "Prisk 后端版本号",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "samples_loaded"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "HunkModel": {
+        "additionalProperties": true,
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/DiffLineModel"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "new_count": {
+            "title": "New Count",
+            "type": "integer"
+          },
+          "new_start": {
+            "title": "New Start",
+            "type": "integer"
+          },
+          "old_count": {
+            "title": "Old Count",
+            "type": "integer"
+          },
+          "old_start": {
+            "title": "Old Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "old_start",
+          "old_count",
+          "new_start",
+          "new_count"
+        ],
+        "title": "HunkModel",
+        "type": "object"
+      },
+      "OutcomeObjectModel": {
+        "additionalProperties": true,
+        "properties": {
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          }
+        },
+        "title": "OutcomeObjectModel",
+        "type": "object"
+      },
+      "ParseErrorModel": {
+        "additionalProperties": true,
+        "properties": {
+          "column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          }
+        },
+        "title": "ParseErrorModel",
+        "type": "object"
+      },
+      "PresetItemModel": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled_rule_count": {
+            "title": "Enabled Rule Count",
+            "type": "integer"
+          },
+          "enabled_rules": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Enabled Rules",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "preset": {
+            "title": "Preset",
+            "type": "string"
+          },
+          "rule_thresholds": {
+            "$ref": "#/components/schemas/RuleThresholdsModel"
+          },
+          "rule_weights": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Rule Weights",
+            "type": "object"
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/ThresholdsModel"
+          }
+        },
+        "required": [
+          "preset",
+          "name",
+          "description",
+          "enabled_rule_count",
+          "enabled_rules",
+          "rule_weights",
+          "thresholds"
+        ],
+        "title": "PresetItemModel",
+        "type": "object"
+      },
+      "PresetsResponse": {
+        "properties": {
+          "default_preset": {
+            "title": "Default Preset",
+            "type": "string"
+          },
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/PresetItemModel"
+            },
+            "title": "Presets",
+            "type": "array"
+          },
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "default_preset",
+          "presets"
+        ],
+        "title": "PresetsResponse",
+        "type": "object"
+      },
+      "ProjectBranchesResponse": {
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/ProjectModel"
+          },
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "ProjectBranchesResponse",
+        "type": "object"
+      },
+      "ProjectLoadRequest": {
+        "description": "Register and inspect a local Git working tree root.",
+        "properties": {
+          "path": {
+            "description": "本地 Git 仓库工作树根目录绝对路径",
+            "minLength": 1,
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "ProjectLoadRequest",
+        "type": "object"
+      },
+      "ProjectLoadResponse": {
+        "properties": {
+          "errors": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "project": {
+            "$ref": "#/components/schemas/ProjectModel"
+          },
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "ProjectLoadResponse",
+        "type": "object"
+      },
+      "ProjectModel": {
+        "additionalProperties": true,
+        "properties": {
+          "branches": {
+            "items": {
+              "$ref": "#/components/schemas/BranchModel"
+            },
+            "title": "Branches",
+            "type": "array"
+          },
+          "current_branch": {
+            "title": "Current Branch",
+            "type": "string"
+          },
+          "current_head": {
+            "title": "Current Head",
+            "type": "string"
+          },
+          "default_branch": {
+            "title": "Default Branch",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "name",
+          "path",
+          "default_branch",
+          "current_head",
+          "current_branch",
+          "branches"
+        ],
+        "title": "ProjectModel",
+        "type": "object"
+      },
+      "ProjectSummaryModel": {
+        "additionalProperties": true,
+        "description": "Project metadata embedded in branch audit reports (supports both registered and ad-hoc repos).",
+        "properties": {
+          "branches": {
+            "items": {
+              "$ref": "#/components/schemas/BranchModel"
+            },
+            "title": "Branches",
+            "type": "array"
+          },
+          "current_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Branch"
+          },
+          "current_head": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Head"
+          },
+          "default_branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Branch"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          }
+        },
+        "required": [
+          "name",
+          "path"
+        ],
+        "title": "ProjectSummaryModel",
+        "type": "object"
+      },
+      "ReportExportRequest": {
+        "description": "Render an audit report into Markdown or JSON with a sealed config snapshot.",
+        "properties": {
+          "format": {
+            "default": "md",
+            "description": "导出格式：md 或 json",
+            "enum": [
+              "md",
+              "json"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "report": {
+            "additionalProperties": true,
+            "description": "分析端点返回的分支或样本审计报告对象",
+            "title": "Report",
+            "type": "object"
+          }
+        },
+        "required": [
+          "report"
+        ],
+        "title": "ReportExportRequest",
+        "type": "object"
+      },
+      "ReportSummaryModel": {
+        "additionalProperties": true,
+        "properties": {
+          "additions": {
+            "default": 0,
+            "title": "Additions",
+            "type": "integer"
+          },
+          "business_changed": {
+            "default": false,
+            "title": "Business Changed",
+            "type": "boolean"
+          },
+          "business_files": {
+            "default": 0,
+            "title": "Business Files",
+            "type": "integer"
+          },
+          "deletions": {
+            "default": 0,
+            "title": "Deletions",
+            "type": "integer"
+          },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "files_changed": {
+            "default": 0,
+            "title": "Files Changed",
+            "type": "integer"
+          },
+          "finding_count": {
+            "title": "Finding Count",
+            "type": "integer"
+          },
+          "parse_degraded": {
+            "default": false,
+            "title": "Parse Degraded",
+            "type": "boolean"
+          },
+          "test_changed": {
+            "default": false,
+            "title": "Test Changed",
+            "type": "boolean"
+          },
+          "test_cochanged": {
+            "default": false,
+            "title": "Test Cochanged",
+            "type": "boolean"
+          },
+          "test_collaboration_gap": {
+            "default": false,
+            "title": "Test Collaboration Gap",
+            "type": "boolean"
+          },
+          "test_files": {
+            "default": 0,
+            "title": "Test Files",
+            "type": "integer"
+          },
+          "unanalyzed": {
+            "items": {
+              "$ref": "#/components/schemas/UnanalyzedItemModel"
+            },
+            "title": "Unanalyzed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "finding_count"
+        ],
+        "title": "ReportSummaryModel",
+        "type": "object"
+      },
+      "RuleCatalogItemModel": {
+        "additionalProperties": true,
+        "properties": {
+          "applicable_scope": {
+            "title": "Applicable Scope",
+            "type": "string"
+          },
+          "default_weight": {
+            "title": "Default Weight",
+            "type": "integer"
+          },
+          "dependency_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dependency Level"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "domain_label": {
+            "title": "Domain Label",
+            "type": "string"
+          },
+          "enabled_by_default": {
+            "title": "Enabled By Default",
+            "type": "boolean"
+          },
+          "evidence_type": {
+            "title": "Evidence Type",
+            "type": "string"
+          },
+          "gatekeeper": {
+            "title": "Gatekeeper",
+            "type": "boolean"
+          },
+          "gatekeeper_condition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gatekeeper Condition"
+          },
+          "lifecycle": {
+            "title": "Lifecycle",
+            "type": "string"
+          },
+          "limitations": {
+            "title": "Limitations",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "params": {
+            "items": {
+              "$ref": "#/components/schemas/RuleParamModel"
+            },
+            "title": "Params",
+            "type": "array"
+          },
+          "references": {
+            "items": {
+              "type": "string"
+            },
+            "title": "References",
+            "type": "array"
+          },
+          "risk_nature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Nature"
+          },
+          "rule_family": {
+            "title": "Rule Family",
+            "type": "string"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "suggested_action": {
+            "title": "Suggested Action",
+            "type": "string"
+          },
+          "trigger": {
+            "title": "Trigger",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id",
+          "name",
+          "domain",
+          "domain_label",
+          "rule_family",
+          "lifecycle",
+          "severity",
+          "evidence_type",
+          "gatekeeper",
+          "trigger",
+          "applicable_scope",
+          "suggested_action",
+          "limitations",
+          "default_weight",
+          "enabled_by_default"
+        ],
+        "title": "RuleCatalogItemModel",
+        "type": "object"
+      },
+      "RuleCatalogResponse": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "domains": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Domains",
+            "type": "object"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleCatalogItemModel"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "domains",
+          "rules"
+        ],
+        "title": "RuleCatalogResponse",
+        "type": "object"
+      },
+      "RuleOutcomeModel": {
+        "additionalProperties": true,
+        "properties": {
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOutcomeReasonModel"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "Hit",
+              "NotFound",
+              "Unanalyzed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id",
+          "state"
+        ],
+        "title": "RuleOutcomeModel",
+        "type": "object"
+      },
+      "RuleOutcomeReasonModel": {
+        "additionalProperties": true,
+        "properties": {
+          "objects": {
+            "items": {
+              "$ref": "#/components/schemas/OutcomeObjectModel"
+            },
+            "title": "Objects",
+            "type": "array"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RuleOutcomeReasonModel",
+        "type": "object"
+      },
+      "RuleParamModel": {
+        "additionalProperties": true,
+        "properties": {
+          "default": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "RuleParamModel",
+        "type": "object"
+      },
+      "RuleThresholdsModel": {
+        "additionalProperties": true,
+        "description": "Typed map of tunable internal rule parameters (extensible via extra keys).",
+        "properties": {
+          "code.deep_control_flow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeepControlFlowThresholdModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "code.hardcoded_secret": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HardcodedSecretThresholdModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "RuleThresholdsModel",
+        "type": "object"
+      },
+      "SampleAnalyzeRequest": {
+        "description": "Re-evaluate a frozen NetBox sample PR under an optional runtime configuration.",
+        "properties": {
+          "config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditConfigRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "可选运行时配置覆盖"
+          }
+        },
+        "title": "SampleAnalyzeRequest",
+        "type": "object"
+      },
+      "SampleCountsModel": {
+        "properties": {
+          "analyzable": {
+            "title": "Analyzable",
+            "type": "integer"
+          },
+          "cohorts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Cohorts",
+            "type": "object"
+          },
+          "excluded": {
+            "title": "Excluded",
+            "type": "integer"
+          },
+          "gatekeeper_lift_prs": {
+            "default": 0,
+            "title": "Gatekeeper Lift Prs",
+            "type": "integer"
+          },
+          "levels": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Levels",
+            "type": "object"
+          },
+          "records": {
+            "title": "Records",
+            "type": "integer"
+          },
+          "with_findings": {
+            "title": "With Findings",
+            "type": "integer"
+          },
+          "without_findings": {
+            "title": "Without Findings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "records",
+          "analyzable",
+          "excluded",
+          "with_findings",
+          "without_findings",
+          "levels"
+        ],
+        "title": "SampleCountsModel",
+        "type": "object"
+      },
+      "SampleDatasetResponse": {
+        "properties": {
+          "config_snapshot": {
+            "$ref": "#/components/schemas/ConfigSnapshotModel"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/SampleCountsModel"
+          },
+          "default_pr_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Pr Number"
+          },
+          "default_preset": {
+            "title": "Default Preset",
+            "type": "string"
+          },
+          "prs": {
+            "items": {
+              "$ref": "#/components/schemas/SamplePRItemModel"
+            },
+            "title": "Prs",
+            "type": "array"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleCatalogItemModel"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "sample_source": {
+            "title": "Sample Source",
+            "type": "string"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_version",
+          "sample_source",
+          "default_preset",
+          "config_snapshot",
+          "counts",
+          "rules",
+          "prs"
+        ],
+        "title": "SampleDatasetResponse",
+        "type": "object"
+      },
+      "SamplePRItemModel": {
+        "properties": {
+          "additions": {
+            "title": "Additions",
+            "type": "integer"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "cohort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort"
+          },
+          "deletions": {
+            "title": "Deletions",
+            "type": "integer"
+          },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "finding_count": {
+            "title": "Finding Count",
+            "type": "integer"
+          },
+          "gatekeeper_lift": {
+            "default": false,
+            "title": "Gatekeeper Lift",
+            "type": "boolean"
+          },
+          "pr_number": {
+            "title": "Pr Number",
+            "type": "integer"
+          },
+          "repo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repo"
+          },
+          "risk_level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Risk Level"
+          },
+          "score": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "pr_number",
+          "title",
+          "status",
+          "score",
+          "risk_level",
+          "finding_count",
+          "domains",
+          "additions",
+          "deletions"
+        ],
+        "title": "SamplePRItemModel",
+        "type": "object"
+      },
+      "SampleReportResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "base_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Sha"
+          },
+          "cohort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort"
+          },
+          "config_snapshot": {
+            "$ref": "#/components/schemas/ConfigSnapshotModel"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/DiffFileModel"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingModel"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "head_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Sha"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "merged_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merged At"
+          },
+          "pr_number": {
+            "title": "Pr Number",
+            "type": "integer"
+          },
+          "repo": {
+            "title": "Repo",
+            "type": "string"
+          },
+          "risk_level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Risk Level"
+          },
+          "rule_outcome_availability": {
+            "anyOf": [
+              {
+                "enum": [
+                  "recorded",
+                  "unavailable"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Rule Outcome Availability"
+          },
+          "rule_outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOutcomeModel"
+            },
+            "title": "Rule Outcomes",
+            "type": "array"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "score": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "integer"
+          },
+          "score_basis": {
+            "$ref": "#/components/schemas/ScoreBasisModel"
+          },
+          "score_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Label"
+          },
+          "snapshot_meta": {
+            "$ref": "#/components/schemas/SnapshotMetaModel"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ReportSummaryModel"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "schema_version",
+          "snapshot_meta",
+          "config_snapshot",
+          "status",
+          "repo",
+          "pr_number",
+          "title",
+          "score",
+          "risk_level",
+          "score_basis",
+          "summary",
+          "files",
+          "findings",
+          "rule_outcomes",
+          "rule_outcome_availability",
+          "limitations"
+        ],
+        "title": "SampleReportResponse",
+        "type": "object"
+      },
+      "ScoreBasisModel": {
+        "additionalProperties": true,
+        "properties": {
+          "configuration": {
+            "$ref": "#/components/schemas/AuditConfigModel"
+          },
+          "earned_points": {
+            "title": "Earned Points",
+            "type": "integer"
+          },
+          "gatekeeper_finding_rule_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gatekeeper Finding Rule Ids",
+            "type": "array"
+          },
+          "gatekeeper_lift": {
+            "default": false,
+            "title": "Gatekeeper Lift",
+            "type": "boolean"
+          },
+          "gatekeeper_structural_hits": {
+            "items": {
+              "$ref": "#/components/schemas/GatekeeperHitModel"
+            },
+            "title": "Gatekeeper Structural Hits",
+            "type": "array"
+          },
+          "gatekeeper_structural_rule_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gatekeeper Structural Rule Ids",
+            "type": "array"
+          },
+          "matched_rule_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Matched Rule Ids",
+            "type": "array"
+          },
+          "maximum_points": {
+            "title": "Maximum Points",
+            "type": "integer"
+          },
+          "registry_gatekeeper_rule_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Registry Gatekeeper Rule Ids",
+            "type": "array"
+          },
+          "test_collaboration": {
+            "title": "Test Collaboration",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "earned_points",
+          "maximum_points",
+          "matched_rule_ids",
+          "test_collaboration",
+          "configuration"
+        ],
+        "title": "ScoreBasisModel",
+        "type": "object"
+      },
+      "SnapshotMetaModel": {
+        "properties": {
+          "ast_reused": {
+            "title": "Ast Reused",
+            "type": "boolean"
+          },
+          "cache_hit": {
+            "title": "Cache Hit",
+            "type": "boolean"
+          },
+          "cache_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Key"
+          },
+          "diff_reused": {
+            "title": "Diff Reused",
+            "type": "boolean"
+          },
+          "rerun_tier": {
+            "anyOf": [
+              {
+                "enum": [
+                  "full_run",
+                  "rules_rerun",
+                  "rescore_only"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Rerun Tier"
+          },
+          "rules_reused": {
+            "title": "Rules Reused",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cache_hit",
+          "rerun_tier",
+          "diff_reused",
+          "ast_reused",
+          "rules_reused"
+        ],
+        "title": "SnapshotMetaModel",
+        "type": "object"
+      },
+      "ThresholdsModel": {
+        "description": "Review priority score thresholds separating low / medium / high levels.",
+        "properties": {
+          "high": {
+            "description": "优先复核（high）起始分值，需大于 medium",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "High",
+            "type": "integer"
+          },
+          "medium": {
+            "description": "建议复核（medium）起始分值，需小于 high",
+            "maximum": 99.0,
+            "minimum": 0.0,
+            "title": "Medium",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "medium",
+          "high"
+        ],
+        "title": "ThresholdsModel",
+        "type": "object"
+      },
+      "UnanalyzedItemModel": {
+        "additionalProperties": true,
+        "properties": {
+          "node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Node Ids",
+            "type": "array"
+          },
+          "path": {
+            "default": "",
+            "title": "Path",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "UnanalyzedItemModel",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "本地 Git 分支结构化变更审计与风险复核优先级评估 API（/api/v1 标准边界 · 24 条研究规则 · 4 套校准预设 · 统一错误契约）",
+    "title": "Prisk-System API",
+    "version": "2.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/analysis/branches": {
+      "post": {
+        "operationId": "run_branch_analysis_api_v1_analysis_branches_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BranchAnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchReportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求参数或仓库状态无效"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求的项目、引用、样本或接口不存在"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求载荷 Pydantic 校验失败"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "服务内部错误"
+          }
+        },
+        "summary": "对本地 Git 仓库的 base...head 已提交快照执行三态结构审计",
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/api/v1/cache": {
+      "delete": {
+        "operationId": "clear_cache_api_v1_cache_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheStatsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "服务内部错误"
+          }
+        },
+        "summary": "清空三级分析快照缓存",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/cache/stats": {
+      "get": {
+        "operationId": "cache_stats_api_v1_cache_stats_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheStatsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "服务内部错误"
+          }
+        },
+        "summary": "查看三级分析快照缓存统计",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/config/presets": {
+      "get": {
+        "operationId": "get_presets_api_v1_config_presets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "服务内部错误"
+          }
+        },
+        "summary": "获取 4 套实证校准评分预设",
+        "tags": [
+          "config"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "服务内部错误"
+          }
+        },
+        "summary": "检查服务健康状态与样本包加载情况",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/projects/load": {
+      "post": {
+        "operationId": "load_project_api_v1_projects_load_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectLoadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectLoadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求参数或仓库状态无效"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求载荷 Pydantic 校验失败"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "服务内部错误"
+          }
+        },
+        "summary": "只读校验本地 Git 工作树根目录并枚举分支",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/branches": {
+      "get": {
+        "operationId": "refresh_project_branches_api_v1_projects__project_id__branches_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectBranchesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求参数或仓库状态无效"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求的项目、引用、样本或接口不存在"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "服务内部错误"
+          }
+        },
+        "summary": "刷新已加载本地 Git 项目的分支清单",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/reports/export": {
+      "post": {
+        "operationId": "export_report_api_v1_reports_export_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json; charset=utf-8": {},
+              "text/markdown; charset=utf-8": {},
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "渲染完成的 Markdown 或 JSON 文本"
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求参数或仓库状态无效"
+          },
+          "422": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求载荷 Pydantic 校验失败"
+          },
+          "500": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "服务内部错误"
+          }
+        },
+        "summary": "渲染并导出带固化配置快照的 Markdown 或 JSON 审计报告",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/rules/catalog": {
+      "get": {
+        "operationId": "get_rule_catalog_api_v1_rules_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleCatalogResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "服务内部错误"
+          }
+        },
+        "summary": "获取 24 条活跃研究规则单一事实源目录",
+        "tags": [
+          "config"
+        ]
+      }
+    },
+    "/api/v1/samples": {
+      "get": {
+        "operationId": "list_samples_api_v1_samples_get",
+        "parameters": [
+          {
+            "description": "可选评分预设名",
+            "in": "query",
+            "name": "preset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "可选评分预设名",
+              "title": "Preset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SampleDatasetResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求参数或仓库状态无效"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "服务内部错误"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "依赖资源不可用（例如未加载冻结样本包）"
+          }
+        },
+        "summary": "列出随仓冻结 NetBox 体验样本集",
+        "tags": [
+          "samples"
+        ]
+      }
+    },
+    "/api/v1/samples/{pr_number}": {
+      "get": {
+        "operationId": "get_sample_api_v1_samples__pr_number__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pr_number",
+            "required": true,
+            "schema": {
+              "title": "Pr Number",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "可选评分预设名",
+            "in": "query",
+            "name": "preset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "可选评分预设名",
+              "title": "Preset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SampleReportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求参数或仓库状态无效"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求的项目、引用、样本或接口不存在"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求载荷 Pydantic 校验失败"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "服务内部错误"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "依赖资源不可用（例如未加载冻结样本包）"
+          }
+        },
+        "summary": "获取单个冻结样本 PR 的完整审计报告",
+        "tags": [
+          "samples"
+        ]
+      }
+    },
+    "/api/v1/samples/{pr_number}/analyze": {
+      "post": {
+        "operationId": "analyze_sample_api_v1_samples__pr_number__analyze_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pr_number",
+            "required": true,
+            "schema": {
+              "title": "Pr Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SampleAnalyzeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SampleReportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求参数或仓库状态无效"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求的项目、引用、样本或接口不存在"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求载荷 Pydantic 校验失败"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "服务内部错误"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "依赖资源不可用（例如未加载冻结样本包）"
+          }
+        },
+        "summary": "按自定义运行时策略重算单个冻结样本 PR",
+        "tags": [
+          "samples"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "服务健康检查与三级快照缓存管理",
+      "name": "system"
+    },
+    {
+      "description": "4 套校准预设与 24 条研究规则单一事实源目录",
+      "name": "config"
+    },
+    {
+      "description": "随仓 48 条冻结 NetBox PR 交互体验样本与实时重算",
+      "name": "samples"
+    },
+    {
+      "description": "本地 Git 工作树只读登记与分支枚举",
+      "name": "projects"
+    },
+    {
+      "description": "本地 Git 分支三点 Diff 结构化审计与局部重跑",
+      "name": "analysis"
+    },
+    {
+      "description": "带固化配置快照的 Markdown / JSON 报告导出",
+      "name": "reports"
+    }
+  ]
+}

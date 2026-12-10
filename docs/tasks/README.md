@@ -24,7 +24,7 @@
 
 ## 2. 新建与维护流程
 
-1. **确认编号**：在下方「当前活动任务表」中确认下一个未使用的三位任务编号（当前为 **041**）。任务编号跨版本全局唯一，不重编、不复用。
+1. **确认编号**：在下方「当前活动任务表」中确认下一个未使用的三位任务编号（当前为 **043**）。任务编号跨版本全局唯一，不重编、不复用。
 2. **复制模板**：复制 [`_task-template.md`](_task-template.md) 为 `docs/tasks/NNN-short-name.md`，并按 [`branching-and-tasks.md`](../standards/branching-and-tasks.md) 创建同名一对一分支 `<type>/NNN-short-name`（`<type>` 限 `feat`、`fix`、`docs`、`refactor`、`exp`、`chore`）。
 3. **填写前言与正文**：
    - YAML 前言必填 `task_id`、`target_version`、`title`、`status`（`Proposed` / `In Progress` / `Accepted`）、`branch`、`date`。
@@ -58,5 +58,6 @@
 | 039 | v1.4.0 | Accepted | `docs/039-v14-milestone-closure` | [v1.4 阶段里程碑冻结归档与全仓文档对齐](039-v14-milestone-closure.md) |
 | 040 | v2.0.0 | Accepted | `refactor/040-v2-architecture-and-ux-overhaul` | [v2.0.0 全方面架构去历史化、FastAPI 迁移与前端交互重构](040-v2-architecture-and-ux-overhaul.md) |
 | 041 | v2.0.0 | Accepted | `feat/041-fastapi-boundary-and-developer-cli` | [FastAPI /api/v1 接口层标准化与开发者统一 CLI](041-fastapi-boundary-and-developer-cli.md) |
+| 042 | v2.0.0 | Accepted | `refactor/042-frontend-workbench-modularization` | [前端工作台模块化深化、前后端类型契约打通与大 PR 证据聚合](042-frontend-workbench-modularization.md) |
 
-> 下一个未使用的任务编号为 **042**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
+> 下一个未使用的任务编号为 **043**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
