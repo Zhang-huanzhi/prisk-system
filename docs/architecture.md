@@ -30,7 +30,8 @@ backend/prisk/
 │  ├─ ports.py                  领域端口协议（DiffProvider / SourceLoader / SourceAccessError）
 │  ├─ diff/                     path_classifier.py、parser.py（prisk.diff.v2 三点 Diff 模型）
 │  ├─ ast/                      protocol.py（LanguageParser / ParserRegistry）、python_parser.py（PythonAstParser）、
-│  │                            extractor.py（prisk.structure.v2 语言无关编排）、framework_bases.py
+│  │                            extractor.py（prisk.structure.v2 语言无关编排）、framework_bases.py（原生 DRF/Django 分层闭集）、
+│  │                            base_resolver.py（零配置跨文件/同文件静态基类继承链解析器）
 │  ├─ rules/                    registry.py（RuleRegistry 单一数据源）、catalog.py、base.py、engine.py（prisk.rules.v2）与 6 大领域检测器：
 │  │                            api.py (4) / auth.py (4) / data.py (5) / config.py (1) / code.py (9) / workflow.py (1)
 │  └─ scoring/                  config.py、gatekeeper.py、scorer.py（单轨 24 规则计分）、report_export.py
@@ -41,6 +42,7 @@ backend/prisk/
 │  └─ sample_service.py         48 条冻结 NetBox 体验样本按配置实时重算（输出 prisk.sample-report.v2）
 ├─ adapters/                    外部基础设施边界
 │  ├─ git_client.py             唯一只读 Git 子进程封装与 LocalGitProvider 端口适配器
+│  ├─ project_config.py         可选项目配置加载器（.prisk.toml / pyproject.toml [tool.prisk]，基于 stdlib tomllib）
 │  ├─ jsonl_store.py            JSONL / JSONL.GZ 读写边界
 │  └─ api/                      FastAPI 应用工厂（app.py）、统一错误映射（errors.py）、Pydantic v2 请求/响应契约（schemas.py）、
 │                               依赖注入（dependencies.py）与 /api/v1 分域路由（routers/{system,config,samples,projects,analysis,reports}.py）
@@ -68,7 +70,7 @@ backend/prisk/
   - `daily_review`（日常代码合规，阈值 `8/18`）
   - 24 条规则（含 `workflow.test_collaboration_gap`）全部通过 `enabled_rules` 与 `rule_weights`（0–5）单轨统一控制，无独立协同双轨字段；并支持覆盖 `thresholds`（`medium` / `high`）与规则内部参数 `rule_thresholds`（`code.deep_control_flow.max_depth`、`code.hardcoded_secret.min_length`）。
 - **三级快照局部重跑缓存（`prisk/services/analysis_cache.py`）**：
-  - 按 `f"{repo}:{base_sha}..{head_sha}"` 线程安全缓存 Diff 与 AST 结构对象；
+  - 按 `f"{repo}:{base_sha}..{head_sha}"`（加载自定义项目配置时并入框架配置指纹 `:fw=<digest>`）线程安全缓存 Diff 与 AST 结构对象；
   - `full_run`（Tier 0）：首次分析或 `refresh=true` 时全量执行；
   - `rules_rerun`（Tier 1）：规则开关或 `rule_thresholds` 变化时复用 Diff/AST，仅重跑规则引擎与评分；
   - `rescore_only`（Tier 2）：仅权重或分段阈值变化时毫秒级重算评分。
@@ -90,7 +92,7 @@ backend/prisk/
 ## 稳定契约
 
 - **开发者 CLI（`prisk` / `python -m prisk`）**：
-  - `prisk check base..head`：本地终端与 CI 门禁只读三点 Diff 审计（支持 `text` / `json` / `markdown`、`--preset`、`--config`、`--enable-rule` / `--disable-rule`、`--fail-on high|medium|gatekeeper|none`、`--max-score`，退出码 `0` 通过 / `1` 触发门禁 / `2` 运行错误）；
+  - `prisk check base..head`：本地终端与 CI 门禁只读三点 Diff 审计（支持 `text` / `json` / `markdown`、`--preset`、`--config`、`--project-config`、`--enable-rule` / `--disable-rule`、`--fail-on high|medium|gatekeeper|none`、`--max-score`，退出码 `0` 通过 / `1` 触发门禁 / `2` 运行错误）；
   - `prisk serve`：启动本地 FastAPI `/api/v1` 服务（支持 `--host`、`--port`、`--samples`、`--no-samples`、`--reload`、`--with-frontend`、`--open`；`python -m prisk.cli.web_cli` 保留为兼容代理）；
   - **离线实证评估 CLI**：`python -m prisk.cli.eval_cli`（`golden-bench`、`sync-exclusion`、`check-isolation`、`run-batch`、`aggregate`、`calibration-report`、`distribution-audit`、`build-samples`，与在线入口隔离）；
 - **HTTP API（FastAPI `/api/v1` + 统一错误结构 `{"error": {"code", "message", "status", "details"}}`）**：

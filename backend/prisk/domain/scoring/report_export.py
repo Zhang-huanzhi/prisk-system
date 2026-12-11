@@ -120,6 +120,15 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         lines.append(
             f"- 执行层级：`{meta.get('rerun_tier', 'full_run')}`（cache_hit={bool(meta.get('cache_hit'))}）"
         )
+    fw_res = summary.get("framework_resolution")
+    if isinstance(fw_res, dict) and (
+        fw_res.get("total_classes", 0) > 0 or str(fw_res.get("config_source") or "none") != "none"
+    ):
+        cfg_src = str(fw_res.get("config_source") or "none")
+        cfg_note = "零配置自动模式" if cfg_src == "none" else f"`{cfg_src}`（{fw_res.get('configured_mapping_count', 0)} 条显式映射）"
+        lines.append(
+            f"- 框架基类解析：{cfg_note}；原生 {fw_res.get('native_resolved', 0)} / 自动追踪 {fw_res.get('auto_resolved', 0)} / 配置映射 {fw_res.get('project_configured', 0)} / 未解析 {fw_res.get('unresolved', 0)}"
+        )
 
     thresholds = snapshot.get("thresholds") or {"medium": 6, "high": 16}
     rule_thresholds = snapshot.get("rule_thresholds") or {}

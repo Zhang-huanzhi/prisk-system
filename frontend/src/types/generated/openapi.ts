@@ -575,6 +575,70 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** FrameworkResolutionExampleModel */
+        FrameworkResolutionExampleModel: {
+            /** Base */
+            base: string;
+            /** Chain */
+            chain?: string[];
+            /** Class Name */
+            class_name: string;
+            /** Native Base */
+            native_base: string;
+            /** Source */
+            source: ("auto_resolved" | "project_configured") | string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** FrameworkResolutionSummaryModel */
+        FrameworkResolutionSummaryModel: {
+            /**
+             * Auto Resolved
+             * @default 0
+             */
+            auto_resolved: number;
+            /** Auto Resolved Examples */
+            auto_resolved_examples?: components["schemas"]["FrameworkResolutionExampleModel"][];
+            /**
+             * Config Source
+             * @default none
+             */
+            config_source: string;
+            /**
+             * Configured Mapping Count
+             * @default 0
+             */
+            configured_mapping_count: number;
+            /**
+             * Native Resolved
+             * @default 0
+             */
+            native_resolved: number;
+            /**
+             * Non Framework
+             * @default 0
+             */
+            non_framework: number;
+            /**
+             * Project Configured
+             * @default 0
+             */
+            project_configured: number;
+            /**
+             * Total Classes
+             * @default 0
+             */
+            total_classes: number;
+            /**
+             * Unresolved
+             * @default 0
+             */
+            unresolved: number;
+            /** Unresolved Bases */
+            unresolved_bases?: string[];
+        } & {
+            [key: string]: unknown;
+        };
         /** GatekeeperHitModel */
         GatekeeperHitModel: {
             /** Node Id */
@@ -829,6 +893,7 @@ export interface components {
             files_changed: number;
             /** Finding Count */
             finding_count: number;
+            framework_resolution?: components["schemas"]["FrameworkResolutionSummaryModel"] | null;
             /**
              * Parse Degraded
              * @default false

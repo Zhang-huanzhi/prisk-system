@@ -1,34 +1,64 @@
-# 已知框架基类映射
+# Django / DRF 框架基类解析规范
 
-本页是设计身份表。它回答「最后一段标识符按哪个原生基类理解」。它不是运行时继承解析或 MRO 展开。自 Task 020 起，`backend/prisk/domain/framework_bases.py` 按本表做最后一段整段相等解析，并写入结构节点；表外名字仍按 Unanalyzed 处理，不扩大 Hit。
+本页定义 Prisk-System 的框架基类身份判定闭集、零配置静态继承链解析边界与可选项目配置机制。
 
-[核心蓝图](../blueprint.md) 把 NetBox 写成主实证对象，框架语义优先是 Django / DRF。014 起，若干卡片只把最后一段与原生名字整段相等当作身份，于是 `PrimaryModelSerializer`、`NetBoxModelViewSet`、`NetBoxModel` 落在 Unanalyzed。017 用本表写明哪些已经点名的项目基类按原生基类对待。表外的名字仍然 Unanalyzed。这不是静默放宽，也不是把后缀「像不像」算进去。
+自 Task 043 起，`backend/prisk/domain/ast/framework_bases.py` **不再硬编码任何特定业务仓库（如 NetBox）的私有基类**，仅保留完整的原生 Django / DRF 基类闭集；仓库内部的二次封装基类由 `backend/prisk/domain/ast/base_resolver.py` 在零配置下自动静态追踪，第三方依赖包或动态继承等静态不可达场景则通过完全可选的 `.prisk.toml` / `pyproject.toml` 声明覆盖。
 
-## 怎么匹配
+---
 
-类语句基类表达式按点号拆开，取最后一段。该段必须与下表左列整段相等，才使用右列。子串、后缀和「看起来像 ModelViewSet」都不算。不打开其他文件的 `class` 语句，不展开 MRO，不解析 import 别名。
+## 1. 原生 Django / DRF 基类分层闭集
 
-别名、星号导入，或最后一段读不出来时，记 `missing_framework_context` 或 `unsupported_stage04_details`，与各卡片原有的缺口原因一致。不记 Hit，也不记 NotFound。
+| 语义分组 | 原生基类闭集 | 适用规则 |
+| :--- | :--- | :--- |
+| **Serializer 族** (`NATIVE_SERIALIZER_BASES`) | `BaseSerializer`、`Serializer`、`ModelSerializer`、`HyperlinkedModelSerializer`、`ListSerializer` | `api.drf_public_parameter_added`、`api.drf_public_parameter_removed` |
+| **ViewSet 族** (`NATIVE_VIEWSET_BASES`) | `ViewSetMixin`、`ViewSet`、`GenericViewSet`、`ModelViewSet`、`ReadOnlyModelViewSet` | `api.drf_viewset_action_changed`、`auth.drf_queryset_scope_tighten_bypassed` |
+| **DRF 通用视图族** (`NATIVE_GENERIC_VIEW_BASES`) | `GenericAPIView`、`CreateAPIView`、`ListAPIView`、`RetrieveAPIView`、`DestroyAPIView`、`UpdateAPIView`、`ListCreateAPIView`、`RetrieveUpdateAPIView`、`RetrieveDestroyAPIView`、`RetrieveUpdateDestroyAPIView` | `auth.drf_queryset_scope_tighten_bypassed`（与 ViewSet 族共同构成 `NATIVE_QUERYSET_VIEW_BASES`） |
+| **APIView 基类** (`NATIVE_API_VIEW_BASES`) | `APIView` | 作为已知原生基类记录，不触发 ViewSet 或 `get_queryset` 规则 |
+| **Django Model 族** (`NATIVE_MODEL_BASES`) | `Model`、`AbstractBaseUser`、`AbstractUser` | `data.django_field_rename_without_db_column` |
+| **非框架内建基类** (`NON_FRAMEWORK_BUILTIN_BASES`) | `object`、`ABC`、`Protocol`、`Generic`、`Enum`、`IntEnum`、`StrEnum`、`NamedTuple`、`TypedDict`、`Exception`、`BaseException` | 静态确认为非框架类，不产生 `missing_framework_context` 误报缺口 |
 
-## 映射
+---
 
-| 最后一段 | 设计上视为 | 适用规则 | 说明 |
-| --- | --- | --- | --- |
-| `PrimaryModelSerializer` | `ModelSerializer` | `api.drf_public_parameter_added`，`api.drf_public_parameter_removed` | 仓库卡片和先导记录已经用这个名字表示 NetBox 的模型序列化器基类。按 `ModelSerializer` 的显式类体字段理解，不按「纯 `Serializer` 且省略 `required` 时默认必填」理解。 |
-| `NetBoxModelViewSet` | `ModelViewSet` | `api.drf_viewset_action_changed`，`auth.drf_queryset_scope_tighten_bypassed` | 所有者指定的 ViewSet 身份。动作增减，以及 `get_queryset` 返回未过滤 `objects.all()`，按 `ModelViewSet` 的卡片条件判断。 |
-| `NetBoxModel` | `Model` | `data.django_field_rename_without_db_column` | 与上两行同一类「最后一段身份」。字段改名规则的直接基类因此包含这一段。 |
+## 2. 零配置静态继承链解析边界
 
-原生闭集仍然有效，不必先出现在这张表里：`Serializer`、`ModelSerializer`、`ViewSet`、`GenericViewSet`、`ModelViewSet`、`ReadOnlyModelViewSet`、`Model`。映射只增加上表三行。
+引擎在**严守三态诚实性、绝不依据类名后缀（如 `*ViewSet`、`*Serializer`）瞎猜**的前提下，按以下优先级自动解析每个 Python 类的基类：
 
-## 明确不在表内
+1. **可选项目配置显式映射**：命中 `.prisk.toml` 或 `pyproject.toml` 中的 `[framework.base_mappings]`（支持完整表达式或末段标识符精确匹配）；
+2. **显式原生框架导入（含 `import ... as ...` 别名）**：识别来自 `rest_framework.*`、`django.db.models*`、`django.contrib.auth.models*`、`django.contrib.gis.db.models*` 的原生类及其本地别名；
+3. **同文件类定义与别名追踪**：追踪当前文件内多层父类继承与顶层类别名赋值；
+4. **仓内跨文件按需静态追踪**：通过只读 `SourceLoader` 端口读取同一提交快照中的相对导入、绝对导入（支持基于变更路径自动推断 `src/`、`backend/`、`app/` 及项目包根）与 `__init__.py` 重导出链；
+   - 默认受最大深度 `max_depth = 6`、单侧最大外部文件预算 `max_files_per_side = 64` 与循环继承检测保护；
+   - 若所有父类均静态终止于无父类普通类或 `NON_FRAMEWORK_BUILTIN_BASES`，则标记为 `non_framework`，不制造虚假缺口；
+5. **诚实降级**：第三方已安装包（仓库内无源码）、星号导入（`from ... import *`）、动态调用基类、循环继承或超出深度预算时，标记为 `unlisted` / `unreadable`，由规则层输出 `Unanalyzed (missing_framework_context)`。
 
-- `RackBaseSerializer`。先导记录只说明它不是直接名称 `Serializer`。没有人把它写成哪一个原生基类。仍是 Unanalyzed。
-- `restrict_queryset`。这是方法名，不是基类。查询集规则不因本表把「去掉 `restrict_queryset`」单独记成 Hit。返回值若不是未过滤的 `objects.all()`，仍按那张卡片的原条件处理。
-- 任何其他自定义基类，包括名字里带有 `Serializer`、`ViewSet` 或 `Model` 的项目类。未写入本表就是 Unanalyzed。
-- 本表不声称这些类在某一版 NetBox 源码里的 MRO 已经被自动证明。身份是整段名字对照，供设计和以后的检测器使用。
+---
 
-## 和 Hit 的关系
+## 3. 可选项目进阶配置（默认无感）
 
-设计 Hit 仍然要满足各卡片自己的触发条件。映射只解决「这个类算不算那条规则的适用表面」。例如 `PrimaryModelSerializer` 上省略 `required` 仍然 Unanalyzed；写出 `required=True` 且没有 `default=` 才进入新增必填规则的设计 Hit。`NetBoxModelViewSet` 上的 `get_queryset` 只有在返回未过滤 `objects.all()` 时才进入查询集规则的设计 Hit。
+大多数二次封装在仓库内部的自定义基类（例如 NetBox 中的 `NetBoxModelViewSet`、`PrimaryModelSerializer`、`NetBoxModel`）无需任何配置即可由零配置解析器自动追踪。
 
-022 起，映射表涉及的 `api.drf_public_parameter_added` / `api.drf_public_parameter_removed` / `auth.drf_queryset_scope_tighten_bypassed` / `data.django_field_rename_without_db_column` 已是 `implemented`（默认权重 0）。解析本身仍不单独产生 Hit。
+仅当项目继承了**第三方依赖包基类**或存在非标准源码根时，才按需在被分析仓库根目录放置 `.prisk.toml`（或在 `pyproject.toml` 中增加 `[tool.prisk.framework]` 段）：
+
+```toml
+# .prisk.toml（完全可选；或在 pyproject.toml 中写作 [tool.prisk.framework]）
+[framework]
+max_depth = 6
+source_roots = ["src", "backend"]
+
+[framework.base_mappings]
+# 仅在第三方包或静态不可达场景按需声明，右侧必须属于原生 Django/DRF 基类闭集
+VendorModelViewSet = "ModelViewSet"
+ThirdPartyModelSerializer = "ModelSerializer"
+ExternalBaseModel = "Model"
+```
+
+发现优先级：`--project-config` 显式参数 → 工作区 `.prisk.toml` → 工作区 `pyproject.toml [tool.prisk]` → 目标 `head` 提交快照 `.prisk.toml` → 目标 `head` 提交快照 `pyproject.toml [tool.prisk]` → 默认零配置模式。
+
+---
+
+## 4. 与规则 Hit 的关系
+
+基类身份解析只决定“该类是否落入对应规则的适用表面”，**不单独产生 Hit**：
+
+- `api.drf_public_parameter_added` 上省略 `required` 的字段仍按规则契约记 `Unanalyzed`；写出 `required=True` 且无 `default=` 才命中；
+- `auth.drf_queryset_scope_tighten_bypassed` 仍要求 `get_queryset` 实际返回未过滤的 `objects.all()`；方法名（如 `restrict_queryset`）本身不构成基类身份，去除该方法但未返回 `objects.all()` 时仍按规则原条件记 `Unanalyzed`。

@@ -230,6 +230,41 @@ class PriskCheckCliTests(unittest.TestCase):
         self.assertEqual(code_bad_rule, check_cli.EXIT_ERROR)
         self.assertIn("未知规则 ID", err_rule)
 
+    def test_check_supports_explicit_project_config_flag(self) -> None:
+        cfg_file = self.repo / "custom-prisk.toml"
+        cfg_file.write_text(
+            '[framework.base_mappings]\nVendorBaseViewSet = "ModelViewSet"\n',
+            encoding="utf-8",
+        )
+        code_ok, out_text, _ = self._run_cli([
+            "check",
+            "main..feature/safe",
+            "--repo",
+            str(self.repo),
+            "--project-config",
+            str(cfg_file),
+            "--no-color",
+        ])
+        self.assertEqual(code_ok, check_cli.EXIT_OK)
+        self.assertIn("Framework:", out_text)
+        self.assertIn("cli:custom-prisk.toml", out_text)
+
+        bad_cfg = self.repo / "bad-prisk.toml"
+        bad_cfg.write_text(
+            '[framework.base_mappings]\nVendorBaseViewSet = "InvalidNativeBase"\n',
+            encoding="utf-8",
+        )
+        code_err, _, err_text = self._run_cli([
+            "check",
+            "main..feature/safe",
+            "--repo",
+            str(self.repo),
+            "--project-config",
+            str(bad_cfg),
+        ])
+        self.assertEqual(code_err, check_cli.EXIT_ERROR)
+        self.assertIn("原生 Django/DRF 基类集合", err_text)
+
 
 class PriskServeCliTests(unittest.TestCase):
     def test_serve_runs_uvicorn_with_app_and_supports_no_samples(self) -> None:

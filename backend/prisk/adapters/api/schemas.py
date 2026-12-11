@@ -440,6 +440,31 @@ class UnanalyzedItemModel(BaseModel):
     node_ids: list[str] = Field(default_factory=list)
 
 
+class FrameworkResolutionExampleModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    class_name: str
+    base: str
+    native_base: str
+    source: Literal["auto_resolved", "project_configured"] | str
+    chain: list[str] = Field(default_factory=list)
+
+
+class FrameworkResolutionSummaryModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    config_source: str = "none"
+    configured_mapping_count: int = 0
+    total_classes: int = 0
+    native_resolved: int = 0
+    auto_resolved: int = 0
+    project_configured: int = 0
+    non_framework: int = 0
+    unresolved: int = 0
+    auto_resolved_examples: list[FrameworkResolutionExampleModel] = Field(default_factory=list)
+    unresolved_bases: list[str] = Field(default_factory=list)
+
+
 class ReportSummaryModel(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -456,6 +481,7 @@ class ReportSummaryModel(BaseModel):
     test_collaboration_gap: bool = False
     parse_degraded: bool = False
     unanalyzed: list[UnanalyzedItemModel] = Field(default_factory=list)
+    framework_resolution: FrameworkResolutionSummaryModel | None = None
 
 
 class BranchReportResponse(BaseModel):

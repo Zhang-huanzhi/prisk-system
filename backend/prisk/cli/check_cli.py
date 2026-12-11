@@ -218,6 +218,21 @@ def render_terminal_report(
         ),
     ]
 
+    fw_res = summary.get("framework_resolution")
+    if isinstance(fw_res, dict) and (
+        fw_res.get("total_classes", 0) > 0 or str(fw_res.get("config_source") or "none") != "none"
+    ):
+        cfg_src = str(fw_res.get("config_source") or "none")
+        cfg_label = "零配置自动模式" if cfg_src == "none" else cfg_src
+        lines.append(
+            "Framework:  "
+            f"native={fw_res.get('native_resolved', 0)}  "
+            f"auto={fw_res.get('auto_resolved', 0)}  "
+            f"configured={fw_res.get('project_configured', 0)}  "
+            f"unresolved={fw_res.get('unresolved', 0)}  "
+            f"[config={cfg_label}]"
+        )
+
     if findings:
         lines.append("")
         lines.append(_paint(f"Findings ({len(findings)}):", "1", use_color=use_color))
@@ -306,6 +321,12 @@ def configure_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser
         help="可选 JSON 策略文件（兼容 AuditConfig、config_snapshot 或导出的 JSON 报告）",
     )
     parser.add_argument(
+        "--project-config",
+        type=Path,
+        default=None,
+        help="可选项目框架配置文件（.prisk.toml 或含 [tool.prisk] 的 pyproject.toml；默认自动发现，零配置可用）",
+    )
+    parser.add_argument(
         "--enable-rule",
         action="append",
         default=[],
@@ -378,6 +399,7 @@ def run_check(args: argparse.Namespace) -> int:
             base_ref,
             head_ref,
             config=config_payload,
+            project_config_path=args.project_config,
             refresh=True,
         )
     except (ProjectError, ValueError, json.JSONDecodeError, OSError) as exc:

@@ -6,6 +6,12 @@ from typing import Any
 
 from ..diff.parser import DIFF_SCHEMA_VERSION
 from ..ports import SourceAccessError, SourceLoader
+from .base_resolver import (
+    BaseResolutionEngine,
+    DEFAULT_FRAMEWORK_CONFIG,
+    FrameworkConfig,
+    summarize_framework_resolution,
+)
 from .protocol import LanguageParser, ParsedStructure, ParserRegistry, StructureError
 from .python_parser import (
     PYTHON_ROLES,
@@ -31,6 +37,8 @@ def _side_result(
     path: str | None,
     side: str,
     changed_lines: list[int],
+    *,
+    base_resolver: BaseResolutionEngine | None = None,
 ) -> dict[str, Any]:
     if path is None:
         return {"status": "absent", "nodes": [], "error": None}
@@ -42,7 +50,16 @@ def _side_result(
             "nodes": [],
             "error": {"code": "git_show_error", "message": str(exc), "side": side, "path": path},
         }
-    parsed = parser.parse_source(source, path, side, changed_lines=changed_lines)
+    if isinstance(parser, PythonAstParser):
+        parsed = parser.parse_source_with_resolver(
+            source,
+            path,
+            side,
+            changed_lines=changed_lines,
+            base_resolver=base_resolver,
+        )
+    else:
+        parsed = parser.parse_source(source, path, side, changed_lines=changed_lines)
     return {
         "status": parsed["status"],
         "nodes": parsed["nodes"],
@@ -55,6 +72,9 @@ def _file_structure(
     diff_record: dict[str, Any],
     source_loader: SourceLoader,
     parser_registry: ParserRegistry,
+    *,
+    base_resolver: BaseResolutionEngine | None = None,
+    head_resolver: BaseResolutionEngine | None = None,
 ) -> dict[str, Any]:
     path = file_item.get("new_path") or file_item.get("old_path")
     role = str(file_item.get("role") or "")
@@ -83,8 +103,24 @@ def _file_structure(
 
     base_path = file_item.get("old_path")
     head_path = file_item.get("new_path")
-    base_result = _side_result(parser, source_loader, diff_record["base_sha"], base_path, "base", base_lines)
-    head_result = _side_result(parser, source_loader, diff_record["head_sha"], head_path, "head", head_lines)
+    base_result = _side_result(
+        parser,
+        source_loader,
+        diff_record["base_sha"],
+        base_path,
+        "base",
+        base_lines,
+        base_resolver=base_resolver,
+    )
+    head_result = _side_result(
+        parser,
+        source_loader,
+        diff_record["head_sha"],
+        head_path,
+        "head",
+        head_lines,
+        base_resolver=head_resolver,
+    )
     result["parse_status"] = {"base": base_result["status"], "head": head_result["status"]}
     for side_result in (base_result, head_result):
         if side_result["error"]:
@@ -115,8 +151,10 @@ def extract_changed_structures(
     *,
     source_loader: SourceLoader | None = None,
     parser_registry: ParserRegistry | None = None,
+    framework_config: FrameworkConfig | None = None,
 ) -> dict[str, Any]:
     """Extract structural AST nodes and diffs for all supported language files in ``diff_record``."""
+    active_fw_config = framework_config or DEFAULT_FRAMEWORK_CONFIG
     source_status = diff_record.get("status")
     empty_summary = {
         "files_attempted": 0,
@@ -124,6 +162,7 @@ def extract_changed_structures(
         "files_degraded": 0,
         "nodes": 0,
         "structural_changes": 0,
+        "framework_resolution": summarize_framework_resolution([], active_fw_config),
     }
     if source_status == "excluded":
         result = _base_record(diff_record, "excluded")
@@ -138,7 +177,27 @@ def extract_changed_structures(
         raise ValueError("必须注入 source_loader 回调函数以读取提交快照源码")
 
     registry = parser_registry or DEFAULT_PARSER_REGISTRY
-    files = [_file_structure(item, diff_record, source_loader, registry) for item in diff_record.get("files", [])]
+    base_resolver = BaseResolutionEngine(
+        source_loader=source_loader,
+        sha=str(diff_record.get("base_sha") or ""),
+        framework_config=active_fw_config,
+    )
+    head_resolver = BaseResolutionEngine(
+        source_loader=source_loader,
+        sha=str(diff_record.get("head_sha") or ""),
+        framework_config=active_fw_config,
+    )
+    files = [
+        _file_structure(
+            item,
+            diff_record,
+            source_loader,
+            registry,
+            base_resolver=base_resolver,
+            head_resolver=head_resolver,
+        )
+        for item in diff_record.get("files", [])
+    ]
     attempted_files = [item for item in files if item.get("language") is not None]
     parsed_files = sum(item["parse_status"].get("file") == "ok" for item in attempted_files)
     degraded_files = sum(item["parse_status"].get("file") == "degraded" for item in attempted_files)
@@ -153,6 +212,7 @@ def extract_changed_structures(
             "files_degraded": degraded_files,
             "nodes": sum(len(item["nodes"]) for item in files),
             "structural_changes": sum(len(item["structural_changes"]) for item in files),
+            "framework_resolution": summarize_framework_resolution(files, active_fw_config),
         },
         "errors": errors,
     })
@@ -163,6 +223,8 @@ __all__ = [
     "DEFAULT_PARSER_REGISTRY",
     "PYTHON_ROLES",
     "STRUCTURE_SCHEMA_VERSION",
+    "BaseResolutionEngine",
+    "FrameworkConfig",
     "LanguageParser",
     "ParsedStructure",
     "ParserRegistry",

@@ -9,6 +9,7 @@ import tokenize
 from collections import Counter, defaultdict
 from typing import Any
 
+from .base_resolver import BaseResolutionEngine, FrameworkConfig, resolve_same_file_class_bases
 from .framework_bases import SENSITIVE_SETTING_NAMES, resolve_class_bases
 from .protocol import ParsedStructure
 
@@ -856,7 +857,14 @@ class _StructureVisitor(ast.NodeVisitor):
         self.control_depth -= 1
 
 
-def parse_python_source(source: str, path: str, side: str) -> ParsedStructure:
+def parse_python_source(
+    source: str,
+    path: str,
+    side: str,
+    *,
+    base_resolver: BaseResolutionEngine | None = None,
+    framework_config: FrameworkConfig | None = None,
+) -> ParsedStructure:
     try:
         tree = ast.parse(source, filename=path, type_comments=True)
     except SyntaxError as exc:
@@ -877,6 +885,10 @@ def parse_python_source(source: str, path: str, side: str) -> ParsedStructure:
     module = ast.Module(body=[], type_ignores=[])
     visitor._add_node("module", module, "<module>", "<module>", f"module:{path}")
     visitor.visit(tree)
+    if base_resolver is not None:
+        base_resolver.resolve_file_classes(path, tree, visitor.nodes)
+    else:
+        resolve_same_file_class_bases(path, tree, visitor.nodes, framework_config=framework_config)
     return {
         "status": "ok",
         "path": path,
@@ -1020,7 +1032,30 @@ class PythonAstParser:
         side: str,
         changed_lines: list[int] | None = None,
     ) -> ParsedStructure:
-        parsed = parse_python_source(source, path, side)
+        return self.parse_source_with_resolver(
+            source,
+            path,
+            side,
+            changed_lines=changed_lines,
+        )
+
+    def parse_source_with_resolver(
+        self,
+        source: str,
+        path: str,
+        side: str,
+        *,
+        changed_lines: list[int] | None = None,
+        base_resolver: BaseResolutionEngine | None = None,
+        framework_config: FrameworkConfig | None = None,
+    ) -> ParsedStructure:
+        parsed = parse_python_source(
+            source,
+            path,
+            side,
+            base_resolver=base_resolver,
+            framework_config=framework_config,
+        )
         if changed_lines is not None:
             parsed["nodes"] = _map_nodes(parsed, changed_lines)
         return parsed

@@ -7,7 +7,7 @@ import re
 import textwrap
 from typing import Any
 
-from ..ast.framework_bases import resolve_class_bases
+from ..ast.framework_bases import NATIVE_MODEL_BASES, classify_class_framework_bases
 from .base import (
     REASON_DETAILS as _REASON_DETAILS,
     REASON_FRAMEWORK as _REASON_FRAMEWORK,
@@ -63,7 +63,6 @@ _TASK_SIGNALS = frozenset({
 })
 _SIGNAL_CONNECT_KEYWORDS = frozenset({"sender", "weak", "dispatch_uid"})
 _CUSTOM_SIGNAL_BINDING = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?:[A-Za-z0-9_.]+\.)?Signal\s*\(")
-_MODEL_NATIVE = frozenset({"Model"})
 
 
 _HIT_SEGMENTS = frozenset({"execute", "executemany", "raw"})
@@ -727,15 +726,7 @@ def _is_field_ctor_name(name: str | None) -> bool:
 
 
 def _class_model_status(klass: dict[str, Any]) -> dict[str, Any]:
-    details = klass.get("details") if isinstance(klass.get("details"), dict) else {}
-    bases = details.get("base_expressions") or details.get("bases") or []
-    resolved = resolve_class_bases(list(bases) if isinstance(bases, list) else [])
-    natives = set(resolved.get("native_or_mapped_bases") or [])
-    if natives & _MODEL_NATIVE:
-        return {"status": "applicable"}
-    if resolved.get("unlisted_last_segments") or resolved.get("has_unreadable_base"):
-        return {"status": "framework"}
-    return {"status": "out"}
+    return classify_class_framework_bases(klass, NATIVE_MODEL_BASES)
 
 
 def _field_ctor_segment(node: dict[str, Any]) -> str | None:

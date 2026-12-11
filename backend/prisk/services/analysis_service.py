@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from ..adapters.git_client import LocalGitProvider, ProjectError, resolve_commit
+from ..adapters.project_config import load_project_framework_config
 from ..domain.ast import extract_changed_structures
 from ..domain.diff import build_change_object, classify_path
 from ..domain.rules import evaluate_rules, rule_domain
@@ -28,6 +29,7 @@ def analyze_branches(
     *,
     project: dict[str, Any] | None = None,
     config: dict[str, Any] | None = None,
+    project_config_path: Path | None = None,
     refresh: bool = False,
     cache: AnalysisSnapshotCache | None = None,
 ) -> dict[str, Any]:
@@ -38,8 +40,21 @@ def analyze_branches(
     if base_sha == head_sha:
         raise ProjectError("same_ref", "base 和 head 指向同一个提交")
 
+    git_provider = LocalGitProvider(repo)
+    framework_config = load_project_framework_config(
+        repo,
+        head_sha=head_sha,
+        source_loader=git_provider.read_source,
+        explicit_config_path=project_config_path,
+    )
+    fw_fp = framework_config.fingerprint()
+
     active_cache = cache or get_analysis_cache()
-    cache_key = f"{repo}:{base_sha}..{head_sha}"
+    cache_key = (
+        f"{repo}:{base_sha}..{head_sha}"
+        if fw_fp == "default"
+        else f"{repo}:{base_sha}..{head_sha}:fw={fw_fp}"
+    )
     config_value = normalize_audit_config(config, default_preset=DEFAULT_PRESET)
     config_snapshot = build_config_snapshot(config or config_value, default_preset=DEFAULT_PRESET)
 
@@ -57,7 +72,6 @@ def analyze_branches(
             "head_sha": head_sha,
             "source": {"base_ref": base_ref, "head_ref": head_ref},
         }
-        git_provider = LocalGitProvider(repo)
         change = build_change_object(record, git_provider, path_mode="generic")
         if change.get("status") != "ok":
             errors = change.get("errors", [])
@@ -82,6 +96,7 @@ def analyze_branches(
         structure = extract_changed_structures(
             change,
             source_loader=git_provider.read_source,
+            framework_config=framework_config,
         )
         rules = evaluate_rules(structure, config_value)
         active_cache.put(cache_key, change, structure, rules, config_value)
@@ -185,6 +200,7 @@ def analyze_branches(
             "unanalyzed": rules.get("summary", {}).get("unanalyzed", []),
             "parse_degraded": structure.get("summary", {}).get("files_degraded", 0) > 0,
             "structures": structure.get("summary", {}),
+            "framework_resolution": structure.get("summary", {}).get("framework_resolution"),
         },
         "files": [
             {
