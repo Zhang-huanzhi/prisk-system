@@ -22,6 +22,7 @@ import {
 } from "@/lib/formatters";
 import type { Evidence, Report, RuleCatalogItem } from "@/types/audit";
 import { DomainIcon, GatekeeperPill, RiskPill, SeverityPill } from "@/components/shared/Badges";
+import { FrameworkResolutionCard } from "@/components/overview/FrameworkResolutionCard";
 
 type Props = {
   report: Report;
@@ -305,6 +306,11 @@ export function OverviewTab({
           )}
         </section>
       </div>
+
+      {/* Zero-Config Framework Base Resolution Diagnostics (Local Branch Reports) */}
+      {report.summary.framework_resolution && (
+        <FrameworkResolutionCard resolution={report.summary.framework_resolution} />
+      )}
     </div>
   );
 }

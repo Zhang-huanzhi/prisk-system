@@ -59,5 +59,6 @@
 | 040 | v2.0.0 | Accepted | `refactor/040-v2-architecture-and-ux-overhaul` | [v2.0.0 全方面架构去历史化、FastAPI 迁移与前端交互重构](040-v2-architecture-and-ux-overhaul.md) |
 | 041 | v2.0.0 | Accepted | `feat/041-fastapi-boundary-and-developer-cli` | [FastAPI /api/v1 接口层标准化与开发者统一 CLI](041-fastapi-boundary-and-developer-cli.md) |
 | 042 | v2.0.0 | Accepted | `refactor/042-frontend-workbench-modularization` | [前端工作台模块化深化、前后端类型契约打通与大 PR 证据聚合](042-frontend-workbench-modularization.md) |
+| 043 | v2.0.0 | Accepted | `feat/043-drf-zero-config-base-resolution` | [DRF 零配置基类自动解析与可选项目配置](043-drf-zero-config-base-resolution.md) |
 
-> 下一个未使用的任务编号为 **043**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
+> 下一个未使用的任务编号为 **044**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。

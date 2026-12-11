@@ -911,6 +911,114 @@
         "title": "FindingModel",
         "type": "object"
       },
+      "FrameworkResolutionExampleModel": {
+        "additionalProperties": true,
+        "properties": {
+          "base": {
+            "title": "Base",
+            "type": "string"
+          },
+          "chain": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Chain",
+            "type": "array"
+          },
+          "class_name": {
+            "title": "Class Name",
+            "type": "string"
+          },
+          "native_base": {
+            "title": "Native Base",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auto_resolved",
+                  "project_configured"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "class_name",
+          "base",
+          "native_base",
+          "source"
+        ],
+        "title": "FrameworkResolutionExampleModel",
+        "type": "object"
+      },
+      "FrameworkResolutionSummaryModel": {
+        "additionalProperties": true,
+        "properties": {
+          "auto_resolved": {
+            "default": 0,
+            "title": "Auto Resolved",
+            "type": "integer"
+          },
+          "auto_resolved_examples": {
+            "items": {
+              "$ref": "#/components/schemas/FrameworkResolutionExampleModel"
+            },
+            "title": "Auto Resolved Examples",
+            "type": "array"
+          },
+          "config_source": {
+            "default": "none",
+            "title": "Config Source",
+            "type": "string"
+          },
+          "configured_mapping_count": {
+            "default": 0,
+            "title": "Configured Mapping Count",
+            "type": "integer"
+          },
+          "native_resolved": {
+            "default": 0,
+            "title": "Native Resolved",
+            "type": "integer"
+          },
+          "non_framework": {
+            "default": 0,
+            "title": "Non Framework",
+            "type": "integer"
+          },
+          "project_configured": {
+            "default": 0,
+            "title": "Project Configured",
+            "type": "integer"
+          },
+          "total_classes": {
+            "default": 0,
+            "title": "Total Classes",
+            "type": "integer"
+          },
+          "unresolved": {
+            "default": 0,
+            "title": "Unresolved",
+            "type": "integer"
+          },
+          "unresolved_bases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unresolved Bases",
+            "type": "array"
+          }
+        },
+        "title": "FrameworkResolutionSummaryModel",
+        "type": "object"
+      },
       "GatekeeperHitModel": {
         "additionalProperties": true,
         "properties": {
@@ -1455,6 +1563,16 @@
           "finding_count": {
             "title": "Finding Count",
             "type": "integer"
+          },
+          "framework_resolution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrameworkResolutionSummaryModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "parse_degraded": {
             "default": false,

@@ -112,6 +112,16 @@ class ArchitectureBoundaryTests(unittest.TestCase):
             self.assertEqual(spec.severity, reg["classification"]["severity"].lower())
             self.assertEqual(spec.gatekeeper, bool(reg["classification"]["gatekeeper"]))
 
+    def test_framework_bases_has_zero_netbox_hardcoding(self) -> None:
+        fb_path = self.prisk_root / "domain" / "ast" / "framework_bases.py"
+        content = fb_path.read_text(encoding="utf-8")
+        for forbidden_base in ("NetBoxModelViewSet", "PrimaryModelSerializer", "NetBoxModel"):
+            self.assertNotIn(
+                forbidden_base,
+                content,
+                f"Generic framework_bases.py must not hardcode repository-specific class {forbidden_base!r}",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

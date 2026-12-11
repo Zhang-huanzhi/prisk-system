@@ -9,27 +9,50 @@ from prisk.domain.ast import parse_python_source
 
 
 class FrameworkBaseMappingTests(unittest.TestCase):
-    def test_last_segment_equality_and_unlisted(self) -> None:
-        self.assertEqual(resolve_framework_base("PrimaryModelSerializer")["native_base"], "ModelSerializer")
-        self.assertEqual(resolve_framework_base("netbox.api.NetBoxModelViewSet")["native_base"], "ModelViewSet")
-        self.assertEqual(resolve_framework_base("NetBoxModel")["status"], "mapped")
+    def test_native_closure_custom_map_and_unlisted(self) -> None:
+        # Native DRF/Django bases resolve directly without any repository-specific hardcoding.
         self.assertEqual(resolve_framework_base("ModelSerializer")["status"], "native")
-        unlisted = resolve_framework_base("RackBaseSerializer")
+        self.assertEqual(resolve_framework_base("HyperlinkedModelSerializer")["native_base"], "HyperlinkedModelSerializer")
+        self.assertEqual(resolve_framework_base("generics.ListCreateAPIView")["native_base"], "ListCreateAPIView")
+        self.assertEqual(resolve_framework_base("auth.models.AbstractUser")["native_base"], "AbstractUser")
+        self.assertEqual(resolve_framework_base("object")["status"], "non_framework")
+
+        # Repository-specific subclasses are not hardcoded in generic layer; without source context they stay unlisted.
+        unlisted = resolve_framework_base("NetBoxModelViewSet")
         self.assertEqual(unlisted["status"], "unlisted")
         self.assertIsNone(unlisted["native_base"])
-        resolved = resolve_class_bases(["PrimaryModelSerializer", "RackBaseSerializer"])
-        self.assertEqual(resolved["native_or_mapped_bases"], ["ModelSerializer"])
-        self.assertEqual(resolved["unlisted_last_segments"], ["RackBaseSerializer"])
 
-    def test_structure_records_mapped_bases(self) -> None:
+        # Optional project-configured mappings resolve deterministically when explicitly supplied.
+        custom = {"ThirdPartyModelViewSet": "ModelViewSet", "LegacySerializer": "ModelSerializer"}
+        configured = resolve_framework_base("pkg.ThirdPartyModelViewSet", custom_base_map=custom)
+        self.assertEqual(configured["status"], "project_configured")
+        self.assertEqual(configured["native_base"], "ModelViewSet")
+
+        resolved = resolve_class_bases(
+            ["LegacySerializer", "UnknownBaseSerializer"],
+            custom_base_map=custom,
+        )
+        self.assertEqual(resolved["native_or_mapped_bases"], ["ModelSerializer"])
+        self.assertEqual(resolved["unlisted_last_segments"], ["UnknownBaseSerializer"])
+
+    def test_structure_records_zero_config_same_file_inheritance(self) -> None:
         source = (
+            "from rest_framework.serializers import ModelSerializer as DRFModelSerializer\n"
+            "\n"
+            "class PrimaryModelSerializer(DRFModelSerializer):\n"
+            "    pass\n"
+            "\n"
             "class DeviceSerializer(PrimaryModelSerializer):\n"
             "    class Meta:\n"
             '        fields = ("id", "name")\n'
         )
         parsed = parse_python_source(source, "api.py", "head")
-        klass = next(node for node in parsed["nodes"] if node["kind"] == "class")
+        klass = next(
+            node for node in parsed["nodes"]
+            if node["kind"] == "class" and node["name"] == "DeviceSerializer"
+        )
         self.assertIn("ModelSerializer", klass["details"]["native_or_mapped_bases"])
+        self.assertEqual(klass["details"]["unlisted_last_segments"], [])
         meta_fields = next(
             node for node in parsed["nodes"]
             if node["kind"] == "field" and node["name"] == "fields"

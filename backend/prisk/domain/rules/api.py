@@ -6,7 +6,11 @@ import ast
 import re
 from typing import Any
 
-from ..ast.framework_bases import resolve_class_bases
+from ..ast.framework_bases import (
+    NATIVE_SERIALIZER_BASES,
+    NATIVE_VIEWSET_BASES,
+    classify_class_framework_bases,
+)
 from .base import (
     REASON_DETAILS as _REASON_DETAILS,
     REASON_FRAMEWORK as _REASON_FRAMEWORK,
@@ -37,9 +41,7 @@ API_RULE_IDS: frozenset[str] = frozenset({
     URL_PATTERN_ID,
 })
 
-_VIEWSET_NATIVE = frozenset({"ViewSet", "GenericViewSet", "ModelViewSet", "ReadOnlyModelViewSet"})
 _STANDARD_ACTIONS = frozenset({"list", "create", "retrieve", "update", "partial_update", "destroy"})
-_SERIALIZER_NATIVE = frozenset({"Serializer", "ModelSerializer"})
 _SUPPORTED_ROUTING_CALLEES = frozenset({"path", "re_path", "register"})
 
 
@@ -76,15 +78,7 @@ def _action_decorator_parts(expression: str, *, truncated: bool) -> dict[str, An
 
 
 def _class_viewset_status(klass: dict[str, Any]) -> dict[str, Any]:
-    details = klass.get("details") if isinstance(klass.get("details"), dict) else {}
-    bases = details.get("base_expressions") or details.get("bases") or []
-    resolved = resolve_class_bases(list(bases) if isinstance(bases, list) else [])
-    natives = set(resolved.get("native_or_mapped_bases") or [])
-    if natives & _VIEWSET_NATIVE:
-        return {"status": "applicable", "bases": natives}
-    if resolved.get("unlisted_last_segments") or resolved.get("has_unreadable_base"):
-        return {"status": "framework", "bases": natives}
-    return {"status": "out"}
+    return classify_class_framework_bases(klass, NATIVE_VIEWSET_BASES)
 
 
 def _collect_viewset(file_item: dict[str, Any], enabled: set[str]) -> tuple[list, list, dict]:
@@ -251,15 +245,7 @@ def _collect_viewset(file_item: dict[str, Any], enabled: set[str]) -> tuple[list
 
 
 def _serializer_status(klass: dict[str, Any]) -> dict[str, Any]:
-    details = klass.get("details") if isinstance(klass.get("details"), dict) else {}
-    bases = details.get("base_expressions") or details.get("bases") or []
-    resolved = resolve_class_bases(list(bases) if isinstance(bases, list) else [])
-    natives = set(resolved.get("native_or_mapped_bases") or [])
-    if natives & _SERIALIZER_NATIVE:
-        return {"status": "applicable", "bases": natives}
-    if resolved.get("unlisted_last_segments") or resolved.get("has_unreadable_base"):
-        return {"status": "framework"}
-    return {"status": "out"}
+    return classify_class_framework_bases(klass, NATIVE_SERIALIZER_BASES)
 
 
 def _required_true_no_default(segment: str, *, truncated: bool, keyword_names: list[Any] | None) -> dict[str, Any]:

@@ -94,7 +94,16 @@ export type ConfigSnapshot = ApiSchemas["ConfigSnapshotModel"];
 export type GatekeeperHit = StripIndex<ApiSchemas["GatekeeperHitModel"]>;
 export type ScoreBasis = StripIndex<ApiSchemas["ScoreBasisModel"]>;
 export type UnanalyzedItem = StripIndex<ApiSchemas["UnanalyzedItemModel"]>;
-export type ReportSummary = StripIndex<ApiSchemas["ReportSummaryModel"]>;
+export type FrameworkResolutionExample = StripIndex<ApiSchemas["FrameworkResolutionExampleModel"]>;
+export type FrameworkResolutionSummary = Omit<
+  StripIndex<ApiSchemas["FrameworkResolutionSummaryModel"]>,
+  "auto_resolved_examples"
+> & {
+  auto_resolved_examples?: FrameworkResolutionExample[];
+};
+export type ReportSummary = Omit<StripIndex<ApiSchemas["ReportSummaryModel"]>, "framework_resolution"> & {
+  framework_resolution?: FrameworkResolutionSummary | null;
+};
 
 export type Branch = ApiSchemas["BranchModel"];
 export type Project = StripIndex<ApiSchemas["ProjectModel"]>;

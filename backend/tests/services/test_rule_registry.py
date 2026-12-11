@@ -371,10 +371,10 @@ class Task017CardContractTests(unittest.TestCase):
         from prisk.domain.rules import RULE_CATALOG
 
         mapping = (KNOWLEDGE_BASE / "known-framework-bases.md").read_text(encoding="utf-8")
-        self.assertIn("PrimaryModelSerializer", mapping)
-        self.assertIn("NetBoxModelViewSet", mapping)
-        self.assertIn("NetBoxModel", mapping)
-        self.assertIn("RackBaseSerializer", mapping)
+        self.assertIn("HyperlinkedModelSerializer", mapping)
+        self.assertIn("GenericAPIView", mapping)
+        self.assertIn(".prisk.toml", mapping)
+        self.assertIn("base_mappings", mapping)
         self.assertIn("restrict_queryset", mapping)
         catalog_ids = {item["rule_id"] for item in RULE_CATALOG}
         self.assertIn("api.drf_viewset_action_changed", catalog_ids)

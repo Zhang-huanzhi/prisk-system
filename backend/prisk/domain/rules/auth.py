@@ -7,7 +7,11 @@ import re
 import textwrap
 from typing import Any
 
-from ..ast.framework_bases import resolve_class_bases
+from ..ast.framework_bases import (
+    NATIVE_QUERYSET_VIEW_BASES,
+    NATIVE_VIEWSET_BASES,
+    classify_class_framework_bases,
+)
 from .base import (
     REASON_DETAILS as _REASON_DETAILS,
     REASON_FRAMEWORK as _REASON_FRAMEWORK,
@@ -45,7 +49,6 @@ _PERM_DECORATORS = frozenset({
     "user_passes_test",
     "staff_member_required",
 })
-_VIEWSET_NATIVE = frozenset({"ViewSet", "GenericViewSet", "ModelViewSet", "ReadOnlyModelViewSet"})
 _OBJECTS_ALL_TRAILING = frozenset({
     "select_related", "prefetch_related", "order_by", "only", "defer", "distinct", "using",
 })
@@ -481,15 +484,7 @@ def _has_super_get_queryset(segment: str, *, truncated: bool) -> bool | None:
 
 
 def _class_viewset_status(klass: dict[str, Any]) -> dict[str, Any]:
-    details = klass.get("details") if isinstance(klass.get("details"), dict) else {}
-    bases = details.get("base_expressions") or details.get("bases") or []
-    resolved = resolve_class_bases(list(bases) if isinstance(bases, list) else [])
-    natives = set(resolved.get("native_or_mapped_bases") or [])
-    if natives & _VIEWSET_NATIVE:
-        return {"status": "applicable", "bases": natives}
-    if resolved.get("unlisted_last_segments") or resolved.get("has_unreadable_base"):
-        return {"status": "framework", "bases": natives}
-    return {"status": "out"}
+    return classify_class_framework_bases(klass, NATIVE_QUERYSET_VIEW_BASES)
 
 
 def _collect_queryset_bypass(file_item: dict[str, Any], enabled: set[str]) -> tuple[list, list, dict]:
@@ -590,9 +585,11 @@ def _collect_queryset_bypass(file_item: dict[str, Any], enabled: set[str]) -> tu
         }
         if super_removed:
             evidence_extra["super_removed"] = True
+        matched_bases = status.get("bases") or set()
+        subject_label = "ViewSet" if (matched_bases & NATIVE_VIEWSET_BASES) else "DRF 视图"
         findings.append(_finding(
             QUERYSET_BYPASS_ID,
-            f"ViewSet {owner} 的 get_queryset 返回未过滤 objects.all。此线索不表示行已对外可见。",
+            f"{subject_label} {owner} 的 get_queryset 返回未过滤 objects.all。此线索不表示行已对外可见。",
             _base_evidence(path, head, **evidence_extra),
             "external_impact",
         ))

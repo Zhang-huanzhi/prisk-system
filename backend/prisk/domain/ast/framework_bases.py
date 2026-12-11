@@ -1,8 +1,10 @@
-"""Known framework base last-segment equality mappings.
+"""Native Django / DRF framework base sets and single-expression base classification.
 
-Reads the design table from docs/rules/known-framework-bases.md as a closed
-equality map. Unlisted last segments stay unresolved (Unanalyzed for rules
-that require a native base).
+This module defines the closed native Django and Django REST Framework base-class
+sets used across AST structure extraction and framework-gated domain rules. It
+contains zero repository-specific hardcoded classes (such as NetBox subclasses);
+project-specific custom bases are resolved via zero-config static inheritance
+tracing (``base_resolver.py``) or optional project configuration (``.prisk.toml``).
 """
 
 from __future__ import annotations
@@ -10,21 +12,75 @@ from __future__ import annotations
 from typing import Any
 
 
-KNOWN_FRAMEWORK_BASE_MAP: dict[str, str] = {
-    "PrimaryModelSerializer": "ModelSerializer",
-    "NetBoxModelViewSet": "ModelViewSet",
-    "NetBoxModel": "Model",
-}
-
-NATIVE_FRAMEWORK_BASES: frozenset[str] = frozenset({
+NATIVE_SERIALIZER_BASES: frozenset[str] = frozenset({
+    "BaseSerializer",
     "Serializer",
     "ModelSerializer",
+    "HyperlinkedModelSerializer",
+    "ListSerializer",
+})
+
+NATIVE_VIEWSET_BASES: frozenset[str] = frozenset({
+    "ViewSetMixin",
     "ViewSet",
     "GenericViewSet",
     "ModelViewSet",
     "ReadOnlyModelViewSet",
-    "Model",
 })
+
+NATIVE_GENERIC_VIEW_BASES: frozenset[str] = frozenset({
+    "GenericAPIView",
+    "CreateAPIView",
+    "ListAPIView",
+    "RetrieveAPIView",
+    "DestroyAPIView",
+    "UpdateAPIView",
+    "ListCreateAPIView",
+    "RetrieveUpdateAPIView",
+    "RetrieveDestroyAPIView",
+    "RetrieveUpdateDestroyAPIView",
+})
+
+NATIVE_API_VIEW_BASES: frozenset[str] = frozenset({
+    "APIView",
+})
+
+NATIVE_QUERYSET_VIEW_BASES: frozenset[str] = NATIVE_VIEWSET_BASES | NATIVE_GENERIC_VIEW_BASES
+
+NATIVE_MODEL_BASES: frozenset[str] = frozenset({
+    "Model",
+    "AbstractBaseUser",
+    "AbstractUser",
+})
+
+NATIVE_FRAMEWORK_BASES: frozenset[str] = (
+    NATIVE_SERIALIZER_BASES
+    | NATIVE_VIEWSET_BASES
+    | NATIVE_GENERIC_VIEW_BASES
+    | NATIVE_API_VIEW_BASES
+    | NATIVE_MODEL_BASES
+)
+
+NON_FRAMEWORK_BUILTIN_BASES: frozenset[str] = frozenset({
+    "object",
+    "ABC",
+    "Protocol",
+    "Generic",
+    "Enum",
+    "IntEnum",
+    "StrEnum",
+    "NamedTuple",
+    "TypedDict",
+    "Exception",
+    "BaseException",
+})
+
+NATIVE_FRAMEWORK_MODULE_PREFIXES: tuple[str, ...] = (
+    "rest_framework",
+    "django.db.models",
+    "django.contrib.auth.models",
+    "django.contrib.gis.db.models",
+)
 
 SENSITIVE_SETTING_NAMES: frozenset[str] = frozenset({
     "SECRET_KEY",
@@ -37,43 +93,152 @@ SENSITIVE_SETTING_NAMES: frozenset[str] = frozenset({
 })
 
 
-def last_segment(expression: str | None) -> str | None:
-    """Return the final dotted identifier segment, or None when unreadable."""
+def is_native_framework_module(module_name: str | None) -> bool:
+    """Return True when ``module_name`` belongs to native DRF or Django model packages."""
+    if not module_name:
+        return False
+    cleaned = module_name.strip()
+    return any(
+        cleaned == prefix or cleaned.startswith(f"{prefix}.")
+        for prefix in NATIVE_FRAMEWORK_MODULE_PREFIXES
+    )
+
+
+def strip_generic_args(expression: str | None) -> str | None:
+    """Strip trailing generic type arguments (e.g. ``Generic[T]`` -> ``Generic``)."""
     if not isinstance(expression, str):
         return None
     text = expression.strip()
     if not text:
         return None
-    if "(" in text:
-        text = text.split("(", 1)[0].strip()
-    if not text:
-        return None
-    segment = text.replace("\\", "/").rsplit(".", 1)[-1].strip()
-    if not segment or not segment.isidentifier():
-        return None
-    return segment
+    if "[" in text:
+        text = text.split("[", 1)[0].strip()
+    return text or None
 
 
-def resolve_framework_base(expression: str | None) -> dict[str, Any]:
-    """Resolve one base expression via last-segment equality."""
+def last_segment(expression: str | None) -> str | None:
+    """Return the final dotted identifier segment, or None when unreadable/dynamic."""
+    text = strip_generic_args(expression)
+    if text is None:
+        return None
+    if "(" in text or ")" in text:
+        return None
+    normalized = text.replace("\\", "/")
+    parts = [part.strip() for part in normalized.split(".")]
+    if not parts or any(not part or not part.isidentifier() for part in parts):
+        return None
+    return parts[-1]
+
+
+def dotted_parts(expression: str | None) -> list[str] | None:
+    """Split a static dotted base expression into validated identifier segments."""
+    text = strip_generic_args(expression)
+    if text is None or "(" in text or ")" in text:
+        return None
+    parts = [part.strip() for part in text.split(".")]
+    if not parts or any(not part or not part.isidentifier() for part in parts):
+        return None
+    return parts
+
+
+def lookup_custom_base(
+    expression: str | None,
+    custom_base_map: dict[str, str] | None,
+) -> str | None:
+    """Match an optional project-configured mapping by exact expression or last segment."""
+    if not custom_base_map:
+        return None
+    clean = strip_generic_args(expression)
+    if clean and clean in custom_base_map:
+        return custom_base_map[clean]
+    segment = last_segment(expression)
+    if segment and segment in custom_base_map:
+        return custom_base_map[segment]
+    return None
+
+
+def resolve_framework_base(
+    expression: str | None,
+    *,
+    custom_base_map: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Resolve one base expression against optional project mappings and native DRF/Django sets."""
     segment = last_segment(expression)
     if segment is None:
-        return {"status": "unreadable", "last_segment": None, "native_base": None}
-    if segment in NATIVE_FRAMEWORK_BASES:
-        return {"status": "native", "last_segment": segment, "native_base": segment}
-    mapped = KNOWN_FRAMEWORK_BASE_MAP.get(segment)
+        return {
+            "status": "unreadable",
+            "last_segment": None,
+            "native_base": None,
+            "native_bases": [],
+            "source": "unreadable",
+        }
+    mapped = lookup_custom_base(expression, custom_base_map)
     if mapped is not None:
-        return {"status": "mapped", "last_segment": segment, "native_base": mapped}
-    return {"status": "unlisted", "last_segment": segment, "native_base": None}
+        return {
+            "status": "project_configured",
+            "last_segment": segment,
+            "native_base": mapped,
+            "native_bases": [mapped],
+            "source": "project_configured",
+        }
+    if segment in NATIVE_FRAMEWORK_BASES:
+        return {
+            "status": "native",
+            "last_segment": segment,
+            "native_base": segment,
+            "native_bases": [segment],
+            "source": "native",
+        }
+    if segment in NON_FRAMEWORK_BUILTIN_BASES:
+        return {
+            "status": "non_framework",
+            "last_segment": segment,
+            "native_base": None,
+            "native_bases": [],
+            "source": "builtin",
+        }
+    return {
+        "status": "unlisted",
+        "last_segment": segment,
+        "native_base": None,
+        "native_bases": [],
+        "source": "unlisted",
+    }
 
 
-def resolve_class_bases(base_expressions: list[str | None] | None) -> dict[str, Any]:
-    """Resolve every class base expression. Unlisted names stay Unanalyzed."""
+def resolve_class_bases(
+    base_expressions: list[str | None] | None,
+    *,
+    custom_base_map: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Resolve every class base expression without cross-file context."""
     expressions = list(base_expressions or [])
-    resolved = [resolve_framework_base(item) for item in expressions]
-    native_or_mapped = [item["native_base"] for item in resolved if item.get("native_base")]
+    resolved = [resolve_framework_base(item, custom_base_map=custom_base_map) for item in expressions]
+    return aggregate_resolved_bases(expressions, resolved)
+
+
+def aggregate_resolved_bases(
+    expressions: list[str | None],
+    resolved: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Aggregate per-base resolution records into the canonical class details payload."""
+    native_or_mapped: list[str] = []
+    seen_natives: set[str] = set()
+    for item in resolved:
+        candidates = item.get("native_bases")
+        if isinstance(candidates, list) and candidates:
+            for base_name in candidates:
+                if isinstance(base_name, str) and base_name and base_name not in seen_natives:
+                    seen_natives.add(base_name)
+                    native_or_mapped.append(base_name)
+        else:
+            single = item.get("native_base")
+            if isinstance(single, str) and single and single not in seen_natives:
+                seen_natives.add(single)
+                native_or_mapped.append(single)
+
     unlisted = [
-        item["last_segment"]
+        str(item["last_segment"])
         for item in resolved
         if item.get("status") == "unlisted" and item.get("last_segment")
     ]
@@ -85,3 +250,27 @@ def resolve_class_bases(base_expressions: list[str | None] | None) -> dict[str, 
         "unlisted_last_segments": unlisted,
         "has_unreadable_base": unreadable,
     }
+
+
+def classify_class_framework_bases(
+    klass: dict[str, Any],
+    target_natives: frozenset[str],
+) -> dict[str, Any]:
+    """Classify a class AST node against ``target_natives`` using pre-resolved details when available."""
+    details = klass.get("details") if isinstance(klass.get("details"), dict) else {}
+    if (
+        isinstance(details.get("resolved_bases"), list)
+        and isinstance(details.get("native_or_mapped_bases"), list)
+    ):
+        resolved_payload = details
+    else:
+        bases = details.get("base_expressions") or details.get("bases") or []
+        resolved_payload = resolve_class_bases(list(bases) if isinstance(bases, list) else [])
+
+    natives = set(resolved_payload.get("native_or_mapped_bases") or [])
+    matched = natives & target_natives
+    if matched:
+        return {"status": "applicable", "bases": matched, "all_natives": natives}
+    if resolved_payload.get("unlisted_last_segments") or resolved_payload.get("has_unreadable_base"):
+        return {"status": "framework", "bases": natives, "all_natives": natives}
+    return {"status": "out", "bases": natives, "all_natives": natives}

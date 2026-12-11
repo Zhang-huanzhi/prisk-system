@@ -1,5 +1,16 @@
 """AST structure extraction domain package with multi-language parser protocol."""
 
+from .base_resolver import (
+    DEFAULT_FRAMEWORK_CONFIG,
+    DEFAULT_MAX_FILES_PER_SIDE,
+    DEFAULT_MAX_RESOLUTION_DEPTH,
+    MAX_RESOLUTION_DEPTH,
+    MIN_RESOLUTION_DEPTH,
+    BaseResolutionEngine,
+    FrameworkConfig,
+    resolve_same_file_class_bases,
+    summarize_framework_resolution,
+)
 from .extractor import (
     DEFAULT_PARSER_REGISTRY,
     PYTHON_ROLES,
@@ -7,9 +18,16 @@ from .extractor import (
     extract_changed_structures,
 )
 from .framework_bases import (
-    KNOWN_FRAMEWORK_BASE_MAP,
+    NATIVE_API_VIEW_BASES,
     NATIVE_FRAMEWORK_BASES,
+    NATIVE_GENERIC_VIEW_BASES,
+    NATIVE_MODEL_BASES,
+    NATIVE_QUERYSET_VIEW_BASES,
+    NATIVE_SERIALIZER_BASES,
+    NATIVE_VIEWSET_BASES,
+    NON_FRAMEWORK_BUILTIN_BASES,
     SENSITIVE_SETTING_NAMES,
+    classify_class_framework_bases,
     last_segment,
     resolve_class_bases,
     resolve_framework_base,
@@ -26,18 +44,32 @@ from .python_parser import (
 )
 
 __all__ = [
+    "DEFAULT_FRAMEWORK_CONFIG",
+    "DEFAULT_MAX_FILES_PER_SIDE",
+    "DEFAULT_MAX_RESOLUTION_DEPTH",
     "DEFAULT_PARSER_REGISTRY",
-    "KNOWN_FRAMEWORK_BASE_MAP",
+    "MAX_RESOLUTION_DEPTH",
+    "MIN_RESOLUTION_DEPTH",
+    "NATIVE_API_VIEW_BASES",
     "NATIVE_FRAMEWORK_BASES",
+    "NATIVE_GENERIC_VIEW_BASES",
+    "NATIVE_MODEL_BASES",
+    "NATIVE_QUERYSET_VIEW_BASES",
+    "NATIVE_SERIALIZER_BASES",
+    "NATIVE_VIEWSET_BASES",
+    "NON_FRAMEWORK_BUILTIN_BASES",
     "PYTHON_EXTENSIONS",
     "PYTHON_ROLES",
     "SENSITIVE_SETTING_NAMES",
     "STRUCTURE_SCHEMA_VERSION",
+    "BaseResolutionEngine",
+    "FrameworkConfig",
     "LanguageParser",
     "ParsedStructure",
     "ParserRegistry",
     "PythonAstParser",
     "StructureError",
+    "classify_class_framework_bases",
     "container_kind",
     "exception_type_names",
     "expr_text",
@@ -47,4 +79,6 @@ __all__ = [
     "parse_python_source",
     "resolve_class_bases",
     "resolve_framework_base",
+    "resolve_same_file_class_bases",
+    "summarize_framework_resolution",
 ]
