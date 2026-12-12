@@ -29,7 +29,7 @@ from tests.support import git, make_temp_dir
 
 
 class ScoringConfigAndSnapshotTests(unittest.TestCase):
-    def test_default_preset_is_balanced_with_23_of_24_rules(self) -> None:
+    def test_default_preset_is_balanced_with_all_36_active_rules(self) -> None:
         self.assertEqual(DEFAULT_PRESET, PRESET_BALANCED)
         self.assertEqual(len(PRESETS), 4)
         snap = build_config_snapshot(None)
@@ -37,10 +37,10 @@ class ScoringConfigAndSnapshotTests(unittest.TestCase):
         self.assertEqual(snap["preset"], PRESET_BALANCED)
         self.assertFalse(snap["customized"])
         self.assertRegex(snap["config_digest"], r"^[0-9a-f]{16}$")
-        self.assertEqual(snap["enabled_rule_count"], 23)
-        self.assertEqual(snap["disabled_rule_count"], 1)
-        self.assertEqual(snap["disabled_rules"], ["code.global_mutable_state"])
-        self.assertEqual(snap["thresholds"], {"medium": 6, "high": 16})
+        self.assertEqual(snap["enabled_rule_count"], 36)
+        self.assertEqual(snap["disabled_rule_count"], 0)
+        self.assertEqual(snap["disabled_rules"], [])
+        self.assertEqual(snap["thresholds"], {"medium": 4, "high": 10})
 
     def test_all_four_presets_have_distinct_deterministic_digests(self) -> None:
         digests: set[str] = set()
@@ -57,12 +57,12 @@ class ScoringConfigAndSnapshotTests(unittest.TestCase):
             digests.add(s1["config_digest"])
         self.assertEqual(len(digests), 4)
 
-    def test_list_presets_returns_4_presets_with_24_weights(self) -> None:
+    def test_list_presets_returns_4_presets_with_36_weights(self) -> None:
         items = list_presets()
         self.assertEqual(len(items), 4)
         for item in items:
-            self.assertEqual(len(item["enabled_rules"]), 23)
-            self.assertEqual(len(item["rule_weights"]), 24)
+            self.assertEqual(len(item["enabled_rules"]), 36)
+            self.assertEqual(len(item["rule_weights"]), 36)
             self.assertIn("thresholds", item)
             self.assertIn("rule_thresholds", item)
 
@@ -139,7 +139,7 @@ class ReportExportReproducibilityTests(unittest.TestCase):
         md = render_markdown_report(report)
         self.assertIn("## 运行配置快照（可复现封存）", md)
         self.assertIn(snap["config_digest"], md)
-        self.assertIn("23 / 24", md)
+        self.assertIn("36 / 36", md)
         match = re.search(r"```json\n(\{.*?\})\n```", md, re.DOTALL)
         self.assertIsNotNone(match)
         extracted_cfg = json.loads(match.group(1))

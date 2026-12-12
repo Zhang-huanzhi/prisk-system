@@ -2,8 +2,8 @@
 
 本文件描述 `v2.0.0` 的工程实现架构。目标系统规格见 [核心蓝图](blueprint.md)。
 
-- **当前实现与目标边界**：当前已落地 24 条局部 AST/Diff 三态研究规则、4 套经 152 条跨仓实证校准的运行时配置预设、三级快照局部重跑缓存、FastAPI 强类型 HTTP 契约、可复现配置快照报告导出、模块化 Next.js 交互审查工作台以及与在线审计解耦的离线评估管线；蓝图中的机器学习、跨文件全局继承/调用图分析仍属远期目标。
-- **运行时规则目录（真正单一数据源）**：`prisk/domain/rules/registry.py`（`RuleRegistry`）直接从 `backend/data/rules/rule-registry.json` 加载 24 条活跃研究规则（`23 validated / 1 implemented`）的全部权威元数据，并与运行时执行绑定及可调参数 Schema 执行 1:1 双向校验；彻底移除 `v1.0` 历史演示规则、`stage03..08` 编号与 `test_collaboration` 双轨字段。高噪规则 `code.global_mutable_state` 保持 `implemented` 并在 4 套预设中默认禁用（可按需手动开启）。规则目录经 `GET /api/v1/rules/catalog` 统一提供给前端。
+- **当前实现与目标边界**：当前已落地 36 条局部 AST/Diff 三态研究规则（结合 Task 043 零配置跨文件 DRF/Django 基类自动解析）、4 套校准运行时配置预设、三级快照局部重跑缓存、FastAPI 强类型 HTTP 契约、可复现配置快照报告导出、模块化 Next.js 交互审查工作台以及与在线审计解耦的离线评估管线；蓝图中的机器学习、跨文件全局调用图与数据流分析仍属远期目标。
+- **运行时规则目录（真正单一数据源）**：`prisk/domain/rules/registry.py`（`RuleRegistry`）直接从 `backend/data/rules/rule-registry.json` 加载 36 条活跃研究规则（`23 validated / 13 implemented`，全部默认启用）的全部权威元数据，并与运行时执行绑定及可调参数 Schema 执行 1:1 双向校验；彻底移除 `v1.0` 历史演示规则、`stage03..08` 编号与 `test_collaboration` 双轨字段。`code.global_mutable_state` 经 Task 044 声明式容器白名单治噪后恢复默认启用。规则目录经 `GET /api/v1/rules/catalog` 统一提供给前端。
 - **三态执行**：每次新鲜分析为全部已启用规则记录显式终态（`Hit` / `NotFound` / `Unanalyzed`）。上下文不成立时不记 `NotFound`。
 - **延后设计项（Deferred Drafts）**：研究登记册中 5 条 `draft` 项（含 2 张草稿卡片 `data.django_transaction_boundary_changed` 与 `workflow.large_change_scope`，以及 3 条预留项）未进入运行时，保留在研究资产中。
 
@@ -14,7 +14,7 @@
 → Git 三点 Diff（adapters/git_client.LocalGitProvider → domain/diff，prisk.diff.v2）
 → 多语言结构提取（domain/ast.ParserRegistry + PythonAstParser，prisk.structure.v2）
 → 三级快照缓存与局部重跑判定（services/analysis_cache：full_run / rules_rerun / rescore_only）
-→ 24 条三态研究规则评估（domain/rules.RuleRegistry，prisk.rules.v2，支持动态阈值注入）
+→ 36 条三态活跃规则评估（domain/rules.RuleRegistry，prisk.rules.v2，支持动态阈值注入）
 → 单轨透明复核评分 + Gatekeeper 一票抬升（domain/scoring）
 → 固化运行配置快照（config.snapshot.v2 + SHA-256 指纹）
 → FastAPI HTTP API（adapters/api） / Next.js 模块化工作台 / 服务端 Markdown & JSON 报告导出
@@ -33,8 +33,8 @@ backend/prisk/
 │  │                            extractor.py（prisk.structure.v2 语言无关编排）、framework_bases.py（原生 DRF/Django 分层闭集）、
 │  │                            base_resolver.py（零配置跨文件/同文件静态基类继承链解析器）
 │  ├─ rules/                    registry.py（RuleRegistry 单一数据源）、catalog.py、base.py、engine.py（prisk.rules.v2）与 6 大领域检测器：
-│  │                            api.py (4) / auth.py (4) / data.py (5) / config.py (1) / code.py (9) / workflow.py (1)
-│  └─ scoring/                  config.py、gatekeeper.py、scorer.py（单轨 24 规则计分）、report_export.py
+│  │                            api (6) / auth (7) / data (8) / config (2) / code (12) / workflow (1)
+│  └─ scoring/                  config.py、gatekeeper.py、scorer.py（单轨 36 规则计分）、report_export.py
 ├─ services/                    在线应用编排
 │  ├─ analysis_service.py       本地分支审计主用例（注入 LocalGitProvider，输出 prisk.branch-report.v2）
 │  ├─ analysis_cache.py         三级快照局部重跑线程安全缓存（full_run / rules_rerun / rescore_only）
@@ -50,25 +50,25 @@ backend/prisk/
 └─ cli/                         正式命令行入口（main.py / check_cli.py / serve_cli.py / web_cli.py 兼容代理 / eval_cli.py 离线评估）
 ```
 
-### 检测器领域映射（24 条研究规则）
+### 检测器领域映射（36 条活跃规则）
 
-- **接口契约（`api.py`，4 条）**：`api.drf_viewset_action_changed`、`api.drf_public_parameter_added`、`api.drf_public_parameter_removed`、`api.django_url_pattern_changed`。
-- **认证与权限（`auth.py`，4 条）**：`auth.django_csrf_exempt_added`、`auth.drf_permission_policy_downgrade`（Gatekeeper）、`auth.drf_permission_decorator_removed`、`auth.drf_queryset_scope_tighten_bypassed`。
-- **数据与迁移（`data.py`，5 条）**：`data.django_raw_sql_execution`、`data.django_destructive_migration`（Gatekeeper）、`data.django_non_null_constraint_tightened`、`data.django_signal_receiver_leak`、`data.django_field_rename_without_db_column`。
-- **配置边界（`config.py`，1 条）**：`config.django_sensitive_settings_changed`。
-- **代码异味（`code.py`，9 条）**：`code.swallowed_exception`、`code.bare_exception`、`code.dynamic_execution`、`code.unmanaged_open`、`code.deep_control_flow`、`code.hardcoded_secret`、`code.global_mutable_state`（高噪默认禁用）、`code.assert_in_production`、`code.mutable_default_argument`。
+- **接口契约（`api.py` + `drf_api_rules.py`，6 条）**：`api.drf_viewset_action_changed`、`api.drf_public_parameter_added`、`api.drf_public_parameter_removed`、`api.django_url_pattern_changed`（已收敛纯新增路由）、`api.drf_serializer_fields_all_exposed`、`api.drf_pagination_disabled`。
+- **认证与权限（`auth.py` + `drf_auth_rules.py`，7 条）**：`auth.django_csrf_exempt_added`、`auth.drf_permission_policy_downgrade`（Gatekeeper，覆盖 `@action`）、`auth.drf_permission_decorator_removed`、`auth.drf_queryset_scope_tighten_bypassed`、`auth.drf_authentication_bypassed`、`auth.drf_throttle_bypassed`、`auth.drf_serializer_readonly_relaxed`。
+- **数据与迁移（`data.py` + `django_migration_rules.py`，8 条）**：`data.django_raw_sql_execution`、`data.django_destructive_migration`（Gatekeeper）、`data.django_non_null_constraint_tightened`、`data.django_signal_receiver_leak`、`data.django_field_rename_without_db_column`、`data.django_irreversible_migration`、`data.django_unique_constraint_added`、`data.django_cascade_delete_introduced`。
+- **配置边界（`config.py`，2 条）**：`config.django_sensitive_settings_changed`、`config.drf_global_settings_weakened`（全局权限降级子条件 Gatekeeper）。
+- **代码异味与后端安全（`code.py` + `code_security.py`，12 条）**：`code.swallowed_exception`、`code.bare_exception`、`code.dynamic_execution`、`code.unmanaged_open`、`code.deep_control_flow`、`code.hardcoded_secret`、`code.global_mutable_state`（已治噪恢复默认启用）、`code.assert_in_production`、`code.mutable_default_argument`、`code.http_request_without_timeout`、`code.tls_verification_disabled`、`code.unsafe_subprocess_or_deserialization`。
 - **流程协同（`workflow.py`，1 条）**：`workflow.test_collaboration_gap`。
 
-实证误报收敛保持有效：`code.hardcoded_secret` 对测试路径文件直接记 `NotFound`；`data.django_non_null_constraint_tightened` 在 `AddField` 上排除 `ManyToManyField` 与 squashed migration。
+实证误报收敛与噪声治理保持有效：`code.hardcoded_secret` 与 3 条新增后端安全规则对测试路径直接记 `NotFound`；`code.global_mutable_state` 自动排除 Django/DRF 声明式类属性、`Meta`、`Migration`、`urlpatterns`、`settings` 与测试路径；`data.django_non_null_constraint_tightened` 在 `AddField` 上排除 `ManyToManyField`、squashed migration、`AutoField` 及 `auto_now`/`auto_now_add`。
 
 ## 运行时配置预设、快照缓存与报告导出
 
 - **4 套校准预设（`prisk/domain/scoring/config.py`）**：
-  - `balanced`（默认，阈值 `6/16`，单轨 `config.snapshot.v2` 指纹 `cf4dddce36803b54`）
-  - `security_focus`（安全加固审查，阈值 `6/15`）
-  - `framework_upgrade`（框架与迁移升级，阈值 `6/16`）
-  - `daily_review`（日常代码合规，阈值 `8/18`）
-  - 24 条规则（含 `workflow.test_collaboration_gap`）全部通过 `enabled_rules` 与 `rule_weights`（0–5）单轨统一控制，无独立协同双轨字段；并支持覆盖 `thresholds`（`medium` / `high`）与规则内部参数 `rule_thresholds`（`code.deep_control_flow.max_depth`、`code.hardcoded_secret.min_length`）。
+  - `balanced`（默认，36 条全启用，等比例重校准阈值 `4/10`）
+  - `security_focus`（安全加固审查，阈值 `4/10`）
+  - `framework_upgrade`（框架与迁移升级，阈值 `4/10`）
+  - `daily_review`（日常代码合规，阈值 `5/12`）
+  - 36 条规则（含 `workflow.test_collaboration_gap`）全部通过 `enabled_rules` 与 `rule_weights`（0–5）单轨统一控制，无独立协同双轨字段；并支持覆盖 `thresholds`（`medium` / `high`）与规则内部参数 `rule_thresholds`（`code.deep_control_flow.max_depth`、`code.hardcoded_secret.min_length`）。
 - **三级快照局部重跑缓存（`prisk/services/analysis_cache.py`）**：
   - 按 `f"{repo}:{base_sha}..{head_sha}"`（加载自定义项目配置时并入框架配置指纹 `:fw=<digest>`）线程安全缓存 Diff 与 AST 结构对象；
   - `full_run`（Tier 0）：首次分析或 `refresh=true` 时全量执行；
@@ -76,7 +76,7 @@ backend/prisk/
   - `rescore_only`（Tier 2）：仅权重或分段阈值变化时毫秒级重算评分。
 - **评分与 Gatekeeper 一票抬升（`prisk/domain/scoring/scorer.py` & `gatekeeper.py`）**：
   - 统一由 `score_rule_results` 计算 0–100 人工复核优先级分数并判定 `low` / `medium` / `high`；
-  - 当命中 `gatekeeper=true` 规则（`data.django_destructive_migration` 或 `auth.drf_permission_policy_downgrade`）时，无论综合得分是否达到高风险阈值，均强制将 `risk_level` 抬升至 `"high"` 并记录 `gatekeeper_lift=True` 与命中证据。
+  - 当命中 `gatekeeper=true` 规则（`data.django_destructive_migration`、`auth.drf_permission_policy_downgrade` 或 `config.drf_global_settings_weakened` 的全局默认权限降级子条件）时，无论综合得分是否达到高风险阈值，均强制将 `risk_level` 抬升至 `"high"` 并记录 `gatekeeper_lift=True` 与命中证据。
 - **报告固化导出（`prisk/domain/scoring/report_export.py` + `POST /api/v1/reports/export`）**：
   - 报告内嵌 `config_snapshot`（`config.snapshot.v2`）与确定性 16 位 SHA-256 指纹 `config_digest`；
   - Markdown 与 JSON 导出完全由后端统一渲染，确保下载产物与运行时评分快照严格一致。

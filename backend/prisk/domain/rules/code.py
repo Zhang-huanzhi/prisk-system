@@ -13,18 +13,31 @@ from ..ast.extractor import (
     expr_text as _expr_text,
     literal_facts as _literal_facts,
 )
+from ..ast.framework_bases import (
+    DJANGO_DECLARATIVE_CLASS_ATTRS,
+    MIGRATION_DECLARATIVE_ATTRS,
+    MODULE_DECLARATIVE_CONTAINER_NAMES,
+)
 from ..diff.path_classifier import classify_collaboration_path
 from .base import (
     REASON_DETAILS as _REASON_DETAILS,
     REASON_PATH as _REASON_PATH,
     base_evidence as _batch_evidence,
     has_changed_lines as _batch_changed,
+    is_migrations_path as _is_migrations_path,
     make_finding as _batch_finding,
     nodes_by_side as _batch_nodes,
     record_path as _batch_path,
     run_file_collectors,
 )
 from .catalog import RULES_BY_ID as _RULES_BY_ID
+from .code_security import (
+    CODE_SECURITY_COLLECTORS,
+    CODE_SECURITY_RULE_IDS,
+    HTTP_TIMEOUT_ID,
+    TLS_VERIFY_DISABLED_ID,
+    UNSAFE_SUBPROCESS_DESER_ID,
+)
 
 
 ASSERT_PROD_ID = "code.assert_in_production"
@@ -43,7 +56,7 @@ SMELL_TRACE_RULE_IDS: frozenset[str] = frozenset({
 CODE_RULE_IDS: frozenset[str] = SMELL_TRACE_RULE_IDS | frozenset({
     ASSERT_PROD_ID,
     MUTABLE_DEFAULT_ID,
-})
+}) | CODE_SECURITY_RULE_IDS
 
 BROAD_HANDLER_NAMES = ("bare", "BaseException")
 DYNAMIC_CALLEES = ("eval", "exec")
@@ -1114,6 +1127,68 @@ def _secret_findings(
     return [], True, False
 
 
+def _is_settings_path(path: str) -> bool:
+    normalized = path.replace("\\", "/").lower()
+    parts = [part for part in normalized.split("/") if part]
+    if not parts:
+        return False
+    filename = parts[-1]
+    if filename == "settings.py" or filename.startswith("settings_") or filename.endswith("_settings.py"):
+        return True
+    return "settings" in parts[:-1]
+
+
+def _is_suppressed_mutable_binding(
+    path: str,
+    file_item: dict[str, Any],
+    node: dict[str, Any],
+    form: str,
+    targets: list[str],
+) -> bool:
+    """Suppress high-noise Django/DRF declarative containers while retaining real mutable state & global."""
+    if file_item.get("role") == "test" or classify_collaboration_path(path) == "test":
+        return True
+    if form != "mutable_binding":
+        return False
+    if _is_settings_path(path):
+        return True
+
+    details = node.get("details") if isinstance(node.get("details"), dict) else {}
+    qname = str(node.get("qualified_name") or "")
+    scope_kind = details.get("scope_kind")
+    if scope_kind is None:
+        scope_kind = "module" if qname in {"", "<module>"} else "class"
+    owner_class_name = details.get("owner_class_name")
+    if owner_class_name is None and scope_kind == "class":
+        owner_class_name = qname.rsplit(".", 1)[-1] if qname else None
+    in_meta_class = bool(details.get("in_meta_class")) or owner_class_name == "Meta"
+
+    # 1. Any nested Meta class (Django Model/Form/Serializer/FilterSet declarative metadata)
+    if in_meta_class:
+        return True
+
+    normalized_targets = [str(item).rsplit(".", 1)[-1].strip() for item in targets if str(item).strip()]
+    if not normalized_targets:
+        return False
+
+    # 2. Django Migration declarative containers (operations, dependencies, replaces, run_before)
+    if _is_migrations_path(path) and (
+        owner_class_name == "Migration"
+        or all(name in MIGRATION_DECLARATIVE_ATTRS for name in normalized_targets)
+    ):
+        return True
+
+    # 3. Known Django / DRF class-level declarative configuration attributes
+    if scope_kind == "class" and all(name in DJANGO_DECLARATIVE_CLASS_ATTRS for name in normalized_targets):
+        return True
+
+    # 4. Module-level framework wiring lists (urlpatterns, __all__, __slots__)
+    if scope_kind == "module" and all(name in MODULE_DECLARATIVE_CONTAINER_NAMES for name in normalized_targets):
+        return True
+
+    return False
+
+
 def _mutable_findings(
     path: str,
     file_item: dict[str, Any],
@@ -1135,17 +1210,23 @@ def _mutable_findings(
         if recorded and form == "mutable_binding" and details.get("value_kind") not in MUTABLE_VALUE_KINDS:
             recorded = False
         if recorded:
+            if _is_suppressed_mutable_binding(path, file_item, node, str(form), list(targets)):
+                return [], True, True
             return [_mutable_finding(path, file_item, node, str(form), list(targets), details.get("value_kind"))], True, True
         if node.get("source_segment_truncated") or not isinstance(node.get("source_segment"), str):
             return [], False, True
         statement = _one_statement(node["source_segment"])
         prepared = _prepared_segment(node["source_segment"])
         if isinstance(statement, ast.Global) and statement.names:
+            if _is_suppressed_mutable_binding(path, file_item, node, "global_statement", list(statement.names)):
+                return [], True, True
             return [_mutable_finding(path, file_item, node, "global_statement", list(statement.names))], True, True
         if isinstance(statement, (ast.Assign, ast.AnnAssign)) and statement.value is not None:
             value_kind = _container_kind(statement.value)
             labels = _assignment_labels(statement, prepared)
             if value_kind and labels:
+                if _is_suppressed_mutable_binding(path, file_item, node, "mutable_binding", labels):
+                    return [], True, True
                 return [_mutable_finding(path, file_item, node, "mutable_binding", labels, value_kind)], True, True
             if value_kind is None:
                 return [], True, True
@@ -1487,6 +1568,7 @@ def _collect_mutable_default(
 _EXTRA_CODE_COLLECTORS = {
     ASSERT_PROD_ID: _collect_assert_in_production,
     MUTABLE_DEFAULT_ID: _collect_mutable_default,
+    **CODE_SECURITY_COLLECTORS,
 }
 
 

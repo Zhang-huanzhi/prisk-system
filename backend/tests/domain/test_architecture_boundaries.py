@@ -95,12 +95,16 @@ class ArchitectureBoundaryTests(unittest.TestCase):
             for item in raw["rules"]
             if item.get("lifecycle") in {"implemented", "validated"}
         }
-        self.assertEqual(len(DEFAULT_RULE_REGISTRY.specs()), 24)
+        self.assertEqual(len(DEFAULT_RULE_REGISTRY.specs()), 36)
         self.assertEqual(DEFAULT_RULE_REGISTRY.rule_id_set(), set(active_json))
         self.assertEqual(len(DEFAULT_RULE_REGISTRY.collector_groups()), 6)
         self.assertEqual(
             set(DEFAULT_RULE_REGISTRY.gatekeeper_specs()),
-            {"data.django_destructive_migration", "auth.drf_permission_policy_downgrade"},
+            {
+                "data.django_destructive_migration",
+                "auth.drf_permission_policy_downgrade",
+                "config.drf_global_settings_weakened",
+            },
         )
         self.assertEqual(
             set(DEFAULT_RULE_REGISTRY.param_schemas()),

@@ -83,8 +83,8 @@ class FastApiContractTests(unittest.TestCase):
         r_cat = self.client.get("/api/v1/rules/catalog")
         self.assertEqual(r_cat.status_code, 200)
         cat = r_cat.json()
-        self.assertEqual(cat["count"], 24)
-        self.assertEqual(len(cat["rules"]), 24)
+        self.assertEqual(cat["count"], 36)
+        self.assertEqual(len(cat["rules"]), 36)
         self.assertTrue(all(rule["name"] and rule["domain_label"] for rule in cat["rules"]))
 
         r_openapi = self.client.get("/openapi.json")
@@ -136,7 +136,7 @@ class FastApiContractTests(unittest.TestCase):
         self.assertEqual(r_pr.status_code, 200)
         report = r_pr.json()
         self.assertEqual(report["pr_number"], 9615)
-        self.assertEqual(len(report["rule_outcomes"]), 23)
+        self.assertEqual(len(report["rule_outcomes"]), 24)
 
         r_missing = self.client.get("/api/v1/samples/999999")
         self._assert_unified_error(r_missing, expected_status=404, expected_code="not_found")

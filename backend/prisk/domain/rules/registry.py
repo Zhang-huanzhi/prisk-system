@@ -293,7 +293,7 @@ class RuleRegistry:
 
 
 _DEFAULT_BINDINGS: list[RuntimeRuleBinding] = [
-    # --- api (4) ---
+    # --- api (6) ---
     RuntimeRuleBinding(
         rule_id="api.drf_viewset_action_changed",
         evaluation_mode="ast_trace",
@@ -316,9 +316,21 @@ _DEFAULT_BINDINGS: list[RuntimeRuleBinding] = [
         rule_id="api.django_url_pattern_changed",
         evaluation_mode="ast_trace",
         collector_group="api",
-        suggested_action="复核路由变更是否影响外部 API 契约或客户端路径，确认是否需要重定向或发布说明。命中不表示线上路由已 404。",
+        suggested_action="复核路由删除或路径/视图/名称变更是否影响外部 API 契约，确认是否需要重定向或发布说明。纯新增路由不触发本规则。",
     ),
-    # --- auth (4) ---
+    RuntimeRuleBinding(
+        rule_id="api.drf_serializer_fields_all_exposed",
+        evaluation_mode="ast_trace",
+        collector_group="api",
+        suggested_action="将 Meta.fields = '__all__' 或空 Meta.exclude 改为显式字段白名单，防止后续模型新增敏感字段被自动暴露或批量赋值。",
+    ),
+    RuntimeRuleBinding(
+        rule_id="api.drf_pagination_disabled",
+        evaluation_mode="ast_trace",
+        collector_group="api",
+        suggested_action="复核该列表视图结果集规模是否有硬性上限，建议保留全局分页或配置受控分页类以防大表全量拉取导致 OOM。",
+    ),
+    # --- auth (7) ---
     RuntimeRuleBinding(
         rule_id="auth.django_csrf_exempt_added",
         evaluation_mode="ast_trace",
@@ -329,7 +341,7 @@ _DEFAULT_BINDINGS: list[RuntimeRuleBinding] = [
         rule_id="auth.drf_permission_policy_downgrade",
         evaluation_mode="ast_trace",
         collector_group="auth",
-        suggested_action="复核全局默认与继承来的权限，以及该视图是否挂在 URL 上。命中不表示请求已匿名可写。",
+        suggested_action="复核全局默认与继承来的权限，以及该视图或 @action 是否对外公开。命中不表示请求已匿名可写。",
     ),
     RuntimeRuleBinding(
         rule_id="auth.drf_permission_decorator_removed",
@@ -341,9 +353,27 @@ _DEFAULT_BINDINGS: list[RuntimeRuleBinding] = [
         rule_id="auth.drf_queryset_scope_tighten_bypassed",
         evaluation_mode="ast_trace",
         collector_group="auth",
-        suggested_action="复核父类实现、permission_classes，以及该 ViewSet 是否挂在路由上。命中不表示行已对外可见。",
+        suggested_action="复核父类实现、permission_classes，以及该视图是否挂在路由上。命中不表示行已对外可见。",
     ),
-    # --- data (5) ---
+    RuntimeRuleBinding(
+        rule_id="auth.drf_authentication_bypassed",
+        evaluation_mode="ast_trace",
+        collector_group="auth",
+        suggested_action="复核清空 authentication_classes 是否有意（切勿仅因绕过 CSRF 而关闭认证），并确认接口的公开访问与权限边界。",
+    ),
+    RuntimeRuleBinding(
+        rule_id="auth.drf_throttle_bypassed",
+        evaluation_mode="ast_trace",
+        collector_group="auth",
+        suggested_action="复核清空 throttle_classes 是否有网关层限流兜底，防止公开或高成本接口被暴力探测或刷爆资源。",
+    ),
+    RuntimeRuleBinding(
+        rule_id="auth.drf_serializer_readonly_relaxed",
+        evaluation_mode="ast_trace",
+        collector_group="auth",
+        suggested_action="复核被撤销只读保护的字段是否允许客户端通过 POST/PUT/PATCH 直接写入，防止对象属性级越权（BOPLA/Mass Assignment）。",
+    ),
+    # --- data (8) ---
     RuntimeRuleBinding(
         rule_id="data.django_raw_sql_execution",
         evaluation_mode="ast_trace",
@@ -374,14 +404,38 @@ _DEFAULT_BINDINGS: list[RuntimeRuleBinding] = [
         collector_group="data",
         suggested_action="复核生成的迁移是 RenameField 还是 RemoveField+AddField。命中不表示列数据已丢失。",
     ),
-    # --- config (1) ---
+    RuntimeRuleBinding(
+        rule_id="data.django_irreversible_migration",
+        evaluation_mode="ast_trace",
+        collector_group="data",
+        suggested_action="为 RunPython 补充 reverse_code（如 RunPython.noop 或逆向回滚函数）或为 RunSQL 补充 reverse_sql，确保发布可回滚。",
+    ),
+    RuntimeRuleBinding(
+        rule_id="data.django_unique_constraint_added",
+        evaluation_mode="ast_trace",
+        collector_group="data",
+        suggested_action="上线前先核查生产表是否存在重复历史数据，并评估大表创建唯一索引的锁表窗口或并发建索引方案。",
+    ),
+    RuntimeRuleBinding(
+        rule_id="data.django_cascade_delete_introduced",
+        evaluation_mode="ast_trace",
+        collector_group="data",
+        suggested_action="确认将外键删除保护策略改为 CASCADE 是否有意，防止删除父记录时意外级联清除关联业务数据。",
+    ),
+    # --- config (2) ---
     RuntimeRuleBinding(
         rule_id="config.django_sensitive_settings_changed",
         evaluation_mode="ast_trace",
         collector_group="config",
         suggested_action="复核该文件是开发默认还是生产模块。收紧方向不生成 Finding。命中不表示密钥已泄露。",
     ),
-    # --- code (9) ---
+    RuntimeRuleBinding(
+        rule_id="config.drf_global_settings_weakened",
+        evaluation_mode="ast_trace",
+        collector_group="config",
+        suggested_action="复核 REST_FRAMEWORK 全局默认权限/认证/限流/分页及 CORS_ALLOW_ALL_ORIGINS 放宽是否仅限本地开发环境，避免影响生产全站接口。",
+    ),
+    # --- code (12) ---
     RuntimeRuleBinding(
         rule_id="code.swallowed_exception",
         evaluation_mode="smell_trace",
@@ -424,8 +478,8 @@ _DEFAULT_BINDINGS: list[RuntimeRuleBinding] = [
         rule_id="code.global_mutable_state",
         evaluation_mode="smell_trace",
         collector_group="code",
-        suggested_action="复核该共享绑定是否跨请求或跨测试可见，以及谁负责清空。",
-        enabled_by_default=False,
+        suggested_action="已自动过滤 Django/DRF 声明式类属性、Meta 与迁移容器；复核此共享可变绑定或 global 语句是否跨请求串扰。",
+        enabled_by_default=True,
     ),
     RuntimeRuleBinding(
         rule_id="code.assert_in_production",
@@ -438,6 +492,24 @@ _DEFAULT_BINDINGS: list[RuntimeRuleBinding] = [
         evaluation_mode="ast_trace",
         collector_group="code",
         suggested_action="复核默认参数是否在函数调用间共享状态并引发串扰，建议使用 None 作为默认值并在函数体内初始化。命中不表示已发生串扰。",
+    ),
+    RuntimeRuleBinding(
+        rule_id="code.http_request_without_timeout",
+        evaluation_mode="ast_trace",
+        collector_group="code",
+        suggested_action="为外部 HTTP 请求显式配置合理的连接与读取超时（如 timeout=(3, 10)），防止上游阻塞耗尽后端 Worker。",
+    ),
+    RuntimeRuleBinding(
+        rule_id="code.tls_verification_disabled",
+        evaluation_mode="ast_trace",
+        collector_group="code",
+        suggested_action="移除 verify=False / CERT_NONE / check_hostname=False 等禁用证书校验配置；如需信任内网证书，请配置显式 CA 证书路径。",
+    ),
+    RuntimeRuleBinding(
+        rule_id="code.unsafe_subprocess_or_deserialization",
+        evaluation_mode="ast_trace",
+        collector_group="code",
+        suggested_action="避免 shell=True、os.system 与 pickle/不安全 yaml.load；改用参数列表 subprocess.run([...], shell=False) 及 JSON / yaml.safe_load。",
     ),
     # --- workflow (1) ---
     RuntimeRuleBinding(

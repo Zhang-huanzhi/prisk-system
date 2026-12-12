@@ -67,7 +67,7 @@ DRF 说明空列表与 `AllowAny` 都是不加限制的写法，而且类属性�
 
 ### 检测对象
 
-字段赋值节点和装饰器表达式。
+字段赋值节点、装饰器 `@permission_classes(...)` 表达式，以及 Task 044 补齐的 `@action(..., permission_classes=...)` 关键字参数表达式。
 
 ### 触发条件
 

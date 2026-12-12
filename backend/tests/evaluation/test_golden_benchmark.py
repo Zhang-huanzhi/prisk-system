@@ -28,8 +28,8 @@ class GoldenBenchmarkTests(unittest.TestCase):
         cls.cases = build_golden_cases()
         cls.report = run_golden_benchmark(cls.cases)
 
-    def test_benchmark_covers_all_24_implemented_rules_with_three_terminals(self) -> None:
-        self.assertEqual(len(IMPLEMENTED_RESEARCH_RULE_IDS), 24)
+    def test_benchmark_covers_all_36_implemented_rules_with_three_terminals(self) -> None:
+        self.assertEqual(len(IMPLEMENTED_RESEARCH_RULE_IDS), 36)
         by_rule: dict[str, set[str]] = {}
         for case in self.cases:
             by_rule.setdefault(case.rule_id, set()).add(case.kind)
@@ -52,14 +52,15 @@ class GoldenBenchmarkTests(unittest.TestCase):
         )
         summary = self.report["summary"]
         self.assertTrue(summary["all_passed"])
-        self.assertEqual(summary["rules_covered"], 24)
+        self.assertEqual(summary["rules_covered"], 36)
         self.assertEqual(summary["failed_cases"], 0)
-        self.assertGreaterEqual(summary["total_cases"], 76)
+        self.assertGreaterEqual(summary["total_cases"], 115)
 
     def test_gatekeeper_and_threshold_special_cases_pass(self) -> None:
         specials = {item["case_id"]: item for item in self.report["cases"] if item["kind"] in ("gatekeeper", "threshold")}
         self.assertIn("gatekeeper.django_destructive_migration", specials)
         self.assertIn("gatekeeper.drf_permission_policy_downgrade", specials)
+        self.assertIn("gatekeeper.drf_global_settings_permission_weakened", specials)
         self.assertIn("threshold.deep_control_flow_relaxed", specials)
         self.assertIn("threshold.hardcoded_secret_min_length", specials)
         for cid, item in specials.items():

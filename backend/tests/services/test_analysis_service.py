@@ -44,7 +44,7 @@ class BranchAnalysisServiceTests(unittest.TestCase):
         self.assertTrue(report["merge_base_sha"])
         self.assertEqual(report["files"][0]["path"], "netbox/models.py")
         self.assertTrue(report["files"][0]["hunks"])
-        self.assertEqual(len(report["rule_outcomes"]), 23)
+        self.assertEqual(len(report["rule_outcomes"]), 36)
         self.assertEqual(report["config_snapshot"]["preset"], "balanced")
 
     def test_uncommitted_changes_are_not_included(self) -> None:

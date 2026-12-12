@@ -186,9 +186,10 @@ class DjangoUrlPatternChangedTests(unittest.TestCase):
         )
         result = evaluate_repo(repo, base, head)
         items = findings(result, self.rule_id)
-        self.assertEqual(len(items), 2)
+        # Task 044 noise governance converges pure route_added to NotFound; deletion remains Hit.
+        self.assertEqual(len(items), 1)
         kinds = {item["evidence"][0].get("change_kind") for item in items}
-        self.assertEqual(kinds, {"route_removed", "route_added"})
+        self.assertEqual(kinds, {"route_removed"})
         self.assertEqual(outcome(result, self.rule_id)["state"], "Hit")
 
     def test_url_pattern_formatting_not_found(self) -> None:

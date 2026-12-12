@@ -28,6 +28,14 @@ from .base import (
     run_file_collectors,
 )
 from .catalog import RULES_BY_ID as _RULES_BY_ID
+from .drf_auth_rules import (
+    AUTH_BYPASSED_ID,
+    DRF_AUTH_EXTRA_COLLECTORS,
+    DRF_AUTH_EXTRA_RULE_IDS,
+    SERIALIZER_READONLY_RELAXED_ID,
+    THROTTLE_BYPASSED_ID,
+    extract_action_keyword_expr,
+)
 
 
 CSRF_RULE_ID = "auth.django_csrf_exempt_added"
@@ -40,7 +48,7 @@ AUTH_RULE_IDS: frozenset[str] = frozenset({
     PERMISSION_RULE_ID,
     DECORATOR_REMOVED_ID,
     QUERYSET_BYPASS_ID,
-})
+}) | DRF_AUTH_EXTRA_RULE_IDS
 
 _PERM_DECORATORS = frozenset({
     "permission_classes",
@@ -235,10 +243,23 @@ def _collect_permission(file_item: dict[str, Any], enabled: set[str]) -> tuple[l
         for node in _nodes(file_item, side=side, kind="decorator"):
             details = node.get("details") if isinstance(node.get("details"), dict) else {}
             expression = str(details.get("expression") or node.get("source_segment") or "")
-            if _last_segment(expression.split("(", 1)[0]) != "permission_classes":
-                continue
+            dec_head = _last_segment(expression.split("(", 1)[0])
             owner = str(details.get("owner") or node.get("qualified_name") or "")
-            found[f"decorator:{owner}"] = {"node": node, "segment": expression}
+            if dec_head == "permission_classes":
+                found[f"decorator:{owner}"] = {"node": node, "segment": expression}
+            elif dec_head == "action":
+                extracted = extract_action_keyword_expr(
+                    expression,
+                    "permission_classes",
+                    truncated=bool(node.get("source_segment_truncated")),
+                )
+                if extracted["status"] == "found":
+                    found[f"action:{owner}"] = {
+                        "node": node,
+                        "segment": f"permission_classes = {extracted['value_text']}",
+                    }
+                elif extracted["status"] == "unsupported" and "permission_classes" in expression:
+                    found[f"action:{owner}"] = {"node": node, "segment": expression, "force_unsupported": True}
         return found
 
     base_forms = forms("base")
@@ -247,9 +268,12 @@ def _collect_permission(file_item: dict[str, Any], enabled: set[str]) -> tuple[l
         node = head["node"]
         if not _changed(node):
             continue
+        node_id = str(node.get("node_id") or "")
+        if head.get("force_unsupported"):
+            gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
+            continue
         truncated = bool(node.get("source_segment_truncated"))
         head_form = _permission_form(head["segment"], truncated=truncated)
-        node_id = str(node.get("node_id") or "")
         if head_form["status"] == "unsupported":
             gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
             continue
@@ -324,6 +348,19 @@ def _head_fully_visible(file_item: dict[str, Any]) -> bool:
     return False
 
 
+def _module_permission_classes_flag(file_item: dict[str, Any]) -> bool | None:
+    """Read whole-file permission_classes assignment metadata from the head module node when recorded."""
+    parse_status = file_item.get("parse_status") if isinstance(file_item.get("parse_status"), dict) else {}
+    if parse_status.get("head") != "ok":
+        return None
+    for node in _nodes(file_item, side="head", kind="module"):
+        details = node.get("details") if isinstance(node.get("details"), dict) else {}
+        flag = details.get("has_permission_classes_assign")
+        if isinstance(flag, bool):
+            return flag
+    return None
+
+
 def _collect_decorator_removed(file_item: dict[str, Any], enabled: set[str]) -> tuple[list, list, dict]:
     if DECORATOR_REMOVED_ID not in enabled:
         return [], [], {}
@@ -331,8 +368,13 @@ def _collect_decorator_removed(file_item: dict[str, Any], enabled: set[str]) -> 
     findings: list[dict[str, Any]] = []
     gaps: list[dict[str, str]] = []
     examined = 0
-    suppress = _file_has_permission_classes_assign(file_item)
-    fully_visible = _head_fully_visible(file_item)
+    module_flag = _module_permission_classes_flag(file_item)
+    if module_flag is not None:
+        suppress = module_flag or _file_has_permission_classes_assign(file_item)
+        fully_visible = True
+    else:
+        suppress = _file_has_permission_classes_assign(file_item)
+        fully_visible = _head_fully_visible(file_item)
     head_owners = {
         str(node.get("qualified_name") or node.get("name") or "")
         for node in _nodes(file_item, side="head", kind="function") + _nodes(file_item, side="head", kind="class")
@@ -601,6 +643,7 @@ _COLLECTORS = {
     PERMISSION_RULE_ID: _collect_permission,
     DECORATOR_REMOVED_ID: _collect_decorator_removed,
     QUERYSET_BYPASS_ID: _collect_queryset_bypass,
+    **DRF_AUTH_EXTRA_COLLECTORS,
 }
 
 

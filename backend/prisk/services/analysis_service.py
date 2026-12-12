@@ -1,4 +1,4 @@
-"""Dynamic branch audit pipeline orchestrating diff, AST, 24 rules, 3-tier cache, and scoring."""
+"""Dynamic branch audit pipeline orchestrating diff, AST, active rules, 3-tier cache, and scoring."""
 
 from __future__ import annotations
 
