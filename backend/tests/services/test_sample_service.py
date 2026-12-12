@@ -24,14 +24,14 @@ class SampleBundleServiceTests(unittest.TestCase):
         assert cls.bundle_path.is_file(), f"Missing sample bundle: {cls.bundle_path}"
         cls.data = SampleBundleData(cls.bundle_path)
 
-    def test_netbox_bundle_contains_48_real_prs_with_24_rule_catalog(self) -> None:
+    def test_netbox_bundle_contains_48_real_prs_with_36_rule_catalog(self) -> None:
         dataset = self.data.dataset()
         self.assertEqual(dataset["schema_version"], SAMPLE_DATASET_SCHEMA_VERSION)
         self.assertEqual(dataset["default_preset"], PRESET_BALANCED)
-        self.assertEqual(len(dataset["rules"]), 24)
+        self.assertEqual(len(dataset["rules"]), 36)
         self.assertEqual(dataset["counts"]["records"], 48)
         self.assertEqual(dataset["counts"]["analyzable"], 48)
-        self.assertEqual(dataset["counts"]["levels"], {"high": 6, "medium": 3, "low": 39})
+        self.assertEqual(dataset["counts"]["levels"], {"high": 6, "medium": 6, "low": 36})
         self.assertEqual(dataset["counts"]["gatekeeper_lift_prs"], 6)
         self.assertEqual(dataset["counts"]["cohorts"], {"netbox_random": 36, "netbox_targeted": 12})
         self.assertEqual(dataset["default_pr_number"], 9615)
@@ -39,32 +39,33 @@ class SampleBundleServiceTests(unittest.TestCase):
         report = self.data.analyze(9615)
         self.assertEqual(report["schema_version"], SAMPLE_REPORT_SCHEMA_VERSION)
         self.assertEqual(report["rule_outcome_availability"], "recorded")
-        self.assertEqual(len(report["rule_outcomes"]), 23)
+        self.assertEqual(len(report["rule_outcomes"]), 24)
         self.assertEqual(report["config_snapshot"]["preset"], PRESET_BALANCED)
         self.assertTrue(any(f["hunks"] for f in report["files"]))
         self.assertTrue(report["score_basis"]["gatekeeper_lift"])
 
-    def test_tier2_preset_switch_and_enabling_governed_rule_work_live(self) -> None:
+    def test_tier2_preset_switch_and_toggling_rule_work_live(self) -> None:
         bal = self.data.analyze(9615)
         self.assertEqual(bal["snapshot_meta"]["rerun_tier"], "rescore_only")
-        self.assertNotIn("code.global_mutable_state", {f["rule_id"] for f in bal["findings"]})
+        self.assertIn("code.global_mutable_state", {f["rule_id"] for f in bal["findings"]})
 
         fw = self.data.analyze(9615, {"preset": PRESET_FRAMEWORK_UPGRADE})
         self.assertEqual(fw["snapshot_meta"]["rerun_tier"], "rescore_only")
         self.assertEqual(fw["config_snapshot"]["preset"], PRESET_FRAMEWORK_UPGRADE)
         self.assertNotEqual(fw["config_snapshot"]["config_digest"], bal["config_snapshot"]["config_digest"])
 
-        custom_enabled = list(bal["config_snapshot"]["enabled_rules"]) + ["code.global_mutable_state"]
-        with_gms = self.data.analyze(
+        without_gms_enabled = [
+            rid for rid in bal["config_snapshot"]["enabled_rules"] if rid != "code.global_mutable_state"
+        ]
+        without_gms = self.data.analyze(
             9615,
             {
                 "preset": PRESET_BALANCED,
-                "enabled_rules": custom_enabled,
-                "rule_weights": {"code.global_mutable_state": 2},
+                "enabled_rules": without_gms_enabled,
             },
         )
-        self.assertEqual(len(with_gms["rule_outcomes"]), 24)
-        self.assertIn("code.global_mutable_state", {f["rule_id"] for f in with_gms["findings"]})
+        self.assertEqual(len(without_gms["rule_outcomes"]), 23)
+        self.assertNotIn("code.global_mutable_state", {f["rule_id"] for f in without_gms["findings"]})
 
     def test_tier1_threshold_rerun_updates_deep_control_flow(self) -> None:
         default_report = self.data.analyze(9615)

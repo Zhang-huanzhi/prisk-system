@@ -95,7 +95,7 @@ class PermissionDecoratorRemovedTests(unittest.TestCase):
             {"unsupported_structure_details"},
         )
 
-    def test_partially_visible_head_unanalyzed_not_hit(self) -> None:
+    def test_partially_visible_head_hits_via_module_metadata(self) -> None:
         root, repo = init_repo()
         self.addCleanup(shutil.rmtree, root, True)
         path = "netbox/dcim/views.py"
@@ -116,9 +116,11 @@ class PermissionDecoratorRemovedTests(unittest.TestCase):
             "    return 2\n",
             "remove decorator",
         )
-        self.assert_details_gap(evaluate_repo(repo, base, head))
+        result = evaluate_repo(repo, base, head)
+        self.assertEqual(len(findings(result, self.rule_id)), 1)
+        self.assertEqual(outcome(result, self.rule_id)["state"], "Hit")
 
-    def test_unchanged_permission_classes_elsewhere_not_hit(self) -> None:
+    def test_unchanged_permission_classes_elsewhere_suppressed_with_framework_gap(self) -> None:
         root, repo = init_repo()
         self.addCleanup(shutil.rmtree, root, True)
         path = "netbox/dcim/views.py"
@@ -144,9 +146,16 @@ class PermissionDecoratorRemovedTests(unittest.TestCase):
             "    return 1\n",
             "remove decorator only",
         )
-        # The unchanged OtherView assignment is not in stage04, so the detector
-        # cannot apply the card's suppression and must not claim Hit.
-        self.assert_details_gap(evaluate_repo(repo, base, head))
+        # Whole-file module metadata detects unchanged OtherView.permission_classes
+        # and applies the card's same-file suppression (missing_framework_context).
+        result = evaluate_repo(repo, base, head)
+        self.assertEqual(findings(result, self.rule_id), [])
+        item = outcome(result, self.rule_id)
+        self.assertEqual(item["state"], "Unanalyzed")
+        self.assertEqual(
+            {reason["reason"] for reason in item["reasons"]},
+            {"missing_framework_context"},
+        )
 
     def test_action_decorator_not_found(self) -> None:
         root, repo = init_repo()

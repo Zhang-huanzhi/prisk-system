@@ -20,14 +20,14 @@ class RuleRegistryTests(unittest.TestCase):
     def test_registry_has_expected_families(self) -> None:
         self.assertEqual(self.registry["schema_version"], "rule-registry.v1")
         rules = self.registry["rules"]
-        self.assertEqual(len(rules), 29)
+        self.assertEqual(len(rules), 41)
         self.assertEqual(
             {rule["rule_family"] for rule in rules},
             {"code_smell", "backend_contract", "breaking_impact"},
         )
-        self.assertEqual(sum(rule["rule_family"] == "code_smell" for rule in rules), 10)
-        self.assertEqual(sum(rule["rule_family"] == "backend_contract" for rule in rules), 13)
-        self.assertEqual(sum(rule["rule_family"] == "breaking_impact" for rule in rules), 6)
+        self.assertEqual(sum(rule["rule_family"] == "code_smell" for rule in rules), 13)
+        self.assertEqual(sum(rule["rule_family"] == "backend_contract" for rule in rules), 19)
+        self.assertEqual(sum(rule["rule_family"] == "breaking_impact" for rule in rules), 9)
 
     def test_every_rule_contains_paper_ready_sections(self) -> None:
         required = {
@@ -70,7 +70,24 @@ class RuleRegistryTests(unittest.TestCase):
         index = (KNOWLEDGE_BASE / "README.md").read_text(encoding="utf-8")
         validated = [rule["rule_id"] for rule in self.registry["rules"] if rule["lifecycle"] == "validated"]
         implemented = [rule["rule_id"] for rule in self.registry["rules"] if rule["lifecycle"] == "implemented"]
-        self.assertEqual(implemented, ["code.global_mutable_state"])
+        self.assertEqual(
+            implemented,
+            [
+                "code.global_mutable_state",
+                "api.drf_serializer_fields_all_exposed",
+                "api.drf_pagination_disabled",
+                "auth.drf_authentication_bypassed",
+                "auth.drf_throttle_bypassed",
+                "auth.drf_serializer_readonly_relaxed",
+                "config.drf_global_settings_weakened",
+                "data.django_irreversible_migration",
+                "data.django_unique_constraint_added",
+                "data.django_cascade_delete_introduced",
+                "code.http_request_without_timeout",
+                "code.tls_verification_disabled",
+                "code.unsafe_subprocess_or_deserialization",
+            ],
+        )
         self.assertEqual(
             validated,
             [
@@ -198,10 +215,9 @@ class LifecycleFieldConsistencyTests(unittest.TestCase):
         self.assertIsNone(rule["classification"]["gatekeeper_condition"])
         self.assertEqual(rule["definition"]["impact_type"], "pr_intrinsic_risk")
         lifecycles = [item["lifecycle"] for item in self.registry["rules"]]
-        # Task 035 promotes 23 calibrated active research rules to validated;
-        # code.global_mutable_state stays implemented (default-disabled high-noise governance); 5 drafts remain.
+        # 23 validated + 13 implemented (code.global_mutable_state + 12 Task 044 expansion rules) + 5 drafts.
         self.assertEqual(lifecycles.count("draft"), 5)
-        self.assertEqual(lifecycles.count("implemented"), 1)
+        self.assertEqual(lifecycles.count("implemented"), 13)
         self.assertEqual(lifecycles.count("registered"), 0)
         self.assertEqual(lifecycles.count("validated"), 23)
         self.assertEqual(lifecycles.count("deprecated"), 0)
@@ -496,7 +512,7 @@ class RuleContractAlignmentTests(unittest.TestCase):
         catalog_by_id = {item["rule_id"]: item for item in RULE_CATALOG}
         runtime_research_ids = set(catalog_by_id)
         registry_active_ids = {rule["rule_id"] for rule in self.active_research}
-        self.assertEqual(len(registry_active_ids), 24)
+        self.assertEqual(len(registry_active_ids), 36)
         self.assertEqual(runtime_research_ids, registry_active_ids)
 
         runtime_gk = set(gatekeeper_rules())

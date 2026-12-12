@@ -26,6 +26,14 @@ from .base import (
     run_file_collectors,
 )
 from .catalog import RULES_BY_ID as _RULES_BY_ID
+from .django_migration_rules import (
+    CASCADE_DELETE_INTRODUCED_ID,
+    DJANGO_MIGRATION_EXTRA_COLLECTORS,
+    DJANGO_MIGRATION_EXTRA_RULE_IDS,
+    IRREVERSIBLE_MIGRATION_ID,
+    UNIQUE_CONSTRAINT_ADDED_ID,
+    is_squashed_migration_file,
+)
 
 
 RAW_SQL_RULE_ID = "data.django_raw_sql_execution"
@@ -40,7 +48,9 @@ DATA_RULE_IDS: frozenset[str] = frozenset({
     NON_NULL_RULE_ID,
     SIGNAL_LEAK_ID,
     FIELD_RENAME_ID,
-})
+}) | DJANGO_MIGRATION_EXTRA_RULE_IDS
+
+_AUTO_PK_FIELDS = frozenset({"AutoField", "BigAutoField", "SmallAutoField"})
 
 _SQUASHED_MIGRATION = re.compile(r"\breplaces\s*=\s*\[")
 _MANY_TO_MANY_FIELD = re.compile(r"\bManyToManyField\b")
@@ -319,19 +329,7 @@ def collect_django_raw_sql(
 
 
 def _is_squashed_migration(file_item: dict[str, Any], path: str) -> bool:
-    if _SQUASHED_MIGRATION.search(path.replace("\\", "/")):
-        return True
-    for node in _nodes(file_item, side="head"):
-        kind = node.get("kind")
-        if kind == "field":
-            qname = str(node.get("qualified_name") or "")
-            if node.get("name") == "replaces" and (qname == "Migration.replaces" or qname.endswith(".replaces")):
-                return True
-        elif kind == "mutable_state":
-            targets = (node.get("details") or {}).get("binding_targets") or []
-            if any(str(t) == "replaces" or str(t).endswith(".replaces") for t in targets):
-                return True
-    return False
+    return is_squashed_migration_file(file_item, path)
 
 
 def _collect_destructive(file_item: dict[str, Any], enabled: set[str]) -> tuple[list, list, dict]:
@@ -432,6 +430,48 @@ def _null_state_from_segment(segment: str, *, truncated: bool, details: dict[str
     return {"status": "ready", "null": null_state, "has_default": has_default}
 
 
+def _migration_field_call_facts(segment: str) -> dict[str, Any]:
+    """Parse migration AddField/AlterField call AST to inspect its ``field=`` constructor."""
+    tree = _parse_expr(segment)
+    if not isinstance(tree, ast.Call):
+        return {"status": "fallback"}
+    if any(kw.arg is None for kw in tree.keywords):
+        return {"status": "unsupported"}
+    field_expr: ast.AST | None = None
+    for kw in tree.keywords:
+        if kw.arg == "field":
+            field_expr = kw.value
+            break
+    if field_expr is None and len(tree.args) >= 3:
+        field_expr = tree.args[2]
+    if not isinstance(field_expr, ast.Call):
+        return {"status": "fallback"}
+    if any(kw.arg is None for kw in field_expr.keywords):
+        return {"status": "unsupported"}
+    ctor_name = _expr_last_segment(field_expr.func)
+    has_default = False
+    null_state = "absent"
+    auto_populated = ctor_name in _AUTO_PK_FIELDS
+    for kw in field_expr.keywords:
+        if kw.arg == "default":
+            has_default = True
+        elif kw.arg == "null":
+            if isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, bool):
+                null_state = "true" if kw.value.value else "false"
+            else:
+                return {"status": "unsupported"}
+        elif kw.arg in {"auto_now", "auto_now_add"}:
+            if isinstance(kw.value, ast.Constant) and kw.value.value is True:
+                auto_populated = True
+    return {
+        "status": "ready",
+        "ctor_name": ctor_name,
+        "has_default": has_default,
+        "null_state": null_state,
+        "auto_populated": auto_populated,
+    }
+
+
 def _collect_non_null(file_item: dict[str, Any], enabled: set[str]) -> tuple[list, list, dict]:
     if NON_NULL_RULE_ID not in enabled:
         return [], [], {}
@@ -516,13 +556,28 @@ def _collect_non_null(file_item: dict[str, Any], enabled: set[str]) -> tuple[lis
         if _MANY_TO_MANY_FIELD.search(segment):
             examined += 1
             continue
-        # field= kw expression: look for nested field ctor text
-        has_default = "default=" in segment
-        null_true = bool(re.search(r"null\s*=\s*True", segment))
-        null_false = bool(re.search(r"null\s*=\s*False", segment))
+
+        parsed_field = _migration_field_call_facts(segment)
+        if parsed_field["status"] == "unsupported":
+            gaps.append({"path": path, "node_id": str(node.get("node_id") or ""), "reason": _REASON_DETAILS})
+            continue
+        if parsed_field["status"] == "ready":
+            if parsed_field["ctor_name"] == "ManyToManyField":
+                examined += 1
+                continue
+            has_default = bool(parsed_field["has_default"])
+            null_true = parsed_field["null_state"] == "true"
+            null_false = parsed_field["null_state"] == "false"
+            auto_populated = bool(parsed_field["auto_populated"])
+        else:
+            has_default = "default=" in segment
+            null_true = bool(re.search(r"null\s*=\s*True", segment))
+            null_false = bool(re.search(r"null\s*=\s*False", segment))
+            auto_populated = False
+
         examined += 1
         if segment_name == "AddField":
-            if is_squashed:
+            if is_squashed or auto_populated:
                 continue
             if not null_true and not has_default:
                 findings.append(_finding(
@@ -532,15 +587,14 @@ def _collect_non_null(file_item: dict[str, Any], enabled: set[str]) -> tuple[lis
                     "external_impact",
                 ))
             continue
-        # AlterField: need base comparison when possible
-        if null_false or (not null_true and "null=" in segment):
-            if not has_default and (null_false or re.search(r"null\s*=\s*False", segment)):
-                findings.append(_finding(
-                    NON_NULL_RULE_ID,
-                    "迁移 AlterField 呈现 null 收紧且未见 default=。此线索不表示迁移已失败。",
-                    _base_evidence(path, node, impact_type="external_impact", operation_name="AlterField"),
-                    "external_impact",
-                ))
+        # AlterField: explicit null=False without default
+        if null_false and not has_default and not auto_populated:
+            findings.append(_finding(
+                NON_NULL_RULE_ID,
+                "迁移 AlterField 呈现 null 收紧且未见 default=。此线索不表示迁移已失败。",
+                _base_evidence(path, node, impact_type="external_impact", operation_name="AlterField"),
+                "external_impact",
+            ))
     return findings, gaps, {"examined": examined, "gaps": gaps}
 
 
@@ -855,6 +909,7 @@ _FILE_COLLECTORS = {
     NON_NULL_RULE_ID: _collect_non_null,
     SIGNAL_LEAK_ID: _collect_signal_leak,
     FIELD_RENAME_ID: _collect_field_rename,
+    **DJANGO_MIGRATION_EXTRA_COLLECTORS,
 }
 
 

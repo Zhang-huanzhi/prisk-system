@@ -45,6 +45,20 @@ NATIVE_API_VIEW_BASES: frozenset[str] = frozenset({
     "APIView",
 })
 
+NATIVE_LIST_VIEW_BASES: frozenset[str] = frozenset({
+    "ModelViewSet",
+    "ReadOnlyModelViewSet",
+    "GenericViewSet",
+    "GenericAPIView",
+    "ListAPIView",
+    "ListCreateAPIView",
+})
+
+NATIVE_MODEL_SERIALIZER_BASES: frozenset[str] = frozenset({
+    "ModelSerializer",
+    "HyperlinkedModelSerializer",
+})
+
 NATIVE_QUERYSET_VIEW_BASES: frozenset[str] = NATIVE_VIEWSET_BASES | NATIVE_GENERIC_VIEW_BASES
 
 NATIVE_MODEL_BASES: frozenset[str] = frozenset({
@@ -90,6 +104,74 @@ SENSITIVE_SETTING_NAMES: frozenset[str] = frozenset({
     "DATABASES",
     "CSRF_COOKIE_SECURE",
     "SESSION_COOKIE_SECURE",
+})
+
+DRF_GLOBAL_SETTING_NAMES: frozenset[str] = frozenset({
+    "REST_FRAMEWORK",
+    "CORS_ALLOW_ALL_ORIGINS",
+    "CORS_ORIGIN_ALLOW_ALL",
+})
+
+MIGRATION_DECLARATIVE_ATTRS: frozenset[str] = frozenset({
+    "operations",
+    "dependencies",
+    "replaces",
+    "run_before",
+})
+
+DJANGO_DECLARATIVE_CLASS_ATTRS: frozenset[str] = frozenset({
+    # DRF View / ViewSet / APIView declarative configuration
+    "permission_classes",
+    "authentication_classes",
+    "throttle_classes",
+    "renderer_classes",
+    "parser_classes",
+    "filter_backends",
+    "filterset_fields",
+    "search_fields",
+    "ordering_fields",
+    "ordering",
+    "http_method_names",
+    "lookup_field",
+    # Django Admin / Form / ModelAdmin / Field declarative configuration
+    "list_display",
+    "list_display_links",
+    "list_filter",
+    "list_editable",
+    "list_select_related",
+    "fieldsets",
+    "add_fieldsets",
+    "readonly_fields",
+    "raw_id_fields",
+    "autocomplete_fields",
+    "filter_horizontal",
+    "filter_vertical",
+    "inlines",
+    "actions",
+    "fields",
+    "exclude",
+    "field_order",
+    "default_validators",
+    "default_error_messages",
+    "error_messages",
+    "prepopulated_fields",
+    "date_hierarchy",
+    "extra_kwargs",
+    "read_only_fields",
+    "required_fields",
+    "validators",
+    "indexes",
+    "constraints",
+    "unique_together",
+    "index_together",
+    "permissions",
+    "default_permissions",
+})
+
+MODULE_DECLARATIVE_CONTAINER_NAMES: frozenset[str] = frozenset({
+    "urlpatterns",
+    "__all__",
+    "__slots__",
 })
 
 

@@ -9,7 +9,7 @@ from .gatekeeper import apply_gatekeeper_lift
 
 
 def summed_rule_points(rule_ids: Iterable[str], rule_weights: dict[str, int]) -> int:
-    """Sum configured weights across unique rule IDs (all 24 rules unified)."""
+    """Sum configured weights across unique rule IDs (all active rules unified)."""
     return sum(int(rule_weights.get(rule_id, 0)) for rule_id in set(rule_ids))
 
 

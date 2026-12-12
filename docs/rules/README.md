@@ -38,3 +38,22 @@
 | [`data.django_field_rename_without_db_column`](catalog/breaking_impact/data.django_field_rename_without_db_column.md) · `validated` | `breaking_impact`。非迁移文件里一对字段改名且没有 `db_column`。不运行 `makemigrations`。 |
 
 结构可行性仍把 011 的 20 条记成局部 Diff/AST 8、有界框架上下文 10、延后 2。016 的六条写在筛选页末尾，不重计这三类。
+
+## 044 新增的 DRF 与后端核心规则（12 条）
+
+Task 044 在上述 24 条活跃规则之外新增 12 条面向日常 DRF/Django/Python 后端高频高危场景的规则（全库活跃规则扩容至 36 条，默认全部启用）。新增规则已完成规范卡片、登记册元数据、三态单元测试与闭集黄金基准验证，生命周期统一标记为 `implemented`（待后续独立大规模真实 PR 实证后再评估晋升 `validated`）。
+
+| 规则 | 阵营 | 说明 |
+| --- | --- | --- |
+| [`api.drf_serializer_fields_all_exposed`](catalog/backend_contract/api.drf_serializer_fields_all_exposed.md) · `implemented` | `backend_contract` | `ModelSerializer`/`HyperlinkedModelSerializer` 使用 `Meta.fields = "__all__"` 或空 `Meta.exclude`。 |
+| [`api.drf_pagination_disabled`](catalog/backend_contract/api.drf_pagination_disabled.md) · `implemented` | `backend_contract` | 列表 DRF 视图显式设置 `pagination_class = None`。 |
+| [`auth.drf_authentication_bypassed`](catalog/backend_contract/auth.drf_authentication_bypassed.md) · `implemented` | `backend_contract` | 类属性、`@authentication_classes` 或 `@action` 显式清空 `authentication_classes`。 |
+| [`auth.drf_throttle_bypassed`](catalog/backend_contract/auth.drf_throttle_bypassed.md) · `implemented` | `backend_contract` | 类属性、`@throttle_classes` 或 `@action` 显式清空 `throttle_classes`。 |
+| [`auth.drf_serializer_readonly_relaxed`](catalog/backend_contract/auth.drf_serializer_readonly_relaxed.md) · `implemented` | `backend_contract` | 已有 Serializer 撤销 `Meta.read_only_fields`、显式 `read_only=True` 或 `Meta.extra_kwargs` 只读保护。 |
+| [`config.drf_global_settings_weakened`](catalog/backend_contract/config.drf_global_settings_weakened.md) · `implemented` | `backend_contract` | `REST_FRAMEWORK` 全局权限/认证/限流/分页放宽及 `CORS_ALLOW_ALL_ORIGINS = True`（全局权限降级接入 Gatekeeper）。 |
+| [`data.django_irreversible_migration`](catalog/breaking_impact/data.django_irreversible_migration.md) · `implemented` | `breaking_impact` | 迁移 `RunPython`/`RunSQL` 缺失 `reverse_code`/`reverse_sql`（或显式 `None`）。 |
+| [`data.django_unique_constraint_added`](catalog/breaking_impact/data.django_unique_constraint_added.md) · `implemented` | `breaking_impact` | 已有表迁移或已有模型字段新增 `unique=True` / `UniqueConstraint` / `AlterUniqueTogether`。 |
+| [`data.django_cascade_delete_introduced`](catalog/breaking_impact/data.django_cascade_delete_introduced.md) · `implemented` | `breaking_impact` | 已有外键 `on_delete` 从保护策略降级为 `CASCADE`。 |
+| [`code.http_request_without_timeout`](catalog/code_smell/code.http_request_without_timeout.md) · `implemented` | `code_smell` | 生产路径 `requests.*`/`urlopen` 缺 `timeout` 或 `httpx.*` 显式 `timeout=None`。 |
+| [`code.tls_verification_disabled`](catalog/code_smell/code.tls_verification_disabled.md) · `implemented` | `code_smell` | 生产路径显式设置 `verify=False`、`_create_unverified_context()`、`check_hostname=False` 或 `verify_mode=CERT_NONE`。 |
+| [`code.unsafe_subprocess_or_deserialization`](catalog/code_smell/code.unsafe_subprocess_or_deserialization.md) · `implemented` | `code_smell` | 生产路径 `subprocess.*(shell=True)`、`os.system`/`os.popen`、`pickle`/`marshal`/`shelve` 及非安全 `yaml.load`。 |

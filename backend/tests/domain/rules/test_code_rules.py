@@ -1394,11 +1394,11 @@ class RemainingCodeSmellTests(unittest.TestCase):
             shutil.rmtree(root, ignore_errors=True)
         ids = {item["rule_id"] for item in report["findings"]}
         self.assertIn("code.hardcoded_secret", ids)
-        self.assertNotIn("code.global_mutable_state", ids)
+        self.assertIn("code.global_mutable_state", ids)
         self.assertEqual(report["config_snapshot"]["preset"], "balanced")
         self.assertEqual(report["score_basis"]["configuration"]["rule_weights"]["code.hardcoded_secret"], 4)
-        self.assertEqual(report["score_basis"]["configuration"]["rule_weights"]["code.global_mutable_state"], 0)
-        self.assertGreaterEqual(report["score_basis"]["earned_points"], 4)
+        self.assertEqual(report["score_basis"]["configuration"]["rule_weights"]["code.global_mutable_state"], 2)
+        self.assertGreaterEqual(report["score_basis"]["earned_points"], 6)
 
     def test_hardcoded_secret_skips_test_file_fixtures(self) -> None:
         root, repo = init_repo()

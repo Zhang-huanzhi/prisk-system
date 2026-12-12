@@ -1,4 +1,4 @@
-"""End-to-end closed-set golden benchmark suite for all 24 implemented Prisk rules.
+"""End-to-end closed-set golden benchmark suite for all 36 active Prisk rules.
 
 Every case materializes an isolated two-commit pair (base_sha -> head_sha) in a
 temporary Git repository and runs the full ``analyze_branches`` pipeline to verify:
@@ -28,7 +28,7 @@ from ..services.analysis_service import analyze_branches
 BENCHMARK_SCHEMA_VERSION = "prisk.golden-benchmark.v1"
 
 RULE_FAMILY_BY_ID: dict[str, str] = {
-    # code_smell (9)
+    # code_smell (12)
     "code.swallowed_exception": "code_smell",
     "code.bare_exception": "code_smell",
     "code.dynamic_execution": "code_smell",
@@ -38,23 +38,35 @@ RULE_FAMILY_BY_ID: dict[str, str] = {
     "code.global_mutable_state": "code_smell",
     "code.assert_in_production": "code_smell",
     "code.mutable_default_argument": "code_smell",
-    # backend_contract (11)
+    "code.http_request_without_timeout": "code_smell",
+    "code.tls_verification_disabled": "code_smell",
+    "code.unsafe_subprocess_or_deserialization": "code_smell",
+    # backend_contract (17)
     "api.drf_public_parameter_added": "backend_contract",
     "api.drf_public_parameter_removed": "backend_contract",
     "api.django_url_pattern_changed": "backend_contract",
     "api.drf_viewset_action_changed": "backend_contract",
+    "api.drf_serializer_fields_all_exposed": "backend_contract",
+    "api.drf_pagination_disabled": "backend_contract",
     "auth.drf_permission_decorator_removed": "backend_contract",
     "auth.drf_permission_policy_downgrade": "backend_contract",
+    "auth.drf_authentication_bypassed": "backend_contract",
+    "auth.drf_throttle_bypassed": "backend_contract",
+    "auth.drf_serializer_readonly_relaxed": "backend_contract",
     "data.django_raw_sql_execution": "backend_contract",
     "config.django_sensitive_settings_changed": "backend_contract",
+    "config.drf_global_settings_weakened": "backend_contract",
     "auth.django_csrf_exempt_added": "backend_contract",
     "auth.drf_queryset_scope_tighten_bypassed": "backend_contract",
     "data.django_signal_receiver_leak": "backend_contract",
-    # breaking_impact (4)
+    # breaking_impact (7)
     "workflow.test_collaboration_gap": "breaking_impact",
     "data.django_destructive_migration": "breaking_impact",
     "data.django_non_null_constraint_tightened": "breaking_impact",
     "data.django_field_rename_without_db_column": "breaking_impact",
+    "data.django_irreversible_migration": "breaking_impact",
+    "data.django_unique_constraint_added": "breaking_impact",
+    "data.django_cascade_delete_introduced": "breaking_impact",
 }
 
 IMPLEMENTED_RESEARCH_RULE_IDS: tuple[str, ...] = tuple(RULE_FAMILY_BY_ID.keys())
@@ -90,7 +102,7 @@ def _low_score_config_for(rule_id: str) -> dict[str, Any]:
 
 
 def build_golden_cases() -> list[GoldenCase]:
-    """Return the complete closed-set golden benchmark covering all 24 implemented rules."""
+    """Return the complete closed-set golden benchmark covering all 36 active rules."""
     cases: list[GoldenCase] = [
         # ======================================================================
         # A. code_smell (9 rules x 3 = 27 cases)
@@ -1497,6 +1509,730 @@ def build_golden_cases() -> list[GoldenCase]:
                 "rule_thresholds": {"code.hardcoded_secret": {"min_length": 16}},
             },
         ),
+
+        # ======================================================================
+        # F. Task 044 Expansion Rules (12 rules x 3 + Gatekeeper & Noise Governance)
+        # ======================================================================
+        # 25. api.drf_serializer_fields_all_exposed
+        GoldenCase(
+            case_id="api.drf_serializer_fields_all_exposed.positive",
+            rule_id="api.drf_serializer_fields_all_exposed",
+            kind="positive",
+            description="ModelSerializer Meta.fields 使用 '__all__' 应命中 Hit",
+            base_files={"app/serializers.py": "from rest_framework import serializers\n"},
+            head_files={
+                "app/serializers.py": (
+                    "from rest_framework import serializers\n\n"
+                    "class UserSerializer(serializers.ModelSerializer):\n"
+                    "    class Meta:\n"
+                    "        fields = '__all__'\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="api.drf_serializer_fields_all_exposed.negative",
+            rule_id="api.drf_serializer_fields_all_exposed",
+            kind="negative",
+            description="ModelSerializer Meta.fields 使用显式白名单应为 NotFound",
+            base_files={"app/serializers.py": "from rest_framework import serializers\n"},
+            head_files={
+                "app/serializers.py": (
+                    "from rest_framework import serializers\n\n"
+                    "class UserSerializer(serializers.ModelSerializer):\n"
+                    "    class Meta:\n"
+                    "        fields = ('id', 'username')\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="api.drf_serializer_fields_all_exposed.unanalyzed",
+            rule_id="api.drf_serializer_fields_all_exposed",
+            kind="unanalyzed",
+            description="未解析自定义 Serializer 基类使用 fields='__all__' 应退避为 Unanalyzed",
+            base_files={"app/serializers.py": "from ext_pkg import CustomModelSerializer\n"},
+            head_files={
+                "app/serializers.py": (
+                    "from ext_pkg import CustomModelSerializer\n\n"
+                    "class UserSerializer(CustomModelSerializer):\n"
+                    "    class Meta:\n"
+                    "        fields = '__all__'\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("missing_framework_context",),
+        ),
+        # 26. api.drf_pagination_disabled
+        GoldenCase(
+            case_id="api.drf_pagination_disabled.positive",
+            rule_id="api.drf_pagination_disabled",
+            kind="positive",
+            description="ModelViewSet 显式设置 pagination_class = None 应命中 Hit",
+            base_files={
+                "app/views.py": (
+                    "from rest_framework import viewsets\n\n"
+                    "class OrderViewSet(viewsets.ModelViewSet):\n"
+                    "    pass\n"
+                )
+            },
+            head_files={
+                "app/views.py": (
+                    "from rest_framework import viewsets\n\n"
+                    "class OrderViewSet(viewsets.ModelViewSet):\n"
+                    "    pagination_class = None\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="api.drf_pagination_disabled.negative",
+            rule_id="api.drf_pagination_disabled",
+            kind="negative",
+            description="ModelViewSet 指定具体分页类应为 NotFound",
+            base_files={
+                "app/views.py": (
+                    "from rest_framework import viewsets\n"
+                    "from rest_framework.pagination import PageNumberPagination\n\n"
+                    "class OrderViewSet(viewsets.ModelViewSet):\n"
+                    "    pagination_class = None\n"
+                )
+            },
+            head_files={
+                "app/views.py": (
+                    "from rest_framework import viewsets\n"
+                    "from rest_framework.pagination import PageNumberPagination\n\n"
+                    "class OrderViewSet(viewsets.ModelViewSet):\n"
+                    "    pagination_class = PageNumberPagination\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="api.drf_pagination_disabled.unanalyzed",
+            rule_id="api.drf_pagination_disabled",
+            kind="unanalyzed",
+            description="未解析外部基类设置 pagination_class = None 应退避为 Unanalyzed",
+            base_files={"app/views.py": "from ext_pkg import ExternalListView\n"},
+            head_files={
+                "app/views.py": (
+                    "from ext_pkg import ExternalListView\n\n"
+                    "class OrderView(ExternalListView):\n"
+                    "    pagination_class = None\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("missing_framework_context",),
+        ),
+        # 27. auth.drf_authentication_bypassed
+        GoldenCase(
+            case_id="auth.drf_authentication_bypassed.positive",
+            rule_id="auth.drf_authentication_bypassed",
+            kind="positive",
+            description="视图显式设置 authentication_classes = [] 应命中 Hit",
+            base_files={
+                "app/views.py": (
+                    "from rest_framework.views import APIView\n\n"
+                    "class HookView(APIView):\n"
+                    "    pass\n"
+                )
+            },
+            head_files={
+                "app/views.py": (
+                    "from rest_framework.views import APIView\n\n"
+                    "class HookView(APIView):\n"
+                    "    authentication_classes = []\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="auth.drf_authentication_bypassed.negative",
+            rule_id="auth.drf_authentication_bypassed",
+            kind="negative",
+            description="视图配置具体认证类 TokenAuthentication 应为 NotFound",
+            base_files={
+                "app/views.py": (
+                    "from rest_framework.views import APIView\n\n"
+                    "class HookView(APIView):\n"
+                    "    pass\n"
+                )
+            },
+            head_files={
+                "app/views.py": (
+                    "from rest_framework.views import APIView\n"
+                    "from rest_framework.authentication import TokenAuthentication\n\n"
+                    "class HookView(APIView):\n"
+                    "    authentication_classes = [TokenAuthentication]\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="auth.drf_authentication_bypassed.unanalyzed",
+            rule_id="auth.drf_authentication_bypassed",
+            kind="unanalyzed",
+            description="authentication_classes 使用动态函数调用应退避为 Unanalyzed",
+            base_files={"app/views.py": "class HookView:\n    pass\n"},
+            head_files={"app/views.py": "class HookView:\n    authentication_classes = get_auth_classes()\n"},
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 28. auth.drf_throttle_bypassed
+        GoldenCase(
+            case_id="auth.drf_throttle_bypassed.positive",
+            rule_id="auth.drf_throttle_bypassed",
+            kind="positive",
+            description="视图显式清空 throttle_classes = () 应命中 Hit",
+            base_files={"app/views.py": "class SearchView:\n    pass\n"},
+            head_files={"app/views.py": "class SearchView:\n    throttle_classes = ()\n"},
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="auth.drf_throttle_bypassed.negative",
+            rule_id="auth.drf_throttle_bypassed",
+            kind="negative",
+            description="视图配置具体限流类 UserRateThrottle 应为 NotFound",
+            base_files={"app/views.py": "class SearchView:\n    pass\n"},
+            head_files={"app/views.py": "class SearchView:\n    throttle_classes = [UserRateThrottle]\n"},
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="auth.drf_throttle_bypassed.unanalyzed",
+            rule_id="auth.drf_throttle_bypassed",
+            kind="unanalyzed",
+            description="throttle_classes 使用动态变量引用应退避为 Unanalyzed",
+            base_files={"app/views.py": "class SearchView:\n    pass\n"},
+            head_files={"app/views.py": "class SearchView:\n    throttle_classes = DEFAULT_THROTTLES\n"},
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 29. auth.drf_serializer_readonly_relaxed
+        GoldenCase(
+            case_id="auth.drf_serializer_readonly_relaxed.positive",
+            rule_id="auth.drf_serializer_readonly_relaxed",
+            kind="positive",
+            description="ModelSerializer Meta.read_only_fields 移除受保护字段 role 应命中 Hit",
+            base_files={
+                "app/serializers.py": (
+                    "from rest_framework import serializers\n\n"
+                    "class AccountSerializer(serializers.ModelSerializer):\n"
+                    "    class Meta:\n"
+                    "        fields = ('id', 'email', 'role')\n"
+                    "        read_only_fields = ('id', 'role')\n"
+                )
+            },
+            head_files={
+                "app/serializers.py": (
+                    "from rest_framework import serializers\n\n"
+                    "class AccountSerializer(serializers.ModelSerializer):\n"
+                    "    class Meta:\n"
+                    "        fields = ('id', 'email', 'role')\n"
+                    "        read_only_fields = ('id',)\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="auth.drf_serializer_readonly_relaxed.negative",
+            rule_id="auth.drf_serializer_readonly_relaxed",
+            kind="negative",
+            description="ModelSerializer Meta.read_only_fields 新增受保护字段应为 NotFound",
+            base_files={
+                "app/serializers.py": (
+                    "from rest_framework import serializers\n\n"
+                    "class AccountSerializer(serializers.ModelSerializer):\n"
+                    "    class Meta:\n"
+                    "        fields = ('id', 'email', 'role')\n"
+                    "        read_only_fields = ('id',)\n"
+                )
+            },
+            head_files={
+                "app/serializers.py": (
+                    "from rest_framework import serializers\n\n"
+                    "class AccountSerializer(serializers.ModelSerializer):\n"
+                    "    class Meta:\n"
+                    "        fields = ('id', 'email', 'role')\n"
+                    "        read_only_fields = ('id', 'role')\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="auth.drf_serializer_readonly_relaxed.unanalyzed",
+            rule_id="auth.drf_serializer_readonly_relaxed",
+            kind="unanalyzed",
+            description="Meta.read_only_fields 使用动态变量时应退避为 Unanalyzed",
+            base_files={
+                "app/serializers.py": (
+                    "from rest_framework import serializers\n\n"
+                    "class AccountSerializer(serializers.ModelSerializer):\n"
+                    "    class Meta:\n"
+                    "        read_only_fields = ('id', 'role')\n"
+                )
+            },
+            head_files={
+                "app/serializers.py": (
+                    "from rest_framework import serializers\n\n"
+                    "class AccountSerializer(serializers.ModelSerializer):\n"
+                    "    class Meta:\n"
+                    "        read_only_fields = DYNAMIC_RO\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 30. config.drf_global_settings_weakened
+        GoldenCase(
+            case_id="config.drf_global_settings_weakened.positive",
+            rule_id="config.drf_global_settings_weakened",
+            kind="positive",
+            description="REST_FRAMEWORK 全局 DEFAULT_PERMISSION_CLASSES 降级为 AllowAny 应命中 Hit",
+            base_files={
+                "config/settings.py": (
+                    "REST_FRAMEWORK = {\n"
+                    "    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],\n"
+                    "}\n"
+                )
+            },
+            head_files={
+                "config/settings.py": (
+                    "REST_FRAMEWORK = {\n"
+                    "    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.AllowAny'],\n"
+                    "}\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="config.drf_global_settings_weakened.negative",
+            rule_id="config.drf_global_settings_weakened",
+            kind="negative",
+            description="REST_FRAMEWORK 向收紧方向启用 IsAuthenticated 应为 NotFound",
+            base_files={
+                "config/settings.py": (
+                    "REST_FRAMEWORK = {\n"
+                    "    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.AllowAny'],\n"
+                    "}\n"
+                )
+            },
+            head_files={
+                "config/settings.py": (
+                    "REST_FRAMEWORK = {\n"
+                    "    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],\n"
+                    "}\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="config.drf_global_settings_weakened.unanalyzed",
+            rule_id="config.drf_global_settings_weakened",
+            kind="unanalyzed",
+            description="REST_FRAMEWORK 含 **解包时应退避为 Unanalyzed",
+            base_files={"config/settings.py": "BASE_DRF = {}\n"},
+            head_files={
+                "config/settings.py": (
+                    "BASE_DRF = {}\n"
+                    "REST_FRAMEWORK = {**BASE_DRF, 'DEFAULT_PAGINATION_CLASS': None}\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        GoldenCase(
+            case_id="gatekeeper.drf_global_settings_permission_weakened",
+            rule_id="config.drf_global_settings_weakened",
+            kind="gatekeeper",
+            description="全局 DEFAULT_PERMISSION_CLASSES 降级为 AllowAny 在低分配置下应由 Gatekeeper 一票抬升至 High",
+            base_files={
+                "config/settings.py": (
+                    "REST_FRAMEWORK = {\n"
+                    "    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],\n"
+                    "}\n"
+                )
+            },
+            head_files={
+                "config/settings.py": (
+                    "REST_FRAMEWORK = {\n"
+                    "    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.AllowAny'],\n"
+                    "}\n"
+                )
+            },
+            expected_state="Hit",
+            config_override=_low_score_config_for("config.drf_global_settings_weakened"),
+            expected_gatekeeper_lift=True,
+            expected_risk_level="high",
+        ),
+        # 31. data.django_irreversible_migration
+        GoldenCase(
+            case_id="data.django_irreversible_migration.positive",
+            rule_id="data.django_irreversible_migration",
+            kind="positive",
+            description="migrations/ 中 RunPython 缺少 reverse_code 应命中 Hit",
+            base_files={"app/migrations/0002_backfill.py": "from django.db import migrations\n"},
+            head_files={
+                "app/migrations/0002_backfill.py": (
+                    "from django.db import migrations\n\n"
+                    "def forwards(apps, schema_editor):\n"
+                    "    pass\n\n"
+                    "class Migration(migrations.Migration):\n"
+                    "    operations = [migrations.RunPython(forwards)]\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="data.django_irreversible_migration.negative",
+            rule_id="data.django_irreversible_migration",
+            kind="negative",
+            description="migrations/ 中 RunPython 传入 RunPython.noop 应为 NotFound",
+            base_files={"app/migrations/0002_backfill.py": "from django.db import migrations\n"},
+            head_files={
+                "app/migrations/0002_backfill.py": (
+                    "from django.db import migrations\n\n"
+                    "def forwards(apps, schema_editor):\n"
+                    "    pass\n\n"
+                    "class Migration(migrations.Migration):\n"
+                    "    operations = [migrations.RunPython(forwards, migrations.RunPython.noop)]\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="data.django_irreversible_migration.unanalyzed",
+            rule_id="data.django_irreversible_migration",
+            kind="unanalyzed",
+            description="migrations/ 中 RunPython 使用 **kwargs 动态传参应退避为 Unanalyzed",
+            base_files={"app/migrations/0002_backfill.py": "from django.db import migrations\n"},
+            head_files={
+                "app/migrations/0002_backfill.py": (
+                    "from django.db import migrations\n\n"
+                    "class Migration(migrations.Migration):\n"
+                    "    operations = [migrations.RunPython(forwards, **opts)]\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 32. data.django_unique_constraint_added
+        GoldenCase(
+            case_id="data.django_unique_constraint_added.positive",
+            rule_id="data.django_unique_constraint_added",
+            kind="positive",
+            description="迁移文件 AddConstraint 新增 UniqueConstraint 应命中 Hit",
+            base_files={"app/migrations/0003_unique.py": "from django.db import migrations, models\n"},
+            head_files={
+                "app/migrations/0003_unique.py": (
+                    "from django.db import migrations, models\n\n"
+                    "class Migration(migrations.Migration):\n"
+                    "    operations = [\n"
+                    "        migrations.AddConstraint(\n"
+                    "            model_name='item',\n"
+                    "            constraint=models.UniqueConstraint(fields=('code',), name='uniq_code'),\n"
+                    "        ),\n"
+                    "    ]\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="data.django_unique_constraint_added.negative",
+            rule_id="data.django_unique_constraint_added",
+            kind="negative",
+            description="迁移文件 CreateModel 新建表包含 unique=True 应为 NotFound",
+            base_files={"app/migrations/0001_initial.py": "from django.db import migrations, models\n"},
+            head_files={
+                "app/migrations/0001_initial.py": (
+                    "from django.db import migrations, models\n\n"
+                    "class Migration(migrations.Migration):\n"
+                    "    operations = [\n"
+                    "        migrations.CreateModel(\n"
+                    "            name='Item',\n"
+                    "            fields=[('code', models.CharField(max_length=32, unique=True))],\n"
+                    "        ),\n"
+                    "    ]\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="data.django_unique_constraint_added.unanalyzed",
+            rule_id="data.django_unique_constraint_added",
+            kind="unanalyzed",
+            description="迁移 AddField 的 unique= 为动态变量应退避为 Unanalyzed",
+            base_files={"app/migrations/0003_unique.py": "from django.db import migrations, models\n"},
+            head_files={
+                "app/migrations/0003_unique.py": (
+                    "from django.db import migrations, models\n\n"
+                    "class Migration(migrations.Migration):\n"
+                    "    operations = [\n"
+                    "        migrations.AddField(\n"
+                    "            model_name='item',\n"
+                    "            name='code',\n"
+                    "            field=models.CharField(max_length=32, unique=IS_UNIQUE),\n"
+                    "        ),\n"
+                    "    ]\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 33. data.django_cascade_delete_introduced
+        GoldenCase(
+            case_id="data.django_cascade_delete_introduced.positive",
+            rule_id="data.django_cascade_delete_introduced",
+            kind="positive",
+            description="已有 Model ForeignKey 从 on_delete=PROTECT 改为 CASCADE 应命中 Hit",
+            base_files={
+                "app/models.py": (
+                    "from django.db import models\n\n"
+                    "class Order(models.Model):\n"
+                    "    owner = models.ForeignKey('User', on_delete=models.PROTECT)\n"
+                )
+            },
+            head_files={
+                "app/models.py": (
+                    "from django.db import models\n\n"
+                    "class Order(models.Model):\n"
+                    "    owner = models.ForeignKey('User', on_delete=models.CASCADE)\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="data.django_cascade_delete_introduced.negative",
+            rule_id="data.django_cascade_delete_introduced",
+            kind="negative",
+            description="已有 Model ForeignKey 从 CASCADE 收紧为 PROTECT 应为 NotFound",
+            base_files={
+                "app/models.py": (
+                    "from django.db import models\n\n"
+                    "class Order(models.Model):\n"
+                    "    owner = models.ForeignKey('User', on_delete=models.CASCADE)\n"
+                )
+            },
+            head_files={
+                "app/models.py": (
+                    "from django.db import models\n\n"
+                    "class Order(models.Model):\n"
+                    "    owner = models.ForeignKey('User', on_delete=models.PROTECT)\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="data.django_cascade_delete_introduced.unanalyzed",
+            rule_id="data.django_cascade_delete_introduced",
+            kind="unanalyzed",
+            description="未解析外部 Model 基类更改 on_delete 应退避为 Unanalyzed",
+            base_files={
+                "app/models.py": (
+                    "from ext_pkg import ExternalBaseModel\n"
+                    "from django.db import models\n\n"
+                    "class Order(ExternalBaseModel):\n"
+                    "    owner = models.ForeignKey('User', on_delete=models.PROTECT)\n"
+                )
+            },
+            head_files={
+                "app/models.py": (
+                    "from ext_pkg import ExternalBaseModel\n"
+                    "from django.db import models\n\n"
+                    "class Order(ExternalBaseModel):\n"
+                    "    owner = models.ForeignKey('User', on_delete=models.CASCADE)\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("missing_framework_context",),
+        ),
+        # 34. code.http_request_without_timeout
+        GoldenCase(
+            case_id="code.http_request_without_timeout.positive",
+            rule_id="code.http_request_without_timeout",
+            kind="positive",
+            description="生产代码调用 requests.get 未指定 timeout 应命中 Hit",
+            base_files={"app/gateway.py": "import requests\n"},
+            head_files={
+                "app/gateway.py": (
+                    "import requests\n\n"
+                    "def fetch(url):\n"
+                    "    return requests.get(url)\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="code.http_request_without_timeout.negative",
+            rule_id="code.http_request_without_timeout",
+            kind="negative",
+            description="requests.get 显式设置 timeout=(3, 10) 与 httpx.get 省略 timeout 应为 NotFound",
+            base_files={"app/gateway.py": "import requests\nimport httpx\n"},
+            head_files={
+                "app/gateway.py": (
+                    "import requests\nimport httpx\n\n"
+                    "def fetch(url):\n"
+                    "    requests.get(url, timeout=(3, 10))\n"
+                    "    return httpx.get(url)\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="code.http_request_without_timeout.unanalyzed",
+            rule_id="code.http_request_without_timeout",
+            kind="unanalyzed",
+            description="requests.get 使用 **kwargs 无法确认 timeout 应退避为 Unanalyzed",
+            base_files={"app/gateway.py": "import requests\n"},
+            head_files={
+                "app/gateway.py": (
+                    "import requests\n\n"
+                    "def fetch(url, **opts):\n"
+                    "    return requests.get(url, **opts)\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 35. code.tls_verification_disabled
+        GoldenCase(
+            case_id="code.tls_verification_disabled.positive",
+            rule_id="code.tls_verification_disabled",
+            kind="positive",
+            description="生产代码调用 requests.post(..., verify=False) 应命中 Hit",
+            base_files={"app/gateway.py": "import requests\n"},
+            head_files={
+                "app/gateway.py": (
+                    "import requests\n\n"
+                    "def send(url):\n"
+                    "    return requests.post(url, timeout=5, verify=False)\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="code.tls_verification_disabled.negative",
+            rule_id="code.tls_verification_disabled",
+            kind="negative",
+            description="requests.post 使用 verify=True 或 CA 路径应为 NotFound",
+            base_files={"app/gateway.py": "import requests\n"},
+            head_files={
+                "app/gateway.py": (
+                    "import requests\n\n"
+                    "def send(url):\n"
+                    "    return requests.post(url, timeout=5, verify='/etc/ssl/ca.pem')\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="code.tls_verification_disabled.unanalyzed",
+            rule_id="code.tls_verification_disabled",
+            kind="unanalyzed",
+            description="requests.post 的 verify= 为动态变量应退避为 Unanalyzed",
+            base_files={"app/gateway.py": "import requests\n"},
+            head_files={
+                "app/gateway.py": (
+                    "import requests\n\n"
+                    "def send(url, verify_ssl):\n"
+                    "    return requests.post(url, timeout=5, verify=verify_ssl)\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 36. code.unsafe_subprocess_or_deserialization
+        GoldenCase(
+            case_id="code.unsafe_subprocess_or_deserialization.positive",
+            rule_id="code.unsafe_subprocess_or_deserialization",
+            kind="positive",
+            description="生产代码调用 subprocess.run(..., shell=True) 应命中 Hit",
+            base_files={"app/runner.py": "import subprocess\n"},
+            head_files={
+                "app/runner.py": (
+                    "import subprocess\n\n"
+                    "def run_cmd(cmd):\n"
+                    "    return subprocess.run(cmd, shell=True)\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="code.unsafe_subprocess_or_deserialization.negative",
+            rule_id="code.unsafe_subprocess_or_deserialization",
+            kind="negative",
+            description="subprocess.run 使用参数列表且 yaml.safe_load 应为 NotFound",
+            base_files={"app/runner.py": "import subprocess\nimport yaml\n"},
+            head_files={
+                "app/runner.py": (
+                    "import subprocess\nimport yaml\n\n"
+                    "def run_cmd(raw):\n"
+                    "    subprocess.run(['echo', 'ok'], shell=False)\n"
+                    "    return yaml.safe_load(raw)\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="code.unsafe_subprocess_or_deserialization.unanalyzed",
+            rule_id="code.unsafe_subprocess_or_deserialization",
+            kind="unanalyzed",
+            description="subprocess.run 的 shell= 为动态变量应退避为 Unanalyzed",
+            base_files={"app/runner.py": "import subprocess\n"},
+            head_files={
+                "app/runner.py": (
+                    "import subprocess\n\n"
+                    "def run_cmd(cmd, use_shell):\n"
+                    "    return subprocess.run(cmd, shell=use_shell)\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # Noise-governance regression golden cases
+        GoldenCase(
+            case_id="code.global_mutable_state.django_declarative_skipped",
+            rule_id="code.global_mutable_state",
+            kind="negative",
+            description="Django/DRF 声明式类属性（Meta.fields、ViewSet.permission_classes、Migration.operations）应为 NotFound",
+            base_files={"app/views.py": "from rest_framework import viewsets\n"},
+            head_files={
+                "app/views.py": (
+                    "from rest_framework import viewsets\n\n"
+                    "class ItemViewSet(viewsets.ModelViewSet):\n"
+                    "    permission_classes = [IsAuthenticated]\n"
+                    "    search_fields = ['name', 'code']\n"
+                    "    class Meta:\n"
+                    "        fields = ['id', 'name']\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="api.django_url_pattern_changed.route_added_skipped",
+            rule_id="api.django_url_pattern_changed",
+            kind="negative",
+            description="纯新增独立路由（route_added）经噪声治理后应为 NotFound",
+            base_files={
+                "app/urls.py": (
+                    "from django.urls import path\n"
+                    "from . import views\n\n"
+                    "urlpatterns = [\n"
+                    "    path('items/', views.ItemView.as_view(), name='item-list'),\n"
+                    "]\n"
+                )
+            },
+            head_files={
+                "app/urls.py": (
+                    "from django.urls import path\n"
+                    "from . import views\n\n"
+                    "urlpatterns = [\n"
+                    "    path('items/', views.ItemView.as_view(), name='item-list'),\n"
+                    "    path('orders/', views.OrderView.as_view(), name='order-list'),\n"
+                    "]\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
     ]
     return cases
 
@@ -1749,7 +2485,7 @@ def render_golden_benchmark_markdown(report: dict[str, Any]) -> str:
 
     lines.extend([
         "",
-        "## 3. 24 条研究规则逐条闭集核验表",
+        f"## 3. {summary['rules_covered']} 条活跃规则逐条闭集核验表",
         "",
         "| 规则 ID | 阵营 | 正例 (`Hit`) | 反例 (`NotFound`) | 退避 (`Unanalyzed`) | 实测退避原因码 | 专项校验 | 结论 |",
         "| :--- | :--- | :---: | :---: | :---: | :--- | :---: | :---: |",

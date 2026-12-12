@@ -18,6 +18,12 @@ _ALLOW_ANY = re.compile(r"\bAllowAny\b")
 _EMPTY_PERMISSION = re.compile(
     r"permission_classes\s*=\s*\[\s*\]|permission_classes\s*=\s*\(\s*\)|@permission_classes\(\s*\[\s*\]\s*\)|@permission_classes\(\s*\(\s*\)\s*\)"
 )
+_GLOBAL_PERM_EMPTY = re.compile(
+    r"""["']DEFAULT_PERMISSION_CLASSES["']\s*[:\]]\s*(?:=\s*)?(?:\[\s*\]|\(\s*\))"""
+)
+_GLOBAL_PERM_ALLOW_ANY = re.compile(
+    r"""["']DEFAULT_PERMISSION_CLASSES["']\s*[:\]]\s*(?:=\s*)?[\[\(][^\]\)]*\bAllowAny\b"""
+)
 
 
 @lru_cache(maxsize=1)
@@ -101,6 +107,15 @@ def structural_gatekeeper_hits(structure_or_report: dict[str, Any]) -> list[dict
                         "node_id": str(node.get("node_id") or ""),
                         "operation": "AllowAny_or_empty",
                     })
+            if isinstance(segment_text, str) and "DEFAULT_PERMISSION_CLASSES" in segment_text and (
+                _GLOBAL_PERM_EMPTY.search(segment_text) or _GLOBAL_PERM_ALLOW_ANY.search(segment_text)
+            ):
+                hits.append({
+                    "rule_id": "config.drf_global_settings_weakened",
+                    "path": path,
+                    "node_id": str(node.get("node_id") or ""),
+                    "operation": "global_permission_AllowAny_or_empty",
+                })
     unique: list[dict[str, str]] = []
     seen: set[tuple[str, str, str]] = set()
     for item in hits:
@@ -110,6 +125,16 @@ def structural_gatekeeper_hits(structure_or_report: dict[str, Any]) -> list[dict
         seen.add(key)
         unique.append(item)
     return unique
+
+
+def _finding_gatekeeper_eligible(item: dict[str, Any]) -> bool:
+    """Respect explicit ``gatekeeper_eligible`` evidence flags for multi-condition rules."""
+    evidence = item.get("evidence")
+    if isinstance(evidence, list) and evidence and isinstance(evidence[0], dict):
+        flag = evidence[0].get("gatekeeper_eligible")
+        if isinstance(flag, bool):
+            return flag
+    return True
 
 
 def apply_gatekeeper_lift(
@@ -124,7 +149,9 @@ def apply_gatekeeper_lift(
     matched_finding_ids = sorted({
         str(item.get("rule_id"))
         for item in findings
-        if isinstance(item, dict) and str(item.get("rule_id")) in rules
+        if isinstance(item, dict)
+        and str(item.get("rule_id")) in rules
+        and _finding_gatekeeper_eligible(item)
     })
     structural = structural_gatekeeper_hits(structure_record or {})
     structural_ids = sorted({item["rule_id"] for item in structural})

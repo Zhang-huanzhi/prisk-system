@@ -10,7 +10,7 @@ from collections import Counter, defaultdict
 from typing import Any
 
 from .base_resolver import BaseResolutionEngine, FrameworkConfig, resolve_same_file_class_bases
-from .framework_bases import SENSITIVE_SETTING_NAMES, resolve_class_bases
+from .framework_bases import DRF_GLOBAL_SETTING_NAMES, SENSITIVE_SETTING_NAMES, resolve_class_bases
 from .protocol import ParsedStructure
 
 
@@ -313,9 +313,13 @@ class _StructureVisitor(ast.NodeVisitor):
         self.nodes: list[dict[str, Any]] = []
         self.scope: list[str] = []
         self.scope_kinds: list[str] = []
+        self.class_stack: list[str] = []
         self.function_depth = 0
         self.control_depth = 0
         self.in_exception_group = False
+        self.has_permission_classes_assign = False
+        self.is_squashed_migration = False
+        self._inside_create_model_depth = 0
         self._with_context_call_ids: set[int] = set()
         self._global_counts: list[int] = []
         self._counts: Counter[str] = Counter()
@@ -338,9 +342,10 @@ class _StructureVisitor(ast.NodeVisitor):
         match_key: str,
         details: dict[str, Any] | None = None,
         source_node: ast.AST | None = None,
+        segment_limit: int = 2000,
     ) -> dict[str, Any]:
         start_line, end_line, start_col, end_col = _span(node, len(self.source.splitlines()))
-        segment, truncated = _short_source_segment(self.source, source_node or node)
+        segment, truncated = _short_source_segment(self.source, source_node or node, limit=segment_limit)
         self._counts[match_key] += 1
         occurrence = self._counts[match_key]
         result: dict[str, Any] = {
@@ -386,17 +391,27 @@ class _StructureVisitor(ast.NodeVisitor):
             self.visit(decorator)
         base_expressions = [_expr_text(self.source, base) for base in node.bases]
         base_resolution = resolve_class_bases(base_expressions)
+        class_details: dict[str, Any] = {
+            "bases": base_expressions,
+            "decorators": decorators,
+            **base_resolution,
+        }
+        if node.name == "Meta":
+            meta_ro_all = False
+            for stmt in node.body:
+                if isinstance(stmt, (ast.Assign, ast.AnnAssign)) and stmt.value is not None:
+                    targets = self._field_targets(stmt)
+                    if any(t.id == "read_only_fields" for t in targets):
+                        if isinstance(stmt.value, ast.Constant) and stmt.value.value == "__all__":
+                            meta_ro_all = True
+            class_details["meta_read_only_all"] = meta_ro_all
         self._add_node(
             "class",
             node,
             node.name,
             qualified_name,
             f"class:{qualified_name}",
-            {
-                "bases": base_expressions,
-                "decorators": decorators,
-                **base_resolution,
-            },
+            class_details,
         )
         for base in node.bases:
             self.visit(base)
@@ -406,8 +421,10 @@ class _StructureVisitor(ast.NodeVisitor):
         self.control_depth = 0
         self.scope.append(node.name)
         self.scope_kinds.append("class")
+        self.class_stack.append(node.name)
         for item in node.body:
             self.visit(item)
+        self.class_stack.pop()
         self.scope_kinds.pop()
         self.scope.pop()
         self.control_depth = saved_depth
@@ -534,6 +551,10 @@ class _StructureVisitor(ast.NodeVisitor):
                 value_form = _container_kind(value) or "not_mutable"
             nested_meta = len(self.scope) >= 1 and self.scope[-1] == "Meta"
             for target in self._field_targets(node):
+                if target.id == "permission_classes":
+                    self.has_permission_classes_assign = True
+                if target.id == "replaces" and self.class_stack and self.class_stack[-1] == "Migration":
+                    self.is_squashed_migration = True
                 qualified_name = f"{scope}.{target.id}"
                 details = {
                     "scope": scope,
@@ -542,12 +563,25 @@ class _StructureVisitor(ast.NodeVisitor):
                     "value_form": value_form,
                 }
                 details.update(self._call_keyword_presence(value))
-                if nested_meta and target.id in {"fields", "exclude"}:
+                if nested_meta and target.id in {"fields", "exclude", "read_only_fields"}:
                     details["meta_option"] = target.id
                     details.update(self._meta_list_members(value))
+                elif nested_meta and target.id == "extra_kwargs":
+                    details["meta_option"] = target.id
                 if len(self.scope) == 0 and target.id in SENSITIVE_SETTING_NAMES:
                     details["sensitive_setting_name"] = target.id
-                self._add_node("field", node, target.id, qualified_name, f"field:{qualified_name}", details)
+                if len(self.scope) == 0 and target.id in DRF_GLOBAL_SETTING_NAMES:
+                    details["drf_global_setting_name"] = target.id
+                seg_limit = 8000 if (len(self.scope) == 0 and target.id == "REST_FRAMEWORK") else 2000
+                self._add_node(
+                    "field",
+                    node,
+                    target.id,
+                    qualified_name,
+                    f"field:{qualified_name}",
+                    details,
+                    segment_limit=seg_limit,
+                )
 
     def visit_Assign(self, node: ast.Assign) -> None:
         self._visit_field(node)
@@ -592,8 +626,37 @@ class _StructureVisitor(ast.NodeVisitor):
         for target in targets:
             if isinstance(target, ast.Name):
                 binding_name, binding_form = target.id, "name_assignment"
+                if target.id == "permission_classes":
+                    self.has_permission_classes_assign = True
             elif isinstance(target, ast.Attribute):
                 binding_name, binding_form = target.attr, "attribute_assignment"
+                if target.attr == "permission_classes":
+                    self.has_permission_classes_assign = True
+            elif (
+                isinstance(target, ast.Subscript)
+                and self._innermost_scope_kind() == "module"
+                and isinstance(target.value, ast.Name)
+                and target.value.id == "REST_FRAMEWORK"
+            ):
+                key_name = (
+                    target.slice.value
+                    if isinstance(target.slice, ast.Constant) and isinstance(target.slice.value, str)
+                    else None
+                )
+                self._add_node(
+                    "setting_subscript",
+                    node,
+                    key_name or "<dynamic>",
+                    f"<module>.REST_FRAMEWORK[{key_name or '<dynamic>'}]",
+                    f"setting_subscript:REST_FRAMEWORK:{key_name or node.lineno}",
+                    {
+                        "setting_name": "REST_FRAMEWORK",
+                        "key_name": key_name,
+                        "key_readable": key_name is not None,
+                    },
+                    segment_limit=4000,
+                )
+                continue
             else:
                 continue
             qualified = self._qualified_name(binding_name)
@@ -612,6 +675,9 @@ class _StructureVisitor(ast.NodeVisitor):
             return
         labels = [text for target in targets if (text := _expr_text(self.source, target))]
         qualified = self._qualified_name()
+        scope_kind = self._innermost_scope_kind()
+        owner_class_name = self.class_stack[-1] if (scope_kind == "class" and self.class_stack) else None
+        in_meta_class = scope_kind == "class" and owner_class_name == "Meta"
         self._add_node(
             "mutable_state",
             node,
@@ -622,6 +688,9 @@ class _StructureVisitor(ast.NodeVisitor):
                 "mutable_state_form": "mutable_binding",
                 "binding_targets": labels,
                 "value_kind": kind,
+                "scope_kind": scope_kind,
+                "owner_class_name": owner_class_name,
+                "in_meta_class": in_meta_class,
             },
         )
 
@@ -661,6 +730,8 @@ class _StructureVisitor(ast.NodeVisitor):
             elif isinstance(receiver, ast.Name):
                 receiver_last_segment = receiver.id
         keyword_names = [item.arg for item in node.keywords if isinstance(item.arg, str)]
+        has_star_args = any(isinstance(arg, ast.Starred) for arg in node.args)
+        has_star_kwargs = any(item.arg is None for item in node.keywords)
         has_default = "default" in keyword_names
         has_null = "null" in keyword_names
         default_literal = None
@@ -675,6 +746,8 @@ class _StructureVisitor(ast.NodeVisitor):
                     null_literal = "unreadable"
         qualified_name = self._qualified_name()
         match_key = f"call:{qualified_name}:{callee}"
+        call_last = attribute_name or direct_name
+        in_create_model = self._inside_create_model_depth > 0
         self._add_node(
             "call",
             node,
@@ -689,6 +762,9 @@ class _StructureVisitor(ast.NodeVisitor):
                 "is_path_open": path_open,
                 "args_count": len(node.args),
                 "keyword_names": keyword_names,
+                "has_star_args": has_star_args,
+                "has_star_kwargs": has_star_kwargs,
+                "in_create_model": in_create_model,
                 "has_default_keyword": has_default,
                 "has_null_keyword": has_null,
                 "default_literal": default_literal,
@@ -710,7 +786,11 @@ class _StructureVisitor(ast.NodeVisitor):
                 f"literal:{qualified}:keyword_argument:{keyword.lineno}:{keyword.col_offset}",
                 {"binding_name": keyword.arg, "binding_form": "keyword_argument", **facts},
             )
+        if call_last == "CreateModel":
+            self._inside_create_model_depth += 1
         self.generic_visit(node)
+        if call_last == "CreateModel":
+            self._inside_create_model_depth -= 1
 
 
     def visit_Assert(self, node: ast.Assert) -> None:
@@ -883,8 +963,12 @@ def parse_python_source(
     visitor = _StructureVisitor(source, path, side)
     line_count = max(1, len(source.splitlines()))
     module = ast.Module(body=[], type_ignores=[])
-    visitor._add_node("module", module, "<module>", "<module>", f"module:{path}")
+    module_node = visitor._add_node("module", module, "<module>", "<module>", f"module:{path}")
     visitor.visit(tree)
+    module_node["details"] = {
+        "has_permission_classes_assign": visitor.has_permission_classes_assign,
+        "is_squashed_migration": visitor.is_squashed_migration,
+    }
     if base_resolver is not None:
         base_resolver.resolve_file_classes(path, tree, visitor.nodes)
     else:
@@ -915,7 +999,7 @@ def _map_nodes(parsed: ParsedStructure, changed_lines: list[int]) -> list[dict[s
     mapped: list[dict[str, Any]] = []
     for node in parsed["nodes"]:
         overlap = [line for line in changed_lines if node["start_line"] <= line <= node["end_line"]]
-        if not overlap:
+        if not overlap and node.get("kind") != "module":
             continue
         copy = dict(node)
         copy["side"] = parsed["side"]
@@ -977,7 +1061,14 @@ def _structural_changes(base_nodes: list[dict[str, Any]], head_nodes: list[dict[
             # Smell-only nodes stay out of the coarse structural change list.
             # A new if, binding, or global must not become node_added for the
             # path-based api/auth/data/config rules.
-            if kind in {"control_flow", "literal_binding", "mutable_state", "assert_statement", "lambda_defaults"}:
+            if kind in {
+                "control_flow",
+                "literal_binding",
+                "mutable_state",
+                "assert_statement",
+                "lambda_defaults",
+                "setting_subscript",
+            }:
                 continue
             if before is None:
                 change_type = "decorator_added" if kind == "decorator" else "node_added"

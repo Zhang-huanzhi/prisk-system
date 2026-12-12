@@ -6,13 +6,15 @@ import ast
 import textwrap
 from typing import Any
 
-from ..ast.framework_bases import SENSITIVE_SETTING_NAMES
+from ..ast.framework_bases import DRF_GLOBAL_SETTING_NAMES, SENSITIVE_SETTING_NAMES
 from .base import (
     REASON_DETAILS,
     base_evidence as _base_evidence,
+    expr_last_segment as _expr_last_segment,
     has_changed_lines as _changed,
     make_finding as _finding,
     nodes_by_side as _nodes,
+    parse_statement as _parse_statement,
     record_path as _path,
     run_file_collectors,
 )
@@ -20,7 +22,22 @@ from .catalog import RULES_BY_ID as _RULES_BY_ID
 
 
 SENSITIVE_RULE_ID = "config.django_sensitive_settings_changed"
-CONFIG_RULE_IDS: frozenset[str] = frozenset({SENSITIVE_RULE_ID})
+DRF_GLOBAL_SETTINGS_RULE_ID = "config.drf_global_settings_weakened"
+CONFIG_RULE_IDS: frozenset[str] = frozenset({
+    SENSITIVE_RULE_ID,
+    DRF_GLOBAL_SETTINGS_RULE_ID,
+})
+
+_CORS_OPEN_SETTING_NAMES: frozenset[str] = frozenset({
+    "CORS_ALLOW_ALL_ORIGINS",
+    "CORS_ORIGIN_ALLOW_ALL",
+})
+_DRF_CONTROLLED_KEYS: frozenset[str] = frozenset({
+    "DEFAULT_PERMISSION_CLASSES",
+    "DEFAULT_AUTHENTICATION_CLASSES",
+    "DEFAULT_THROTTLE_CLASSES",
+    "DEFAULT_PAGINATION_CLASS",
+})
 
 _REASON_DETAILS = REASON_DETAILS
 
@@ -271,8 +288,305 @@ def _collect_sensitive(file_item: dict[str, Any], enabled: set[str]) -> tuple[li
     return findings, gaps, {"examined": examined, "gaps": gaps}
 
 
+def _drf_class_list_state(value: ast.AST | None) -> dict[str, Any]:
+    """Classify a DRF setting list/tuple of dotted class strings or class symbols."""
+    if not isinstance(value, (ast.List, ast.Tuple)):
+        return {"status": "unsupported"}
+    if not value.elts:
+        return {"status": "ready", "empty": True, "has_allow_any": False, "items": []}
+    items: list[str] = []
+    for element in value.elts:
+        if isinstance(element, ast.Starred):
+            return {"status": "unsupported"}
+        if isinstance(element, ast.Constant) and isinstance(element.value, str):
+            text = element.value.strip()
+            if not text:
+                return {"status": "unsupported"}
+            items.append(text.rsplit(".", 1)[-1])
+        else:
+            name = _expr_last_segment(element)
+            if name is None:
+                return {"status": "unsupported"}
+            items.append(name)
+    has_allow_any = any(item == "AllowAny" for item in items)
+    return {"status": "ready", "empty": False, "has_allow_any": has_allow_any, "items": items}
+
+
+def _drf_pagination_state(value: ast.AST | None) -> dict[str, Any]:
+    if isinstance(value, ast.Constant) and value.value is None:
+        return {"status": "ready", "is_none": True}
+    if isinstance(value, ast.Constant) and isinstance(value.value, str) and value.value.strip():
+        return {"status": "ready", "is_none": False}
+    if isinstance(value, (ast.Name, ast.Attribute)):
+        return {"status": "ready", "is_none": False}
+    return {"status": "unsupported"}
+
+
+def _parse_drf_dict(segment: str | None, *, truncated: bool) -> dict[str, Any]:
+    if truncated:
+        return {"status": "unsupported"}
+    if not segment or not segment.strip():
+        return {"status": "absent", "entries": {}}
+    name, value = _parse_assignment(segment)
+    if name != "REST_FRAMEWORK" or not isinstance(value, ast.Dict):
+        return {"status": "unsupported"}
+    entries: dict[str, ast.AST] = {}
+    for key, val in zip(value.keys, value.values):
+        if key is None:
+            return {"status": "unsupported"}
+        if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):
+            return {"status": "unsupported"}
+        entries[key.value] = val
+    return {"status": "ready", "entries": entries}
+
+
+def _evaluate_drf_key_change(
+    key_name: str,
+    base_val: ast.AST | None,
+    head_val: ast.AST | None,
+) -> dict[str, Any]:
+    """Return direction ('hit' | 'not_found' | 'unanalyzed') and metadata for one controlled DRF key."""
+    if key_name == "DEFAULT_PERMISSION_CLASSES":
+        base_state = _drf_class_list_state(base_val) if base_val is not None else None
+        head_state = _drf_class_list_state(head_val) if head_val is not None else None
+        if (base_state and base_state["status"] != "ready") or (head_state and head_state["status"] != "ready"):
+            return {"direction": "unanalyzed", "reason": _REASON_DETAILS}
+        base_weak = bool(base_state and (base_state["empty"] or base_state["has_allow_any"]))
+        if head_state is None:
+            if base_state is not None and not base_weak:
+                return {
+                    "direction": "hit",
+                    "reason": "removed",
+                    "gatekeeper_eligible": True,
+                    "detail": "移除了全局 DEFAULT_PERMISSION_CLASSES（DRF 默认将回退为 AllowAny）",
+                }
+            return {"direction": "not_found"}
+        head_weak = bool(head_state["empty"] or head_state["has_allow_any"])
+        if head_weak and not base_weak:
+            form = "empty" if head_state["empty"] else "AllowAny"
+            return {
+                "direction": "hit",
+                "reason": f"loosened:{form}",
+                "gatekeeper_eligible": True,
+                "detail": f"全局 DEFAULT_PERMISSION_CLASSES 放宽为 {form}",
+            }
+        return {"direction": "not_found"}
+
+    if key_name == "DEFAULT_AUTHENTICATION_CLASSES":
+        base_state = _drf_class_list_state(base_val) if base_val is not None else None
+        head_state = _drf_class_list_state(head_val) if head_val is not None else None
+        if (base_state and base_state["status"] != "ready") or (head_state and head_state["status"] != "ready"):
+            return {"direction": "unanalyzed", "reason": _REASON_DETAILS}
+        base_empty = bool(base_state and base_state["empty"])
+        if head_state is None:
+            if base_state is not None and not base_empty:
+                return {
+                    "direction": "hit",
+                    "reason": "removed",
+                    "gatekeeper_eligible": False,
+                    "detail": "移除了全局 DEFAULT_AUTHENTICATION_CLASSES",
+                }
+            return {"direction": "not_found"}
+        if head_state["empty"] and not base_empty:
+            return {
+                "direction": "hit",
+                "reason": "loosened:empty",
+                "gatekeeper_eligible": False,
+                "detail": "全局 DEFAULT_AUTHENTICATION_CLASSES 设为空列表，禁用默认认证",
+            }
+        return {"direction": "not_found"}
+
+    if key_name == "DEFAULT_THROTTLE_CLASSES":
+        base_state = _drf_class_list_state(base_val) if base_val is not None else None
+        head_state = _drf_class_list_state(head_val) if head_val is not None else None
+        if (base_state and base_state["status"] != "ready") or (head_state and head_state["status"] != "ready"):
+            return {"direction": "unanalyzed", "reason": _REASON_DETAILS}
+        base_empty = bool(base_state and base_state["empty"])
+        if head_state is None:
+            if base_state is not None and not base_empty:
+                return {
+                    "direction": "hit",
+                    "reason": "removed",
+                    "gatekeeper_eligible": False,
+                    "detail": "移除了全局 DEFAULT_THROTTLE_CLASSES 限流配置",
+                }
+            return {"direction": "not_found"}
+        if head_state["empty"] and not base_empty:
+            return {
+                "direction": "hit",
+                "reason": "loosened:empty",
+                "gatekeeper_eligible": False,
+                "detail": "全局 DEFAULT_THROTTLE_CLASSES 设为空列表，关闭全局限流",
+            }
+        return {"direction": "not_found"}
+
+    if key_name == "DEFAULT_PAGINATION_CLASS":
+        base_state = _drf_pagination_state(base_val) if base_val is not None else None
+        head_state = _drf_pagination_state(head_val) if head_val is not None else None
+        if (base_state and base_state["status"] != "ready") or (head_state and head_state["status"] != "ready"):
+            return {"direction": "unanalyzed", "reason": _REASON_DETAILS}
+        base_is_none = bool(base_state and base_state["is_none"])
+        if head_state is None:
+            if base_state is not None and not base_is_none:
+                return {
+                    "direction": "hit",
+                    "reason": "removed",
+                    "gatekeeper_eligible": False,
+                    "detail": "移除了全局 DEFAULT_PAGINATION_CLASS 分页配置",
+                }
+            return {"direction": "not_found"}
+        if head_state["is_none"] and not base_is_none:
+            return {
+                "direction": "hit",
+                "reason": "loosened:none",
+                "gatekeeper_eligible": False,
+                "detail": "全局 DEFAULT_PAGINATION_CLASS 设为 None，禁用全局默认分页",
+            }
+        return {"direction": "not_found"}
+
+    return {"direction": "not_found"}
+
+
+def _collect_drf_global_settings(file_item: dict[str, Any], enabled: set[str]) -> tuple[list, list, dict]:
+    if DRF_GLOBAL_SETTINGS_RULE_ID not in enabled:
+        return [], [], {}
+    path = _path(file_item)
+    findings: list[dict[str, Any]] = []
+    gaps: list[dict[str, str]] = []
+    examined = 0
+
+    # 1. Module-level REST_FRAMEWORK = {...} and CORS_ALLOW_ALL_ORIGINS / CORS_ORIGIN_ALLOW_ALL
+    for node in _nodes(file_item, side="head", kind="field"):
+        if not _changed(node) or not _module_level_field(node):
+            continue
+        name = str(node.get("name") or "")
+        if name not in DRF_GLOBAL_SETTING_NAMES:
+            continue
+        node_id = str(node.get("node_id") or "")
+        base = _paired_base_field(file_item, node)
+
+        if name in _CORS_OPEN_SETTING_NAMES:
+            if bool(node.get("source_segment_truncated")) or bool(base and base.get("source_segment_truncated")):
+                gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
+                continue
+            head_n, head_val = _parse_assignment(str(node.get("source_segment") or ""))
+            base_n, base_val = _parse_assignment(str((base or {}).get("source_segment") or ""))
+            head_bool = _const_bool(head_val) if head_n == name else None
+            base_bool = _const_bool(base_val) if (base is not None and base_n == name) else None
+            if head_bool is None or (base is not None and base_bool is None and base_val is not None):
+                gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
+                continue
+            examined += 1
+            if head_bool is True and base_bool is not True:
+                findings.append(_finding(
+                    DRF_GLOBAL_SETTINGS_RULE_ID,
+                    f"全局跨域配置 {name} = True，允许任意来源跨域访问 API。此线索不表示生产环境已暴露。",
+                    _base_evidence(
+                        path,
+                        node,
+                        impact_type="external_impact",
+                        setting_name=name,
+                        setting_key=name,
+                        direction="loosened",
+                        gatekeeper_eligible=False,
+                    ),
+                    "external_impact",
+                ))
+            continue
+
+        # REST_FRAMEWORK dict
+        head_dict = _parse_drf_dict(
+            str(node.get("source_segment") or ""),
+            truncated=bool(node.get("source_segment_truncated")),
+        )
+        base_dict = _parse_drf_dict(
+            None if base is None else str(base.get("source_segment") or ""),
+            truncated=bool(base and base.get("source_segment_truncated")),
+        )
+        if head_dict["status"] != "ready" or base_dict["status"] == "unsupported":
+            gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
+            continue
+
+        base_entries = base_dict.get("entries") or {}
+        head_entries = head_dict.get("entries") or {}
+        examined += 1
+        for key in sorted(_DRF_CONTROLLED_KEYS):
+            if key not in base_entries and key not in head_entries:
+                continue
+            eval_res = _evaluate_drf_key_change(key, base_entries.get(key), head_entries.get(key))
+            if eval_res["direction"] == "unanalyzed":
+                gaps.append({"path": path, "node_id": node_id, "reason": str(eval_res.get("reason") or _REASON_DETAILS)})
+            elif eval_res["direction"] == "hit":
+                findings.append(_finding(
+                    DRF_GLOBAL_SETTINGS_RULE_ID,
+                    f"REST_FRAMEWORK[{key!r}] 放宽：{eval_res['detail']}。此线索不表示生产环境已暴露。",
+                    _base_evidence(
+                        path,
+                        node,
+                        impact_type="external_impact",
+                        setting_name="REST_FRAMEWORK",
+                        setting_key=key,
+                        direction=eval_res.get("reason"),
+                        gatekeeper_eligible=bool(eval_res.get("gatekeeper_eligible")),
+                    ),
+                    "external_impact",
+                ))
+
+    # 2. Subscript updates: REST_FRAMEWORK["DEFAULT_PERMISSION_CLASSES"] = [...]
+    base_subscripts = {
+        str((node.get("details") or {}).get("key_name") or ""): node
+        for node in _nodes(file_item, side="base", kind="setting_subscript")
+        if (node.get("details") or {}).get("key_readable") is True
+    }
+    for node in _nodes(file_item, side="head", kind="setting_subscript"):
+        if not _changed(node):
+            continue
+        details = node.get("details") if isinstance(node.get("details"), dict) else {}
+        node_id = str(node.get("node_id") or "")
+        if details.get("key_readable") is not True or bool(node.get("source_segment_truncated")):
+            gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
+            continue
+        key_name = str(details.get("key_name") or "")
+        if key_name not in _DRF_CONTROLLED_KEYS:
+            examined += 1
+            continue
+        head_stmt = _parse_statement(str(node.get("source_segment") or ""))
+        head_val = head_stmt.value if isinstance(head_stmt, (ast.Assign, ast.AnnAssign)) else None
+        base_node = base_subscripts.get(key_name)
+        base_val = None
+        if base_node is not None:
+            if bool(base_node.get("source_segment_truncated")):
+                gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
+                continue
+            base_stmt = _parse_statement(str(base_node.get("source_segment") or ""))
+            base_val = base_stmt.value if isinstance(base_stmt, (ast.Assign, ast.AnnAssign)) else None
+        eval_res = _evaluate_drf_key_change(key_name, base_val, head_val)
+        if eval_res["direction"] == "unanalyzed":
+            gaps.append({"path": path, "node_id": node_id, "reason": str(eval_res.get("reason") or _REASON_DETAILS)})
+        else:
+            examined += 1
+            if eval_res["direction"] == "hit":
+                findings.append(_finding(
+                    DRF_GLOBAL_SETTINGS_RULE_ID,
+                    f"REST_FRAMEWORK[{key_name!r}] 放宽：{eval_res['detail']}。此线索不表示生产环境已暴露。",
+                    _base_evidence(
+                        path,
+                        node,
+                        impact_type="external_impact",
+                        setting_name="REST_FRAMEWORK",
+                        setting_key=key_name,
+                        direction=eval_res.get("reason"),
+                        gatekeeper_eligible=bool(eval_res.get("gatekeeper_eligible")),
+                    ),
+                    "external_impact",
+                ))
+
+    return findings, gaps, {"examined": examined, "gaps": gaps}
+
+
 _COLLECTORS = {
     SENSITIVE_RULE_ID: _collect_sensitive,
+    DRF_GLOBAL_SETTINGS_RULE_ID: _collect_drf_global_settings,
 }
 
 

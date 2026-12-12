@@ -107,7 +107,7 @@ def build_parser() -> argparse.ArgumentParser:
     cmp_parser.add_argument("--json-output", type=Path, help="输出 JSON 对比报告路径")
     cmp_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 对比报告路径")
 
-    bench_parser = subparsers.add_parser("golden-bench", help="运行 24 条研究规则端到端闭集黄金验证集并输出核验报告")
+    bench_parser = subparsers.add_parser("golden-bench", help="运行全部活跃规则端到端闭集黄金验证集并输出核验报告")
     bench_parser.add_argument("--json-output", type=Path, help="输出 JSON 黄金验证报告路径")
     bench_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 黄金验证报告路径")
 

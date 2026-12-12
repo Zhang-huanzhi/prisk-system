@@ -758,7 +758,7 @@
             "required": true
           }
         ],
-        "non_trigger": "nonlocal、函数内局部列表、模块级不可变值、defaultdict 等其他构造、只做就地修改而没有新绑定；head AST 不可用时不把文件记为通过。",
+        "non_trigger": "nonlocal、函数内局部列表、模块级不可变值、defaultdict 等其他构造、只做就地修改而没有新绑定；Task 044 起自动排除测试文件、settings 配置路径、migrations/ 下 Migration 声明属性、任意 *.Meta 嵌套类属性、Django/DRF 已知声明式类属性闭集以及模块级 urlpatterns/__all__/__slots__；head AST 不可用时不把文件记为通过。",
         "inputs": [
           "head Python 源码 AST",
           "三点 Diff 新增行"
@@ -780,7 +780,7 @@
         ]
       },
       "limitations": {
-        "false_positive": "Django 声明式类属性（field_order、list_display、list_filter、Meta.fields、Migration.operations、dependencies）及有意的模块级缓存/注册表均会命中；Task 034 在 76 条真实 PR 中观测到本规则占研究规则总 Findings 的 58.7%（324/552）。",
+        "false_positive": "有意的模块级缓存/注册表或自定义框架声明属性仍可能命中；Task 044 已通过结构化白名单收敛 Django/DRF 声明式类属性（Meta/Migration/ViewSet/Admin/Form/urlpatterns）与测试/settings 噪音，并在 4 套预设中恢复默认启用。",
         "false_negative": "defaultdict、自定义容器、导入后在其他模块修改对象不会命中。",
         "dynamic_language": "不跨模块跟踪名字，也不分析 exec 引入的绑定。",
         "does_not_decide": "不判断数据竞争或状态是否已经串扰。",
@@ -1161,7 +1161,7 @@
       },
       "definition": {
         "target": "同一文件中属性名最后一段为 path、re_path 或 register 的调用。",
-        "trigger": "同一文件的 path、re_path 或 register：调用新增、删除，或两侧 route、name 或 view 文本可读且不同。这不是参数新增。route/view/name 文本不可读时不记 Hit，记为 Unanalyzed。详见规则卡片。",
+        "trigger": "已存在的路由调用被删除，或同一调用的 route、view、name/basename 可读文本发生变化时触发 Hit；Task 044 起纯新增独立路由（route_added）收敛为 NotFound。",
         "trigger_features": [
           {
             "name": "routing_callee",
@@ -1191,7 +1191,7 @@
             "threshold": true
           }
         ],
-        "non_trigger": "route、view、name 文本都没变；include() 的目标模块在其他文件变化。",
+        "non_trigger": "纯新增独立路由（route_added）；route、view、name 均未变仅改格式；调用不在 path/re_path/register 闭集内；未改动 include()。",
         "inputs": [
           "同一文件的 base/head Python AST",
           "三点 Diff",
@@ -1388,7 +1388,7 @@
       },
       "definition": {
         "target": "同一函数或类上的装饰器。设计闭集的最后一段是 permission_classes、authentication_classes、login_required、permission_required、user_passes_test。仍不是运行配置。",
-        "trigger": "设计：闭集装饰器在 base 有、head 没有，且与删除行相交。同一文件的 head 出现 permission_classes 赋值时不记 Hit，也不记 NotFound，包括赋在无关类上。收窄到同一所有者仍是未决提议。详见规则卡片。",
+        "trigger": "设计：闭集装饰器在 base 有、head 没有，且与删除行相交。同一文件的 head 出现 permission_classes 赋值时不记 Hit，也不记 NotFound，包括赋在无关类上。收窄到同一所有者仍是未决提议。详见规则卡片。 Task 044 通过 head module 节点全文件元数据 has_permission_classes_assign 判断同文件是否存在 permission_classes 赋值，消除局部修改文件的虚假退避。",
         "trigger_features": [
           {
             "name": "decorator_name",
@@ -1494,8 +1494,8 @@
         "value": "把显式降级收成两种可读形态，对象级权限仍排除。"
       },
       "definition": {
-        "target": "同一类体的 permission_classes 赋值，或同一函数的 @permission_classes 参数。",
-        "trigger": "head 是 AllowAny 或空列表/空元组，且 base 不是同一种形态。列表元素读不出时 Unanalyzed。详见规则卡片。",
+        "target": "类属性 permission_classes、装饰器 @permission_classes(...) 及 @action(..., permission_classes=...) 中的权限策略",
+        "trigger": "permission_classes（含类属性、@permission_classes 与 @action 关键字参数）新增或变更为 [AllowAny] / (AllowAny,) 或空列表/空元组时触发 Hit；详见规则卡片。",
         "trigger_features": [
           {
             "name": "policy_binding",
@@ -1928,7 +1928,7 @@
             "threshold": true
           }
         ],
-        "non_trigger": "只改 blank；null=True 保持或被加上；看见 default=；新建模型的默认字段；RemoveField；ManyToManyField；squashed 合并迁移文件中的 AddField。",
+        "non_trigger": "只改 blank；null=True 保持或被加上；看见 default=；新建模型的默认字段；RemoveField；ManyToManyField；squashed 合并迁移文件中的 AddField。；迁移 AddField 中的 AutoField/BigAutoField/SmallAutoField 以及 auto_now=True/auto_now_add=True 自动填充字段。",
         "inputs": [
           "同一文件的 base/head Python AST",
           "未截断调用切片",
@@ -3139,6 +3139,1242 @@
         "unresolved_questions": [
           "未列入的项目基类仍是 Unanalyzed",
           "不跨文件读取 RenameField"
+        ]
+      }
+    },
+    {
+      "rule_id": "api.drf_serializer_fields_all_exposed",
+      "name": "Serializer 全字段暴露",
+      "version": "v1",
+      "rule_family": "backend_contract",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "pr_intrinsic",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "Django REST Framework"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null
+      },
+      "rationale": {
+        "observed_problem": "ModelSerializer 或 HyperlinkedModelSerializer 在 Meta 中声明 fields = '__all__' 或空 exclude = []/()，使模型全部字段隐式暴露于读写接口。",
+        "why_worth_detecting": "当对应 Django Model 后续新增内部或敏感字段（如权限标志、内部备注、审计字段）时，会未经审查自动暴露给 API 客户端并面临 Mass Assignment / BOPLA 风险。",
+        "expected_consequence": "可能造成敏感字段信息泄露或客户端批量赋值越权写入。",
+        "coverage_gap": "api.drf_public_parameter_added 与 api.drf_public_parameter_removed 只关注单个字段的显式增删，不检测 Meta.fields = '__all__' 或空 exclude 带来的隐式全字段暴露面。",
+        "value": "基于 Task 043 零配置基类解析与 Meta 列表结构提取，提供低噪高价值的 DRF Serializer 契约防线。"
+      },
+      "definition": {
+        "target": "经基类解析确认为 ModelSerializer 或 HyperlinkedModelSerializer 子类的嵌套 Meta 中的 fields / exclude 赋值",
+        "trigger": "新增或修改后的 Meta.fields 为 '__all__'，或 Meta.exclude 为空列表/空元组（且 base 非相同形态，同时 Meta 未设置 read_only_fields = '__all__'）时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "model_serializer_base",
+            "source": "类节点经零配置基类解析后命中 ModelSerializer / HyperlinkedModelSerializer",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "meta_all_exposure",
+            "source": "Meta.fields == '__all__' 或 Meta.exclude 为空字面量列表/元组",
+            "value_type": "enum",
+            "operator": "contains",
+            "threshold": [
+              "fields_all",
+              "empty_exclude"
+            ],
+            "required": true
+          },
+          {
+            "name": "field_changed",
+            "source": "Meta.fields / Meta.exclude 节点行范围与新增行相交",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "显式字段白名单 fields = (...)；非空 exclude；从 '__all__' 收窄为白名单；同 Meta 声明 read_only_fields = '__all__'；非 ModelSerializer 类。",
+        "inputs": [
+          "base/head Python AST（含预解析基类与 Meta 列表成员）",
+          "三点 Diff"
+        ],
+        "finding": "api.drf_serializer_fields_all_exposed Finding，包含序列化器类名、exposure_form、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "Meta.fields or Meta.exclude node",
+          "added lines"
+        ],
+        "context_slice": "展示序列化器 Meta 中 fields / exclude 赋值语句。",
+        "impact_type": "pr_intrinsic_risk"
+      },
+      "basis": {
+        "kind": "framework_docs_and_security_standards",
+        "references": [
+          "OWASP API Security Top 10:2023 API3 Broken Object Property Level Authorization",
+          "Django REST Framework Documentation: ModelSerializer - Specifying which fields to include",
+          "MITRE CWE-915: Improperly Controlled Modification of Dynamically-Determined Object Attributes"
+        ]
+      },
+      "limitations": {
+        "false_positive": "只读内部管理接口或极简字典模型可能有意暴露全部字段。",
+        "false_negative": "通过继承父类 Meta 或运行时动态改写 get_fields() 引入全字段暴露不会被本规则捕获。",
+        "dynamic_language": "Meta.fields 绑定变量或表达式时记为 Unanalyzed，不做运行时求值。",
+        "does_not_decide": "不判断模型当前是否已含敏感列，也不判定线上已存在越权写入。",
+        "manual_review": "需结合对应 Model 字段清单、视图权限及只读设置确认是否应改为显式字段白名单。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避），待后续独立真实 PR 实证评估后晋升 validated。",
+        "dataset": "Task 044 闭集黄金基准与跨文件零配置基类测试套件。",
+        "oracle": "规则卡片三态定义与端到端黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "大规模真实 PR 触发频次与人工有用度待后续实证评估。"
+        ]
+      }
+    },
+    {
+      "rule_id": "api.drf_pagination_disabled",
+      "name": "DRF 列表视图显式关闭分页",
+      "version": "v1",
+      "rule_family": "backend_contract",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "pr_intrinsic",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "Django REST Framework"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "Medium",
+        "gatekeeper": false,
+        "gatekeeper_condition": null
+      },
+      "rationale": {
+        "observed_problem": "在支持列表查询的 DRF 视图或 ViewSet 中显式设置 pagination_class = None，绕过全局分页保护。",
+        "why_worth_detecting": "随着数据表记录增长，未分页列表接口会一次性序列化全部记录，易引发响应超时、数据库负载飙升或 Worker OOM。",
+        "expected_consequence": "可能在高数据量或恶意批量拉取下导致无限制资源消耗与服务降级。",
+        "coverage_gap": "既有 API 规则聚焦路由与参数兼容，未覆盖 DRF 列表视图分页关闭的资源稳定性契约。",
+        "value": "结合 Task 043 分层列表视图基类解析，零误报拦截显式 pagination_class = None 变更。"
+      },
+      "definition": {
+        "target": "经基类解析属于 NATIVE_LIST_VIEW_BASES 的 DRF 视图类体内的 pagination_class 赋值",
+        "trigger": "新增或修改后的 pagination_class 为字面量 None（且 base 不是 None）时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "list_view_base",
+            "source": "类节点经基类解析命中 ModelViewSet/ReadOnlyModelViewSet/GenericViewSet/GenericAPIView/ListAPIView/ListCreateAPIView",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "pagination_set_none",
+            "source": "head pagination_class 右侧为 None 且 base 非 None",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "设置为具体分页类；从 None 恢复为分页类；base 原本为 None；非列表视图（如 RetrieveAPIView/APIView）。",
+        "inputs": [
+          "base/head Python AST（含预解析基类）",
+          "三点 Diff"
+        ],
+        "finding": "api.drf_pagination_disabled Finding，包含视图类名、分页变更状态与证据切片。",
+        "evidence_location": [
+          "file path",
+          "pagination_class field node",
+          "added lines"
+        ],
+        "context_slice": "展示视图类中的 pagination_class = None 声明。",
+        "impact_type": "pr_intrinsic_risk"
+      },
+      "basis": {
+        "kind": "framework_docs_and_security_standards",
+        "references": [
+          "OWASP API Security Top 10:2023 API4 Unrestricted Resource Consumption",
+          "Django REST Framework Documentation: Pagination - Setting pagination per-view",
+          "MITRE CWE-770: Allocation of Resources Without Limits or Throttling"
+        ]
+      },
+      "limitations": {
+        "false_positive": "数据量天然受限的静态枚举或小配置表视图可能有合理理由禁用分页。",
+        "false_negative": "通过重写 paginate_queryset() 返回 None 或覆盖 list() 不调用分页逻辑不会命中。",
+        "dynamic_language": "pagination_class 指向函数调用或条件表达式时记为 Unanalyzed。",
+        "does_not_decide": "不估算生产表行数，也不判定接口必然发生 OOM。",
+        "manual_review": "需结合目标表数据规模、过滤条件与调用频率确认是否需要恢复分页或限制返回上限。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实项目触发率与小表白名单需求待后续实证观察。"
+        ]
+      }
+    },
+    {
+      "rule_id": "auth.drf_authentication_bypassed",
+      "name": "DRF 视图显式禁用认证",
+      "version": "v1",
+      "rule_family": "backend_contract",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "Django REST Framework"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null
+      },
+      "rationale": {
+        "observed_problem": "在 DRF 视图类、函数视图装饰器或 @action 装饰器中将 authentication_classes 显式设为空列表或空元组。",
+        "why_worth_detecting": "开发者常为临时绕过 SessionAuthentication 的 CSRF 校验而清空 authentication_classes，导致整个接口跳过 DRF 认证管线、request.user 恒为匿名用户。",
+        "expected_consequence": "可能造成认证绕过、审计身份缺失或与宽泛权限叠加形成未授权访问。",
+        "coverage_gap": "auth.drf_permission_policy_downgrade 仅检查 permission_classes，不检测 authentication_classes 清空。",
+        "value": "覆盖类属性、@authentication_classes 与 @action 三类 DRF 认证声明面，补齐认证防线。"
+      },
+      "definition": {
+        "target": "authentication_classes 类属性、@authentication_classes(...) 装饰器及 @action(..., authentication_classes=...)",
+        "trigger": "新增或修改后的 authentication_classes 为空列表 [] 或空元组 ()，且 base 不是空列表/元组时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "authentication_surface",
+            "source": "class_attribute / decorator / action_decorator",
+            "value_type": "enum",
+            "operator": "contains",
+            "threshold": [
+              "class_attribute",
+              "decorator",
+              "action_decorator"
+            ],
+            "required": true
+          },
+          {
+            "name": "empty_policy_list",
+            "source": "head 值 AST 为空 List/Tuple 且 base 非空",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "配置非空认证类列表；从空列表恢复为具体认证类；base 原本即为空列表且未变更。",
+        "inputs": [
+          "base/head Python AST",
+          "三点 Diff"
+        ],
+        "finding": "auth.drf_authentication_bypassed Finding，包含声明面、前后形态、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "field or decorator node",
+          "added lines"
+        ],
+        "context_slice": "展示 authentication_classes 声明切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs_and_security_standards",
+        "references": [
+          "OWASP API Security Top 10:2023 API2 Broken Authentication",
+          "Django REST Framework Documentation: Authentication - Setting the authentication scheme",
+          "MITRE CWE-306: Missing Authentication for Critical Function"
+        ]
+      },
+      "limitations": {
+        "false_positive": "公开登录、健康检查或 Webhook 验签接口可能有合理理由关闭默认认证。",
+        "false_negative": "通过自定义认证类始终返回固定用户或重写 get_authenticators() 返回空列表不会被捕获。",
+        "dynamic_language": "认证类列表通过变量、函数调用或解包构造时记为 Unanalyzed。",
+        "does_not_decide": "不判断接口是否暴露于公网或存在替代鉴权逻辑。",
+        "manual_review": "需确认接口是否确实应匿名访问、是否另有签名/Token 校验，以及是否误用空列表来规避 CSRF。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实仓中合法公开接口（如登录/Webhook）误报比例待实证统计。"
+        ]
+      }
+    },
+    {
+      "rule_id": "auth.drf_throttle_bypassed",
+      "name": "DRF 视图显式禁用限流",
+      "version": "v1",
+      "rule_family": "backend_contract",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "Django REST Framework"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "Medium",
+        "gatekeeper": false,
+        "gatekeeper_condition": null
+      },
+      "rationale": {
+        "observed_problem": "在 DRF 视图类、函数视图装饰器或 @action 装饰器中将 throttle_classes 显式设为空列表或空元组。",
+        "why_worth_detecting": "显式清空 throttle_classes 会关闭该接口的全局与视图级限流防护，使高成本查询、短信/邮件发送或登录接口暴露于暴力探测与资源刷爆风险。",
+        "expected_consequence": "可能引发接口滥用、凭据暴力尝试或后端数据库/下游服务过载。",
+        "coverage_gap": "既有权限与认证规则不覆盖 DRF 限流声明面。",
+        "value": "以严格静态闭集精准捕获显式限流绕过变更，补全 OWASP API4 防护。"
+      },
+      "definition": {
+        "target": "throttle_classes 类属性、@throttle_classes(...) 装饰器及 @action(..., throttle_classes=...)",
+        "trigger": "新增或修改后的 throttle_classes 为空列表 [] 或空元组 ()，且 base 不是空列表/元组时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "throttle_surface",
+            "source": "class_attribute / decorator / action_decorator",
+            "value_type": "enum",
+            "operator": "contains",
+            "threshold": [
+              "class_attribute",
+              "decorator",
+              "action_decorator"
+            ],
+            "required": true
+          },
+          {
+            "name": "empty_policy_list",
+            "source": "head 值 AST 为空 List/Tuple 且 base 非空",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "配置具体限流类；从空列表恢复为具体限流类；base 原本即为空列表。",
+        "inputs": [
+          "base/head Python AST",
+          "三点 Diff"
+        ],
+        "finding": "auth.drf_throttle_bypassed Finding，包含声明面、前后形态与证据切片。",
+        "evidence_location": [
+          "file path",
+          "field or decorator node",
+          "added lines"
+        ],
+        "context_slice": "展示 throttle_classes 声明切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs_and_security_standards",
+        "references": [
+          "OWASP API Security Top 10:2023 API4 Unrestricted Resource Consumption",
+          "Django REST Framework Documentation: Throttling - Setting the throttling policy",
+          "MITRE CWE-770: Allocation of Resources Without Limits or Throttling"
+        ]
+      },
+      "limitations": {
+        "false_positive": "内部高吞吐回调或已有 API 网关限流兜底的接口可能有合理理由在应用层关闭 DRF 限流。",
+        "false_negative": "通过重写 get_throttles() 返回空列表或将限流速率设为极大值不会被本规则捕获。",
+        "dynamic_language": "throttle_classes 含变量、函数调用或解包时记为 Unanalyzed。",
+        "does_not_decide": "不判断是否已部署网关层或 WAF 限流。",
+        "manual_review": "需确认接口是否有上游网关限流兜底以及调用成本风险。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实仓命中频次待后续实证统计。"
+        ]
+      }
+    },
+    {
+      "rule_id": "auth.drf_serializer_readonly_relaxed",
+      "name": "Serializer 只读保护撤销",
+      "version": "v1",
+      "rule_family": "backend_contract",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "Django REST Framework"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null
+      },
+      "rationale": {
+        "observed_problem": "已有 DRF Serializer 从 Meta.read_only_fields 移除字段、撤销显式字段上的 read_only=True，或从 Meta.extra_kwargs 去掉 read_only: True。",
+        "why_worth_detecting": "撤销只读保护会直接将原本受保护的属性（如 owner、role、status、is_verified）开放给客户端 POST/PUT/PATCH 写入，引发对象属性级越权（BOPLA / Mass Assignment）。",
+        "expected_consequence": "可能导致客户端篡改权限归属、审核状态或计费字段。",
+        "coverage_gap": "api.drf_serializer_fields_all_exposed 检测全字段暴露，api.drf_public_parameter_removed 检测字段删除，均不检测已有字段只读保护被撤除。",
+        "value": "对比 base/head 三种 DRF 只读声明方式，精准定位权限边界放宽的字段级变更。"
+      },
+      "definition": {
+        "target": "经基类解析确认的已有 DRF Serializer 的 Meta.read_only_fields、显式字段 read_only 关键字与 Meta.extra_kwargs",
+        "trigger": "满足以下任一条件时触发 Hit：① Meta.read_only_fields 删除字面量成员或从 '__all__' 放宽；② 已有显式字段由 read_only=True 改为 read_only=False 或移除 read_only=True；③ Meta.extra_kwargs 中已有字段撤销 read_only: True。",
+        "trigger_features": [
+          {
+            "name": "serializer_base",
+            "source": "类节点经基类解析命中 NATIVE_SERIALIZER_BASES 且在 base/head 均存在",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "readonly_relaxed",
+            "source": "read_only_fields 移除成员、字段 read_only=True 撤除或 extra_kwargs 撤除 read_only: True",
+            "value_type": "enum",
+            "operator": "contains",
+            "threshold": [
+              "field_kwarg",
+              "meta_read_only_fields",
+              "meta_extra_kwargs"
+            ],
+            "required": true
+          }
+        ],
+        "non_trigger": "新增只读字段；改为 read_only=True；新建 Serializer 类；非 Serializer 类。",
+        "inputs": [
+          "base/head Python AST（含预解析基类与 Meta 列表成员）",
+          "三点 Diff"
+        ],
+        "finding": "auth.drf_serializer_readonly_relaxed Finding，包含序列化器类名、字段名、放宽表面与证据切片。",
+        "evidence_location": [
+          "file path",
+          "field or Meta assignment node",
+          "changed lines"
+        ],
+        "context_slice": "展示只读保护被撤销的字段或 Meta 配置切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs_and_security_standards",
+        "references": [
+          "OWASP API Security Top 10:2023 API3 Broken Object Property Level Authorization",
+          "Django REST Framework Documentation: ModelSerializer - Specifying read only fields",
+          "MITRE CWE-915: Improperly Controlled Modification of Dynamically-Determined Object Attributes"
+        ]
+      },
+      "limitations": {
+        "false_positive": "业务迭代有意将某字段从只读改为允许用户编辑时会命中，需人工确认产品意图。",
+        "false_negative": "在 update()/create() 中手工赋值、或通过动态覆盖 get_fields() 改写 read_only 不会被捕获。",
+        "dynamic_language": "read_only_fields、extra_kwargs 或 read_only= 含动态变量或解包时记为 Unanalyzed。",
+        "does_not_decide": "不判断视图是否仅允许 GET 或在 validate()/perform_update() 中另做权限拦截。",
+        "manual_review": "需结合接口写入权限与业务模型确认开放该字段写入是否安全。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实 PR 中合法开放编辑字段的命中占比待后续实证统计。"
+        ]
+      }
+    },
+    {
+      "rule_id": "config.drf_global_settings_weakened",
+      "name": "DRF 全局与跨域安全配置放宽",
+      "version": "v1",
+      "rule_family": "backend_contract",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "Django",
+          "Django REST Framework"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "Critical",
+        "gatekeeper": true,
+        "gatekeeper_condition": "REST_FRAMEWORK 中 DEFAULT_PERMISSION_CLASSES 改为包含 AllowAny、空列表/空元组或从已有配置中被移除（证据 gatekeeper_eligible=true）"
+      },
+      "rationale": {
+        "observed_problem": "在 settings 模块中放宽 DRF 全局字典 REST_FRAMEWORK 的默认权限/认证/限流/分页配置，或将 CORS_ALLOW_ALL_ORIGINS / CORS_ORIGIN_ALLOW_ALL 设为 True。",
+        "why_worth_detecting": "全局配置影响全站所有未显式覆写的 API 视图；尤其是移除或降级 DEFAULT_PERMISSION_CLASSES（DRF 自身默认为 AllowAny）会瞬间使未单独声明权限的接口全部匿名暴露。",
+        "expected_consequence": "可能导致全站接口未授权访问、全局限流/分页失效或跨站任意来源访问风险。",
+        "coverage_gap": "config.django_sensitive_settings_changed 仅覆盖 Django 7 项传统部署设置，完全未覆盖 DRF 全局设置与 CORS 放宽。",
+        "value": "补齐 DRF 全局配置方向性检测，并对全局默认权限降级实施精准条件门控的 Gatekeeper 一票抬升。"
+      },
+      "definition": {
+        "target": "模块顶层 REST_FRAMEWORK 字典赋值、REST_FRAMEWORK['...'] 下标赋值，以及模块顶层 CORS_ALLOW_ALL_ORIGINS / CORS_ORIGIN_ALLOW_ALL 赋值",
+        "trigger": "受控项向放宽/关闭方向变更时触发 Hit：① DEFAULT_PERMISSION_CLASSES 含 AllowAny、为空或被移除（触发 Gatekeeper）；② DEFAULT_AUTHENTICATION_CLASSES 为空或被移除；③ DEFAULT_THROTTLE_CLASSES 为空或被移除；④ DEFAULT_PAGINATION_CLASS 为 None 或被移除；⑤ CORS_ALLOW_ALL_ORIGINS / CORS_ORIGIN_ALLOW_ALL 变为 True。",
+        "trigger_features": [
+          {
+            "name": "drf_or_cors_setting",
+            "source": "模块顶层 REST_FRAMEWORK 四个受控键或 CORS_ALLOW_ALL_ORIGINS / CORS_ORIGIN_ALLOW_ALL",
+            "value_type": "enum",
+            "operator": "contains",
+            "threshold": [
+              "DEFAULT_PERMISSION_CLASSES",
+              "DEFAULT_AUTHENTICATION_CLASSES",
+              "DEFAULT_THROTTLE_CLASSES",
+              "DEFAULT_PAGINATION_CLASS",
+              "CORS_ALLOW_ALL_ORIGINS",
+              "CORS_ORIGIN_ALLOW_ALL"
+            ],
+            "required": true
+          },
+          {
+            "name": "weakened_direction",
+            "source": "base/head 方向对比呈放宽、清空或移除",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "向收紧方向修改（如启用 IsAuthenticated、配置分页/限流、CORS 设为 False）；修改无关 DRF 键（如 DATETIME_FORMAT）。",
+        "inputs": [
+          "base/head Python AST（含大字典未截断切片与 setting_subscript 节点）",
+          "三点 Diff"
+        ],
+        "finding": "config.drf_global_settings_weakened Finding，包含设置名、受控键、方向与 gatekeeper_eligible 标记。",
+        "evidence_location": [
+          "file path",
+          "field or setting_subscript node",
+          "changed lines"
+        ],
+        "context_slice": "展示 REST_FRAMEWORK 或 CORS 配置变更切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs_and_security_standards",
+        "references": [
+          "Django REST Framework Documentation: Settings - DEFAULT_PERMISSION_CLASSES, DEFAULT_AUTHENTICATION_CLASSES, DEFAULT_THROTTLE_CLASSES, DEFAULT_PAGINATION_CLASS",
+          "OWASP API Security Top 10:2023 API8 Security Misconfiguration",
+          "django-cors-headers Documentation: CORS_ALLOW_ALL_ORIGINS"
+        ]
+      },
+      "limitations": {
+        "false_positive": "仅用于本地开发或测试环境的独立 settings_dev.py 可能有意放宽配置。",
+        "false_negative": "通过环境变量拼装字典、REST_FRAMEWORK.update(...) 或跨文件动态合并不会命中。",
+        "dynamic_language": "字典含 **解包、动态键名或非字面量值时记为 Unanalyzed。",
+        "does_not_decide": "不判断当前配置文件是否作为生产 DJANGO_SETTINGS_MODULE 加载。",
+        "manual_review": "需确认配置所属部署环境，并核查权限/认证/限流/分页/CORS 放宽是否符合安全基线。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 044 单元测试与端到端闭集黄金基准（含 Gatekeeper 精准门控用例）。",
+        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "Gatekeeper 条件门控准确率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 与 Gatekeeper 用例全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "多环境 settings 路径区分策略待后续实证评估。"
+        ]
+      }
+    },
+    {
+      "rule_id": "data.django_irreversible_migration",
+      "name": "不可逆数据迁移操作",
+      "version": "v1",
+      "rule_family": "breaking_impact",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "database",
+        "applicability": [
+          "Python",
+          "Django"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "Medium",
+        "gatekeeper": false,
+        "gatekeeper_condition": null
+      },
+      "rationale": {
+        "observed_problem": "Django 迁移文件中的 migrations.RunPython 未提供 reverse_code（或显式为 None），或 migrations.RunSQL 未提供 reverse_sql（或显式为 None）。",
+        "why_worth_detecting": "Django 官方明确声明缺少反向参数的 RunPython / RunSQL 默认不可逆，上线异常需要回退迁移时将直接抛出 IrreversibleError 阻断回滚。",
+        "expected_consequence": "发布回滚失败、应急恢复耗时拉长或迫使人工介入生产库。",
+        "coverage_gap": "data.django_destructive_migration 对 RunPython / RunSQL 仅保守记为 Unanalyzed，未检查其可逆性契约。",
+        "value": "零数据库方言耦合，精准提示数据迁移缺失反向回滚钩子。"
+      },
+      "definition": {
+        "target": "migrations/ 路径下新增或修改的 RunPython 与 RunSQL 调用节点",
+        "trigger": "非 squashed 迁移中，RunPython 缺少第二位置参数与 reverse_code 关键字（或显式 None），或 RunSQL 缺少第二位置参数与 reverse_sql 关键字（或显式 None）时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "migration_data_op",
+            "source": "migrations/ 路径下调用最后一段为 RunPython 或 RunSQL",
+            "value_type": "enum",
+            "operator": "contains",
+            "threshold": [
+              "RunPython",
+              "RunSQL"
+            ],
+            "required": true
+          },
+          {
+            "name": "reverse_missing_or_none",
+            "source": "缺少反向位置/关键字参数或显式传入 None",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "提供了非 None 的 reverse_code / reverse_sql（包括 RunPython.noop / RunSQL.noop）；squashed 迁移文件。",
+        "inputs": [
+          "head Python AST",
+          "文件路径",
+          "三点 Diff"
+        ],
+        "finding": "data.django_irreversible_migration Finding，包含操作名、缺失参数名与证据切片。",
+        "evidence_location": [
+          "file path",
+          "call node",
+          "added lines"
+        ],
+        "context_slice": "展示 RunPython / RunSQL 调用代码切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs",
+        "references": [
+          "Django Documentation: Migration Operations - RunPython (reverse_code & IrreversibleError)",
+          "Django Documentation: Migration Operations - RunSQL (reverse_sql & IrreversibleError)"
+        ]
+      },
+      "limitations": {
+        "false_positive": "确实无法逆转的数据清洗或历史表清理可能有意保持不可逆（但显式写明或评审确认仍有价值）。",
+        "false_negative": "提供了空的自定义反向函数或错误 SQL 的反向逻辑不会被静态验证其语义正确性。",
+        "dynamic_language": "通过 *args / **kwargs 动态传参或切片截断时记为 Unanalyzed。",
+        "does_not_decide": "不验证正向/反向函数或 SQL 的执行正确性与性能。",
+        "manual_review": "需确认是否应补充逆向回滚逻辑或显式使用 RunPython.noop / RunSQL.noop。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实仓中数据迁移采用 noop 与缺失反向的比例待实证统计。"
+        ]
+      }
+    },
+    {
+      "rule_id": "data.django_unique_constraint_added",
+      "name": "已有表新增唯一约束",
+      "version": "v1",
+      "rule_family": "breaking_impact",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "database",
+        "applicability": [
+          "Python",
+          "Django"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null
+      },
+      "rationale": {
+        "observed_problem": "对已有数据库表通过迁移（AddField/AlterField unique=True、AddConstraint(UniqueConstraint)、AlterUniqueTogether）或已有模型字段变更追加唯一约束。",
+        "why_worth_detecting": "对已有生产表新增唯一约束存在两类典型事故：一是历史脏数据中存在重复值导致发布迁移直接抛 IntegrityError 中断；二是大表同步建唯一索引可能持表级写锁阻塞线上业务。",
+        "expected_consequence": "发布窗口内迁移失败回滚，或引发数据库锁等待与接口超时。",
+        "coverage_gap": "data.django_non_null_constraint_tightened 仅检测非空约束收紧，不覆盖唯一约束新增。",
+        "value": "严格排除 CreateModel 新建表、新建模型与 squashed 迁移，聚焦已有表的高危约束变更。"
+      },
+      "definition": {
+        "target": "迁移文件中的 AddField/AlterField(unique=True)、AddConstraint(UniqueConstraint)、AlterUniqueTogether，以及非迁移文件中已有 Django Model 的已有字段 unique 变更",
+        "trigger": "满足以下任一条件时触发 Hit：① 非 squashed 迁移中 AddField/AlterField（非 CreateModel 内）新增 unique=True，或新增 AddConstraint(UniqueConstraint) / 非空 AlterUniqueTogether；② 已有 Model 已有字段由非唯一变为 unique=True。",
+        "trigger_features": [
+          {
+            "name": "existing_table_unique_surface",
+            "source": "迁移操作（排除 CreateModel/squashed）或已有模型已有字段",
+            "value_type": "enum",
+            "operator": "contains",
+            "threshold": [
+              "unique_field",
+              "UniqueConstraint",
+              "unique_together"
+            ],
+            "required": true
+          },
+          {
+            "name": "constraint_added",
+            "source": "head 引入唯一约束且 base 不存在相同唯一约束",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "CreateModel 新表或新建模型类上的 unique=True；取消 unique=True；空 AlterUniqueTogether；squashed 迁移。",
+        "inputs": [
+          "base/head Python AST（含 in_create_model 与基类解析）",
+          "文件路径",
+          "三点 Diff"
+        ],
+        "finding": "data.django_unique_constraint_added Finding，包含操作/字段名、约束类型与证据切片。",
+        "evidence_location": [
+          "file path",
+          "call or field node",
+          "changed lines"
+        ],
+        "context_slice": "展示新增唯一约束的迁移操作或模型字段切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs",
+        "references": [
+          "Django Documentation: Model field reference - Field.unique",
+          "Django Documentation: Database Constraints - UniqueConstraint & Migration Operations (AddConstraint)",
+          "PostgreSQL Documentation: CREATE INDEX - Building Indexes Concurrently & Locking"
+        ]
+      },
+      "limitations": {
+        "false_positive": "小表或已提前完成去重清洗的业务表新增唯一约束可能完全安全。",
+        "false_negative": "通过 RunSQL 手写 CREATE UNIQUE INDEX 不会被本规则解析 SQL 捕获。",
+        "dynamic_language": "unique= 为变量、含 **kwargs 解包或自定义模型基类未解析时记为 Unanalyzed。",
+        "does_not_decide": "不查询生产库是否存在重复值，也不检测数据库引擎版本与表大小。",
+        "manual_review": "需在上线前检查历史数据唯一性，并在大表场景评估并发建索引或分步发布方案。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实仓命中率与误报样本待后续实证评估。"
+        ]
+      }
+    },
+    {
+      "rule_id": "data.django_cascade_delete_introduced",
+      "name": "已有外键保护策略降级为级联删除",
+      "version": "v1",
+      "rule_family": "breaking_impact",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "database",
+        "applicability": [
+          "Python",
+          "Django"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null
+      },
+      "rationale": {
+        "observed_problem": "已有 Django Model 字段（ForeignKey / OneToOneField）或迁移 AlterField 将原本受保护的删除策略（PROTECT/RESTRICT/SET_NULL/SET_DEFAULT/DO_NOTHING）改为 CASCADE。",
+        "why_worth_detecting": "新建外键使用 CASCADE 在父子表场景十分常见，直接全报噪音极高；但将既有受保护外键改为 CASCADE 属于显著的删除影响面扩张，删除单条父记录可能级联抹除大量关联业务记录。",
+        "expected_consequence": "误删父实体或后台管理删数据时触发大范围连带数据丢失。",
+        "coverage_gap": "既有数据规则检测删表删列、非空与改名，未覆盖外键 on_delete 保护策略降级。",
+        "value": "仅在 base 为保护策略且 head 变为 CASCADE 时触发，几乎零误报。"
+      },
+      "definition": {
+        "target": "已有 Django Model 的 ForeignKey / OneToOneField 字段，以及成对编辑的迁移 AlterField 中的 on_delete 参数",
+        "trigger": "base 的 on_delete 属于闭集 {PROTECT, RESTRICT, SET_NULL, SET_DEFAULT, DO_NOTHING} 且 head 变为 CASCADE 时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "relation_field_ctor",
+            "source": "ForeignKey 或 OneToOneField 构造调用",
+            "value_type": "enum",
+            "operator": "contains",
+            "threshold": [
+              "ForeignKey",
+              "OneToOneField"
+            ],
+            "required": true
+          },
+          {
+            "name": "on_delete_downgraded_to_cascade",
+            "source": "base on_delete 属于受保护闭集且 head 为 CASCADE",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "新建外键直接写 on_delete=CASCADE；原本即 CASCADE；由 CASCADE 收紧为 PROTECT/SET_NULL。",
+        "inputs": [
+          "base/head Python AST（含预解析基类）",
+          "三点 Diff"
+        ],
+        "finding": "data.django_cascade_delete_introduced Finding，包含字段名、前后 on_delete 策略与证据切片。",
+        "evidence_location": [
+          "file path",
+          "field or AlterField node",
+          "changed lines"
+        ],
+        "context_slice": "展示外键 on_delete 变更切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs",
+        "references": [
+          "Django Documentation: Model field reference - ForeignKey.on_delete (CASCADE, PROTECT, RESTRICT, SET_NULL)",
+          "Django Documentation: Making queries - Deleting objects (cascade behavior)"
+        ]
+      },
+      "limitations": {
+        "false_positive": "业务明确需要将弱关联改为强生命周期绑定并同步清理子表时会命中，需人工确认意图。",
+        "false_negative": "使用自定义可调用对象 on_delete=custom_fn 或仅在新建独立迁移文件中写入 AlterField 且未修改 models.py 时无法看到 base 策略。",
+        "dynamic_language": "on_delete 为动态表达式或 **kwargs 解包、或自定义 Model 基类未解析时记为 Unanalyzed。",
+        "does_not_decide": "不统计生产库关联子表行数，也不判断是否实际发生级联删除。",
+        "manual_review": "需确认子表数据是否允许随父表一并清除，以及管理后台和软删除逻辑是否匹配。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实仓命中频次待后续实证统计。"
+        ]
+      }
+    },
+    {
+      "rule_id": "code.http_request_without_timeout",
+      "name": "外部 HTTP 请求缺少超时配置",
+      "version": "v1",
+      "rule_family": "code_smell",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "pr_intrinsic",
+        "dependency_level": "language",
+        "applicability": [
+          "Python"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null
+      },
+      "rationale": {
+        "observed_problem": "在生产代码中调用 requests.* 或 urllib.request.urlopen 未传 timeout 参数（或显式 timeout=None），或 httpx.* 显式传入 timeout=None。",
+        "why_worth_detecting": "requests 与 urllib 默认无超时限制，外部服务抖动或网络黑洞会导致同步后端（Gunicorn/uWSGI）工作线程永久阻塞，迅速打满连接池引发级联 502 雪崩。",
+        "expected_consequence": "上游依赖异常时造成整个后端服务工作进程耗尽与不可用。",
+        "coverage_gap": "code.unmanaged_open 仅关注本地文件 open() 关闭，未覆盖外部网络请求无超时阻塞风险。",
+        "value": "精准区分 requests/urllib（缺省即无超时）与 httpx（默认 5s，仅显式 timeout=None 报警），在日常 PR 中高价值且低误报。"
+      },
+      "definition": {
+        "target": "非测试路径中新增或修改的 requests.(get|post|put|patch|delete|head|options|request)、urllib.request.urlopen / urlopen 与 httpx.* 调用",
+        "trigger": "满足以下任一条件时触发 Hit：① requests.* / urlopen 未传 timeout 且无 **kwargs，或显式传 timeout=None；② httpx.* 显式传 timeout=None。",
+        "trigger_features": [
+          {
+            "name": "http_client_callee",
+            "source": "requests.* / httpx.* / urllib.request.urlopen / urlopen 调用闭集",
+            "value_type": "enum",
+            "operator": "contains",
+            "threshold": [
+              "requests",
+              "httpx",
+              "urllib"
+            ],
+            "required": true
+          },
+          {
+            "name": "unbounded_timeout",
+            "source": "missing（requests/urllib）或 explicit_none（全部客户端）",
+            "value_type": "enum",
+            "operator": "contains",
+            "threshold": [
+              "missing",
+              "explicit_none"
+            ],
+            "required": true
+          }
+        ],
+        "non_trigger": "传入有效 timeout 数值/元组/变量；httpx.* 省略 timeout（默认 5.0s）；测试文件路径。",
+        "inputs": [
+          "head Python AST",
+          "路径分类",
+          "三点 Diff"
+        ],
+        "finding": "code.http_request_without_timeout Finding，包含调用名、客户端类型、超时状态与证据切片。",
+        "evidence_location": [
+          "file path",
+          "call node",
+          "added lines"
+        ],
+        "context_slice": "展示缺少超时或 timeout=None 的 HTTP 调用切片。",
+        "impact_type": "pr_intrinsic_risk"
+      },
+      "basis": {
+        "kind": "literature_and_language_docs",
+        "references": [
+          "Requests Official Documentation: Timeouts (Nearly all production code should use timeout)",
+          "Python Standard Library Documentation: urllib.request.urlopen (timeout parameter)",
+          "Bandit B113: request_without_timeout & MITRE CWE-400: Uncontrolled Resource Consumption"
+        ]
+      },
+      "limitations": {
+        "false_positive": "流式下载或长轮询任务可能有意设置无读取超时（但通常仍应配置连接超时）。",
+        "false_negative": "通过自定义封装 session 实例（如 self.client.get(url)）或 aiohttp 发起的请求不在本规则字面闭集内。",
+        "dynamic_language": "使用 **kwargs 传递参数导致无法确认是否含 timeout 时记为 Unanalyzed。",
+        "does_not_decide": "不评估所填 timeout 数值是否过长，也不判断网络调用是否在异步队列中执行。",
+        "manual_review": "需结合上游 SLA 为调用显式设置连接与读取超时（如 timeout=(3, 10)）。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实仓命中频次待后续实证统计。"
+        ]
+      }
+    },
+    {
+      "rule_id": "code.tls_verification_disabled",
+      "name": "显式禁用 TLS 证书校验",
+      "version": "v1",
+      "rule_family": "code_smell",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "language",
+        "applicability": [
+          "Python"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null
+      },
+      "rationale": {
+        "observed_problem": "在生产代码中显式关闭 HTTPS / TLS 证书校验（requests/httpx verify=False、ssl._create_unverified_context()、check_hostname=False 或 verify_mode=CERT_NONE）。",
+        "why_worth_detecting": "联调测试环境自签证书时加入的 verify=False 常被遗漏带入生产代码，使通信暴露于中间人攻击（MITM）与凭据窃取风险。",
+        "expected_consequence": "传输层加密形同虚设，请求中的 API Key、Token 与敏感业务数据可被中间人截获篡改。",
+        "coverage_gap": "既有配置规则仅关注 Cookie Secure 标志，不检测出站 HTTP/SSL 客户端禁用证书校验。",
+        "value": "零误报捕获四类 Python TLS 证书校验关闭写法，补齐传输安全防线。"
+      },
+      "definition": {
+        "target": "非测试路径中 requests.*/httpx.* 调用的 verify 关键字、ssl._create_unverified_context() 调用，以及 check_hostname / verify_mode 属性赋值",
+        "trigger": "新增或修改的语句出现 verify=False、_create_unverified_context()、check_hostname=False 或 verify_mode=CERT_NONE 时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "tls_disable_form",
+            "source": "verify_false / unverified_context / check_hostname_false / cert_none",
+            "value_type": "enum",
+            "operator": "contains",
+            "threshold": [
+              "verify_false",
+              "unverified_context",
+              "check_hostname_false",
+              "cert_none"
+            ],
+            "required": true
+          },
+          {
+            "name": "node_changed",
+            "source": "节点行范围与三点 Diff 新增行相交且非测试路径",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "verify=True 或 verify='/path/to/ca.pem'；check_hostname=True；verify_mode=CERT_REQUIRED/CERT_OPTIONAL；测试文件路径。",
+        "inputs": [
+          "head Python AST",
+          "路径分类",
+          "三点 Diff"
+        ],
+        "finding": "code.tls_verification_disabled Finding，包含关闭形态、调用或属性名与证据切片。",
+        "evidence_location": [
+          "file path",
+          "call or attribute assignment node",
+          "added lines"
+        ],
+        "context_slice": "展示关闭 TLS 证书校验的调用或赋值语句。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "literature_and_language_docs",
+        "references": [
+          "MITRE CWE-295: Improper Certificate Validation",
+          "OWASP Top 10:2021 A02 Cryptographic Failures",
+          "Bandit B501: request_with_no_cert_validation & Python ssl Documentation"
+        ]
+      },
+      "limitations": {
+        "false_positive": "内网设备管理（如带外 BMC/自签硬件接口）可能有意提供关闭校验开关，需人工复核并优先配置自定义 CA。",
+        "false_negative": "通过环境变量 CURL_CA_BUNDLE 或封装实例 session.verify = False（非 check_hostname/verify_mode）不会命中。",
+        "dynamic_language": "verify= 或 check_hostname= 绑定动态变量时记为 Unanalyzed。",
+        "does_not_decide": "不判断目标地址是否位于受控内网，也不确认中间人攻击已发生。",
+        "manual_review": "需确认是否遗留调试代码，或应改为传入受信任 CA 证书路径。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实仓中硬件/内网客户端合理禁用校验的比例待实证统计。"
+        ]
+      }
+    },
+    {
+      "rule_id": "code.unsafe_subprocess_or_deserialization",
+      "name": "危险命令执行或不安全反序列化",
+      "version": "v1",
+      "rule_family": "code_smell",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "language",
+        "applicability": [
+          "Python"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "Critical",
+        "gatekeeper": false,
+        "gatekeeper_condition": null
+      },
+      "rationale": {
+        "observed_problem": "在生产代码中调用 subprocess.*(..., shell=True)、os.system/os.popen、pickle/marshal/shelve 反序列化，或未指定安全 Loader 的 yaml.load。",
+        "why_worth_detecting": "命令注入（CWE-78）与不安全反序列化（CWE-502）是 Python 后端最高危的两类远程代码执行（RCE）漏洞来源，在真实后端工程中比 eval/exec 更常见。",
+        "expected_consequence": "一旦输入受用户或外部数据影响，可直接导致服务器任意命令或任意 Python 代码执行。",
+        "coverage_gap": "code.dynamic_execution 仅覆盖直接名称 eval/exec，不覆盖 Shell 命令执行与不安全反序列化原语。",
+        "value": "补全 Python 后端高危 RCE 静态防线，同时排除安全用法（shell=False、yaml.safe_load、SafeLoader）与测试文件。"
+      },
+      "definition": {
+        "target": "非测试路径中新增或修改的 subprocess.*、os.system/os.popen、pickle/cPickle/marshal load(s)、shelve.open 与 yaml.load/load_all 调用",
+        "trigger": "满足以下任一条件时触发 Hit：① subprocess.(run|Popen|call|check_call|check_output) 传 shell=True；② os.system / os.popen；③ pickle/cPickle/_pickle/marshal 的 load/loads 或 shelve.open；④ yaml.load/load_all 缺少 Loader 或使用非安全 Loader（不在 SafeLoader/CSafeLoader/BaseLoader/CBaseLoader 中）。",
+        "trigger_features": [
+          {
+            "name": "hazard_kind",
+            "source": "subprocess_shell_true / os_shell_call / unsafe_deserialization / unsafe_yaml_load / unsafe_yaml_loader",
+            "value_type": "enum",
+            "operator": "contains",
+            "threshold": [
+              "subprocess_shell_true",
+              "os_shell_call",
+              "unsafe_deserialization",
+              "unsafe_yaml_load",
+              "unsafe_yaml_loader"
+            ],
+            "required": true
+          },
+          {
+            "name": "call_changed",
+            "source": "调用节点行范围与新增行相交且非测试路径",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "subprocess.run([...])（省略 shell 或 shell=False）；yaml.safe_load / yaml.safe_load_all；yaml.load(..., Loader=SafeLoader/CSafeLoader/BaseLoader)；测试文件路径。",
+        "inputs": [
+          "head Python AST",
+          "路径分类",
+          "三点 Diff"
+        ],
+        "finding": "code.unsafe_subprocess_or_deserialization Finding，包含调用名、hazard_kind、严重度 Critical 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "call node",
+          "added lines"
+        ],
+        "context_slice": "展示危险命令执行或不安全反序列化调用切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "literature_and_language_docs",
+        "references": [
+          "MITRE CWE-78: Improper Neutralization of Special Elements used in an OS Command",
+          "MITRE CWE-502: Deserialization of Untrusted Data",
+          "Python Standard Library Documentation: subprocess Security Considerations & pickle Warning",
+          "Bandit B602/B605/B301/B506 (subprocess_popen_with_shell_equals_true, start_process_with_a_shell, pickle, yaml_load)"
+        ]
+      },
+      "limitations": {
+        "false_positive": "运维脚本执行硬编码固定命令或反序列化完全受信内部缓存文件仍会命中，需人工复核输入边界。",
+        "false_negative": "通过 from os import system 裸名导入、自定义别名包装或第三方反序列化库（如 dill/cloudpickle）不在当前模块前缀闭集内。",
+        "dynamic_language": "subprocess 的 shell= 或 yaml.load 的 Loader= 传动态变量或 **kwargs 时记为 Unanalyzed。",
+        "does_not_decide": "不做跨函数污点分析，不判定输入是否来自不可信外部来源。",
+        "manual_review": "需核查参数来源是否受外部输入控制，并优先替换为参数列表 subprocess(..., shell=False) 与 JSON / yaml.safe_load。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "是否将本规则进一步纳入 Gatekeeper 留待真实仓命中统计后复评。"
         ]
       }
     }

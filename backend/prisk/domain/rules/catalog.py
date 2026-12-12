@@ -35,7 +35,7 @@ def enriched_rule_catalog(
     default_weights: dict[str, int] | None = None,
     default_enabled: set[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Return full API-ready metadata for all 24 active rules from DEFAULT_RULE_REGISTRY."""
+    """Return full API-ready metadata for all active rules from DEFAULT_RULE_REGISTRY."""
     return DEFAULT_RULE_REGISTRY.to_catalog(
         default_weights=default_weights,
         default_enabled=default_enabled,

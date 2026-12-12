@@ -27,6 +27,12 @@ from .base import (
     run_file_collectors,
 )
 from .catalog import RULES_BY_ID as _RULES_BY_ID
+from .drf_api_rules import (
+    DRF_API_EXTRA_COLLECTORS,
+    DRF_API_EXTRA_RULE_IDS,
+    PAGINATION_DISABLED_ID,
+    SERIALIZER_FIELDS_ALL_ID,
+)
 
 
 VIEWSET_RULE_ID = "api.drf_viewset_action_changed"
@@ -39,7 +45,7 @@ API_RULE_IDS: frozenset[str] = frozenset({
     PARAM_ADDED_ID,
     PARAM_REMOVED_ID,
     URL_PATTERN_ID,
-})
+}) | DRF_API_EXTRA_RULE_IDS
 
 _STANDARD_ACTIONS = frozenset({"list", "create", "retrieve", "update", "partial_update", "destroy"})
 _SUPPORTED_ROUTING_CALLEES = frozenset({"path", "re_path", "register"})
@@ -759,29 +765,9 @@ def _collect_url_pattern(
             ))
             continue
 
-        # Addition
+        # Pure route addition is backward-compatible and converged to NotFound (Task 044 noise governance).
         if base_node is None and head_node is not None:
             examined += 1
-            h_route = h_info.get("route_text")
-            h_name = h_info.get("name_text")
-            ident = h_route or h_name or "pattern"
-            findings.append(_finding(
-                URL_PATTERN_ID,
-                f"新增路由声明 '{ident}'。此线索不表示线上路由已 404。",
-                _base_evidence(
-                    path, head_node,
-                    impact_type="pr_intrinsic_risk",
-                    callee=h_info.get("callee_name"),
-                    old_route=None,
-                    new_route=h_route,
-                    old_view=None,
-                    new_view=h_info.get("view_text"),
-                    old_name=None,
-                    new_name=h_name,
-                    change_kind="route_added",
-                ),
-                "pr_intrinsic_risk",
-            ))
             continue
 
         # Paired modification
@@ -839,6 +825,7 @@ _COLLECTORS = {
     PARAM_ADDED_ID: _collect_param_added,
     PARAM_REMOVED_ID: _collect_param_removed,
     URL_PATTERN_ID: _collect_url_pattern,
+    **DRF_API_EXTRA_COLLECTORS,
 }
 
 

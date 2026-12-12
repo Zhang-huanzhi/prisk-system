@@ -134,7 +134,7 @@ export function Workbench() {
             {!wb.report ? (
               <div className="flex items-center justify-center gap-2.5 rounded-lg border border-[#d0d7de] bg-white p-14 text-sm text-[#59636e]">
                 <LoaderCircle size={20} className="animate-spin text-[#0969da]" />
-                <span>正在解析提交快照并执行 24 条研究规则…</span>
+                <span>正在解析提交快照并执行 {Object.keys(wb.catalogMap).length || 36} 条活跃规则…</span>
               </div>
             ) : (
               <>
