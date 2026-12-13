@@ -62,7 +62,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取 4 套实证校准评分预设 */
+        /** 获取 4 套 DRF 场景评分预设 */
         get: operations["get_presets_api_v1_config_presets_get"];
         put?: never;
         post?: never;
@@ -147,7 +147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取 24 条活跃研究规则单一事实源目录 */
+        /** 获取 36 条活跃研究规则单一事实源目录 */
         get: operations["get_rule_catalog_api_v1_rules_catalog_get"];
         put?: never;
         post?: never;
@@ -291,7 +291,7 @@ export interface components {
             enabled_rules?: string[] | null;
             /**
              * Preset
-             * @description 预设名称：balanced / security_focus / framework_upgrade / daily_review
+             * @description 预设名称：balanced / security_focus / release_migration / daily_review
              */
             preset?: string | null;
             /**
@@ -1190,6 +1190,18 @@ export interface components {
             maximum_points: number;
             /** Registry Gatekeeper Rule Ids */
             registry_gatekeeper_rule_ids?: string[];
+            /**
+             * Saturation Anchor
+             * @description 指数饱和评分锚点 k
+             * @default 12
+             */
+            saturation_anchor: number;
+            /**
+             * Scoring Model
+             * @description 评分标尺模型标识
+             * @default exp_saturation_v1
+             */
+            scoring_model: string;
             /** Test Collaboration */
             test_collaboration: boolean;
         } & {

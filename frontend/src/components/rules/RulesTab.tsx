@@ -299,11 +299,13 @@ export function RulesTab({
         )}
       </section>
 
-      {/* Complete 24-Rule Three-State Catalog Table */}
+      {/* Complete Active-Rule Three-State Catalog Table */}
       <section className="overflow-hidden rounded-lg border border-[#d0d7de] bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d0d7de] bg-[#f6f8fa] px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-[#1f2328]">24 条研究规则三态矩阵</h2>
+            <h2 className="text-sm font-semibold text-[#1f2328]">
+              {catalog.length || 36} 条活跃研究规则三态矩阵
+            </h2>
             <p className="text-xs text-[#59636e]">
               每条已启用规则均记录显式终态（Hit / NotFound / Unanalyzed）；未发现不是代码安全结论
             </p>

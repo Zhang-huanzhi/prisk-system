@@ -71,7 +71,9 @@ export function WelcomeLauncher({
           </span>
           <span className="ml-2 text-xs text-[#59636e]">本地 Git 分支结构化变更审计与风险复核工作台</span>
         </div>
-        <span className="text-xs text-[#59636e]">24 条研究规则 · 4 套校准预设 · FastAPI</span>
+        <span className="text-xs text-[#59636e]">
+          {dataset?.rules.length ?? 36} 条活跃规则 · 4 套 DRF 场景预设 · FastAPI
+        </span>
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-10">
@@ -225,7 +227,7 @@ export function WelcomeLauncher({
               </div>
 
               <p className="text-[13px] leading-relaxed text-[#59636e]">
-                包含完整的行级 Diff、24 条研究规则三态记录与 Gatekeeper 一票抬升样本，支持实时切换 4 套校准预设与行内风险批注体验。
+                包含完整的行级 Diff、预录 24 条研究规则三态记录与 Gatekeeper 一票抬升样本，支持实时切换 4 套 DRF 场景预设与行内风险批注体验（本地分支审计完整运行全部 {dataset?.rules.length ?? 36} 条规则）。
               </p>
 
               {dataset && (

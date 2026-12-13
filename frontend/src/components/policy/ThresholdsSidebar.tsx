@@ -45,6 +45,15 @@ export function ThresholdsSidebar({
             title={`优先复核 ≥ ${config.thresholds.high}`}
           />
         </div>
+        <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-[#59636e]">
+          <span>0</span>
+          <span>M:{config.thresholds.medium}</span>
+          <span>H:{config.thresholds.high}</span>
+          <span>100</span>
+        </div>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-[#59636e]">
+          采用指数饱和标尺（k=12），同一命中权重在不同规则子集预设下得分保持稳定。
+        </p>
 
         <div className="mt-3 grid grid-cols-2 gap-2.5">
           <label className="block">

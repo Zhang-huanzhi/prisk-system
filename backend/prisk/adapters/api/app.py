@@ -26,7 +26,7 @@ APP_VERSION = "2.0.0"
 
 OPENAPI_TAGS: list[dict[str, str]] = [
     {"name": "system", "description": "服务健康检查与三级快照缓存管理"},
-    {"name": "config", "description": "4 套校准预设与 24 条研究规则单一事实源目录"},
+    {"name": "config", "description": "4 套 DRF 场景预设与 36 条活跃研究规则单一事实源目录"},
     {"name": "samples", "description": "随仓 48 条冻结 NetBox PR 交互体验样本与实时重算"},
     {"name": "projects", "description": "本地 Git 工作树只读登记与分支枚举"},
     {"name": "analysis", "description": "本地 Git 分支三点 Diff 结构化审计与局部重跑"},
@@ -60,7 +60,7 @@ def create_app(
         version=APP_VERSION,
         description=(
             "本地 Git 分支结构化变更审计与风险复核优先级评估 API"
-            "（/api/v1 标准边界 · 24 条研究规则 · 4 套校准预设 · 统一错误契约）"
+            "（/api/v1 标准边界 · 36 条活跃研究规则 · 4 套 DRF 场景预设 · 统一错误契约）"
         ),
         openapi_tags=OPENAPI_TAGS,
     )

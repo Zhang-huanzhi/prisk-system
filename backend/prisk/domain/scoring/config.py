@@ -1,4 +1,4 @@
-"""Single-track runtime audit configuration, 4 calibrated presets, and deterministic config snapshots."""
+"""Single-track runtime audit configuration, 4 distinct DRF presets, and deterministic config snapshots."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ CONFIG_SNAPSHOT_SCHEMA_VERSION = "config.snapshot.v2"
 
 PRESET_BALANCED = "balanced"
 PRESET_SECURITY_FOCUS = "security_focus"
-PRESET_FRAMEWORK_UPGRADE = "framework_upgrade"
+PRESET_RELEASE_MIGRATION = "release_migration"
 PRESET_DAILY_REVIEW = "daily_review"
 DEFAULT_PRESET = PRESET_BALANCED
 
@@ -27,11 +27,94 @@ HIGH_NOISE_DEFAULT_DISABLED_IDS: frozenset[str] = DEFAULT_RULE_REGISTRY.default_
 CALIBRATED_ACTIVE_RULE_IDS: list[str] = DEFAULT_RULE_REGISTRY.default_enabled_ids()
 RULE_PARAM_SCHEMAS: dict[str, dict[str, tuple[type, int, int]]] = DEFAULT_RULE_REGISTRY.param_schemas()
 
+_SECURITY_FOCUS_WEIGHTS: dict[str, int] = {
+    # Auth & access control (7)
+    "auth.django_csrf_exempt_added": 5,
+    "auth.drf_permission_policy_downgrade": 5,
+    "auth.drf_permission_decorator_removed": 5,
+    "auth.drf_queryset_scope_tighten_bypassed": 5,
+    "auth.drf_authentication_bypassed": 5,
+    "auth.drf_throttle_bypassed": 4,
+    "auth.drf_serializer_readonly_relaxed": 5,
+    # Global security & CORS settings (2)
+    "config.django_sensitive_settings_changed": 5,
+    "config.drf_global_settings_weakened": 5,
+    # API exposure & availability boundaries (2)
+    "api.drf_serializer_fields_all_exposed": 5,
+    "api.drf_pagination_disabled": 3,
+    # SQL injection surface (1)
+    "data.django_raw_sql_execution": 5,
+    # High-impact backend code security (6)
+    "code.dynamic_execution": 5,
+    "code.hardcoded_secret": 5,
+    "code.tls_verification_disabled": 5,
+    "code.unsafe_subprocess_or_deserialization": 5,
+    "code.assert_in_production": 3,
+    "code.http_request_without_timeout": 3,
+}
+
+_RELEASE_MIGRATION_WEIGHTS: dict[str, int] = {
+    # Data migrations, constraints, signals & raw SQL (8)
+    "data.django_destructive_migration": 5,
+    "data.django_unique_constraint_added": 5,
+    "data.django_cascade_delete_introduced": 5,
+    "data.django_non_null_constraint_tightened": 4,
+    "data.django_field_rename_without_db_column": 4,
+    "data.django_irreversible_migration": 4,
+    "data.django_raw_sql_execution": 3,
+    "data.django_signal_receiver_leak": 3,
+    # DRF API & URL contract compatibility (6)
+    "api.drf_public_parameter_removed": 5,
+    "api.drf_viewset_action_changed": 4,
+    "api.django_url_pattern_changed": 4,
+    "api.drf_serializer_fields_all_exposed": 4,
+    "api.drf_pagination_disabled": 4,
+    "api.drf_public_parameter_added": 3,
+    # Deployment & global DRF settings (2)
+    "config.drf_global_settings_weakened": 4,
+    "config.django_sensitive_settings_changed": 3,
+}
+
+_DAILY_REVIEW_WEIGHTS: dict[str, int] = {
+    # Code health, exception hygiene & runtime safety (12)
+    "code.swallowed_exception": 4,
+    "code.bare_exception": 4,
+    "code.deep_control_flow": 4,
+    "code.mutable_default_argument": 4,
+    "code.http_request_without_timeout": 4,
+    "code.unsafe_subprocess_or_deserialization": 4,
+    "code.hardcoded_secret": 4,
+    "code.unmanaged_open": 3,
+    "code.global_mutable_state": 3,
+    "code.assert_in_production": 3,
+    "code.tls_verification_disabled": 3,
+    "code.dynamic_execution": 3,
+    # Test collaboration discipline (1)
+    COLLABORATION_RULE_ID: 3,
+    # Everyday DRF/Django developer pitfalls (7)
+    "api.drf_serializer_fields_all_exposed": 3,
+    "api.drf_pagination_disabled": 3,
+    "auth.drf_permission_policy_downgrade": 4,
+    "auth.drf_authentication_bypassed": 3,
+    "auth.drf_serializer_readonly_relaxed": 3,
+    "data.django_raw_sql_execution": 3,
+    "data.django_signal_receiver_leak": 2,
+}
+
+
+def _build_subset_weights(active_weights: dict[str, int]) -> dict[str, int]:
+    return {rule_id: int(active_weights.get(rule_id, 0)) for rule_id in RULE_IDS}
+
+
+def _ordered_enabled_rules(active_weights: dict[str, int]) -> list[str]:
+    return [rule_id for rule_id in RULE_IDS if rule_id in active_weights]
+
+
 PRESETS: dict[str, dict[str, Any]] = {
     PRESET_BALANCED: {
         "preset": PRESET_BALANCED,
-        "name": "均衡基线（校准）",
-        "description": "启用全部 36 条活跃规则（含 DRF 纵深契约、Django 迁移与后端安全稳定性防线，已治理声明式属性噪音），兼顾安全性、框架契约与代码健康度",
+        "name": "均衡全量基线",
+        "description": "启用全部 36 条活跃规则，兼顾 DRF 接口契约、鉴权防线、Django 迁移与代码健康度，适合综合审查与默认 CI 门禁",
         "enabled_rules": list(CALIBRATED_ACTIVE_RULE_IDS),
         "rule_weights": {
             "api.drf_viewset_action_changed": 3,
@@ -71,148 +154,37 @@ PRESETS: dict[str, dict[str, Any]] = {
             "code.unsafe_subprocess_or_deserialization": 5,
             COLLABORATION_RULE_ID: 1,
         },
-        "thresholds": {"medium": 4, "high": 10},
+        "thresholds": {"medium": 30, "high": 65},
         "rule_thresholds": DEFAULT_RULE_REGISTRY.default_rule_thresholds(),
     },
     PRESET_SECURITY_FOCUS: {
         "preset": PRESET_SECURITY_FOCUS,
-        "name": "安全加固审查",
-        "description": "聚焦权限/认证降级、RCE 与反序列化、TLS 校验禁用、全局安全配置放宽与凭据泄露等高危安全变更",
-        "enabled_rules": list(CALIBRATED_ACTIVE_RULE_IDS),
-        "rule_weights": {
-            "api.drf_viewset_action_changed": 2,
-            "api.drf_public_parameter_added": 1,
-            "api.drf_public_parameter_removed": 1,
-            "api.django_url_pattern_changed": 2,
-            "api.drf_serializer_fields_all_exposed": 5,
-            "api.drf_pagination_disabled": 3,
-            "auth.django_csrf_exempt_added": 5,
-            "auth.drf_permission_policy_downgrade": 5,
-            "auth.drf_permission_decorator_removed": 5,
-            "auth.drf_queryset_scope_tighten_bypassed": 5,
-            "auth.drf_authentication_bypassed": 5,
-            "auth.drf_throttle_bypassed": 4,
-            "auth.drf_serializer_readonly_relaxed": 5,
-            "data.django_raw_sql_execution": 5,
-            "data.django_destructive_migration": 3,
-            "data.django_non_null_constraint_tightened": 1,
-            "data.django_signal_receiver_leak": 1,
-            "data.django_field_rename_without_db_column": 1,
-            "data.django_irreversible_migration": 2,
-            "data.django_unique_constraint_added": 2,
-            "data.django_cascade_delete_introduced": 3,
-            "config.django_sensitive_settings_changed": 5,
-            "config.drf_global_settings_weakened": 5,
-            "code.swallowed_exception": 2,
-            "code.bare_exception": 3,
-            "code.dynamic_execution": 5,
-            "code.unmanaged_open": 2,
-            "code.deep_control_flow": 1,
-            "code.hardcoded_secret": 5,
-            "code.global_mutable_state": 1,
-            "code.assert_in_production": 3,
-            "code.mutable_default_argument": 1,
-            "code.http_request_without_timeout": 3,
-            "code.tls_verification_disabled": 5,
-            "code.unsafe_subprocess_or_deserialization": 5,
-            COLLABORATION_RULE_ID: 1,
-        },
-        "thresholds": {"medium": 4, "high": 10},
+        "name": "DRF 安全与鉴权专项",
+        "description": "仅启用 18 条安全/鉴权/敏感配置/RCE/TLS/凭据防线规则，关闭迁移与常规代码风格噪音，收紧硬编码凭据长度阈值",
+        "enabled_rules": _ordered_enabled_rules(_SECURITY_FOCUS_WEIGHTS),
+        "rule_weights": _build_subset_weights(_SECURITY_FOCUS_WEIGHTS),
+        "thresholds": {"medium": 25, "high": 55},
         "rule_thresholds": {
             "code.deep_control_flow": {"max_depth": 4},
             "code.hardcoded_secret": {"min_length": 6},
         },
     },
-    PRESET_FRAMEWORK_UPGRADE: {
-        "preset": PRESET_FRAMEWORK_UPGRADE,
-        "name": "框架与迁移升级",
-        "description": "聚焦破坏性/不可逆迁移、唯一约束锁表、外键级联删除、字段改名、URL 路由与 DRF 公开接口兼容性",
-        "enabled_rules": list(CALIBRATED_ACTIVE_RULE_IDS),
-        "rule_weights": {
-            "api.drf_viewset_action_changed": 4,
-            "api.drf_public_parameter_added": 4,
-            "api.drf_public_parameter_removed": 5,
-            "api.django_url_pattern_changed": 4,
-            "api.drf_serializer_fields_all_exposed": 4,
-            "api.drf_pagination_disabled": 4,
-            "auth.django_csrf_exempt_added": 2,
-            "auth.drf_permission_policy_downgrade": 3,
-            "auth.drf_permission_decorator_removed": 2,
-            "auth.drf_queryset_scope_tighten_bypassed": 2,
-            "auth.drf_authentication_bypassed": 3,
-            "auth.drf_throttle_bypassed": 2,
-            "auth.drf_serializer_readonly_relaxed": 3,
-            "data.django_raw_sql_execution": 3,
-            "data.django_destructive_migration": 5,
-            "data.django_non_null_constraint_tightened": 4,
-            "data.django_signal_receiver_leak": 3,
-            "data.django_field_rename_without_db_column": 4,
-            "data.django_irreversible_migration": 4,
-            "data.django_unique_constraint_added": 5,
-            "data.django_cascade_delete_introduced": 5,
-            "config.django_sensitive_settings_changed": 2,
-            "config.drf_global_settings_weakened": 4,
-            "code.swallowed_exception": 1,
-            "code.bare_exception": 2,
-            "code.dynamic_execution": 2,
-            "code.unmanaged_open": 1,
-            "code.deep_control_flow": 1,
-            "code.hardcoded_secret": 2,
-            "code.global_mutable_state": 1,
-            "code.assert_in_production": 1,
-            "code.mutable_default_argument": 1,
-            "code.http_request_without_timeout": 3,
-            "code.tls_verification_disabled": 2,
-            "code.unsafe_subprocess_or_deserialization": 2,
-            COLLABORATION_RULE_ID: 1,
-        },
-        "thresholds": {"medium": 4, "high": 10},
+    PRESET_RELEASE_MIGRATION: {
+        "preset": PRESET_RELEASE_MIGRATION,
+        "name": "发布兼容与迁移护航",
+        "description": "仅启用 16 条数据迁移、锁表约束、URL/DRF 接口契约与全局部署配置规则，关闭零散代码异味，聚焦上线破坏性变更",
+        "enabled_rules": _ordered_enabled_rules(_RELEASE_MIGRATION_WEIGHTS),
+        "rule_weights": _build_subset_weights(_RELEASE_MIGRATION_WEIGHTS),
+        "thresholds": {"medium": 30, "high": 60},
         "rule_thresholds": DEFAULT_RULE_REGISTRY.default_rule_thresholds(),
     },
     PRESET_DAILY_REVIEW: {
         "preset": PRESET_DAILY_REVIEW,
-        "name": "日常代码合规",
-        "description": "聚焦测试覆盖协同、外部请求超时、深层控制流、异常处理与全局/默认参数可变状态等日常代码健康度",
-        "enabled_rules": list(CALIBRATED_ACTIVE_RULE_IDS),
-        "rule_weights": {
-            "api.drf_viewset_action_changed": 2,
-            "api.drf_public_parameter_added": 1,
-            "api.drf_public_parameter_removed": 2,
-            "api.django_url_pattern_changed": 2,
-            "api.drf_serializer_fields_all_exposed": 3,
-            "api.drf_pagination_disabled": 3,
-            "auth.django_csrf_exempt_added": 2,
-            "auth.drf_permission_policy_downgrade": 2,
-            "auth.drf_permission_decorator_removed": 2,
-            "auth.drf_queryset_scope_tighten_bypassed": 2,
-            "auth.drf_authentication_bypassed": 2,
-            "auth.drf_throttle_bypassed": 2,
-            "auth.drf_serializer_readonly_relaxed": 2,
-            "data.django_raw_sql_execution": 2,
-            "data.django_destructive_migration": 2,
-            "data.django_non_null_constraint_tightened": 2,
-            "data.django_signal_receiver_leak": 2,
-            "data.django_field_rename_without_db_column": 2,
-            "data.django_irreversible_migration": 3,
-            "data.django_unique_constraint_added": 2,
-            "data.django_cascade_delete_introduced": 2,
-            "config.django_sensitive_settings_changed": 2,
-            "config.drf_global_settings_weakened": 3,
-            "code.swallowed_exception": 4,
-            "code.bare_exception": 4,
-            "code.dynamic_execution": 2,
-            "code.unmanaged_open": 3,
-            "code.deep_control_flow": 4,
-            "code.hardcoded_secret": 2,
-            "code.global_mutable_state": 3,
-            "code.assert_in_production": 3,
-            "code.mutable_default_argument": 4,
-            "code.http_request_without_timeout": 4,
-            "code.tls_verification_disabled": 3,
-            "code.unsafe_subprocess_or_deserialization": 3,
-            COLLABORATION_RULE_ID: 3,
-        },
-        "thresholds": {"medium": 5, "high": 12},
+        "name": "日常研发与代码健康",
+        "description": "启用 20 条代码结构、异常处理、外部请求超时、测试协同及高频 DRF 研发陷阱规则，收紧控制流嵌套深度至 3",
+        "enabled_rules": _ordered_enabled_rules(_DAILY_REVIEW_WEIGHTS),
+        "rule_weights": _build_subset_weights(_DAILY_REVIEW_WEIGHTS),
+        "thresholds": {"medium": 35, "high": 65},
         "rule_thresholds": {
             "code.deep_control_flow": {"max_depth": 3},
             "code.hardcoded_secret": {"min_length": 8},

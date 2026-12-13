@@ -4,10 +4,11 @@
 
 | 规则阵营 | 典型内容 | 危害/机制依据（论文责任） | 工程验证责任 |
 | --- | --- | --- | --- |
-| `code_smell`（文献继承类，9 条） | 吞异常、裸异常、动态执行、硬编码凭据、资源未释放、深层控制流、全局可变状态、生产断言、可变默认参数 | 引用 CWE、OWASP、PEP、Python 官方文档或主流静态分析工具共识，说明问题本身为何值得关注 | 1. 端到端闭集黄金验证集证明检测器严格按卡片定义执行；<br/>2. 真实 PR 试跑排查刷屏噪点并验证阈值收敛（`max_depth`、`min_length`） |
-| `backend_contract`（框架契约类，11 条） | DRF 公开参数、URL 路由、ViewSet 动作、权限装饰器与策略降级、原生 SQL、敏感配置、CSRF 豁免、QuerySet 范围、Signal 泄漏 | 引用 Django / DRF 官方文档阐明框架内置契约机制与静态识别边界 | 1. 端到端闭集黄金集验证契约正反例与 `Unanalyzed` 边界；<br/>2. 真实 PR 试跑三态体检与真实 `Hit` 切片透明审阅；<br/>3. 外部双仓验证：`saleor/saleor`（非 DRF 诚实退避）与 `DefectDojo/django-DefectDojo`（真实 DRF 跨仓迁移） |
-| `breaking_impact`（变更冲击类，4 条） | 破坏性 Migration、非空约束收紧、缺 `db_column` 字段改名、测试协同缺失 | 迁移类依据 Django Migration 机制说明兼容/数据风险；测试协同类明确界定为“提高审查优先级”，不直接断言存在缺陷 | 1. 端到端闭集黄金集验证正反边界与 Gatekeeper 一票抬升；<br/>2. 真实 PR 靶向/随机试跑校验高危捕获与权重敏感性，避免高频协同信号喧宾夺主 |
-| 历史演示规则（5 条，不纳入登记册） | v1.0.0 五条历史粗粒度结构规则 | 仅在历史文档中说明其流程演示用途 | 不参与 `v1.4.0` 单规则有效性结论或新版推荐权重主体（仅留于 `legacy_baseline` 作系统级历史对照） |
+| `code_smell`（文献继承类，12 条） | 吞异常、裸异常、动态执行、硬编码凭据、资源未释放、深层控制流、全局可变状态、生产断言、可变默认参数、外部请求缺超时、禁用 TLS 校验、危险子进程/反序列化 | 引用 CWE、OWASP、PEP、Python 官方文档或主流静态分析工具共识，说明问题本身为何值得关注 | 1. 端到端闭集黄金验证集证明检测器严格按卡片定义执行；<br/>2. 真实 PR 试跑排查刷屏噪点并验证阈值收敛（`max_depth`、`min_length`）与声明式属性白名单 |
+| `backend_contract`（框架契约类，17 条） | DRF 公开参数、URL 路由、ViewSet 动作、Serializer 全字段暴露与只读放宽、分页/认证/限流禁用、权限装饰器与策略降级、原生 SQL、全局 DRF/CORS 与敏感配置、CSRF 豁免、QuerySet 范围、Signal 泄漏 | 引用 Django / DRF 官方文档阐明框架内置契约机制与静态识别边界 | 1. 端到端闭集黄金集验证契约正反例与 `Unanalyzed` 边界；<br/>2. 真实 PR 试跑三态体检与真实 `Hit` 切片透明审阅；<br/>3. 外部双仓验证：`saleor/saleor`（非 DRF 诚实退避）与 `DefectDojo/django-DefectDojo`（真实 DRF 跨仓迁移） |
+| `breaking_impact`（变更冲击类，7 条） | 破坏性 Migration、不可逆迁移、新增唯一约束、外键降级 CASCADE、非空约束收紧、缺 `db_column` 字段改名、测试协同缺失 | 迁移类依据 Django Migration 机制说明兼容/数据风险；测试协同类明确界定为“提高审查优先级”，不直接断言存在缺陷 | 1. 端到端闭集黄金集验证正反边界与 Gatekeeper 一票抬升；<br/>2. 真实 PR 靶向/随机试跑校验高危捕获与权重敏感性，避免高频协同信号喧宾夺主 |
+
+> 注：`v1.0.0` 时期用于流程演示的 5 条粗粒度历史规则已于 `v2.0.0`（Task 040）彻底移除出运行时与评估主体，历史对照记录封存于 `docs/versions/v1.4.0/`。
 
 ## 验证术语
 
@@ -25,8 +26,9 @@
   - 变更冲击（4 条）：`workflow.test_collaboration_gap`、`data.django_destructive_migration`、`data.django_non_null_constraint_tightened`、`data.django_field_rename_without_db_column`。
   - 框架契约（11 条）：`api.drf_public_parameter_added`、`api.drf_public_parameter_removed`、`api.django_url_pattern_changed`、`api.drf_viewset_action_changed`、`auth.drf_permission_decorator_removed`、`auth.drf_permission_policy_downgrade`、`data.django_raw_sql_execution`、`config.django_sensitive_settings_changed`、`auth.django_csrf_exempt_added`、`auth.drf_queryset_scope_tighten_bypassed`、`data.django_signal_receiver_leak`。
   - *注：上述 23 条规则均已通过 Task `033` 三方规范对齐与 76/76 端到端闭集黄金集、Task `034` 四轨 76 条隔离真实 PR 体检，以及 Task `035` 权重与阈值校准（校准后 `balanced` 配置指纹 `f985c64093ce8ca9`）。*
-- **高噪治理留观、默认禁用（`implemented`，共 1 条）**：
-  - `code.global_mutable_state`：Task `034` 真实 PR 体检显示该规则独占 58.7%（324/552）研究告警且主要源自 Django 声明式类属性；Task `035` 已在 4 套现代预设中默认禁用（`weight = 0`，仍支持工作台按需手动开启），保持 `implemented` 暂不晋升 `validated`。
+- **已实现并纳入默认活跃目录、待独立大规模真实 PR 实证后评估晋升（`implemented`，共 13 条）**：
+  - 治噪恢复默认启用（1 条）：`code.global_mutable_state`（Task `044` 落地 Django/DRF 声明式类属性、`Meta`、`Migration`、`urlpatterns`、`settings` 与测试路径结构化白名单后恢复默认启用）。
+  - Task `044` 新增 DRF/Django/后端安全规则（12 条）：`api.drf_serializer_fields_all_exposed`、`api.drf_pagination_disabled`、`auth.drf_authentication_bypassed`、`auth.drf_throttle_bypassed`、`auth.drf_serializer_readonly_relaxed`、`config.drf_global_settings_weakened`、`data.django_irreversible_migration`、`data.django_unique_constraint_added`、`data.django_cascade_delete_introduced`、`code.http_request_without_timeout`、`code.tls_verification_disabled`、`code.unsafe_subprocess_or_deserialization`（均已通过 118/118 闭集黄金基准验证）。
 - **设计草稿（`draft`，共 5 条）**：
   - 延后草稿卡片（2 条）：`data.django_transaction_boundary_changed`（语句级包含关系）、`workflow.large_change_scope`（项目动态阈值与模块映射）。
   - 暂不建卡排除项（3 条）：`code.dead_code_after_exit`、`auth.drf_object_permission_bypass`、`auth.django_permission_module_changed`。

@@ -1312,7 +1312,7 @@
           "同一文件的 base/head Python AST",
           "三点 Diff"
         ],
-        "finding": "api.drf_viewset_action_changed 设计 Finding。021 接入检测器；过渡基线 legacy_baseline 默认权重 0，正式权重校准留待 Task 035。",
+        "finding": "api.drf_viewset_action_changed 规则命中 Finding，附带 ViewSet 动作变更前后切片与行号证据。",
         "evidence_location": [
           "class bases",
           "action name",
@@ -1531,7 +1531,7 @@
           "三点 Diff",
           "赋值或装饰器的未截断切片"
         ],
-        "finding": "auth.drf_permission_policy_downgrade 设计 Finding。021 接入检测器；过渡基线 legacy_baseline 默认权重 0，正式权重校准留待 Task 035。",
+        "finding": "auth.drf_permission_policy_downgrade 规则命中 Finding，附带权限放宽前后代码切片并触发 Gatekeeper 一票抬升。",
         "evidence_location": [
           "file path",
           "qualified name",
@@ -1820,7 +1820,7 @@
           "三点 Diff",
           "文件路径"
         ],
-        "finding": "data.django_destructive_migration 设计 Finding。021 接入检测器；过渡基线 legacy_baseline 默认权重 0，正式权重校准留待 Task 035。",
+        "finding": "data.django_destructive_migration 规则命中 Finding，附带 DeleteModel / RemoveField 操作切片并触发 Gatekeeper 一票抬升。",
         "evidence_location": [
           "migration path",
           "operation name",
@@ -1934,7 +1934,7 @@
           "未截断调用切片",
           "三点 Diff"
         ],
-        "finding": "data.django_non_null_constraint_tightened 设计 Finding。021 接入检测器；过渡基线 legacy_baseline 默认权重 0，正式权重校准留待 Task 035。",
+        "finding": "data.django_non_null_constraint_tightened 规则命中 Finding，附带非空约束收紧位置与字段参数证据。",
         "evidence_location": [
           "file path",
           "field name",
@@ -2240,7 +2240,7 @@
           "同一文件的 base/head Python AST",
           "三点 Diff"
         ],
-        "finding": "config.django_sensitive_settings_changed 设计 Finding。不把秘密全文列为必填证据。021 接入检测器；过渡基线 legacy_baseline 默认权重 0，正式权重校准留待 Task 035。",
+        "finding": "config.django_sensitive_settings_changed 规则命中 Finding（不把秘密全文列为必填证据），附带敏感配置项变更位置与方向证据。",
         "evidence_location": [
           "file path",
           "setting name",
@@ -2701,7 +2701,7 @@
           "同一文件的 base/head 装饰器节点",
           "三点 Diff"
         ],
-        "finding": "auth.django_csrf_exempt_added 设计 Finding。021 接入检测器；过渡基线 legacy_baseline 默认权重 0，正式权重校准留待 Task 035。",
+        "finding": "auth.django_csrf_exempt_added 规则命中 Finding，附带新增 csrf_exempt 装饰器或包装调用的代码切片证据。",
         "evidence_location": [
           "file path",
           "owner",

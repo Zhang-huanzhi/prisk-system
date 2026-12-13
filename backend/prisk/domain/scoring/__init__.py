@@ -8,7 +8,7 @@ from .config import (
     HIGH_NOISE_DEFAULT_DISABLED_IDS,
     PRESET_BALANCED,
     PRESET_DAILY_REVIEW,
-    PRESET_FRAMEWORK_UPGRADE,
+    PRESET_RELEASE_MIGRATION,
     PRESET_SECURITY_FOCUS,
     PRESETS,
     RULE_PARAM_SCHEMAS,
@@ -25,7 +25,13 @@ from .gatekeeper import (
     structural_gatekeeper_hits,
 )
 from .report_export import render_json_report, render_markdown_report
-from .scorer import score_rule_results, summed_rule_points
+from .scorer import (
+    SATURATION_ANCHOR,
+    SCORING_MODEL,
+    compute_saturation_score,
+    score_rule_results,
+    summed_rule_points,
+)
 
 __all__ = [
     "CALIBRATED_ACTIVE_RULE_IDS",
@@ -35,12 +41,15 @@ __all__ = [
     "HIGH_NOISE_DEFAULT_DISABLED_IDS",
     "PRESET_BALANCED",
     "PRESET_DAILY_REVIEW",
-    "PRESET_FRAMEWORK_UPGRADE",
+    "PRESET_RELEASE_MIGRATION",
     "PRESET_SECURITY_FOCUS",
     "PRESETS",
     "RULE_PARAM_SCHEMAS",
+    "SATURATION_ANCHOR",
+    "SCORING_MODEL",
     "apply_gatekeeper_lift",
     "build_config_snapshot",
+    "compute_saturation_score",
     "gatekeeper_rules",
     "get_preset",
     "list_presets",

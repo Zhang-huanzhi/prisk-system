@@ -7,6 +7,7 @@ from typing import Any
 
 from ..rules.catalog import RULE_IDS, rule_name
 from .config import CONFIG_SNAPSHOT_SCHEMA_VERSION, DEFAULT_PRESET, build_config_snapshot
+from .scorer import SATURATION_ANCHOR, SCORING_MODEL
 
 
 _RISK_LABELS: dict[str, str] = {
@@ -104,6 +105,9 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             if isinstance(item, dict) and item.get("rule_id"):
                 outcome_by_rule[str(item["rule_id"])] = item
 
+    scoring_model = str(score_basis.get("scoring_model") or SCORING_MODEL)
+    saturation_anchor = int(score_basis.get("saturation_anchor") or SATURATION_ANCHOR)
+
     lines: list[str] = [
         f"# {heading_target} 代码变更复核报告",
         "",
@@ -112,7 +116,10 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         f"- 作者：{report.get('author') or '未知'}",
         f"- 提交快照：base `{str(report.get('base_sha') or '')[:7] or '—'}` → head `{str(report.get('head_sha') or '')[:7] or '—'}`",
         f"- 复核优先级：{report.get('score', 0)}/100（{risk_label}，不是缺陷概率）",
-        f"- 计分依据：{score_basis.get('earned_points', 0)} / {score_basis.get('maximum_points', 0)}（已得权重 / 可得权重）",
+        (
+            f"- 计分依据：累计风险权重 {score_basis.get('earned_points', 0)} pts"
+            f"（指数饱和标尺 `{scoring_model}`，锚点 `k={saturation_anchor}`；当前预设规则权重上限 {score_basis.get('maximum_points', 0)} pts）"
+        ),
         f"- 一票抬升（Gatekeeper）：{gatekeeper_line}",
         f"- 变更规模：{summary.get('files_changed', 0)} 个文件，+{summary.get('additions', 0)} / -{summary.get('deletions', 0)}",
     ]
@@ -130,7 +137,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             f"- 框架基类解析：{cfg_note}；原生 {fw_res.get('native_resolved', 0)} / 自动追踪 {fw_res.get('auto_resolved', 0)} / 配置映射 {fw_res.get('project_configured', 0)} / 未解析 {fw_res.get('unresolved', 0)}"
         )
 
-    thresholds = snapshot.get("thresholds") or {"medium": 6, "high": 16}
+    thresholds = snapshot.get("thresholds") or {"medium": 30, "high": 65}
     rule_thresholds = snapshot.get("rule_thresholds") or {}
     deep_depth = (rule_thresholds.get("code.deep_control_flow") or {}).get("max_depth", 4)
     secret_len = (rule_thresholds.get("code.hardcoded_secret") or {}).get("min_length", 8)
@@ -142,8 +149,8 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         "",
         f"- 配置 Schema：`{snapshot.get('schema_version', CONFIG_SNAPSHOT_SCHEMA_VERSION)}`",
         f"- 配置指纹（SHA-256）：`{snapshot.get('config_digest', '')}`",
-        f"- 场景预设：`{snapshot.get('preset', DEFAULT_PRESET)}`（{snapshot.get('preset_name', '均衡基线（校准）')}，自定义覆盖：`{bool(snapshot.get('customized'))}`）",
-        f"- 等级分段阈值：建议复核 `medium >= {thresholds.get('medium', 6)}`，优先复核 `high >= {thresholds.get('high', 16)}`",
+        f"- 场景预设：`{snapshot.get('preset', DEFAULT_PRESET)}`（{snapshot.get('preset_name', '均衡全量基线')}，自定义覆盖：`{bool(snapshot.get('customized'))}`）",
+        f"- 等级分段阈值：建议复核 `medium >= {thresholds.get('medium', 30)}`，优先复核 `high >= {thresholds.get('high', 65)}`",
         f"- 规则内部判定阈值：`code.deep_control_flow.max_depth = {deep_depth}`，`code.hardcoded_secret.min_length = {secret_len}`",
         f"- 启用规则数：{snapshot.get('enabled_rule_count', len(snapshot.get('enabled_rules', [])))} / {total_rules}",
         f"- 已禁用规则：{', '.join(f'`{r}`' for r in disabled_rules) if disabled_rules else f'无（全部 {total_rules} 条规则均已启用）'}",

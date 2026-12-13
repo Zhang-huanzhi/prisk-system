@@ -1,4 +1,4 @@
-"""Configuration presets and canonical 24-rule catalog routes under /api/v1."""
+"""Configuration presets and canonical 36-rule catalog routes under /api/v1."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ router = APIRouter(tags=["config"])
 
 @router.get(
     "/config/presets",
-    summary="获取 4 套实证校准评分预设",
+    summary="获取 4 套 DRF 场景评分预设",
     response_model=PresetsResponse,
     responses=error_responses(500),
 )
@@ -31,7 +31,7 @@ def get_presets() -> dict[str, Any]:
 
 @router.get(
     "/rules/catalog",
-    summary="获取 24 条活跃研究规则单一事实源目录",
+    summary="获取 36 条活跃研究规则单一事实源目录",
     response_model=RuleCatalogResponse,
     responses=error_responses(500),
 )
