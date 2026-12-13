@@ -83,10 +83,149 @@ NON_FRAMEWORK_BUILTIN_BASES: frozenset[str] = frozenset({
     "Enum",
     "IntEnum",
     "StrEnum",
+    "Flag",
+    "IntFlag",
     "NamedTuple",
     "TypedDict",
     "Exception",
     "BaseException",
+    "ValueError",
+    "TypeError",
+    "RuntimeError",
+    "KeyError",
+    "AttributeError",
+    "PermissionError",
+    "OSError",
+})
+
+# Standard Django / DRF / unittest classes that are statically known NOT to be
+# DRF API views/viewsets, DRF serializers, or Django ORM models.
+NON_TARGET_STANDARD_BASES: frozenset[str] = frozenset({
+    # Django migrations
+    "Migration",
+    # Django / unittest / DRF test cases
+    "TestCase",
+    "SimpleTestCase",
+    "TransactionTestCase",
+    "LiveServerTestCase",
+    "StaticLiveServerTestCase",
+    "APITestCase",
+    "APISimpleTestCase",
+    "APITransactionTestCase",
+    "APILiveServerTestCase",
+    "IsolatedAsyncioTestCase",
+    # Django forms & formsets
+    "BaseForm",
+    "Form",
+    "BaseModelForm",
+    "ModelForm",
+    "BaseFormSet",
+    "BaseModelFormSet",
+    "BaseInlineFormSet",
+    # Django admin
+    "ModelAdmin",
+    "InlineModelAdmin",
+    "TabularInline",
+    "StackedInline",
+    "AdminSite",
+    "SimpleListFilter",
+    "ListFilter",
+    # Django management commands & app configs
+    "BaseCommand",
+    "LabelCommand",
+    "AppCommand",
+    "AppConfig",
+    # Django classic HTML views & mixins (non-DRF)
+    "View",
+    "TemplateView",
+    "RedirectView",
+    "DetailView",
+    "ListView",
+    "FormView",
+    "CreateView",
+    "UpdateView",
+    "DeleteView",
+    "TemplateResponseMixin",
+    "ContextMixin",
+    "SingleObjectMixin",
+    "MultipleObjectMixin",
+    # Django ORM helpers / auth backends / middleware / storage / widgets
+    "Manager",
+    "QuerySet",
+    "TextChoices",
+    "IntegerChoices",
+    "Choices",
+    "BaseBackend",
+    "ModelBackend",
+    "MiddlewareMixin",
+    "Storage",
+    "FileSystemStorage",
+    "Widget",
+    "Field",
+    "CharField",
+    "IntegerField",
+    "BooleanField",
+    "ChoiceField",
+    "ModelChoiceField",
+    "ModelMultipleChoiceField",
+    # DRF non-view / non-serializer framework components
+    "BasePermission",
+    "BaseAuthentication",
+    "BaseThrottle",
+    "SimpleRateThrottle",
+    "UserRateThrottle",
+    "AnonRateThrottle",
+    "BasePagination",
+    "PageNumberPagination",
+    "LimitOffsetPagination",
+    "CursorPagination",
+    "BaseFilterBackend",
+    "BaseRenderer",
+    "BaseParser",
+    "BaseRouter",
+    "SimpleRouter",
+    "DefaultRouter",
+    "BaseMetadata",
+    "AutoSchema",
+    # Python stdlib common base classes
+    "UserDict",
+    "UserList",
+    "UserString",
+    "Mapping",
+    "MutableMapping",
+    "Sequence",
+    "MutableSequence",
+    "Set",
+    "MutableSet",
+    "ContextDecorator",
+    "AbstractContextManager",
+    "JSONEncoder",
+    "JSONDecoder",
+    "Thread",
+    "Process",
+    "Formatter",
+    "Handler",
+    "Filter",
+    "HTMLParser",
+})
+
+UNAMBIGUOUS_NON_TARGET_BARE_BASES: frozenset[str] = frozenset({
+    "Migration",
+    "TestCase",
+    "SimpleTestCase",
+    "TransactionTestCase",
+    "LiveServerTestCase",
+    "APITestCase",
+    "APISimpleTestCase",
+    "APITransactionTestCase",
+    "ModelForm",
+    "ModelAdmin",
+    "TabularInline",
+    "StackedInline",
+    "BaseCommand",
+    "AppConfig",
+    "TextChoices",
+    "IntegerChoices",
 })
 
 NATIVE_FRAMEWORK_MODULE_PREFIXES: tuple[str, ...] = (
@@ -94,6 +233,44 @@ NATIVE_FRAMEWORK_MODULE_PREFIXES: tuple[str, ...] = (
     "django.db.models",
     "django.contrib.auth.models",
     "django.contrib.gis.db.models",
+)
+
+NON_TARGET_STANDARD_MODULE_PREFIXES: tuple[str, ...] = (
+    "django.db.migrations",
+    "django.forms",
+    "django.test",
+    "django.contrib.admin",
+    "django.contrib.auth.backends",
+    "django.contrib.auth.forms",
+    "django.contrib.auth.mixins",
+    "django.core.management",
+    "django.core.files.storage",
+    "django.apps",
+    "django.views",
+    "django.utils",
+    "django.db.models",
+    "rest_framework.test",
+    "rest_framework.permissions",
+    "rest_framework.authentication",
+    "rest_framework.throttling",
+    "rest_framework.pagination",
+    "rest_framework.filters",
+    "rest_framework.renderers",
+    "rest_framework.parsers",
+    "rest_framework.routers",
+    "rest_framework.fields",
+    "rest_framework.schemas",
+    "unittest",
+    "abc",
+    "enum",
+    "typing",
+    "collections",
+    "contextlib",
+    "json",
+    "logging",
+    "threading",
+    "multiprocessing",
+    "html.parser",
 )
 
 SENSITIVE_SETTING_NAMES: frozenset[str] = frozenset({
@@ -128,11 +305,20 @@ DJANGO_DECLARATIVE_CLASS_ATTRS: frozenset[str] = frozenset({
     "parser_classes",
     "filter_backends",
     "filterset_fields",
+    "filter_fields",
     "search_fields",
     "ordering_fields",
+    "ordering_field_aliases",
     "ordering",
     "http_method_names",
     "lookup_field",
+    "fixtures",
+    "csv_headers",
+    "permission_map",
+    "required_attributes",
+    "required_overrides",
+    "extra_unique_fields",
+    "field_prefix",
     # Django Admin / Form / ModelAdmin / Field declarative configuration
     "list_display",
     "list_display_links",
@@ -170,6 +356,8 @@ DJANGO_DECLARATIVE_CLASS_ATTRS: frozenset[str] = frozenset({
 
 MODULE_DECLARATIVE_CONTAINER_NAMES: frozenset[str] = frozenset({
     "urlpatterns",
+    "url_patterns",
+    "apipatterns",
     "__all__",
     "__slots__",
 })
@@ -183,6 +371,17 @@ def is_native_framework_module(module_name: str | None) -> bool:
     return any(
         cleaned == prefix or cleaned.startswith(f"{prefix}.")
         for prefix in NATIVE_FRAMEWORK_MODULE_PREFIXES
+    )
+
+
+def is_non_target_standard_module(module_name: str | None) -> bool:
+    """Return True when ``module_name`` belongs to standard Python/Django/DRF non-target packages."""
+    if not module_name:
+        return False
+    cleaned = module_name.strip()
+    return any(
+        cleaned == prefix or cleaned.startswith(f"{prefix}.")
+        for prefix in NON_TARGET_STANDARD_MODULE_PREFIXES
     )
 
 

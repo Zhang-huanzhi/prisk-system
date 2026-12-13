@@ -1,0 +1,342 @@
+{
+  "api.drf_pagination_disabled": [
+    {
+      "rule_id": "api.drf_pagination_disabled",
+      "repo": "DefectDojo/django-DefectDojo",
+      "commit_sha": "dca7784b157842e79cbec4d2a69b726ffe885927",
+      "commit_date": "2026-09-08",
+      "subject": "Merge pull request #15887 from DefectDojo/release/3.3.0",
+      "score": 22,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "finding_count": 1,
+      "path": "dojo/user/api/views.py",
+      "lines": [
+        102
+      ],
+      "message": "DRF 列表视图 RevokeApiTokenView 显式设置 pagination_class = None，全量返回存在资源耗尽与 OOM 风险。此线索不表示线上数据量已超限。",
+      "source_segment": "pagination_class = None"
+    },
+    {
+      "rule_id": "api.drf_pagination_disabled",
+      "repo": "DefectDojo/django-DefectDojo",
+      "commit_sha": "5ddac02bf4f7e8cae891674423f24cb92f93eb0e",
+      "commit_date": "2026-07-06",
+      "subject": "Merge pull request #15162 from DefectDojo/release/3.1.0",
+      "score": 22,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "finding_count": 1,
+      "path": "dojo/user/api/views.py",
+      "lines": [
+        84
+      ],
+      "message": "DRF 列表视图 UserProfileView 显式设置 pagination_class = None，全量返回存在资源耗尽与 OOM 风险。此线索不表示线上数据量已超限。",
+      "source_segment": "pagination_class = None"
+    },
+    {
+      "rule_id": "api.drf_pagination_disabled",
+      "repo": "DefectDojo/django-DefectDojo",
+      "commit_sha": "ad4990eac9cae4a05dfc35e017d671b28be6790e",
+      "commit_date": "2021-10-26",
+      "subject": "User profile in API (#5326)",
+      "score": 22,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "finding_count": 1,
+      "path": "dojo/api_v2/views.py",
+      "lines": [
+        1911
+      ],
+      "message": "DRF 列表视图 UserProfileView 显式设置 pagination_class = None，全量返回存在资源耗尽与 OOM 风险。此线索不表示线上数据量已超限。",
+      "source_segment": "pagination_class = None"
+    },
+    {
+      "rule_id": "api.drf_pagination_disabled",
+      "repo": "inventree/InvenTree",
+      "commit_sha": "7ca72ff2621c548b37dd2c5c7a25bd43640fdc24",
+      "commit_date": "2025-10-08",
+      "subject": "Generic status endpoint fixes (#10530)",
+      "score": 22,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "finding_count": 1,
+      "path": "src/backend/InvenTree/generic/states/api.py",
+      "lines": [
+        114
+      ],
+      "message": "DRF 列表视图 AllStatusViews 显式设置 pagination_class = None，全量返回存在资源耗尽与 OOM 风险。此线索不表示线上数据量已超限。",
+      "source_segment": "pagination_class = None"
+    },
+    {
+      "rule_id": "api.drf_pagination_disabled",
+      "repo": "inventree/InvenTree",
+      "commit_sha": "195cecb35b97a0b233002f6e457d33bbde435f69",
+      "commit_date": "2025-04-11",
+      "subject": "Schema: Batch of small fixes (#9492)",
+      "score": 22,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "finding_count": 1,
+      "path": "src/backend/InvenTree/InvenTree/api.py",
+      "lines": [
+        201
+      ],
+      "message": "DRF 列表视图 VersionTextView 显式设置 pagination_class = None，全量返回存在资源耗尽与 OOM 风险。此线索不表示线上数据量已超限。",
+      "source_segment": "pagination_class = None"
+    },
+    {
+      "rule_id": "api.drf_pagination_disabled",
+      "repo": "inventree/InvenTree",
+      "commit_sha": "3cbfcc11cbbc9b210e01670a8fea2325f58a0017",
+      "commit_date": "2024-07-31",
+      "subject": "Added test statistics (#7164)",
+      "score": 22,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "finding_count": 1,
+      "path": "src/backend/InvenTree/stock/api.py",
+      "lines": [
+        1314
+      ],
+      "message": "DRF 列表视图 TestStatistics 显式设置 pagination_class = None，全量返回存在资源耗尽与 OOM 风险。此线索不表示线上数据量已超限。",
+      "source_segment": "pagination_class = None"
+    }
+  ],
+  "auth.drf_authentication_bypassed": [
+    {
+      "rule_id": "auth.drf_authentication_bypassed",
+      "repo": "inventree/InvenTree",
+      "commit_sha": "4066fa6e0a8ebb7e4fef582a4d9b2784f9dcd3b7",
+      "commit_date": "2026-08-31",
+      "subject": "feat(backend): add SCIM for user provisioning (#12713)",
+      "score": 28,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "finding_count": 4,
+      "path": "src/backend/InvenTree/scim/views.py",
+      "lines": [
+        149
+      ],
+      "message": "authentication_classes 被显式设为空列表/元组（class_attribute，base=absent），将跳过 DRF 认证管线。此线索不表示接口已被滥用。",
+      "source_segment": "authentication_classes = []"
+    },
+    {
+      "rule_id": "auth.drf_authentication_bypassed",
+      "repo": "inventree/InvenTree",
+      "commit_sha": "19de9a056bb81c1935a417e5b95e216128652a41",
+      "commit_date": "2022-01-11",
+      "subject": "Merge pull request #2336 from matmair/webhooks",
+      "score": 28,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "finding_count": 1,
+      "path": "InvenTree/common/api.py",
+      "lines": [
+        41
+      ],
+      "message": "authentication_classes 被显式设为空列表/元组（class_attribute，base=absent），将跳过 DRF 认证管线。此线索不表示接口已被滥用。",
+      "source_segment": "authentication_classes = []"
+    }
+  ],
+  "auth.drf_serializer_readonly_relaxed": [
+    {
+      "rule_id": "auth.drf_serializer_readonly_relaxed",
+      "repo": "netbox-community/netbox",
+      "commit_sha": "1c46215cd5ac78c9ebfe130a301679c25ff00f5a",
+      "commit_date": "2026-01-14",
+      "subject": "feat(extras): Allow updates to data_source and data_file via API",
+      "score": 28,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "finding_count": 1,
+      "path": "netbox/extras/api/serializers_/configcontexts.py",
+      "lines": [
+        146
+      ],
+      "message": "序列化器 ConfigContextSerializer 字段 data_file 撤销了 read_only=True 保护，客户端可能直接写入该字段。",
+      "source_segment": "data_file = DataFileSerializer(\n        nested=True,\n        required=False\n    )"
+    },
+    {
+      "rule_id": "auth.drf_serializer_readonly_relaxed",
+      "repo": "netbox-community/netbox",
+      "commit_sha": "8863a3126d3fbe653dc9d5503e14788bc7b1f3c2",
+      "commit_date": "2018-12-10",
+      "subject": "Merge pull request #2660 from digitalocean/develop",
+      "score": 28,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "finding_count": 2,
+      "path": "netbox/dcim/api/serializers.py",
+      "lines": [
+        474
+      ],
+      "message": "序列化器 ConsoleServerPortSerializer 的 Meta.read_only_fields 移除字段 connected_console，该字段可能变为可写。",
+      "source_segment": "read_only_fields = ['connected_console']"
+    },
+    {
+      "rule_id": "auth.drf_serializer_readonly_relaxed",
+      "repo": "netbox-community/netbox",
+      "commit_sha": "646391c3598b0fc9a072f2288542b75c06b73ad7",
+      "commit_date": "2026-10-20",
+      "subject": "Closes #23286: Avoid loading related objects for Interface counts in the REST API (#23404)",
+      "score": 28,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "finding_count": 4,
+      "path": "netbox/dcim/api/serializers_/device_components.py",
+      "lines": [
+        338,
+        339,
+        340,
+        341,
+        342
+      ],
+      "message": "序列化器 InterfaceSerializer 字段 count_ipaddresses 撤销了 read_only=True 保护，客户端可能直接写入该字段。",
+      "source_segment": "count_ipaddresses = RelatedObjectCountField(\n        'ip_addresses',\n        source='_count_ipaddresses',\n        fallback_source='count_ipaddresses'\n    )"
+    },
+    {
+      "rule_id": "auth.drf_serializer_readonly_relaxed",
+      "repo": "netbox-community/netbox",
+      "commit_sha": "3034da187ba93508078b468b1bec373c869d0f37",
+      "commit_date": "2026-09-21",
+      "subject": "fix(extras): Allow data_file assignment on export templates via API (#23207)",
+      "score": 28,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "finding_count": 1,
+      "path": "netbox/extras/api/serializers_/exporttemplates.py",
+      "lines": [
+        24,
+        25
+      ],
+      "message": "序列化器 ExportTemplateSerializer 字段 data_file 撤销了 read_only=True 保护，客户端可能直接写入该字段。",
+      "source_segment": "data_file = DataFileSerializer(\n        nested=True,\n        required=False,\n        allow_null=True\n    )"
+    },
+    {
+      "rule_id": "auth.drf_serializer_readonly_relaxed",
+      "repo": "netbox-community/netbox",
+      "commit_sha": "8cc4548e1f51fcd4cb63299339b55e5ef179e28a",
+      "commit_date": "2026-09-02",
+      "subject": "Merge pull request #23103 from netbox-community/feature",
+      "score": 28,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "finding_count": 2,
+      "path": "netbox/dcim/api/serializers_/device_components.py",
+      "lines": [
+        341
+      ],
+      "message": "序列化器 InterfaceSerializer 字段 mac_address 撤销了 read_only=True 保护，客户端可能直接写入该字段。",
+      "source_segment": "mac_address = serializers.CharField(allow_null=True, required=False)"
+    }
+  ],
+  "config.drf_global_settings_weakened": [
+    {
+      "rule_id": "config.drf_global_settings_weakened",
+      "repo": "inventree/InvenTree",
+      "commit_sha": "39672d4e237ae8b84008357a54bc7a3ae7502e0b",
+      "commit_date": "2019-05-07",
+      "subject": "Merge pull request #252 from SchrodingersGat/cors",
+      "score": 34,
+      "risk_level": "medium",
+      "gatekeeper_lift": false,
+      "finding_count": 1,
+      "path": "InvenTree/InvenTree/settings.py",
+      "lines": [
+        46
+      ],
+      "message": "全局跨域配置 CORS_ORIGIN_ALLOW_ALL = True，允许任意来源跨域访问 API。此线索不表示生产环境已暴露。",
+      "source_segment": "CORS_ORIGIN_ALLOW_ALL = True"
+    }
+  ],
+  "data.django_cascade_delete_introduced": [
+    {
+      "rule_id": "data.django_cascade_delete_introduced",
+      "repo": "netbox-community/netbox",
+      "commit_sha": "426805cd246eb2b49a738e75583076b3083752fa",
+      "commit_date": "2024-02-05",
+      "subject": "Merge pull request #15048 from netbox-community/develop",
+      "score": 28,
+      "risk_level": "low",
+      "gatekeeper_lift": false,
+      "finding_count": 1,
+      "path": "netbox/extras/models/models.py",
+      "lines": [
+        774
+      ],
+      "message": "外键字段 Bookmark.user 的 on_delete 从 PROTECT 降级为 CASCADE，删除父记录将连带级联清除子表数据。",
+      "source_segment": "user = models.ForeignKey(\n        to=settings.AUTH_USER_MODEL,\n        on_delete=models.CASCADE\n    )"
+    }
+  ],
+  "code.unsafe_subprocess_or_deserialization": [
+    {
+      "rule_id": "code.unsafe_subprocess_or_deserialization",
+      "repo": "netbox-community/netbox",
+      "commit_sha": "a4d8b92cb1fb6c38ebbad9975cbf78f5e97ec702",
+      "commit_date": "2019-09-04",
+      "subject": "Merge pull request #3478 from netbox-community/develop",
+      "score": 34,
+      "risk_level": "medium",
+      "gatekeeper_lift": false,
+      "finding_count": 1,
+      "path": "netbox/extras/scripts.py",
+      "lines": [
+        241
+      ],
+      "message": "调用 yaml.load 未指定安全 Loader，建议使用 yaml.safe_load 或显式传入 SafeLoader。",
+      "source_segment": "yaml.load(datafile)"
+    },
+    {
+      "rule_id": "code.unsafe_subprocess_or_deserialization",
+      "repo": "DefectDojo/django-DefectDojo",
+      "commit_sha": "dd976c60414197383bb59ea61c9a362a74169e62",
+      "commit_date": "2020-05-21",
+      "subject": "Include DefectDojo_Engagement_Surveys into the main repo (#2334)",
+      "score": 34,
+      "risk_level": "medium",
+      "gatekeeper_lift": false,
+      "finding_count": 2,
+      "path": "dojo/forms.py",
+      "lines": [
+        2376
+      ],
+      "message": "调用 pickle.loads 执行不安全二进制反序列化，反序列化不可信数据可导致任意代码执行（CWE-502）。",
+      "source_segment": "pickle.loads(value)"
+    },
+    {
+      "rule_id": "code.unsafe_subprocess_or_deserialization",
+      "repo": "inventree/InvenTree",
+      "commit_sha": "797a0c10dfe8749687327d3667e13e66ffbbe167",
+      "commit_date": "2024-05-26",
+      "subject": "Docs code links (#7342)",
+      "score": 34,
+      "risk_level": "medium",
+      "gatekeeper_lift": false,
+      "finding_count": 1,
+      "path": "docs/main.py",
+      "lines": [
+        145
+      ],
+      "message": "调用 subprocess.call 时启用 shell=True，若命令含外部输入将引发命令注入（CWE-78）。",
+      "source_segment": "subprocess.call(command, shell=True)"
+    },
+    {
+      "rule_id": "code.unsafe_subprocess_or_deserialization",
+      "repo": "inventree/InvenTree",
+      "commit_sha": "2259de7f3121b924df4aa54393dda7d4e72cf375",
+      "commit_date": "2023-07-20",
+      "subject": "P UI: Added frontend publishing for bare-metal (git)  (#5277)",
+      "score": 34,
+      "risk_level": "medium",
+      "gatekeeper_lift": false,
+      "finding_count": 1,
+      "path": "tasks.py",
+      "lines": [
+        115
+      ],
+      "message": "调用 subprocess.check_output 时启用 shell=True，若命令含外部输入将引发命令注入（CWE-78）。",
+      "source_segment": "subprocess.check_output([cmd], stderr=subprocess.STDOUT, shell=True)"
+    }
+  ]
+}

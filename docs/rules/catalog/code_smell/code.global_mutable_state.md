@@ -10,10 +10,10 @@
 | 规则名称 | 全局可变状态 |
 | 版本 | `v1` |
 | 规则阵营 | `code_smell` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
-登记册 `lifecycle` 也是 `implemented`。006 已接入检测器。这不是 `validated`。命中仍不是串扰已经发生。
+登记册 `lifecycle` 为 `validated`（经 Task 044 声明式白名单治噪及 Task 046 三仓 240 条隔离真实 PR 实证收敛，随机命中率降至 3.3%）。命中仅提示共享可变状态复核，不表示串扰已经发生。
 
 ## 2. 分类标签
 

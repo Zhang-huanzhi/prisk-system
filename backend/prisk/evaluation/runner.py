@@ -27,6 +27,7 @@ from .metrics import (
     build_calibration_report,
     build_distribution_audit_report,
     build_exclusion_payload,
+    build_v2_validation_report,
     compare_preset_runs,
     evaluate_annotations,
     extract_hit_slices,
@@ -38,11 +39,12 @@ from .metrics import (
     render_distribution_audit_markdown,
     render_empirical_report_markdown,
     render_hit_slices_markdown,
+    render_v2_validation_markdown,
     summarize_rule_outcomes,
     verify_dataset_isolation,
 )
 from ..paths import project_root
-from ..services.analysis_cache import get_analysis_cache
+from ..services.analysis_cache import AnalysisSnapshotCache, get_analysis_cache
 from ..services.analysis_service import BRANCH_REPORT_SCHEMA_VERSION, analyze_branches
 
 GhRunner = Callable[[list[str]], Any]
@@ -335,7 +337,7 @@ def sample_github_prs(
     if target_count < 1:
         raise ValueError("target_count 必须大于 0")
 
-    runner = gh_runner or default_gh_runner
+    runner = gh_runner if gh_runner is not None else _make_fast_gh_runner()
     exclusion = load_exclusion_numbers(
         survey_path=survey_path,
         pilot_manifest_path=pilot_manifest_path,
@@ -543,7 +545,7 @@ def materialize_two_commit_repo(
     python_only_content: bool = False,
 ) -> dict[str, Any]:
     """Create a disposable two-commit local git repo representing base^1 -> merge/head for a PR."""
-    runner = gh_runner or default_gh_runner
+    runner = gh_runner if gh_runner is not None else _make_fast_gh_runner()
     if changed_files is None or base_ref is None or head_ref is None:
         pr_detail = runner(["api", f"repos/{repo}/pulls/{pr_number}"])
         merge_sha = pr_detail.get("merge_commit_sha")
@@ -725,6 +727,49 @@ def _compact_branch_report(
     }
 
 
+def _normalize_local_repo_map(local_repos: dict[str, Path] | None) -> dict[str, Path]:
+    if not local_repos:
+        return {}
+    return {
+        str(repo).strip().lower(): Path(path).expanduser().resolve()
+        for repo, path in local_repos.items()
+        if str(repo).strip()
+    }
+
+
+def _resolve_local_pr_commits(local_repo: Path, sample_row: dict[str, Any]) -> tuple[str, str]:
+    """Resolve (base_sha, head_sha) for a PR inside a local Git clone (supports --bare repos)."""
+    merge_sha = sample_row.get("merge_commit_sha")
+    pr_number = sample_row.get("pr_number")
+    if isinstance(merge_sha, str) and merge_sha.strip():
+        target_sha = merge_sha.strip()
+        try:
+            head_sha = _run_git(local_repo, ["rev-parse", "--verify", f"{target_sha}^{{commit}}"]).strip()
+        except RuntimeError:
+            # Attempt a targeted on-demand fetch if this merge commit is outside default refs.
+            _run_git(local_repo, ["fetch", "--no-tags", "origin", target_sha])
+            head_sha = _run_git(local_repo, ["rev-parse", "--verify", f"{target_sha}^{{commit}}"]).strip()
+        base_sha = _run_git(local_repo, ["rev-parse", "--verify", f"{head_sha}^1^{{commit}}"]).strip()
+        return base_sha, head_sha
+
+    raw_base = str(sample_row.get("base_sha") or "").strip()
+    raw_head = str(sample_row.get("head_sha") or "").strip()
+    if raw_base and raw_head:
+        try:
+            base_sha = _run_git(local_repo, ["rev-parse", "--verify", f"{raw_base}^{{commit}}"]).strip()
+            head_sha = _run_git(local_repo, ["rev-parse", "--verify", f"{raw_head}^{{commit}}"]).strip()
+            return base_sha, head_sha
+        except RuntimeError as exc:
+            if pr_number:
+                _run_git(local_repo, ["fetch", "--no-tags", "origin", f"pull/{pr_number}/head"])
+                base_sha = _run_git(local_repo, ["rev-parse", "--verify", f"{raw_base}^{{commit}}"]).strip()
+                head_sha = _run_git(local_repo, ["rev-parse", "--verify", f"{raw_head}^{{commit}}"]).strip()
+                return base_sha, head_sha
+            raise exc
+
+    raise ValueError(f"PR #{pr_number} 缺少可用的 merge_commit_sha 或 base_sha/head_sha")
+
+
 def run_branch_report_batch(
     dataset_paths: list[Path],
     *,
@@ -734,12 +779,15 @@ def run_branch_report_batch(
     resume: bool = True,
     gh_runner: GhRunner | None = None,
     file_fetcher: Callable[[str, str], bytes] | None = None,
+    local_repos: dict[str, Path] | None = None,
+    project_config_path: Path | None = None,
+    disable_cross_file_resolution: bool = False,
     exclusion_json_path: Path | None = None,
     survey_path: Path | None = None,
     pilot_manifest_path: Path | None = None,
     default_repo: str = DEFAULT_TARGET_REPO,
 ) -> dict[str, Any]:
-    """Run analyze_branches across isolated PR datasets via two-commit materialization with resume support."""
+    """Run analyze_branches across isolated PR datasets via local bare clones or two-commit materialization."""
     if not dataset_paths:
         raise ValueError("至少需要提供一个正式样本数据集路径")
     started = time.perf_counter()
@@ -762,11 +810,21 @@ def run_branch_report_batch(
         )
 
     config_payload = load_config_payload(preset=preset, config_path=config_path) or {"preset": PRESET_BALANCED}
-    active_runner = gh_runner if gh_runner is not None else _make_fast_gh_runner()
+    local_repo_map = _normalize_local_repo_map(local_repos)
 
     all_rows: list[dict[str, Any]] = []
     for path in dataset_paths:
         all_rows.extend(load_dataset_records(path, default_repo=default_repo))
+
+    needs_remote = any(
+        str(row.get("repo") or default_repo).strip().lower() not in local_repo_map
+        for row in all_rows
+    )
+    active_runner = (
+        gh_runner
+        if gh_runner is not None
+        else (_make_fast_gh_runner() if needs_remote else None)
+    )
 
     existing_ok: dict[tuple[str, int], dict[str, Any]] = {}
     if resume and output_path.exists():
@@ -782,6 +840,47 @@ def run_branch_report_batch(
         key = (repo, pr_number)
         if key in existing_ok:
             return existing_ok[key], "reused"
+
+        local_repo_path = local_repo_map.get(repo.strip().lower())
+        if local_repo_path is not None:
+            try:
+                base_sha, head_sha = _resolve_local_pr_commits(local_repo_path, sample_row)
+                report = analyze_branches(
+                    local_repo_path,
+                    base_sha,
+                    head_sha,
+                    project={"name": repo, "path": str(local_repo_path)},
+                    config=config_payload,
+                    project_config_path=project_config_path,
+                    disable_cross_file_resolution=disable_cross_file_resolution,
+                    refresh=True,
+                    cache=AnalysisSnapshotCache(max_size=4),
+                )
+                materialized = {
+                    "remote_base_sha": base_sha,
+                    "remote_head_sha": head_sha,
+                    "expected_files": sample_row.get("changed_files"),
+                    "materialized_diff_files": len(report.get("files") or []),
+                    "skipped_files": [],
+                }
+                rec = _compact_branch_report(report, sample_row=sample_row, materialized=materialized)
+                return rec, "ok"
+            except Exception as exc:  # pragma: no cover - captured explicitly as error record
+                track = sample_row.get("track")
+                rec = {
+                    "schema_version": BRANCH_REPORT_SCHEMA_VERSION,
+                    "status": "error",
+                    "repo": repo,
+                    "pr_number": pr_number,
+                    "track": track,
+                    "cohort": sample_row.get("cohort") or infer_cohort_label(repo, track if isinstance(track, str) else None),
+                    "title": sample_row.get("title") or "",
+                    "url": sample_row.get("url") or f"https://github.com/{repo}/pull/{pr_number}",
+                    "error": str(exc),
+                    "findings": [],
+                    "rule_outcomes": [],
+                }
+                return rec, "error"
 
         tmp_dir = Path(tempfile.mkdtemp(prefix=f"prisk-batch-{pr_number}-"))
         try:
@@ -800,7 +899,9 @@ def run_branch_report_batch(
                 materialized["head_sha"],
                 project={"name": repo, "path": str(repo_dir)},
                 config=config_payload,
+                project_config_path=project_config_path,
                 refresh=True,
+                cache=AnalysisSnapshotCache(max_size=4),
             )
             rec = _compact_branch_report(report, sample_row=sample_row, materialized=materialized)
             return rec, "ok"
@@ -1095,7 +1196,41 @@ def run_distribution_audit(
     return report
 
 
-SAMPLE_BUNDLE_SCHEMA_VERSION = "prisk.sample-bundle.v1"
+def run_v2_validation_report(
+    reports_path: Path,
+    *,
+    single_file_reports_path: Path | None = None,
+    json_output: Path | None = None,
+    markdown_output: Path | None = None,
+    hit_slices_output: Path | None = None,
+    default_repo: str = DEFAULT_TARGET_REPO,
+) -> dict[str, Any]:
+    """Generate the v2.0 multi-DRF empirical report (A/B blind-spot reduction, 36-rule audit, 4-preset distinction)."""
+    records = load_dataset_records(reports_path, default_repo=default_repo)
+    single_file_records = (
+        load_dataset_records(single_file_reports_path, default_repo=default_repo)
+        if single_file_reports_path is not None
+        else None
+    )
+    report = build_v2_validation_report(
+        records,
+        single_file_reports=single_file_records,
+        default_repo=default_repo,
+    )
+    if json_output is not None:
+        json_output.parent.mkdir(parents=True, exist_ok=True)
+        json_output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    if markdown_output is not None:
+        markdown_output.parent.mkdir(parents=True, exist_ok=True)
+        markdown_output.write_text(render_v2_validation_markdown(report), encoding="utf-8", newline="\n")
+    if hit_slices_output is not None:
+        slices = extract_hit_slices(records, research_only=True)
+        hit_slices_output.parent.mkdir(parents=True, exist_ok=True)
+        hit_slices_output.write_text(render_hit_slices_markdown(slices, max_items_per_rule=40), encoding="utf-8", newline="\n")
+    return report
+
+
+SAMPLE_BUNDLE_SCHEMA_VERSION = "prisk.sample-bundle.v2"
 _THRESHOLD_SENSITIVE_NODE_KINDS = frozenset({"control_flow", "literal_binding"})
 
 
@@ -1167,10 +1302,13 @@ def build_sample_bundle(
     resume: bool = True,
     gh_runner: GhRunner | None = None,
     file_fetcher: Callable[[str, str], bytes] | None = None,
+    local_repos: dict[str, Path] | None = None,
+    project_config_path: Path | None = None,
+    disable_cross_file_resolution: bool = False,
     exclusion_json_path: Path | None = None,
     default_repo: str = DEFAULT_TARGET_REPO,
 ) -> dict[str, Any]:
-    """Build a compact, full-diff, all-29-rule interactive sample bundle (.jsonl or .jsonl.gz)."""
+    """Build a compact, full-diff, all-active-rule interactive sample bundle (.jsonl or .jsonl.gz)."""
     if not dataset_paths:
         raise ValueError("至少需要提供一个样本数据集路径")
     started = time.perf_counter()
@@ -1185,9 +1323,20 @@ def build_sample_bundle(
     if not isolation["ok"]:
         raise ValueError("样本打包前物理隔离校验未通过")
 
+    local_repo_map = _normalize_local_repo_map(local_repos)
     all_rows: list[dict[str, Any]] = []
     for path in dataset_paths:
         all_rows.extend(load_dataset_records(path, default_repo=default_repo))
+
+    seen_pr_numbers: dict[int, str] = {}
+    for row in all_rows:
+        pr_num = int(row["pr_number"])
+        repo_name = str(row.get("repo") or default_repo)
+        if pr_num in seen_pr_numbers and seen_pr_numbers[pr_num] != repo_name:
+            raise ValueError(
+                f"多仓样本包存在重复 PR 编号 #{pr_num}: {seen_pr_numbers[pr_num]} 与 {repo_name}，请更换其中一条以保持唯一性"
+            )
+        seen_pr_numbers[pr_num] = repo_name
 
     existing_ok: dict[tuple[str, int], dict[str, Any]] = {}
     if resume and output_path.is_file():
@@ -1197,11 +1346,19 @@ def build_sample_bundle(
             if isinstance(pr_num, int) and row.get("status") == "ok":
                 existing_ok[(repo_name, pr_num)] = row
 
-    all_29_config = {
+    all_active_config = {
         "preset": PRESET_BALANCED,
         "enabled_rules": [item["rule_id"] for item in RULE_CATALOG],
     }
-    active_runner = gh_runner if gh_runner is not None else _make_fast_gh_runner()
+    needs_remote = any(
+        str(row.get("repo") or default_repo).strip().lower() not in local_repo_map
+        for row in all_rows
+    )
+    active_runner = (
+        gh_runner
+        if gh_runner is not None
+        else (_make_fast_gh_runner() if needs_remote else None)
+    )
 
     def _build_one(sample_row: dict[str, Any]) -> tuple[dict[str, Any], str]:
         repo = str(sample_row.get("repo") or default_repo)
@@ -1210,27 +1367,50 @@ def build_sample_bundle(
         if key in existing_ok:
             return existing_ok[key], "reused"
 
-        tmp_dir = Path(tempfile.mkdtemp(prefix=f"prisk-sample-{pr_number}-"))
+        local_repo_path = local_repo_map.get(repo.strip().lower())
+        tmp_dir: Path | None = None
         try:
-            materialized = materialize_two_commit_repo(
-                repo=repo,
-                pr_number=pr_number,
-                workspace_dir=tmp_dir,
-                file_fetcher=file_fetcher,
-                gh_runner=active_runner,
-                python_only_content=(gh_runner is None and file_fetcher is None),
-            )
-            repo_dir = Path(materialized["repo_dir"]).expanduser().resolve()
-            report = analyze_branches(
-                repo_dir,
-                materialized["base_sha"],
-                materialized["head_sha"],
-                project={"name": repo, "path": str(repo_dir)},
-                config=all_29_config,
-                refresh=True,
-            )
-            cache_key = f"{repo_dir}:{materialized['base_sha']}..{materialized['head_sha']}"
-            cached_entry = get_analysis_cache().get(cache_key)
+            local_cache = AnalysisSnapshotCache(max_size=4)
+            if local_repo_path is not None:
+                base_sha, head_sha = _resolve_local_pr_commits(local_repo_path, sample_row)
+                report = analyze_branches(
+                    local_repo_path,
+                    base_sha,
+                    head_sha,
+                    project={"name": repo, "path": str(local_repo_path)},
+                    config=all_active_config,
+                    project_config_path=project_config_path,
+                    refresh=True,
+                    cache=local_cache,
+                )
+                remote_base_sha = base_sha
+                remote_head_sha = head_sha
+            else:
+                tmp_dir = Path(tempfile.mkdtemp(prefix=f"prisk-sample-{pr_number}-"))
+                materialized = materialize_two_commit_repo(
+                    repo=repo,
+                    pr_number=pr_number,
+                    workspace_dir=tmp_dir,
+                    file_fetcher=file_fetcher,
+                    gh_runner=active_runner,
+                    python_only_content=(gh_runner is None and file_fetcher is None),
+                )
+                repo_dir = Path(materialized["repo_dir"]).expanduser().resolve()
+                report = analyze_branches(
+                    repo_dir,
+                    materialized["base_sha"],
+                    materialized["head_sha"],
+                    project={"name": repo, "path": str(repo_dir)},
+                    config=all_active_config,
+                    project_config_path=project_config_path,
+                    refresh=True,
+                    cache=local_cache,
+                )
+                remote_base_sha = materialized.get("remote_base_sha")
+                remote_head_sha = materialized.get("remote_head_sha")
+
+            cache_key = str((report.get("snapshot_meta") or {}).get("cache_key") or "")
+            cached_entry = local_cache.get(cache_key) if cache_key else None
             threshold_structure = _extract_threshold_structure(
                 cached_entry.structure if cached_entry is not None else None
             )
@@ -1267,8 +1447,8 @@ def build_sample_bundle(
                 "author": sample_row.get("author"),
                 "url": sample_row.get("url") or f"https://github.com/{repo}/pull/{pr_number}",
                 "merged_at": sample_row.get("merged_at"),
-                "base_sha": materialized.get("remote_base_sha") or sample_row.get("base_sha"),
-                "head_sha": materialized.get("remote_head_sha") or sample_row.get("head_sha"),
+                "base_sha": remote_base_sha or sample_row.get("base_sha"),
+                "head_sha": remote_head_sha or sample_row.get("head_sha"),
                 "summary": report.get("summary") or {},
                 "files": files_payload,
                 "all_findings": report.get("findings", []),
@@ -1292,7 +1472,8 @@ def build_sample_bundle(
                 "all_rule_outcomes": [],
             }, "error"
         finally:
-            shutil.rmtree(tmp_dir, ignore_errors=True)
+            if tmp_dir is not None:
+                shutil.rmtree(tmp_dir, ignore_errors=True)
 
     pr_workers = 4 if (gh_runner is None and file_fetcher is None) else 1
     results: list[dict[str, Any]] = []

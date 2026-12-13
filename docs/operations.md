@@ -29,7 +29,7 @@ API 启动后提供：
 
 - 健康检查：`http://127.0.0.1:8765/api/v1/health`
 - OpenAPI 交互文档：`http://127.0.0.1:8765/docs`（`/redoc`、`/openapi.json`）
-- 离线体验样本：默认加载随仓交付的 `backend/data/netbox-samples/netbox-prs.jsonl.gz`（48 条离线交互 NetBox PR，严格对齐 24 条研究规则；可通过 `--no-samples` 禁用），不读取冻结文档目录或上一级笔记工作区。
+- 离线体验样本：默认加载随仓交付的 `backend/data/samples/drf-samples.jsonl.gz`（36 条多仓精选 DRF 真实 PR，覆盖 NetBox / DefectDojo / InvenTree，完整对齐 36 条活跃规则与零配置基类解析快照；可通过 `--no-samples` 禁用），不读取冻结文档目录或上一级笔记工作区。
 
 本地终端与 CI 门禁检查（只读三点 Diff，零配置自动解析仓内 DRF 自定义基类）：
 

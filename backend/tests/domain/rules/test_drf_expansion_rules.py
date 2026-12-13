@@ -168,6 +168,46 @@ class DRFSerializerAndViewExpansionTests(unittest.TestCase):
         self.assertEqual(len(_rule_findings(report, "auth.drf_authentication_bypassed")), 2)
         self.assertEqual(len(_rule_findings(report, "auth.drf_throttle_bypassed")), 2)
 
+    def test_serializer_inherently_readonly_fields_and_test_file_auth_bypass_suppressed(self) -> None:
+        root, repo = _init_repo()
+        self.addCleanup(shutil.rmtree, root, True)
+        base = _commit_files(
+            repo,
+            {
+                "app/serializers.py": (
+                    "from rest_framework import serializers\n\n"
+                    "class FindingSerializer(serializers.ModelSerializer):\n"
+                    "    accepted_risks = serializers.PrimaryKeyRelatedField(many=True, read_only=True)\n"
+                    "    owner_name = serializers.CharField(read_only=True)\n"
+                ),
+                "unittests/test_deprecations.py": "from rest_framework.views import APIView\n",
+            },
+            "base",
+        )
+        head = _commit_files(
+            repo,
+            {
+                "app/serializers.py": (
+                    "from rest_framework import serializers\n\n"
+                    "class FindingSerializer(serializers.ModelSerializer):\n"
+                    "    accepted_risks = serializers.SerializerMethodField()\n"
+                    "    owner_name = serializers.ReadOnlyField(source='owner.name')\n"
+                ),
+                "unittests/test_deprecations.py": (
+                    "from rest_framework.views import APIView\n\n"
+                    "class DummyDeprecatedView(APIView):\n"
+                    "    authentication_classes = ()\n"
+                    "    throttle_classes = []\n"
+                ),
+            },
+            "head",
+        )
+        report = _analyze(repo, base, head)
+        self.assertEqual(_rule_findings(report, "auth.drf_serializer_readonly_relaxed"), [])
+        self.assertEqual(_rule_outcome(report, "auth.drf_serializer_readonly_relaxed")["state"], "NotFound")
+        self.assertEqual(_rule_findings(report, "auth.drf_authentication_bypassed"), [])
+        self.assertEqual(_rule_findings(report, "auth.drf_throttle_bypassed"), [])
+
     def test_pagination_disabled_hits_list_view_and_skips_retrieve_view(self) -> None:
         root, repo = _init_repo()
         self.addCleanup(shutil.rmtree, root, True)

@@ -257,6 +257,52 @@ class ChildHelper(PlainHelper):
         self.assertEqual(classes["LocalVendorVS"]["resolved_bases"][0]["status"], "project_configured")
         self.assertEqual(classes["LocalVendorVS"]["unlisted_last_segments"], [])
 
+    def test_standard_django_drf_non_target_bases_resolve_as_non_framework(self) -> None:
+        files = {
+            "core/testing.py": (
+                "from django.test import TestCase\n"
+                "from rest_framework.test import APITestCase\n"
+                "class ProjectTestCase(TestCase): pass\n"
+                "class ProjectAPITestCase(APITestCase): pass\n"
+            ),
+            "app/mixed.py": (
+                "from django.db import migrations\n"
+                "from django.forms import ModelForm\n"
+                "from django.contrib.admin import ModelAdmin\n"
+                "from django.core.management.base import BaseCommand\n"
+                "from django.apps import AppConfig\n"
+                "from django.views import View\n"
+                "from core.testing import ProjectTestCase, ProjectAPITestCase\n"
+                "from external_pkg import CustomExternalViewSet\n"
+                "\n"
+                "class Migration(migrations.Migration): pass\n"
+                "class DeviceForm(ModelForm): pass\n"
+                "class DeviceAdmin(ModelAdmin): pass\n"
+                "class SyncCommand(BaseCommand): pass\n"
+                "class MyAppConfig(AppConfig): pass\n"
+                "class HtmlPageView(View): pass\n"
+                "class MyUnitTests(ProjectTestCase): pass\n"
+                "class MyApiTests(ProjectAPITestCase): pass\n"
+                "class ExternalVS(CustomExternalViewSet): pass\n"
+            ),
+        }
+        classes, _ = _parse_and_resolve(files, "app/mixed.py")
+        for cls_name in (
+            "Migration",
+            "DeviceForm",
+            "DeviceAdmin",
+            "SyncCommand",
+            "MyAppConfig",
+            "HtmlPageView",
+            "MyUnitTests",
+            "MyApiTests",
+        ):
+            self.assertEqual(classes[cls_name]["unlisted_last_segments"], [], cls_name)
+            self.assertEqual(classes[cls_name]["resolved_bases"][0]["status"], "non_framework", cls_name)
+        # Unknown third-party external class still honestly remains unlisted
+        self.assertEqual(classes["ExternalVS"]["unlisted_last_segments"], ["CustomExternalViewSet"])
+        self.assertEqual(classes["ExternalVS"]["resolved_bases"][0]["status"], "unlisted")
+
 
 if __name__ == "__main__":
     unittest.main()

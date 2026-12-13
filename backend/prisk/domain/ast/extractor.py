@@ -152,6 +152,7 @@ def extract_changed_structures(
     source_loader: SourceLoader | None = None,
     parser_registry: ParserRegistry | None = None,
     framework_config: FrameworkConfig | None = None,
+    disable_cross_file_resolution: bool = False,
 ) -> dict[str, Any]:
     """Extract structural AST nodes and diffs for all supported language files in ``diff_record``."""
     active_fw_config = framework_config or DEFAULT_FRAMEWORK_CONFIG
@@ -177,13 +178,14 @@ def extract_changed_structures(
         raise ValueError("必须注入 source_loader 回调函数以读取提交快照源码")
 
     registry = parser_registry or DEFAULT_PARSER_REGISTRY
+    resolver_loader = None if disable_cross_file_resolution else source_loader
     base_resolver = BaseResolutionEngine(
-        source_loader=source_loader,
+        source_loader=resolver_loader,
         sha=str(diff_record.get("base_sha") or ""),
         framework_config=active_fw_config,
     )
     head_resolver = BaseResolutionEngine(
-        source_loader=source_loader,
+        source_loader=resolver_loader,
         sha=str(diff_record.get("head_sha") or ""),
         framework_config=active_fw_config,
     )

@@ -1,6 +1,6 @@
 # 规则说明卡片：`auth.drf_authentication_bypassed`
 
-> 本卡片同时服务于工程登记和研究追溯。生命周期为 `implemented`（Task 044 接入检测器与闭集黄金测试）；未经过独立大规模真实 PR 实证前不标 `validated`。
+> 本卡片同时服务于工程登记和研究追溯。生命周期为 `validated`（Task 044 接入检测器与闭集黄金测试；Task 046 在 240 条隔离 DRF PR 上达成 0 误报，并在 InvenTree 2 笔真实生产历史提交中完成真阳性切片实证，同时屏蔽测试路径误报）。
 
 ## 1. 基础信息
 
@@ -10,7 +10,7 @@
 | 规则名称 | DRF 视图显式禁用认证 |
 | 版本 | `v1` |
 | 规则阵营 | `backend_contract` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 ## 2. 分类标签

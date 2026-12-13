@@ -707,7 +707,7 @@
       "name": "全局可变状态",
       "version": "v1",
       "rule_family": "code_smell",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -3147,7 +3147,7 @@
       "name": "Serializer 全字段暴露",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -3256,7 +3256,7 @@
       "name": "DRF 列表视图显式关闭分页",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -3354,7 +3354,7 @@
       "name": "DRF 视图显式禁用认证",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -3558,7 +3558,7 @@
       "name": "Serializer 只读保护撤销",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -3660,7 +3660,7 @@
       "name": "DRF 全局与跨域安全配置放宽",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -3766,7 +3766,7 @@
       "name": "不可逆数据迁移操作",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -3867,7 +3867,7 @@
       "name": "已有表新增唯一约束",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -3970,7 +3970,7 @@
       "name": "已有外键保护策略降级为级联删除",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -4070,7 +4070,7 @@
       "name": "外部 HTTP 请求缺少超时配置",
       "version": "v1",
       "rule_family": "code_smell",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -4278,7 +4278,7 @@
       "name": "危险命令执行或不安全反序列化",
       "version": "v1",
       "rule_family": "code_smell",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",

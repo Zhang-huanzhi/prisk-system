@@ -1138,6 +1138,55 @@ def _is_settings_path(path: str) -> bool:
     return "settings" in parts[:-1]
 
 
+_CONSTANT_MODULE_FILENAMES: frozenset[str] = frozenset({
+    "constants.py",
+    "choices.py",
+    "preferences.py",
+})
+_DECLARATIVE_UPPER_SUFFIXES: tuple[str, ...] = (
+    "_CHOICES",
+    "_SETTINGS",
+    "_MAPPING",
+    "_MAP",
+    "_FIELDS",
+    "_MODELS",
+    "_IGNORE",
+    "_URLS",
+    "_STATUSES",
+    "_TYPES",
+    "_FILTERS",
+    "_LOOKUPS",
+    "_DELIMITERS",
+)
+_DECLARATIVE_UPPER_EXACT: frozenset[str] = frozenset({
+    "SETTINGS",
+    "PREFERENCES",
+    "CHOICES",
+})
+_UPPER_CONST_RE = re.compile(r"^_?[A-Z][A-Z0-9_]+$")
+
+
+def _is_declarative_constant_target(name: str, path: str) -> bool:
+    basename = path.replace("\\", "/").rsplit("/", 1)[-1].casefold()
+    if basename in _CONSTANT_MODULE_FILENAMES and _UPPER_CONST_RE.fullmatch(name):
+        return True
+    if name in _DECLARATIVE_UPPER_EXACT:
+        return True
+    if _UPPER_CONST_RE.fullmatch(name) and name.endswith(_DECLARATIVE_UPPER_SUFFIXES):
+        return True
+    return False
+
+
+def _is_url_wiring_target(name: str) -> bool:
+    low = name.casefold()
+    return (
+        low in MODULE_DECLARATIVE_CONTAINER_NAMES
+        or low.endswith("_urls")
+        or low.endswith("_urlpatterns")
+        or low.endswith("_url_patterns")
+    )
+
+
 def _is_suppressed_mutable_binding(
     path: str,
     file_item: dict[str, Any],
@@ -1182,8 +1231,12 @@ def _is_suppressed_mutable_binding(
     if scope_kind == "class" and all(name in DJANGO_DECLARATIVE_CLASS_ATTRS for name in normalized_targets):
         return True
 
-    # 4. Module-level framework wiring lists (urlpatterns, __all__, __slots__)
-    if scope_kind == "module" and all(name in MODULE_DECLARATIVE_CONTAINER_NAMES for name in normalized_targets):
+    # 4. Module-level framework URL wiring & export lists (urlpatterns, apipatterns, *_urls, __all__, __slots__)
+    if scope_kind == "module" and all(_is_url_wiring_target(name) for name in normalized_targets):
+        return True
+
+    # 5. Declarative Django constant lookup tables (*_CHOICES, *_SETTINGS, constants.py, etc.)
+    if all(_is_declarative_constant_target(name, path) for name in normalized_targets):
         return True
 
     return False

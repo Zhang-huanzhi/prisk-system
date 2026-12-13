@@ -14,9 +14,11 @@ from prisk.evaluation.metrics import (
     ANNOTATION_SCHEMA_VERSION,
     CALIBRATION_REPORT_SCHEMA_VERSION,
     DISTRIBUTION_AUDIT_SCHEMA_VERSION,
+    V2_VALIDATION_REPORT_SCHEMA_VERSION,
     build_calibration_report,
     build_distribution_audit_report,
     build_exclusion_payload,
+    build_v2_validation_report,
     compare_preset_runs,
     compute_distribution_stats,
     compute_mann_whitney_u,
@@ -30,6 +32,7 @@ from prisk.evaluation.metrics import (
     render_distribution_audit_markdown,
     render_empirical_report_markdown,
     render_hit_slices_markdown,
+    render_v2_validation_markdown,
     score_rule_record,
     summarize_rule_outcomes,
     validate_annotation_records,
@@ -42,6 +45,7 @@ from prisk.evaluation.runner import (
     default_exclusion_list_path,
     default_pilot_manifest_path,
     default_survey_path,
+    run_branch_report_batch,
 )
 
 DETECTION_SOURCE = """
@@ -212,7 +216,7 @@ class EvaluationDomainTests(unittest.TestCase):
 
         by_id = {row["rule_id"]: row for row in summary["per_rule"]}
         self.assertEqual(by_id["code.bare_exception"]["registry_lifecycle"], "validated")
-        self.assertEqual(by_id["code.global_mutable_state"]["registry_lifecycle"], "implemented")
+        self.assertEqual(by_id["code.global_mutable_state"]["registry_lifecycle"], "validated")
         self.assertEqual(by_id["code.bare_exception"]["hit_prs"], 1)
         self.assertEqual(by_id["data.django_destructive_migration"]["hit_prs"], 1)
         self.assertEqual(by_id["workflow.test_collaboration_gap"]["hit_prs"], 2)
@@ -535,6 +539,104 @@ class EvaluationDomainTests(unittest.TestCase):
         self.assertIn("样本外泛化检验", md)
         self.assertIn("权重方法论消融", md)
 
+    def test_v2_validation_report_ab_blindspot_and_local_repo_batch(self) -> None:
+        self.assertEqual(infer_cohort_label("inventree/InvenTree", "track_a_random"), "inventree_random")
+        self.assertEqual(infer_cohort_label("inventree/InvenTree", "track_b_targeted"), "inventree_targeted")
+        self.assertEqual(infer_cohort_label("DefectDojo/django-DefectDojo", "track_a_random"), "defectdojo_random")
+        self.assertEqual(infer_cohort_label("DefectDojo/django-DefectDojo", "track_b_targeted"), "defectdojo_targeted")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            work = root / "work"
+            work.mkdir()
+            subprocess.run(["git", "init", str(work)], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(work), "config", "user.name", "Test"], check=True)
+            subprocess.run(["git", "-C", str(work), "config", "user.email", "test@example.com"], check=True)
+
+            (work / "core").mkdir()
+            (work / "core" / "__init__.py").write_text("", encoding="utf-8")
+            (work / "core" / "views.py").write_text(
+                "from rest_framework.viewsets import ModelViewSet\n"
+                "class CustomBaseViewSet(ModelViewSet):\n"
+                "    pass\n",
+                encoding="utf-8",
+            )
+            (work / "app").mkdir()
+            (work / "app" / "__init__.py").write_text("", encoding="utf-8")
+            (work / "app" / "api.py").write_text(
+                "from rest_framework.permissions import IsAuthenticated\n"
+                "from core.views import CustomBaseViewSet\n"
+                "class DeviceViewSet(CustomBaseViewSet):\n"
+                "    permission_classes = [IsAuthenticated]\n"
+                "    pagination_class = object\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "-C", str(work), "add", "-A"], check=True)
+            subprocess.run(["git", "-C", str(work), "commit", "-m", "base"], check=True, capture_output=True)
+            base_sha = subprocess.run(["git", "-C", str(work), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+
+            (work / "app" / "api.py").write_text(
+                "from rest_framework.permissions import AllowAny\n"
+                "from core.views import CustomBaseViewSet\n"
+                "class DeviceViewSet(CustomBaseViewSet):\n"
+                "    permission_classes = [AllowAny]\n"
+                "    pagination_class = None\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "-C", str(work), "add", "-A"], check=True)
+            subprocess.run(["git", "-C", str(work), "commit", "-m", "head"], check=True, capture_output=True)
+            head_sha = subprocess.run(["git", "-C", str(work), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+
+            # Passing work/.git directly exercises bare-style git dir resolution without network/pack subprocesses.
+            bare = work / ".git"
+
+            ds_path = root / "dataset.jsonl"
+            ds_path.write_text(
+                json.dumps({
+                    "repo": "inventree/InvenTree",
+                    "pr_number": 9001,
+                    "track": "track_b_targeted",
+                    "cohort": "inventree_targeted",
+                    "title": "Relax device permission",
+                    "base_sha": base_sha,
+                    "head_sha": head_sha,
+                    "merge_commit_sha": head_sha,
+                }) + "\n",
+                encoding="utf-8",
+            )
+
+            out_sf = root / "sf.jsonl"
+            out_v2 = root / "v2.jsonl"
+            res_sf = run_branch_report_batch(
+                [ds_path],
+                output_path=out_sf,
+                local_repos={"inventree/InvenTree": bare},
+                disable_cross_file_resolution=True,
+                resume=False,
+            )
+            res_v2 = run_branch_report_batch(
+                [ds_path],
+                output_path=out_v2,
+                local_repos={"inventree/InvenTree": bare},
+                disable_cross_file_resolution=False,
+                resume=False,
+            )
+            self.assertEqual(res_sf["ok_prs"], 1)
+            self.assertEqual(res_v2["ok_prs"], 1)
+
+            sf_rows = [json.loads(line) for line in out_sf.read_text(encoding="utf-8").splitlines() if line.strip()]
+            v2_rows = [json.loads(line) for line in out_v2.read_text(encoding="utf-8").splitlines() if line.strip()]
+            v2_report = build_v2_validation_report(v2_rows, single_file_reports=sf_rows)
+            self.assertEqual(v2_report["schema_version"], V2_VALIDATION_REPORT_SCHEMA_VERSION)
+            ab = v2_report["framework_resolution"]["ab_vs_single_file"]["overall"]
+            self.assertGreater(ab["unlisted_classes_before"], ab["unlisted_classes_after"])
+            self.assertGreater(ab["mfc_outcomes_drop"], 0)
+            self.assertGreaterEqual(ab["mfc_converted_to_hit"], 1)
+            self.assertEqual(len(v2_report["preset_distinction"]["pairwise"]), 6)
+
+            md = render_v2_validation_markdown(v2_report)
+            self.assertIn("零配置跨文件基类解析与盲区压降", md)
+            self.assertIn("四套 DRF 场景预设区分度检验", md)
 
 
 if __name__ == "__main__":

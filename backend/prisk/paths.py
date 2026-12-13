@@ -15,6 +15,11 @@ def rule_registry_path() -> Path:
     return project_root() / "backend" / "data" / "rules" / "rule-registry.json"
 
 
+def default_samples_path() -> Path:
+    """Return the tracked multi-repo curated DRF interactive sample bundle path."""
+    return project_root() / "backend" / "data" / "samples" / "drf-samples.jsonl.gz"
+
+
 def netbox_samples_path() -> Path:
-    """Return the tracked 48-PR NetBox interactive sample bundle path."""
-    return project_root() / "backend" / "data" / "netbox-samples" / "netbox-prs.jsonl.gz"
+    """Backward-compatible alias pointing to the default curated DRF sample bundle."""
+    return default_samples_path()

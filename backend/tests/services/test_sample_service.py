@@ -1,4 +1,4 @@
-"""Unit tests for the purified 48-PR NetBox interactive sample bundle service."""
+"""Unit tests for the curated 36-PR multi-repo DRF interactive sample bundle service."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from prisk.domain.scoring import (
     PRESET_RELEASE_MIGRATION,
     PRESET_SECURITY_FOCUS,
 )
-from prisk.paths import netbox_samples_path
+from prisk.paths import default_samples_path, netbox_samples_path
 from prisk.services.sample_service import (
     SAMPLE_DATASET_SCHEMA_VERSION,
     SAMPLE_REPORT_SCHEMA_VERSION,
@@ -21,66 +21,82 @@ from prisk.services.sample_service import (
 class SampleBundleServiceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.bundle_path = netbox_samples_path()
+        cls.bundle_path = default_samples_path()
         assert cls.bundle_path.is_file(), f"Missing sample bundle: {cls.bundle_path}"
         cls.data = SampleBundleData(cls.bundle_path)
 
-    def test_netbox_bundle_contains_48_real_prs_with_36_rule_catalog(self) -> None:
+    def test_drf_multi_repo_bundle_contains_36_real_prs_with_full_36_rules(self) -> None:
+        self.assertEqual(netbox_samples_path(), default_samples_path())
         dataset = self.data.dataset()
         self.assertEqual(dataset["schema_version"], SAMPLE_DATASET_SCHEMA_VERSION)
+        self.assertEqual(dataset["sample_source"], "drf-multi-repo-v2")
         self.assertEqual(dataset["default_preset"], PRESET_BALANCED)
         self.assertEqual(len(dataset["rules"]), 36)
-        self.assertEqual(dataset["counts"]["records"], 48)
-        self.assertEqual(dataset["counts"]["analyzable"], 48)
-        self.assertEqual(dataset["counts"]["levels"], {"high": 6, "medium": 6, "low": 36})
-        self.assertEqual(dataset["counts"]["gatekeeper_lift_prs"], 6)
-        self.assertEqual(dataset["counts"]["cohorts"], {"netbox_random": 36, "netbox_targeted": 12})
-        self.assertEqual(dataset["default_pr_number"], 9615)
+        self.assertEqual(dataset["counts"]["records"], 36)
+        self.assertEqual(dataset["counts"]["analyzable"], 36)
+        self.assertEqual(dataset["counts"]["levels"], {"high": 9, "medium": 12, "low": 15})
+        self.assertEqual(dataset["counts"]["gatekeeper_lift_prs"], 9)
+        self.assertEqual(
+            dataset["counts"]["repos"],
+            {
+                "DefectDojo/django-DefectDojo": 12,
+                "inventree/InvenTree": 12,
+                "netbox-community/netbox": 12,
+            },
+        )
+        self.assertEqual(dataset["default_pr_number"], 4188)
 
-        report = self.data.analyze(9615)
+        report = self.data.analyze(4188)
         self.assertEqual(report["schema_version"], SAMPLE_REPORT_SCHEMA_VERSION)
         self.assertEqual(report["rule_outcome_availability"], "recorded")
-        self.assertEqual(len(report["rule_outcomes"]), 24)
-        self.assertGreaterEqual(report["score"], 80)
+        self.assertEqual(len(report["rule_outcomes"]), 36)
+        self.assertGreaterEqual(report["score"], 65)
         self.assertEqual(report["config_snapshot"]["preset"], PRESET_BALANCED)
         self.assertTrue(any(f["hunks"] for f in report["files"]))
         self.assertTrue(report["score_basis"]["gatekeeper_lift"])
+        self.assertIsNotNone(report["summary"].get("framework_resolution"))
+
+        # Verify zero-config cross-file resolution telemetry is embedded for NetBox #5992
+        nb_report = self.data.analyze(5992)
+        self.assertEqual(nb_report["repo"], "netbox-community/netbox")
+        self.assertGreaterEqual(nb_report["summary"]["framework_resolution"]["auto_resolved"], 100)
 
     def test_tier2_preset_switch_and_toggling_rule_work_live(self) -> None:
-        bal = self.data.analyze(9615)
+        bal = self.data.analyze(4188)
         self.assertEqual(bal["snapshot_meta"]["rerun_tier"], "rescore_only")
-        self.assertIn("code.global_mutable_state", {f["rule_id"] for f in bal["findings"]})
+        self.assertIn("data.django_destructive_migration", {f["rule_id"] for f in bal["findings"]})
 
-        rel = self.data.analyze(9615, {"preset": PRESET_RELEASE_MIGRATION})
+        rel = self.data.analyze(4188, {"preset": PRESET_RELEASE_MIGRATION})
         self.assertEqual(rel["snapshot_meta"]["rerun_tier"], "rescore_only")
         self.assertEqual(rel["config_snapshot"]["preset"], PRESET_RELEASE_MIGRATION)
         self.assertEqual(rel["config_snapshot"]["enabled_rule_count"], 16)
         self.assertNotEqual(rel["config_snapshot"]["config_digest"], bal["config_snapshot"]["config_digest"])
-        self.assertNotIn("code.global_mutable_state", {f["rule_id"] for f in rel["findings"]})
+        self.assertNotIn("code.deep_control_flow", {f["rule_id"] for f in rel["findings"]})
 
-        sec = self.data.analyze(9615, {"preset": PRESET_SECURITY_FOCUS})
+        sec = self.data.analyze(4188, {"preset": PRESET_SECURITY_FOCUS})
         self.assertEqual(sec["config_snapshot"]["enabled_rule_count"], 18)
         self.assertNotEqual(sec["score"], bal["score"])
+        self.assertFalse(sec["score_basis"]["gatekeeper_lift"])
 
-        without_gms_enabled = [
-            rid for rid in bal["config_snapshot"]["enabled_rules"] if rid != "code.global_mutable_state"
+        without_cf_enabled = [
+            rid for rid in bal["config_snapshot"]["enabled_rules"] if rid != "code.deep_control_flow"
         ]
-        without_gms = self.data.analyze(
-            9615,
+        without_cf = self.data.analyze(
+            4188,
             {
                 "preset": PRESET_BALANCED,
-                "enabled_rules": without_gms_enabled,
+                "enabled_rules": without_cf_enabled,
             },
         )
-        self.assertEqual(len(without_gms["rule_outcomes"]), 23)
-        self.assertNotIn("code.global_mutable_state", {f["rule_id"] for f in without_gms["findings"]})
+        self.assertEqual(len(without_cf["rule_outcomes"]), 35)
+        self.assertNotIn("code.deep_control_flow", {f["rule_id"] for f in without_cf["findings"]})
 
     def test_tier1_threshold_rerun_updates_deep_control_flow(self) -> None:
-        default_report = self.data.analyze(9615)
+        default_report = self.data.analyze(4188)
         self.assertEqual(default_report["snapshot_meta"]["rerun_tier"], "rescore_only")
 
         strict_report = self.data.analyze(
-            9615,
+            4188,
             {
                 "preset": PRESET_DAILY_REVIEW,
                 "rule_thresholds": {"code.deep_control_flow": {"max_depth": 2}},

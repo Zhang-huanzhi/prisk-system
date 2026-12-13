@@ -570,6 +570,7 @@ class SampleCountsModel(BaseModel):
     levels: dict[str, int]
     gatekeeper_lift_prs: int = 0
     cohorts: dict[str, int] = Field(default_factory=dict)
+    repos: dict[str, int] = Field(default_factory=dict)
 
 
 class SampleDatasetResponse(BaseModel):

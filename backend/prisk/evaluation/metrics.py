@@ -39,6 +39,38 @@ PRESET_COMPARISON_SCHEMA_VERSION = "prisk.eval.preset_comparison.v1"
 HIT_SLICES_SCHEMA_VERSION = "prisk.eval.hit_slices.v1"
 CALIBRATION_REPORT_SCHEMA_VERSION = "prisk.eval.calibration.v1"
 DISTRIBUTION_AUDIT_SCHEMA_VERSION = "prisk.eval.distribution-audit.v1"
+V2_VALIDATION_REPORT_SCHEMA_VERSION = "prisk.eval.v2-validation.v1"
+
+V2_NEW_RULE_IDS: frozenset[str] = frozenset({
+    "api.drf_serializer_fields_all_exposed",
+    "api.drf_pagination_disabled",
+    "auth.drf_authentication_bypassed",
+    "auth.drf_throttle_bypassed",
+    "auth.drf_serializer_readonly_relaxed",
+    "config.drf_global_settings_weakened",
+    "data.django_irreversible_migration",
+    "data.django_unique_constraint_added",
+    "data.django_cascade_delete_introduced",
+    "code.http_request_without_timeout",
+    "code.tls_verification_disabled",
+    "code.unsafe_subprocess_or_deserialization",
+})
+
+FRAMEWORK_GATED_RULE_IDS: frozenset[str] = frozenset({
+    "api.drf_viewset_action_changed",
+    "api.drf_public_parameter_added",
+    "api.drf_public_parameter_removed",
+    "api.drf_serializer_fields_all_exposed",
+    "api.drf_pagination_disabled",
+    "auth.drf_permission_policy_downgrade",
+    "auth.drf_queryset_scope_tighten_bypassed",
+    "auth.drf_authentication_bypassed",
+    "auth.drf_throttle_bypassed",
+    "auth.drf_serializer_readonly_relaxed",
+    "data.django_non_null_constraint_tightened",
+    "data.django_field_rename_without_db_column",
+    "data.django_cascade_delete_introduced",
+})
 
 PRE_CALIBRATION_BALANCED_CONFIG: dict[str, Any] = {
     "preset": PRESET_BALANCED,
@@ -151,7 +183,17 @@ def infer_cohort_label(repo: str, track: str | None) -> str:
     if repo_low == "saleor/saleor":
         return "saleor_non_drf"
     if repo_low == "defectdojo/django-defectdojo":
+        if track == "track_a_random":
+            return "defectdojo_random"
+        if track == "track_b_targeted":
+            return "defectdojo_targeted"
         return "defectdojo_drf"
+    if repo_low == "inventree/inventree":
+        if track == "track_a_random":
+            return "inventree_random"
+        if track == "track_b_targeted":
+            return "inventree_targeted"
+        return "inventree_drf"
     return f"{track or 'unknown'}:{repo.strip()}"
 
 
@@ -1085,10 +1127,11 @@ def extract_hit_slices(
 
 def render_hit_slices_markdown(slices_payload: dict[str, Any], *, max_items_per_rule: int = 30) -> str:
     """Render real PR Hit findings and code slices into a transparent human-review Markdown document."""
+    active_rule_count = len(RULE_CATALOG)
     lines = [
-        "# Prisk v1.4 真实 PR 命中 (`Hit`) 代码切片透明审阅清单",
+        "# Prisk 真实 PR 命中 (`Hit`) 代码切片透明审阅清单",
         "",
-        "> 本文件直接汇总真实隔离开源 PR 批跑中 **24 条研究规则** 触发的 `Hit` 告警与代码切片，用于直观核查哪些告警是高价值复核信号、哪些属于机械误报或高频噪音，并作为 Task 035 治噪调权与论文案例展示的透明依据。",
+        f"> 本文件直接汇总真实隔离开源 PR 批跑中 **{active_rule_count} 条活跃规则** 触发的 `Hit` 告警与代码切片，用于直观核查哪些告警是高价值复核信号、哪些属于机械误报或高频噪音，并作为误报收敛与案例核验的透明依据。",
         "",
         f"- 统计口径：`research_only = {slices_payload['research_only']}`",
         f"- 触发规则数：`{slices_payload['rules_triggered']}` 条",
@@ -1505,7 +1548,6 @@ def render_calibration_report_markdown(report: dict[str, Any]) -> str:
         )
     lines.append("")
     return "\n".join(lines).rstrip() + "\n"
-
 
 # -----------------------------------------------------------------------------
 # Task 037: Distribution shape, Mann-Whitney U / Cliff's Delta, Spearman rank
@@ -2188,5 +2230,633 @@ def render_distribution_audit_markdown(report: dict[str, Any]) -> str:
     ])
     for reason, cnt in sorted(cov["unanalyzed_reason_counts"].items(), key=lambda kv: (-kv[1], kv[0])):
         lines.append(f"| `{reason}` | {cnt} |")
+    lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+def _aggregate_framework_resolution_slice(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Aggregate summary.framework_resolution metrics across a list of branch reports."""
+    totals = {
+        "prs_with_telemetry": 0,
+        "prs_with_classes": 0,
+        "prs_with_in_repo_resolution": 0,
+        "total_classes": 0,
+        "native_direct": 0,
+        "resolved_in_repo": 0,
+        "resolved_by_config": 0,
+        "non_framework": 0,
+        "unlisted": 0,
+    }
+    chain_counter: Counter[str] = Counter()
+    unlisted_counter: Counter[str] = Counter()
+
+    for rec in records:
+        if rec.get("status", "ok") != "ok":
+            continue
+        summary = rec.get("summary") or {}
+        fw = summary.get("framework_resolution")
+        if not isinstance(fw, dict):
+            continue
+        totals["prs_with_telemetry"] += 1
+        total_cls = int(fw.get("total_classes") or 0)
+        if total_cls > 0:
+            totals["prs_with_classes"] += 1
+        in_repo = int(fw.get("auto_resolved") or fw.get("resolved_in_repo") or 0)
+        if in_repo > 0:
+            totals["prs_with_in_repo_resolution"] += 1
+        totals["total_classes"] += total_cls
+        totals["native_direct"] += int(fw.get("native_resolved") or fw.get("native_direct") or 0)
+        totals["resolved_in_repo"] += in_repo
+        totals["resolved_by_config"] += int(fw.get("project_configured") or fw.get("resolved_by_config") or 0)
+        totals["non_framework"] += int(fw.get("non_framework") or 0)
+        totals["unlisted"] += int(fw.get("unresolved") or fw.get("unlisted") or 0)
+
+        for ex in (fw.get("auto_resolved_examples") or fw.get("examples") or []):
+            if not isinstance(ex, dict):
+                continue
+            chain = ex.get("chain") or []
+            if chain:
+                chain_counter[" → ".join(str(c) for c in chain)] += 1
+            elif ex.get("base") and ex.get("native_base"):
+                chain_counter[f"{ex['base']} → {ex['native_base']}"] += 1
+        for name in (fw.get("unresolved_bases") or fw.get("unlisted_bases") or []):
+            if isinstance(name, str) and name.strip():
+                unlisted_counter[name.strip()] += 1
+
+    custom_pool = totals["resolved_in_repo"] + totals["unlisted"]
+    return {
+        **totals,
+        "auto_resolved_share_of_custom": (
+            round(totals["resolved_in_repo"] / custom_pool, 4) if custom_pool > 0 else None
+        ),
+        "unlisted_rate_of_classes": (
+            round(totals["unlisted"] / totals["total_classes"], 4) if totals["total_classes"] > 0 else None
+        ),
+        "top_resolved_chains": [
+            {"chain": chain, "count": count} for chain, count in chain_counter.most_common(12)
+        ],
+        "top_unlisted_bases": [
+            {"base": base, "count": count} for base, count in unlisted_counter.most_common(12)
+        ],
+    }
+
+
+def _missing_framework_context_map(
+    records: list[dict[str, Any]],
+    *,
+    default_repo: str = DEFAULT_TARGET_REPO,
+) -> dict[tuple[str, int, str], dict[str, Any]]:
+    """Map (repo, pr_number, rule_id) -> {state, has_missing_fw_context} for ok records."""
+    mapping: dict[tuple[str, int, str], dict[str, Any]] = {}
+    for rec in records:
+        if rec.get("status", "ok") != "ok":
+            continue
+        repo = _extract_repo(rec, default_repo)
+        pr_number = _extract_pr_number(rec)
+        if pr_number is None:
+            continue
+        for outcome in rec.get("rule_outcomes") or []:
+            if not isinstance(outcome, dict) or not outcome.get("rule_id"):
+                continue
+            rid = str(outcome["rule_id"])
+            state = str(outcome.get("state") or "")
+            reasons = {
+                str(item.get("reason") or "")
+                for item in (outcome.get("reasons") or [])
+                if isinstance(item, dict)
+            }
+            mapping[(repo, pr_number, rid)] = {
+                "state": state,
+                "missing_framework_context": state == "Unanalyzed" and "missing_framework_context" in reasons,
+            }
+    return mapping
+
+
+def _compute_ab_blindspot_comparison(
+    v2_records: list[dict[str, Any]],
+    single_file_records: list[dict[str, Any]],
+    *,
+    default_repo: str = DEFAULT_TARGET_REPO,
+) -> dict[str, Any]:
+    """Compare paired (repo, pr_number) reports between single-file (max_depth=0) and zero-config multi-hop."""
+    v2_by_key = {
+        (_extract_repo(r, default_repo), _extract_pr_number(r)): r
+        for r in v2_records
+        if r.get("status", "ok") == "ok" and _extract_pr_number(r) is not None
+    }
+    sf_by_key = {
+        (_extract_repo(r, default_repo), _extract_pr_number(r)): r
+        for r in single_file_records
+        if r.get("status", "ok") == "ok" and _extract_pr_number(r) is not None
+    }
+    shared_keys = sorted(set(v2_by_key) & set(sf_by_key))
+    if not shared_keys:
+        return {"paired_prs": 0}
+
+    def _slice_ab(keys: list[tuple[str, int | None]]) -> dict[str, Any]:
+        sf_recs = [sf_by_key[k] for k in keys]
+        v2_recs = [v2_by_key[k] for k in keys]
+        sf_fw = _aggregate_framework_resolution_slice(sf_recs)
+        v2_fw = _aggregate_framework_resolution_slice(v2_recs)
+
+        sf_map = _missing_framework_context_map(sf_recs, default_repo=default_repo)
+        v2_map = _missing_framework_context_map(v2_recs, default_repo=default_repo)
+
+        before_mfc = 0
+        after_mfc = 0
+        converted_to_hit = 0
+        converted_to_not_found = 0
+        stayed_unanalyzed = 0
+        newly_unlocked_hits_by_rule: Counter[str] = Counter()
+        mfc_drop_by_rule: dict[str, dict[str, int]] = defaultdict(lambda: {"before": 0, "after": 0, "to_hit": 0, "to_not_found": 0})
+
+        all_outcome_keys = set(sf_map) | set(v2_map)
+        for okey in all_outcome_keys:
+            _, _, rid = okey
+            sf_entry = sf_map.get(okey)
+            v2_entry = v2_map.get(okey)
+            was_mfc = bool(sf_entry and sf_entry["missing_framework_context"])
+            is_mfc = bool(v2_entry and v2_entry["missing_framework_context"])
+            if was_mfc:
+                before_mfc += 1
+                mfc_drop_by_rule[rid]["before"] += 1
+                if v2_entry and v2_entry["state"] == "Hit":
+                    converted_to_hit += 1
+                    newly_unlocked_hits_by_rule[rid] += 1
+                    mfc_drop_by_rule[rid]["to_hit"] += 1
+                elif v2_entry and v2_entry["state"] == "NotFound":
+                    converted_to_not_found += 1
+                    mfc_drop_by_rule[rid]["to_not_found"] += 1
+                else:
+                    stayed_unanalyzed += 1
+            if is_mfc:
+                after_mfc += 1
+                mfc_drop_by_rule[rid]["after"] += 1
+
+        unlisted_before = sf_fw["unlisted"]
+        unlisted_after = v2_fw["unlisted"]
+        unlisted_drop = unlisted_before - unlisted_after
+        mfc_drop = before_mfc - after_mfc
+
+        return {
+            "paired_prs": len(keys),
+            "classes_total": v2_fw["total_classes"],
+            "unlisted_classes_before": unlisted_before,
+            "unlisted_classes_after": unlisted_after,
+            "unlisted_classes_drop": unlisted_drop,
+            "unlisted_classes_drop_rate": round(unlisted_drop / unlisted_before, 4) if unlisted_before > 0 else 0.0,
+            "resolved_in_repo_after": v2_fw["resolved_in_repo"],
+            "non_framework_before": sf_fw["non_framework"],
+            "non_framework_after": v2_fw["non_framework"],
+            "mfc_outcomes_before": before_mfc,
+            "mfc_outcomes_after": after_mfc,
+            "mfc_outcomes_drop": mfc_drop,
+            "mfc_outcomes_drop_rate": round(mfc_drop / before_mfc, 4) if before_mfc > 0 else 0.0,
+            "mfc_converted_to_hit": converted_to_hit,
+            "mfc_converted_to_not_found": converted_to_not_found,
+            "mfc_stayed_unanalyzed": stayed_unanalyzed,
+            "newly_unlocked_hits_by_rule": dict(newly_unlocked_hits_by_rule.most_common()),
+            "mfc_by_rule": {
+                rid: stats
+                for rid, stats in sorted(mfc_drop_by_rule.items(), key=lambda kv: (-kv[1]["before"], kv[0]))
+                if stats["before"] > 0 or stats["after"] > 0
+            },
+        }
+
+    by_repo_keys: dict[str, list[tuple[str, int | None]]] = defaultdict(list)
+    for k in shared_keys:
+        by_repo_keys[k[0]].append(k)
+
+    return {
+        "overall": _slice_ab(shared_keys),
+        "by_repo": {repo: _slice_ab(keys) for repo, keys in sorted(by_repo_keys.items())},
+    }
+
+
+def _build_pairwise_preset_distinction(
+    ok_records: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Score all ok_records under all 4 DRF presets and compute pairwise separation metrics."""
+    preset_names = [
+        PRESET_BALANCED,
+        PRESET_SECURITY_FOCUS,
+        PRESET_RELEASE_MIGRATION,
+        PRESET_DAILY_REVIEW,
+    ]
+    per_preset_rows: dict[str, list[dict[str, Any]]] = {}
+    per_preset_summary: dict[str, dict[str, Any]] = {}
+
+    for pname in preset_names:
+        cfg = normalize_audit_config({"preset": pname}, default_preset=PRESET_BALANCED)
+        snap = build_config_snapshot({"preset": pname}, default_preset=PRESET_BALANCED)
+        scored_rows: list[dict[str, Any]] = []
+        levels: Counter[str] = Counter()
+        gk_count = 0
+        for rec in ok_records:
+            res = score_rule_record(rec, cfg)
+            scored_rows.append(res)
+            levels[str(res["risk_level"])] += 1
+            if res.get("gatekeeper_applied"):
+                gk_count += 1
+        scores = [int(r["score"]) for r in scored_rows]
+        per_preset_rows[pname] = scored_rows
+        per_preset_summary[pname] = {
+            "preset": pname,
+            "preset_name": snap["preset_name"],
+            "config_digest": snap["config_digest"],
+            "enabled_rule_count": snap["enabled_rule_count"],
+            "thresholds": cfg["thresholds"],
+            "risk_level_counts": {lv: levels.get(lv, 0) for lv in ("low", "medium", "high")},
+            "med_high_rate": round((levels.get("medium", 0) + levels.get("high", 0)) / len(ok_records), 4) if ok_records else 0.0,
+            "gatekeeper_lift_prs": gk_count,
+            "distribution": compute_distribution_stats(scores),
+        }
+
+    pairwise: list[dict[str, Any]] = []
+    n = len(ok_records)
+    for i, p_a in enumerate(preset_names):
+        for p_b in preset_names[i + 1 :]:
+            rows_a = per_preset_rows[p_a]
+            rows_b = per_preset_rows[p_b]
+            level_diffs = sum(1 for a, b in zip(rows_a, rows_b) if a["risk_level"] != b["risk_level"])
+            score_deltas = [abs(int(a["score"]) - int(b["score"])) for a, b in zip(rows_a, rows_b)]
+            nonzero_deltas = [d for d in score_deltas if d > 0]
+            pairwise.append({
+                "preset_a": p_a,
+                "preset_b": p_b,
+                "level_diff_prs": level_diffs,
+                "level_diff_rate": round(level_diffs / n, 4) if n else 0.0,
+                "score_diff_prs": len(nonzero_deltas),
+                "score_diff_rate": round(len(nonzero_deltas) / n, 4) if n else 0.0,
+                "mean_abs_score_delta": round(statistics.mean(score_deltas), 2) if score_deltas else 0.0,
+                "max_abs_score_delta": max(score_deltas) if score_deltas else 0,
+            })
+
+    return {
+        "presets": per_preset_summary,
+        "pairwise": pairwise,
+    }
+
+
+def build_v2_validation_report(
+    reports: list[dict[str, Any]],
+    *,
+    single_file_reports: list[dict[str, Any]] | None = None,
+    default_repo: str = DEFAULT_TARGET_REPO,
+) -> dict[str, Any]:
+    """Build the comprehensive v2.0 multi-DRF empirical validation report."""
+    ok_records = [r for r in reports if r.get("status", "ok") == "ok"]
+    error_records = [r for r in reports if r.get("status", "ok") != "ok"]
+
+    by_repo_records: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in reports:
+        by_repo_records[_extract_repo(r, default_repo)].append(r)
+
+    corpus_by_repo: dict[str, dict[str, Any]] = {}
+    for repo, recs in sorted(by_repo_records.items()):
+        ok_r = [x for x in recs if x.get("status", "ok") == "ok"]
+        rand_r = [x for x in ok_r if x.get("track") == "track_a_random"]
+        targ_r = [x for x in ok_r if x.get("track") == "track_b_targeted"]
+        corpus_by_repo[repo] = {
+            "total_prs": len(recs),
+            "ok_prs": len(ok_r),
+            "error_prs": len(recs) - len(ok_r),
+            "random_ok_prs": len(rand_r),
+            "targeted_ok_prs": len(targ_r),
+        }
+
+    # Framework resolution telemetry
+    fw_overall = _aggregate_framework_resolution_slice(ok_records)
+    fw_by_repo = {
+        repo: _aggregate_framework_resolution_slice(recs)
+        for repo, recs in sorted(by_repo_records.items())
+    }
+    ab_blindspot = (
+        _compute_ab_blindspot_comparison(ok_records, single_file_reports, default_repo=default_repo)
+        if single_file_reports
+        else None
+    )
+
+    # Full 36-rule empirical breakdown (random vs targeted + per-repo)
+    registry_raw = load_rule_registry()
+    registry = {
+        str(item["rule_id"]): item
+        for item in (registry_raw.get("rules") or [])
+        if isinstance(item, dict) and item.get("rule_id")
+    } if isinstance(registry_raw, dict) and isinstance(registry_raw.get("rules"), list) else (
+        registry_raw if isinstance(registry_raw, dict) else {}
+    )
+    random_ok = [r for r in ok_records if r.get("track") == "track_a_random"]
+    targeted_ok = [r for r in ok_records if r.get("track") == "track_b_targeted"]
+
+    rule_stats: list[dict[str, Any]] = []
+    for item in RULE_CATALOG:
+        rid = item["rule_id"]
+        reg_entry = registry.get(rid) or {}
+        all_hit = 0
+        all_findings = 0
+        all_una = 0
+        rand_hit = 0
+        targ_hit = 0
+        repo_hits: Counter[str] = Counter()
+
+        for rec in ok_records:
+            repo = _extract_repo(rec, default_repo)
+            is_rand = rec.get("track") == "track_a_random"
+            is_targ = rec.get("track") == "track_b_targeted"
+            r_findings = [f for f in (rec.get("findings") or []) if isinstance(f, dict) and f.get("rule_id") == rid]
+            all_findings += len(r_findings)
+            out = next(
+                (o for o in (rec.get("rule_outcomes") or []) if isinstance(o, dict) and o.get("rule_id") == rid),
+                None,
+            )
+            state = str(out.get("state") or "") if isinstance(out, dict) else ("Hit" if r_findings else "NotFound")
+            if state == "Hit":
+                all_hit += 1
+                repo_hits[repo] += 1
+                if is_rand:
+                    rand_hit += 1
+                if is_targ:
+                    targ_hit += 1
+            elif state == "Unanalyzed":
+                all_una += 1
+
+        rule_stats.append({
+            "rule_id": rid,
+            "name": item.get("name") or rid,
+            "domain": rule_domain(rid),
+            "rule_family": str(reg_entry.get("rule_family") or "unknown"),
+            "lifecycle": str(reg_entry.get("lifecycle") or "implemented"),
+            "is_v2_new": rid in V2_NEW_RULE_IDS,
+            "all_hit_prs": all_hit,
+            "all_findings": all_findings,
+            "all_hit_rate": round(all_hit / len(ok_records), 4) if ok_records else 0.0,
+            "random_hit_prs": rand_hit,
+            "random_hit_rate": round(rand_hit / len(random_ok), 4) if random_ok else 0.0,
+            "targeted_hit_prs": targ_hit,
+            "targeted_hit_rate": round(targ_hit / len(targeted_ok), 4) if targeted_ok else 0.0,
+            "unanalyzed_prs": all_una,
+            "by_repo_hit_prs": dict(sorted(repo_hits.items())),
+        })
+
+    # Balanced distribution & triage separation (overall & per-repo)
+    bal_cfg = normalize_audit_config({"preset": PRESET_BALANCED}, default_preset=PRESET_BALANCED)
+
+    def _triage_block(recs: list[dict[str, Any]]) -> dict[str, Any]:
+        bal_scored = [score_rule_record(r, bal_cfg, apply_gatekeeper=True) for r in recs]
+        nogk_scored = [score_rule_record(r, bal_cfg, apply_gatekeeper=False) for r in recs]
+        scores = [int(x["score"]) for x in bal_scored]
+        lv = Counter(str(x["risk_level"]) for x in bal_scored)
+        nogk_lv = Counter(str(x["risk_level"]) for x in nogk_scored)
+        gk_triggered = sum(1 for x in bal_scored if x.get("gatekeeper_applied"))
+        gk_net = sum(
+            1
+            for with_gk, without_gk in zip(bal_scored, nogk_scored)
+            if with_gk["risk_level"] == "high" and without_gk["risk_level"] != "high"
+        )
+        return {
+            "ok_prs": len(recs),
+            "distribution": compute_distribution_stats(scores),
+            "risk_level_counts": {k: lv.get(k, 0) for k in ("low", "medium", "high")},
+            "without_gatekeeper_levels": {k: nogk_lv.get(k, 0) for k in ("low", "medium", "high")},
+            "med_high_prs": lv.get("medium", 0) + lv.get("high", 0),
+            "med_high_rate": round((lv.get("medium", 0) + lv.get("high", 0)) / len(recs), 4) if recs else 0.0,
+            "gatekeeper_triggered_prs": gk_triggered,
+            "gatekeeper_net_upgraded_prs": gk_net,
+        }
+
+    overall_triage = _triage_block(ok_records)
+    random_triage = _triage_block(random_ok)
+    targeted_triage = _triage_block(targeted_ok)
+    triage_by_repo: dict[str, dict[str, Any]] = {}
+    for repo, recs in sorted(by_repo_records.items()):
+        ok_r = [x for x in recs if x.get("status", "ok") == "ok"]
+        rand_r = [x for x in ok_r if x.get("track") == "track_a_random"]
+        targ_r = [x for x in ok_r if x.get("track") == "track_b_targeted"]
+        t_all = _triage_block(ok_r)
+        t_rand = _triage_block(rand_r)
+        t_targ = _triage_block(targ_r)
+        r_rate = t_rand["med_high_rate"]
+        t_rate = t_targ["med_high_rate"]
+        triage_by_repo[repo] = {
+            "all": t_all,
+            "random": t_rand,
+            "targeted": t_targ,
+            "targeted_vs_random_lift": round(t_rate / r_rate, 2) if r_rate > 0 else None,
+        }
+
+    overall_lift = (
+        round(targeted_triage["med_high_rate"] / random_triage["med_high_rate"], 2)
+        if random_triage["med_high_rate"] > 0
+        else None
+    )
+    overall_prop_z = compute_two_proportion_z_test(
+        targeted_triage["med_high_prs"],
+        targeted_triage["ok_prs"],
+        random_triage["med_high_prs"],
+        random_triage["ok_prs"],
+    )
+    overall_mw = compute_mann_whitney_u(
+        [int(score_rule_record(r, bal_cfg)["score"]) for r in targeted_ok],
+        [int(score_rule_record(r, bal_cfg)["score"]) for r in random_ok],
+    )
+
+    preset_distinction = _build_pairwise_preset_distinction(ok_records)
+    triggered_rules = [r["rule_id"] for r in rule_stats if r["all_hit_prs"] > 0]
+    zero_hit_rules = [r["rule_id"] for r in rule_stats if r["all_hit_prs"] == 0]
+
+    return {
+        "schema_version": V2_VALIDATION_REPORT_SCHEMA_VERSION,
+        "total_prs": len(reports),
+        "ok_prs": len(ok_records),
+        "error_prs": len(error_records),
+        "active_rule_count": len(RULE_CATALOG),
+        "triggered_rule_count": len(triggered_rules),
+        "zero_hit_rules": zero_hit_rules,
+        "corpus_by_repo": corpus_by_repo,
+        "framework_resolution": {
+            "overall": fw_overall,
+            "by_repo": fw_by_repo,
+            "ab_vs_single_file": ab_blindspot,
+        },
+        "triage_balanced": {
+            "overall": overall_triage,
+            "random": random_triage,
+            "targeted": targeted_triage,
+            "targeted_vs_random_lift": overall_lift,
+            "two_proportion_z": overall_prop_z,
+            "mann_whitney": overall_mw,
+            "by_repo": triage_by_repo,
+        },
+        "preset_distinction": preset_distinction,
+        "per_rule": rule_stats,
+    }
+
+
+def render_v2_validation_markdown(report: dict[str, Any]) -> str:
+    """Render the v2.0 multi-DRF empirical validation report into structured Markdown."""
+    lines = [
+        "# Prisk v2.0 多 DRF 开源仓实证评估简报",
+        "",
+        f"- **实证规模**：`{report['total_prs']}` 条严格隔离真实 PR（`status == \"ok\"`：`{report['ok_prs']}`，失败：`{report['error_prs']}`）",
+        f"- **规则触发覆盖**：`{report['triggered_rule_count']}` / `{report['active_rule_count']}` 条活跃规则在真实 PR 中触发（0 命中规则 `{len(report['zero_hit_rules'])}` 条）",
+        "",
+        "## 1. 三仓隔离语料概览",
+        "",
+        "| 仓库 (`repo`) | 总 PR | OK PR | 无偏随机 (`track_a_random`) | 靶向高危 (`track_b_targeted`) |",
+        "| :--- | :---: | :---: | :---: | :---: |",
+    ]
+    for repo, blk in report["corpus_by_repo"].items():
+        lines.append(
+            f"| `{repo}` | {blk['total_prs']} | {blk['ok_prs']} | {blk['random_ok_prs']} | {blk['targeted_ok_prs']} |"
+        )
+    lines.append("")
+
+    # Section 2: Framework resolution & A/B blind-spot reduction
+    fw = report["framework_resolution"]
+    lines.extend([
+        "## 2. 零配置跨文件基类解析与盲区压降（A/B 消融对照）",
+        "",
+        "### 2.1 各仓库类级解析分布（零配置默认 `max_depth=6`）",
+        "",
+        "| 仓库 | 涉及类总数 | 原生直连 | 仓内自动解析 (`resolved_in_repo`) | 非框架类 | 未解析 (`unlisted`) | 自定义基类自动解析率 |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ])
+    for label, blk in [*list(fw["by_repo"].items()), ("**全集汇总**", fw["overall"])]:
+        repo_cell = label if label.startswith("**") else f"`{label}`"
+        lines.append(
+            f"| {repo_cell} | {blk['total_classes']} | {blk['native_direct']} | {blk['resolved_in_repo']} | "
+            f"{blk['non_framework']} | {blk['unlisted']} | {_fmt_rate(blk['auto_resolved_share_of_custom'])} |"
+        )
+    lines.append("")
+
+    ab = fw.get("ab_vs_single_file")
+    if isinstance(ab, dict) and ab.get("overall"):
+        ov = ab["overall"]
+        lines.extend([
+            "### 2.2 控制变量 A/B：`max_depth=0`（单文件基线） vs 默认零配置（多跳解析）",
+            "",
+            "| 仓库 | 配对 PR | 未解析类 (`unlisted`) 变化 | 类级盲区压降 | `missing_framework_context` 规则×PR 变化 | 规则盲区压降 | 盲区转 `Hit` / `NotFound` |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+        ])
+        for label, blk in [*list(ab["by_repo"].items()), ("**全集汇总**", ov)]:
+            repo_cell = label if label.startswith("**") else f"`{label}`"
+            lines.append(
+                f"| {repo_cell} | {blk['paired_prs']} | "
+                f"{blk['unlisted_classes_before']} → {blk['unlisted_classes_after']} (−{blk['unlisted_classes_drop']}) | "
+                f"**{_fmt_rate(blk['unlisted_classes_drop_rate'])}** | "
+                f"{blk['mfc_outcomes_before']} → {blk['mfc_outcomes_after']} (−{blk['mfc_outcomes_drop']}) | "
+                f"**{_fmt_rate(blk['mfc_outcomes_drop_rate'])}** | "
+                f"`{blk['mfc_converted_to_hit']}` Hit / `{blk['mfc_converted_to_not_found']}` NotFound |"
+            )
+        lines.append("")
+        if ov.get("newly_unlocked_hits_by_rule"):
+            unlocked_str = "、".join(f"`{k}` (+{v})" for k, v in ov["newly_unlocked_hits_by_rule"].items())
+            lines.append(f"- **跨文件解析新解锁的真实命中**：{unlocked_str}")
+            lines.append("")
+
+    if fw["overall"].get("top_resolved_chains"):
+        lines.extend([
+            "### 2.3 高频自动追踪继承链路示例",
+            "",
+            "| 静态追踪链路 | 出现次数 |",
+            "| :--- | :---: |",
+        ])
+        for item in fw["overall"]["top_resolved_chains"][:10]:
+            lines.append(f"| `{item['chain']}` | {item['count']} |")
+        lines.append("")
+
+    # Section 3: Balanced exp_saturation_v1 distribution & triage
+    tb = report["triage_balanced"]
+    ov_t = tb["overall"]
+    rand_t = tb["random"]
+    targ_t = tb["targeted"]
+    d_ov = ov_t["distribution"]
+    pz = tb["two_proportion_z"]
+    mw = tb["mann_whitney"]
+    lines.extend([
+        "## 3. `exp_saturation_v1` 评分分布与分流区分度（`balanced` 默认预设）",
+        "",
+        f"- **全集分布（n={ov_t['ok_prs']}）**：零分占比 `{_fmt_rate(d_ov['zero_rate'])}`、`Mean={d_ov['mean']}`、`P50={d_ov['median']}`、`P75={d_ov['p75']}`、`P90={d_ov['p90']}`、`P95={d_ov['p95']}`、`Max={d_ov['max']}`、偏度 `Skewness={d_ov['skewness']}`",
+        f"- **全集分流**：`Low {ov_t['risk_level_counts']['low']} / Med {ov_t['risk_level_counts']['medium']} / High {ov_t['risk_level_counts']['high']}`（Gatekeeper 触发 `{ov_t['gatekeeper_triggered_prs']}` 条，独立净抬升 `{ov_t['gatekeeper_net_upgraded_prs']}` 条）",
+        f"- **靶向高危 vs 无偏随机**：`Med+High` 占比 `{_fmt_rate(targ_t['med_high_rate'])}` ({targ_t['med_high_prs']}/{targ_t['ok_prs']}) vs `{_fmt_rate(rand_t['med_high_rate'])}` ({rand_t['med_high_prs']}/{rand_t['ok_prs']})，提升倍数 **`{tb['targeted_vs_random_lift']}×`**（双比例 z 检验 `z={pz['z']}`, `p={pz['p_value']}`；Mann-Whitney U `z={mw['z']}`, `p={mw['p_value']}`, Cliff's δ=`{mw['cliffs_delta']}`）",
+        "",
+        "| 仓库 | OK PR | Mean / P50 / P90 / Max | 随机 `Med+High` | 靶向 `Med+High` | 靶向提升 | Gatekeeper 净抬升 |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ])
+    for repo, rblk in tb["by_repo"].items():
+        da = rblk["all"]["distribution"]
+        lift_str = f"{rblk['targeted_vs_random_lift']}×" if rblk["targeted_vs_random_lift"] is not None else "—"
+        lines.append(
+            f"| `{repo}` | {rblk['all']['ok_prs']} | {da['mean']} / {da['median']} / {da['p90']} / {da['max']} | "
+            f"{_fmt_rate(rblk['random']['med_high_rate'])} ({rblk['random']['med_high_prs']}/{rblk['random']['ok_prs']}) | "
+            f"{_fmt_rate(rblk['targeted']['med_high_rate'])} ({rblk['targeted']['med_high_prs']}/{rblk['targeted']['ok_prs']}) | "
+            f"{lift_str} | {rblk['all']['gatekeeper_net_upgraded_prs']} / {rblk['all']['gatekeeper_triggered_prs']} |"
+        )
+    lines.append("")
+
+    # Section 4: 4-Preset distinction
+    pd = report["preset_distinction"]
+    lines.extend([
+        "## 4. 四套 DRF 场景预设区分度检验",
+        "",
+        "| 预设 ID | 启用规则数 | 阈值 (`med/high`) | Low / Med / High | `Med+High` 占比 | Mean / P90 / Max | Gatekeeper 抬升 |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ])
+    for pname, pblk in pd["presets"].items():
+        lv = pblk["risk_level_counts"]
+        dp = pblk["distribution"]
+        th = pblk["thresholds"]
+        lines.append(
+            f"| `{pname}` | {pblk['enabled_rule_count']} | {th['medium']}/{th['high']} | "
+            f"{lv['low']} / {lv['medium']} / {lv['high']} | {_fmt_rate(pblk['med_high_rate'])} | "
+            f"{dp['mean']} / {dp['p90']} / {dp['max']} | {pblk['gatekeeper_lift_prs']} |"
+        )
+    lines.extend([
+        "",
+        "### 两两预设差异矩阵（全部 6 对）",
+        "",
+        "| 预设对比 | 风险分级差异 PR（占比） | 得分变化 PR（占比） | 平均绝对分差 | 最大分差 |",
+        "| :--- | :---: | :---: | :---: | :---: |",
+    ])
+    for pair in pd["pairwise"]:
+        lines.append(
+            f"| `{pair['preset_a']}` vs `{pair['preset_b']}` | "
+            f"{pair['level_diff_prs']} (**{_fmt_rate(pair['level_diff_rate'])}**) | "
+            f"{pair['score_diff_prs']} ({_fmt_rate(pair['score_diff_rate'])}) | "
+            f"{pair['mean_abs_score_delta']} | {pair['max_abs_score_delta']} |"
+        )
+    lines.append("")
+
+    # Section 5: 12 New rules + global_mutable_state spotlight + full 36-rule table
+    lines.extend([
+        "## 5. v2.0 新增 12 条规则与治噪规则专项体检",
+        "",
+        "| Rule ID | 阵营 | 生命周期 | 全集 Hit PR（Findings） | 随机自然命中率 | 靶向 Hit PR | Unanalyzed PR | 分仓命中 |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |",
+    ])
+    spotlight = [
+        r for r in report["per_rule"]
+        if r["is_v2_new"] or r["rule_id"] == "code.global_mutable_state"
+    ]
+    for row in sorted(spotlight, key=lambda x: (-x["all_hit_prs"], -x["all_findings"], x["rule_id"])):
+        repo_str = ", ".join(f"{k.split('/')[-1]}:{v}" for k, v in row["by_repo_hit_prs"].items()) or "—"
+        lines.append(
+            f"| `{row['rule_id']}` | `{row['rule_family']}` | `{row['lifecycle']}` | "
+            f"{row['all_hit_prs']} ({row['all_findings']}) | {_fmt_rate(row['random_hit_rate'])} | "
+            f"{row['targeted_hit_prs']} | {row['unanalyzed_prs']} | {repo_str} |"
+        )
+    lines.extend([
+        "",
+        "## 6. 全部 36 条活跃规则命中总览",
+        "",
+        "| Rule ID | 阵营 | 新规则 | 全集 Hit PR | Findings | 随机命中率 | 靶向 Hit PR | Unanalyzed PR |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ])
+    for row in sorted(report["per_rule"], key=lambda x: (-x["all_hit_prs"], -x["all_findings"], x["rule_id"])):
+        new_flag = "v2.0" if row["is_v2_new"] else "—"
+        lines.append(
+            f"| `{row['rule_id']}` | `{row['rule_family']}` | {new_flag} | {row['all_hit_prs']} | "
+            f"{row['all_findings']} | {_fmt_rate(row['random_hit_rate'])} | {row['targeted_hit_prs']} | {row['unanalyzed_prs']} |"
+        )
     lines.append("")
     return "\n".join(lines).rstrip() + "\n"

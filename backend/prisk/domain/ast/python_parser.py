@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import io
+import threading
 import tokenize
 from collections import Counter, defaultdict
 from typing import Any
@@ -35,12 +36,56 @@ def _exception_type_names(node: ast.expr | None) -> list[str]:
     return []
 
 
+_SOURCE_LINES_TLS = threading.local()
+
+
+def _cached_source_lines(source: str) -> list[str]:
+    """Split source lines once per string per thread (matches ast.get_source_segment)."""
+    if getattr(_SOURCE_LINES_TLS, "source", None) is source:
+        return _SOURCE_LINES_TLS.lines
+    lines = source.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    _SOURCE_LINES_TLS.source = source
+    _SOURCE_LINES_TLS.lines = lines
+    return lines
+
+
+def _slice_utf8_col(line: str, start: int | None, end: int | None) -> str:
+    if line.isascii():
+        return line[start:end]
+    raw = line.encode("utf-8")
+    return raw[start:end].decode("utf-8", errors="replace")
+
+
+def _fast_get_source_segment(source: str, node: ast.AST) -> str | None:
+    lineno = getattr(node, "lineno", None)
+    col_offset = getattr(node, "col_offset", None)
+    if lineno is None or col_offset is None:
+        return None
+    lines = _cached_source_lines(source)
+    start_idx = lineno - 1
+    if start_idx < 0 or start_idx >= len(lines):
+        return None
+    end_lineno = getattr(node, "end_lineno", None)
+    end_col_offset = getattr(node, "end_col_offset", None)
+    if end_lineno is None or end_col_offset is None:
+        return _slice_utf8_col(lines[start_idx], col_offset, None)
+    end_idx = end_lineno - 1
+    if end_idx < start_idx or end_idx >= len(lines):
+        return None
+    if start_idx == end_idx:
+        return _slice_utf8_col(lines[start_idx], col_offset, end_col_offset)
+    first = _slice_utf8_col(lines[start_idx], col_offset, None)
+    middle = lines[start_idx + 1 : end_idx]
+    last = _slice_utf8_col(lines[end_idx], None, end_col_offset)
+    return "\n".join([first, *middle, last])
+
+
 def _expr_text(source: str, node: ast.AST | None) -> str | None:
     if node is None:
         return None
     try:
-        value = ast.get_source_segment(source, node)
-    except (AttributeError, ValueError):
+        value = _fast_get_source_segment(source, node)
+    except (AttributeError, ValueError, IndexError):
         value = None
     if value is None:
         try:
@@ -308,6 +353,7 @@ def _function_signature(source: str, node: ast.FunctionDef | ast.AsyncFunctionDe
 class _StructureVisitor(ast.NodeVisitor):
     def __init__(self, source: str, path: str, side: str) -> None:
         self.source = source
+        self._line_count = len(_cached_source_lines(source))
         self.path = path
         self.side = side
         self.nodes: list[dict[str, Any]] = []
@@ -344,7 +390,7 @@ class _StructureVisitor(ast.NodeVisitor):
         source_node: ast.AST | None = None,
         segment_limit: int = 2000,
     ) -> dict[str, Any]:
-        start_line, end_line, start_col, end_col = _span(node, len(self.source.splitlines()))
+        start_line, end_line, start_col, end_col = _span(node, self._line_count)
         segment, truncated = _short_source_segment(self.source, source_node or node, limit=segment_limit)
         self._counts[match_key] += 1
         occurrence = self._counts[match_key]

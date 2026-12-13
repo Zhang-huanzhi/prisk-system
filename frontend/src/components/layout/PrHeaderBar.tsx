@@ -57,7 +57,7 @@ export function PrHeaderBar({ report, mode, activeTab, isDirty, onSelectTab }: P
         <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#59636e]">
           <span className="font-medium text-[#1f2328]">{report.repo}</span>
           <span>·</span>
-          <span>{mode === "sample" ? report.author ?? "NetBox contributor" : "本地 Git 三点快照"}</span>
+          <span>{mode === "sample" ? report.author ?? "Open-source contributor" : "本地 Git 三点快照"}</span>
           <span>·</span>
           <span className="font-mono">
             {shortSha(report.base_sha)} → {shortSha(report.head_sha)}

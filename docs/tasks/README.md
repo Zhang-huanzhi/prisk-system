@@ -62,5 +62,6 @@
 | 043 | v2.0.0 | Accepted | `feat/043-drf-zero-config-base-resolution` | [DRF 零配置基类自动解析与可选项目配置](043-drf-zero-config-base-resolution.md) |
 | 044 | v2.0.0 | Accepted | `feat/044-drf-core-rules-expansion` | [DRF 核心高价值规则库补齐与噪声治理](044-drf-core-rules-expansion.md) |
 | 045 | v2.0.0 | Accepted | `feat/045-drf-presets-and-scoring-refinement` | [DRF 场景预设重塑与评分标尺优化](045-drf-presets-and-scoring-refinement.md) |
+| 046 | v2.0.0 | Accepted | `exp/046-drf-multi-repo-validation-and-samples` | [多 DRF 开源仓实证复验与内置体验样本刷新](046-drf-multi-repo-validation-and-samples.md) |
 
-> 下一个未使用的任务编号为 **046**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
+> 下一个未使用的任务编号为 **047**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。

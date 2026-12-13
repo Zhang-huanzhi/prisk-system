@@ -3,7 +3,7 @@
 本文件描述 `v2.0.0` 的工程实现架构。目标系统规格见 [核心蓝图](blueprint.md)。
 
 - **当前实现与目标边界**：当前已落地 36 条局部 AST/Diff 三态研究规则（结合 Task 043 零配置跨文件 DRF/Django 基类自动解析）、4 套校准运行时配置预设、三级快照局部重跑缓存、FastAPI 强类型 HTTP 契约、可复现配置快照报告导出、模块化 Next.js 交互审查工作台以及与在线审计解耦的离线评估管线；蓝图中的机器学习、跨文件全局调用图与数据流分析仍属远期目标。
-- **运行时规则目录（真正单一数据源）**：`prisk/domain/rules/registry.py`（`RuleRegistry`）直接从 `backend/data/rules/rule-registry.json` 加载 36 条活跃研究规则（`23 validated / 13 implemented`，全部默认启用）的全部权威元数据，并与运行时执行绑定及可调参数 Schema 执行 1:1 双向校验；彻底移除 `v1.0` 历史演示规则、`stage03..08` 编号与 `test_collaboration` 双轨字段。`code.global_mutable_state` 经 Task 044 声明式容器白名单治噪后恢复默认启用。规则目录经 `GET /api/v1/rules/catalog` 统一提供给前端。
+- **运行时规则目录（真正单一数据源）**：`prisk/domain/rules/registry.py`（`RuleRegistry`）直接从 `backend/data/rules/rule-registry.json` 加载 36 条活跃研究规则（`34 validated / 2 implemented`，全部默认启用）的全部权威元数据，并与运行时执行绑定及可调参数 Schema 执行 1:1 双向校验；彻底移除 `v1.0` 历史演示规则、`stage03..08` 编号与 `test_collaboration` 双轨字段。`code.global_mutable_state` 经 Task 044 声明式容器白名单与 Task 046 实证收敛后晋升为 `validated`。规则目录经 `GET /api/v1/rules/catalog` 统一提供给前端。
 - **三态执行**：每次新鲜分析为全部已启用规则记录显式终态（`Hit` / `NotFound` / `Unanalyzed`）。上下文不成立时不记 `NotFound`。
 - **延后设计项（Deferred Drafts）**：研究登记册中 5 条 `draft` 项（含 2 张草稿卡片 `data.django_transaction_boundary_changed` 与 `workflow.large_change_scope`，以及 3 条预留项）未进入运行时，保留在研究资产中。
 
@@ -39,7 +39,7 @@ backend/prisk/
 │  ├─ analysis_service.py       本地分支审计主用例（注入 LocalGitProvider，输出 prisk.branch-report.v2）
 │  ├─ analysis_cache.py         三级快照局部重跑线程安全缓存（full_run / rules_rerun / rescore_only）
 │  ├─ project_service.py        本地仓库登记、路径校验与分支枚举
-│  └─ sample_service.py         48 条冻结 NetBox 体验样本按配置实时重算（输出 prisk.sample-report.v2）
+│  └─ sample_service.py         36 条多仓精选 DRF 体验样本按配置实时重算（输出 prisk.sample-report.v2）
 ├─ adapters/                    外部基础设施边界
 │  ├─ git_client.py             唯一只读 Git 子进程封装与 LocalGitProvider 端口适配器
 │  ├─ project_config.py         可选项目配置加载器（.prisk.toml / pyproject.toml [tool.prisk]，基于 stdlib tomllib）
@@ -59,7 +59,7 @@ backend/prisk/
 - **代码异味与后端安全（`code.py` + `code_security.py`，12 条）**：`code.swallowed_exception`、`code.bare_exception`、`code.dynamic_execution`、`code.unmanaged_open`、`code.deep_control_flow`、`code.hardcoded_secret`、`code.global_mutable_state`（已治噪恢复默认启用）、`code.assert_in_production`、`code.mutable_default_argument`、`code.http_request_without_timeout`、`code.tls_verification_disabled`、`code.unsafe_subprocess_or_deserialization`。
 - **流程协同（`workflow.py`，1 条）**：`workflow.test_collaboration_gap`。
 
-实证误报收敛与噪声治理保持有效：`code.hardcoded_secret` 与 3 条新增后端安全规则对测试路径直接记 `NotFound`；`code.global_mutable_state` 自动排除 Django/DRF 声明式类属性、`Meta`、`Migration`、`urlpatterns`、`settings` 与测试路径；`data.django_non_null_constraint_tightened` 在 `AddField` 上排除 `ManyToManyField`、squashed migration、`AutoField` 及 `auto_now`/`auto_now_add`。
+实证误报收敛与噪声治理保持有效：`code.hardcoded_secret` 与 3 条新增后端安全规则对测试路径（含 Django 标准 `<app>/tests.py`）直接记 `NotFound`；迁移规则统一识别 `migrations/` 及 `*_migrations/`（如 `db_migrations/`）自定义迁移目录；`code.global_mutable_state` 自动排除 Django/DRF 声明式类属性、`Meta`、`Migration`、`urlpatterns`/`apipatterns`/`*_urls`、常量查找表（`constants.py` / `*_CHOICES` / `*_SETTINGS`）、`settings` 与测试路径；`data.django_non_null_constraint_tightened` 在 `AddField` 上排除 `ManyToManyField`、squashed migration、`AutoField` 及 `auto_now`/`auto_now_add`。
 
 ## 运行时配置预设、快照缓存与报告导出
 
@@ -102,7 +102,7 @@ backend/prisk/
   - 本地仓库与分支分析：`POST /api/v1/projects/load`、`GET /api/v1/projects/{project_id}/branches`、`POST /api/v1/analysis/branches`
   - 统一报告导出：`POST /api/v1/reports/export`
   - OpenAPI 文档：`GET /docs`、`GET /redoc`、`GET /openapi.json`
-- **数据 Schema**：`prisk.diff.v2`、`prisk.structure.v2`、`prisk.rules.v2`、`config.v2`、`config.snapshot.v2`、`prisk.branch-report.v2`、`prisk.sample-report.v2`、`prisk.sample-dataset.v2`；离线体验数据统一加载 `backend/data/netbox-samples/netbox-prs.jsonl.gz`（48 条纯净 24 规则 NetBox PR）。
+- **数据 Schema**：`prisk.diff.v2`、`prisk.structure.v2`、`prisk.rules.v2`、`config.v2`、`config.snapshot.v2`、`prisk.branch-report.v2`、`prisk.sample-report.v2`、`prisk.sample-dataset.v2`、`prisk.sample-bundle.v2`；离线体验数据统一加载 `backend/data/samples/drf-samples.jsonl.gz`（36 条多仓精选 DRF 真实 PR，含全量 36 规则与零配置基类解析快照）。
 
 ## 前端模块化工作台与交互设计
 

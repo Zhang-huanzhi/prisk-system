@@ -1,6 +1,6 @@
 # 规则说明卡片：`data.django_unique_constraint_added`
 
-> 本卡片同时服务于工程登记和研究追溯。生命周期为 `implemented`（Task 044 接入检测器与闭集黄金测试）；未经过独立大规模真实 PR 实证前不标 `validated`。
+> 本卡片同时服务于工程登记和研究追溯。生命周期为 `validated`（Task 044 落地检测器与闭集黄金测试，Task 046 经三仓 240 条隔离真实 PR 切片实证 8 PR / 14 条命中零误报晋升）。
 
 ## 1. 基础信息
 
@@ -10,7 +10,7 @@
 | 规则名称 | 已有表新增唯一约束 |
 | 版本 | `v1` |
 | 规则阵营 | `breaking_impact` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 ## 2. 分类标签
