@@ -24,7 +24,7 @@
 
 ## 2. 新建与维护流程
 
-1. **确认编号**：在下方「当前活动任务表」中确认下一个未使用的三位任务编号（当前为 **043**）。任务编号跨版本全局唯一，不重编、不复用。
+1. **确认编号**：在下方「当前活动任务表」中确认下一个未使用的三位任务编号（当前为 **046**）。任务编号跨版本全局唯一，不重编、不复用。
 2. **复制模板**：复制 [`_task-template.md`](_task-template.md) 为 `docs/tasks/NNN-short-name.md`，并按 [`branching-and-tasks.md`](../standards/branching-and-tasks.md) 创建同名一对一分支 `<type>/NNN-short-name`（`<type>` 限 `feat`、`fix`、`docs`、`refactor`、`exp`、`chore`）。
 3. **填写前言与正文**：
    - YAML 前言必填 `task_id`、`target_version`、`title`、`status`（`Proposed` / `In Progress` / `Accepted`）、`branch`、`date`。
@@ -61,5 +61,6 @@
 | 042 | v2.0.0 | Accepted | `refactor/042-frontend-workbench-modularization` | [前端工作台模块化深化、前后端类型契约打通与大 PR 证据聚合](042-frontend-workbench-modularization.md) |
 | 043 | v2.0.0 | Accepted | `feat/043-drf-zero-config-base-resolution` | [DRF 零配置基类自动解析与可选项目配置](043-drf-zero-config-base-resolution.md) |
 | 044 | v2.0.0 | Accepted | `feat/044-drf-core-rules-expansion` | [DRF 核心高价值规则库补齐与噪声治理](044-drf-core-rules-expansion.md) |
+| 045 | v2.0.0 | Accepted | `feat/045-drf-presets-and-scoring-refinement` | [DRF 场景预设重塑与评分标尺优化](045-drf-presets-and-scoring-refinement.md) |
 
-> 下一个未使用的任务编号为 **045**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
+> 下一个未使用的任务编号为 **046**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。

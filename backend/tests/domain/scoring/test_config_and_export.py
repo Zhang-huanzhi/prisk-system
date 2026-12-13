@@ -12,10 +12,13 @@ from prisk.domain.scoring import (
     DEFAULT_PRESET,
     PRESET_BALANCED,
     PRESET_DAILY_REVIEW,
-    PRESET_FRAMEWORK_UPGRADE,
+    PRESET_RELEASE_MIGRATION,
     PRESET_SECURITY_FOCUS,
     PRESETS,
+    SATURATION_ANCHOR,
+    SCORING_MODEL,
     build_config_snapshot,
+    compute_saturation_score,
     list_presets,
     normalize_audit_config,
     render_json_report,
@@ -40,28 +43,43 @@ class ScoringConfigAndSnapshotTests(unittest.TestCase):
         self.assertEqual(snap["enabled_rule_count"], 36)
         self.assertEqual(snap["disabled_rule_count"], 0)
         self.assertEqual(snap["disabled_rules"], [])
-        self.assertEqual(snap["thresholds"], {"medium": 4, "high": 10})
+        self.assertEqual(snap["thresholds"], {"medium": 30, "high": 65})
 
-    def test_all_four_presets_have_distinct_deterministic_digests(self) -> None:
+    def test_all_four_presets_have_distinct_rule_subsets_and_digests(self) -> None:
+        expected_counts = {
+            PRESET_BALANCED: 36,
+            PRESET_SECURITY_FOCUS: 18,
+            PRESET_RELEASE_MIGRATION: 16,
+            PRESET_DAILY_REVIEW: 20,
+        }
         digests: set[str] = set()
-        for preset_name in (
-            PRESET_BALANCED,
-            PRESET_SECURITY_FOCUS,
-            PRESET_FRAMEWORK_UPGRADE,
-            PRESET_DAILY_REVIEW,
-        ):
+        subsets: set[frozenset[str]] = set()
+        for preset_name, expected_count in expected_counts.items():
             s1 = build_config_snapshot({"preset": preset_name})
             s2 = build_config_snapshot({"preset": preset_name})
             self.assertEqual(s1["config_digest"], s2["config_digest"])
             self.assertFalse(s1["customized"])
+            self.assertEqual(s1["enabled_rule_count"], expected_count)
+            self.assertEqual(s1["disabled_rule_count"], 36 - expected_count)
+            for rid in s1["enabled_rules"]:
+                self.assertGreater(s1["rule_weights"][rid], 0)
+            for rid in s1["disabled_rules"]:
+                self.assertEqual(s1["rule_weights"][rid], 0)
             digests.add(s1["config_digest"])
+            subsets.add(frozenset(s1["enabled_rules"]))
         self.assertEqual(len(digests), 4)
+        self.assertEqual(len(subsets), 4)
 
-    def test_list_presets_returns_4_presets_with_36_weights(self) -> None:
+    def test_list_presets_returns_4_distinct_drf_presets(self) -> None:
         items = list_presets()
         self.assertEqual(len(items), 4)
+        by_name = {item["preset"]: item for item in items}
+        self.assertEqual(
+            set(by_name),
+            {PRESET_BALANCED, PRESET_SECURITY_FOCUS, PRESET_RELEASE_MIGRATION, PRESET_DAILY_REVIEW},
+        )
         for item in items:
-            self.assertEqual(len(item["enabled_rules"]), 36)
+            self.assertEqual(item["enabled_rule_count"], len(item["enabled_rules"]))
             self.assertEqual(len(item["rule_weights"]), 36)
             self.assertIn("thresholds", item)
             self.assertIn("rule_thresholds", item)
@@ -69,6 +87,8 @@ class ScoringConfigAndSnapshotTests(unittest.TestCase):
     def test_validation_rejects_invalid_preset_weight_threshold_and_rule_params(self) -> None:
         with self.assertRaises(ValueError):
             normalize_audit_config({"preset": "legacy_baseline"})
+        with self.assertRaises(ValueError):
+            normalize_audit_config({"preset": "framework_upgrade"})
         with self.assertRaises(ValueError):
             normalize_audit_config({"enabled_rules": ["api.signature_changed"]})
         with self.assertRaises(ValueError):
@@ -78,16 +98,75 @@ class ScoringConfigAndSnapshotTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             normalize_audit_config({"rule_thresholds": {"code.deep_control_flow": {"max_depth": 99}}})
 
-    def test_score_rule_results_and_gatekeeper_lift(self) -> None:
+    def test_saturation_score_scale_is_monotonic_distinct_and_denominator_invariant(self) -> None:
+        self.assertEqual(compute_saturation_score(0, 120), 0)
+        self.assertEqual(compute_saturation_score(5, 0), 0)
+        points = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 24]
+        scores = [compute_saturation_score(p, 120) for p in points]
+        # Strictly increasing across all representative risk point levels (no w=2 vs w=3 collapse)
+        self.assertEqual(scores, sorted(set(scores)))
+        self.assertEqual(compute_saturation_score(5, 120), 34)
+        self.assertEqual(compute_saturation_score(24, 120), 86)
+
+        # Invariant across preset subset sizes when rule weight is identical
+        bal_cfg = normalize_audit_config({
+            "preset": PRESET_BALANCED,
+            "rule_weights": {"auth.drf_authentication_bypassed": 5},
+        })
+        sec_cfg = normalize_audit_config({"preset": PRESET_SECURITY_FOCUS})
+        bal_score, _, bal_basis = score_rule_results(
+            findings=[{"rule_id": "auth.drf_authentication_bypassed"}],
+            config=bal_cfg,
+        )
+        sec_score, _, sec_basis = score_rule_results(
+            findings=[{"rule_id": "auth.drf_authentication_bypassed"}],
+            config=sec_cfg,
+        )
+        self.assertEqual(bal_score, sec_score)
+        self.assertEqual(bal_score, 34)
+        self.assertEqual(bal_basis["scoring_model"], SCORING_MODEL)
+        self.assertEqual(bal_basis["saturation_anchor"], SATURATION_ANCHOR)
+        self.assertGreater(bal_basis["maximum_points"], sec_basis["maximum_points"])
+
+    def test_score_rule_results_and_gatekeeper_respects_enabled_rules(self) -> None:
         cfg = normalize_audit_config({"preset": PRESET_BALANCED})
         score, level, basis = score_rule_results(
             findings=[{"rule_id": "data.django_destructive_migration"}],
             config=cfg,
         )
-        self.assertGreater(score, 0)
+        self.assertEqual(score, 34)
         self.assertEqual(level, "high")
         self.assertTrue(basis["gatekeeper_lift"])
         self.assertIn("data.django_destructive_migration", basis["gatekeeper_finding_rule_ids"])
+
+        # Disabled gatekeeper rule must NOT be ghost-triggered by structural scan
+        sec_cfg = normalize_audit_config({"preset": PRESET_SECURITY_FOCUS})
+        self.assertNotIn("data.django_destructive_migration", sec_cfg["enabled_rules"])
+        fake_structure = {
+            "files": [
+                {
+                    "path": "app/migrations/0002_drop.py",
+                    "nodes": [
+                        {
+                            "side": "head",
+                            "kind": "call",
+                            "node_id": "call:1",
+                            "changed_lines": [10],
+                            "details": {"direct_callee_name": "DeleteModel"},
+                        }
+                    ],
+                }
+            ]
+        }
+        sec_score, sec_level, sec_basis = score_rule_results(
+            findings=[{"rule_id": "data.django_destructive_migration"}],
+            config=sec_cfg,
+            structure_record=fake_structure,
+        )
+        self.assertEqual(sec_score, 0)
+        self.assertEqual(sec_level, "low")
+        self.assertFalse(sec_basis["gatekeeper_lift"])
+        self.assertEqual(sec_basis["gatekeeper_structural_rule_ids"], [])
 
 
 class ReportExportReproducibilityTests(unittest.TestCase):
@@ -139,7 +218,8 @@ class ReportExportReproducibilityTests(unittest.TestCase):
         md = render_markdown_report(report)
         self.assertIn("## 运行配置快照（可复现封存）", md)
         self.assertIn(snap["config_digest"], md)
-        self.assertIn("36 / 36", md)
+        self.assertIn("20 / 36", md)
+        self.assertIn(SCORING_MODEL, md)
         match = re.search(r"```json\n(\{.*?\})\n```", md, re.DOTALL)
         self.assertIsNotNone(match)
         extracted_cfg = json.loads(match.group(1))

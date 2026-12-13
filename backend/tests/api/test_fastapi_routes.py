@@ -8,7 +8,7 @@ import unittest
 from fastapi.testclient import TestClient
 
 from prisk.adapters.api import create_app
-from prisk.domain.scoring import PRESET_BALANCED, PRESET_FRAMEWORK_UPGRADE, PRESET_SECURITY_FOCUS
+from prisk.domain.scoring import PRESET_BALANCED, PRESET_RELEASE_MIGRATION, PRESET_SECURITY_FOCUS
 from prisk.paths import netbox_samples_path
 from prisk.services.analysis_cache import AnalysisSnapshotCache
 from prisk.services.sample_service import SampleBundleData
@@ -143,10 +143,11 @@ class FastApiContractTests(unittest.TestCase):
 
         r_re = self.client.post(
             "/api/v1/samples/9615/analyze",
-            json={"config": {"preset": PRESET_FRAMEWORK_UPGRADE}},
+            json={"config": {"preset": PRESET_RELEASE_MIGRATION}},
         )
         self.assertEqual(r_re.status_code, 200)
-        self.assertEqual(r_re.json()["config_snapshot"]["preset"], PRESET_FRAMEWORK_UPGRADE)
+        self.assertEqual(r_re.json()["config_snapshot"]["preset"], PRESET_RELEASE_MIGRATION)
+        self.assertEqual(r_re.json()["config_snapshot"]["enabled_rule_count"], 16)
 
         r_md = self.client.post("/api/v1/reports/export", json={"format": "md", "report": report})
         self.assertEqual(r_md.status_code, 200)

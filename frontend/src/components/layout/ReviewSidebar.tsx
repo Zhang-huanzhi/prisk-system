@@ -35,7 +35,7 @@ export function ReviewSidebar({
 }: Props) {
   const recorded = report ? outcomesRecorded(report) : false;
   const outcomes = recorded && report?.rule_outcomes ? report.rule_outcomes : [];
-  const totalRules = catalog.length || 24;
+  const totalRules = catalog.length || 36;
   const hitCount = outcomes.filter((o) => o.state === "Hit").length;
   const notFoundCount = outcomes.filter((o) => o.state === "NotFound").length;
   const unanalyzedCount = outcomes.filter((o) => o.state === "Unanalyzed").length;
@@ -83,8 +83,8 @@ export function ReviewSidebar({
             )}
 
             <div className="mt-2.5 flex items-center justify-between text-[11px] text-[#59636e]">
-              <span>
-                权重 {report.score_basis.earned_points}/{report.score_basis.maximum_points}
+              <span title={`指数饱和锚点 k=${report.score_basis.saturation_anchor ?? 12}，当前预设上限 ${report.score_basis.maximum_points} pts`}>
+                风险权重 {report.score_basis.earned_points} pts
               </span>
               <button
                 type="button"
@@ -92,7 +92,7 @@ export function ReviewSidebar({
                 className="inline-flex items-center gap-1 font-medium text-[#0969da] hover:underline"
               >
                 <SlidersHorizontal size={11} />
-                {report.config_snapshot?.preset_name ?? "均衡基线"}
+                {report.config_snapshot?.preset_name ?? "均衡全量基线"}
               </button>
             </div>
             {report.config_snapshot && (
@@ -113,7 +113,7 @@ export function ReviewSidebar({
       {/* Visual Three-State Distribution Bar */}
       <div className="border-b border-[#d0d7de] p-3.5">
         <div className="mb-1.5 flex items-center justify-between">
-          <span className="text-xs font-semibold text-[#1f2328]">24 条研究规则三态分布</span>
+          <span className="text-xs font-semibold text-[#1f2328]">{totalRules} 条活跃规则三态分布</span>
           <button
             type="button"
             onClick={onOpenRulesTab}
@@ -250,7 +250,7 @@ export function ReviewSidebar({
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-[#2da44e]" /> FastAPI /api/v1
         </span>
-        <span>24 条研究规则</span>
+        <span>{totalRules} 条活跃规则</span>
       </div>
     </aside>
   );

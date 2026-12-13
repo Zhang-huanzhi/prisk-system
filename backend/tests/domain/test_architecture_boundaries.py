@@ -13,7 +13,7 @@ from prisk.paths import project_root, rule_registry_path
 
 
 _FORBIDDEN_SYMBOLS_RE = re.compile(
-    r"stage0[0-9]|legacy_baseline|demo_service|DemoData"
+    r"stage0[0-9]|legacy_baseline|framework_upgrade|PRESET_FRAMEWORK_UPGRADE|demo_service|DemoData"
     r"|test_collaboration_weight|test_collaboration_enabled"
     r"|api\.signature_changed|auth\.permission_structure_changed"
     r"|data\.transaction_structure_changed|config\.configuration_structure_changed"

@@ -7,7 +7,8 @@ import unittest
 from prisk.domain.scoring import (
     PRESET_BALANCED,
     PRESET_DAILY_REVIEW,
-    PRESET_FRAMEWORK_UPGRADE,
+    PRESET_RELEASE_MIGRATION,
+    PRESET_SECURITY_FOCUS,
 )
 from prisk.paths import netbox_samples_path
 from prisk.services.sample_service import (
@@ -40,6 +41,7 @@ class SampleBundleServiceTests(unittest.TestCase):
         self.assertEqual(report["schema_version"], SAMPLE_REPORT_SCHEMA_VERSION)
         self.assertEqual(report["rule_outcome_availability"], "recorded")
         self.assertEqual(len(report["rule_outcomes"]), 24)
+        self.assertGreaterEqual(report["score"], 80)
         self.assertEqual(report["config_snapshot"]["preset"], PRESET_BALANCED)
         self.assertTrue(any(f["hunks"] for f in report["files"]))
         self.assertTrue(report["score_basis"]["gatekeeper_lift"])
@@ -49,10 +51,16 @@ class SampleBundleServiceTests(unittest.TestCase):
         self.assertEqual(bal["snapshot_meta"]["rerun_tier"], "rescore_only")
         self.assertIn("code.global_mutable_state", {f["rule_id"] for f in bal["findings"]})
 
-        fw = self.data.analyze(9615, {"preset": PRESET_FRAMEWORK_UPGRADE})
-        self.assertEqual(fw["snapshot_meta"]["rerun_tier"], "rescore_only")
-        self.assertEqual(fw["config_snapshot"]["preset"], PRESET_FRAMEWORK_UPGRADE)
-        self.assertNotEqual(fw["config_snapshot"]["config_digest"], bal["config_snapshot"]["config_digest"])
+        rel = self.data.analyze(9615, {"preset": PRESET_RELEASE_MIGRATION})
+        self.assertEqual(rel["snapshot_meta"]["rerun_tier"], "rescore_only")
+        self.assertEqual(rel["config_snapshot"]["preset"], PRESET_RELEASE_MIGRATION)
+        self.assertEqual(rel["config_snapshot"]["enabled_rule_count"], 16)
+        self.assertNotEqual(rel["config_snapshot"]["config_digest"], bal["config_snapshot"]["config_digest"])
+        self.assertNotIn("code.global_mutable_state", {f["rule_id"] for f in rel["findings"]})
+
+        sec = self.data.analyze(9615, {"preset": PRESET_SECURITY_FOCUS})
+        self.assertEqual(sec["config_snapshot"]["enabled_rule_count"], 18)
+        self.assertNotEqual(sec["score"], bal["score"])
 
         without_gms_enabled = [
             rid for rid in bal["config_snapshot"]["enabled_rules"] if rid != "code.global_mutable_state"

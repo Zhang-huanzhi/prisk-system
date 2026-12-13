@@ -6,7 +6,7 @@ import json
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from ...paths import rule_registry_path
 from ..rules.registry import DEFAULT_RULE_REGISTRY
@@ -143,17 +143,24 @@ def apply_gatekeeper_lift(
     findings: list[dict[str, Any]],
     structure_record: dict[str, Any] | None = None,
     registry: dict[str, Any] | None = None,
+    enabled_rules: Iterable[str] | None = None,
 ) -> tuple[str, dict[str, Any]]:
-    """Force high risk when a gatekeeper registry rule or structural condition hits."""
+    """Force high risk when an enabled gatekeeper registry rule or structural condition hits."""
     rules = gatekeeper_rules(registry)
+    enabled_set = set(enabled_rules) if enabled_rules is not None else None
     matched_finding_ids = sorted({
         str(item.get("rule_id"))
         for item in findings
         if isinstance(item, dict)
         and str(item.get("rule_id")) in rules
+        and (enabled_set is None or str(item.get("rule_id")) in enabled_set)
         and _finding_gatekeeper_eligible(item)
     })
-    structural = structural_gatekeeper_hits(structure_record or {})
+    structural = [
+        hit
+        for hit in structural_gatekeeper_hits(structure_record or {})
+        if hit["rule_id"] in rules and (enabled_set is None or hit["rule_id"] in enabled_set)
+    ]
     structural_ids = sorted({item["rule_id"] for item in structural})
     lifted = bool(matched_finding_ids or structural_ids)
     basis = {

@@ -5,6 +5,7 @@ import type { AuditConfig, PresetItem, Report } from "@/types/audit";
 
 type Props = {
   presets: PresetItem[];
+  totalRules: number;
   config: AuditConfig;
   report: Report;
   busy: boolean;
@@ -14,6 +15,7 @@ type Props = {
 
 export function PresetGrid({
   presets,
+  totalRules,
   config,
   report,
   busy,
@@ -24,13 +26,13 @@ export function PresetGrid({
     <section>
       <div className="mb-2.5 flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-[#1f2328]">4 套实证校准场景预设（点击即生效）</h2>
+          <h2 className="text-sm font-semibold text-[#1f2328]">4 套 DRF 场景预设（点击即生效）</h2>
           <p className="text-xs text-[#59636e]">
-            均基于 23 条活跃研究规则（默认关闭高噪全局可变状态），切换自动触发局部重跑
+            按审查目标裁剪规则子集、权重侧重与分级阈值（共 {totalRules} 条活跃规则），切换自动触发局部重跑
           </p>
         </div>
         <button type="button" onClick={onReset} disabled={busy} className="primer-btn text-xs">
-          <RotateCcw size={13} /> 恢复均衡基线
+          <RotateCcw size={13} /> 恢复均衡全量基线
         </button>
       </div>
 
@@ -56,7 +58,12 @@ export function PresetGrid({
                   <strong className="text-[13px] font-semibold text-[#1f2328]">{item.name}</strong>
                   {active && <Check size={14} className="text-[#0969da]" />}
                 </div>
-                <code className="mt-0.5 block font-mono text-[11px] text-[#59636e]">{item.preset}</code>
+                <div className="mt-0.5 flex items-center justify-between gap-2">
+                  <code className="font-mono text-[11px] text-[#59636e]">{item.preset}</code>
+                  <span className="rounded-full bg-[#eaeef2] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#1f2328]">
+                    {item.enabled_rule_count}/{totalRules} 规则
+                  </span>
+                </div>
                 <p className="mt-2 text-xs leading-relaxed text-[#59636e]">{item.description}</p>
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#d8dee4] pt-2 font-mono text-[11px] text-[#59636e]">

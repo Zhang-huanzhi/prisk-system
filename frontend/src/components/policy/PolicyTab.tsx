@@ -48,7 +48,11 @@ export function PolicyTab({
       const nextRules = enabled
         ? curr.enabled_rules.filter((id) => id !== ruleId)
         : [...curr.enabled_rules, ruleId];
-      return { ...curr, enabled_rules: nextRules };
+      const nextWeights = { ...curr.rule_weights };
+      if (!enabled && (nextWeights[ruleId] ?? 0) === 0) {
+        nextWeights[ruleId] = catalogMap.get(ruleId)?.default_weight ?? 2;
+      }
+      return { ...curr, enabled_rules: nextRules, rule_weights: nextWeights };
     });
   };
 
@@ -77,11 +81,14 @@ export function PolicyTab({
           </div>
         </div>
         <div>
-          <span className="text-xs text-[#59636e]">计分依据（已得 / 可得权重）</span>
+          <span className="text-xs text-[#59636e]">累计风险权重（指数饱和映射）</span>
           <strong className="mt-1 block text-2xl font-bold text-[#1f2328]">
             {report.score_basis.earned_points}{" "}
-            <small className="text-sm font-normal text-[#59636e]">/ {report.score_basis.maximum_points}</small>
+            <small className="text-sm font-normal text-[#59636e]">pts</small>
           </strong>
+          <small className="text-xs text-[#59636e]">
+            锚点 k={report.score_basis.saturation_anchor ?? 12} · 启用权重上限 {report.score_basis.maximum_points} pts
+          </small>
         </div>
         <div>
           <span className="text-xs text-[#59636e]">快照指纹与重跑层级</span>
@@ -103,6 +110,7 @@ export function PolicyTab({
 
       <PresetGrid
         presets={presets}
+        totalRules={catalog.length || 36}
         config={config}
         report={report}
         busy={busy}

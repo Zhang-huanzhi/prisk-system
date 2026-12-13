@@ -19,7 +19,7 @@ from ..domain.scoring import (
     HIGH_NOISE_DEFAULT_DISABLED_IDS,
     PRESET_BALANCED,
     PRESET_DAILY_REVIEW,
-    PRESET_FRAMEWORK_UPGRADE,
+    PRESET_RELEASE_MIGRATION,
     PRESET_SECURITY_FOCUS,
     PRESETS,
     apply_gatekeeper_lift,
@@ -1299,7 +1299,7 @@ def build_calibration_report(
         ("pre_calibration_balanced", PRE_CALIBRATION_BALANCED_CONFIG),
         ("calibrated_balanced", {"preset": PRESET_BALANCED}),
         ("calibrated_security_focus", {"preset": PRESET_SECURITY_FOCUS}),
-        ("calibrated_framework_upgrade", {"preset": PRESET_FRAMEWORK_UPGRADE}),
+        ("calibrated_release_migration", {"preset": PRESET_RELEASE_MIGRATION}),
         ("calibrated_daily_review", {"preset": PRESET_DAILY_REVIEW}),
     ]
     preset_comparison = compare_preset_runs(records, preset_specs, registry=loaded_registry, apply_gatekeeper=True)
@@ -1697,8 +1697,8 @@ def _build_equal_weights_config() -> dict[str, Any]:
         "preset": PRESET_BALANCED,
         "enabled_rules": active_ids,
         "rule_weights": weights,
-        # 2/23 = 8.7% -> 9 (2 rules = medium); 4/23 = 17.4% -> 18 (4 rules = high)
-        "thresholds": {"medium": 9, "high": 18},
+        # Under exp_saturation_v1 (k=12), weight=1 per rule: 2 rules -> 15 (medium), 4 rules -> 28 (high)
+        "thresholds": {"medium": 15, "high": 28},
     }
 
 

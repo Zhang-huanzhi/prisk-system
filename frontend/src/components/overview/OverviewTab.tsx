@@ -78,8 +78,8 @@ export function OverviewTab({
             </div>
           </div>
           <div className="mt-4 space-y-0.5 text-xs text-[#59636e]">
-            <div>
-              权重得分：{report.score_basis.earned_points} / {report.score_basis.maximum_points}
+            <div title={`当前预设启用规则权重上限 ${report.score_basis.maximum_points} pts`}>
+              累计权重：{report.score_basis.earned_points} pts（锚点 k={report.score_basis.saturation_anchor ?? 12}）
             </div>
             <div>
               基线：{baselineScore ?? report.score} · 阈值 {report.score_basis.configuration.thresholds.medium}/

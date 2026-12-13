@@ -5,11 +5,11 @@
 ## 设计目的
 
 - 为 Web 工作台首页 **「加载冻结 NetBox 样本」** 提供开箱即用、零外部 Git 仓库依赖的完整体验；
-- 每条 PR 均由 Task `035` 修复后的 `analyze_branches` 管线生成，保留：
+- 每条 PR 均保留离线净化的 `v1.4` 预录快照，包含：
   - 完整行级 Diff（`files[].hunks`，支持 GitHub 风格代码审查与「定位代码」行级高亮）；
-  - 全部 29 条规则的原始命中与完整三态终态（`Hit / NotFound / Unanalyzed`，`recorded`）；
-  - 轻量 `threshold_stage04` 节点（支持在前端实时调整 `max_depth`、`min_length` 触发 Tier 1 规则重跑）；
-  - 默认以 v1.4 校准后的 `balanced` 预设（23 条活跃研究规则，`6/16` 阈值）打分并支持实时切换 5 套预设重排。
+  - 预录的 24 条研究规则原始命中与完整三态终态（`Hit / NotFound / Unanalyzed`，`recorded`）；
+  - 轻量 `threshold_structure` 节点（支持在前端实时调整 `max_depth`、`min_length` 触发 Tier 1 规则重跑）；
+  - 运行时默认以 `balanced` 预设（`exp_saturation_v1` 指数饱和标尺、`30/65` 阈值）实时重算，并支持切换 4 套 DRF 场景预设与自定义权重重排。
 
 ## 可复现重建命令
 

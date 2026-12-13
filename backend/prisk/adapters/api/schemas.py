@@ -60,7 +60,7 @@ class AuditConfigRequest(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    preset: str | None = Field(default=None, description="预设名称：balanced / security_focus / framework_upgrade / daily_review")
+    preset: str | None = Field(default=None, description="预设名称：balanced / security_focus / release_migration / daily_review")
     enabled_rules: list[str] | None = Field(default=None, description="启用的规则 ID 列表")
     rule_weights: dict[str, int] | None = Field(default=None, description="规则权重覆盖（每条规则 0..5）")
     thresholds: ThresholdsModel | None = Field(default=None, description="复核优先级分段阈值覆盖")
@@ -333,6 +333,8 @@ class GatekeeperHitModel(BaseModel):
 class ScoreBasisModel(BaseModel):
     model_config = ConfigDict(extra="allow")
 
+    scoring_model: str = Field(default="exp_saturation_v1", description="评分标尺模型标识")
+    saturation_anchor: int = Field(default=12, ge=1, description="指数饱和评分锚点 k")
     earned_points: int
     maximum_points: int
     matched_rule_ids: list[str]

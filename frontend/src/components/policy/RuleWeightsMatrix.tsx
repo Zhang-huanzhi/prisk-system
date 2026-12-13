@@ -61,11 +61,6 @@ export function RuleWeightsMatrix({
                       <div className="flex flex-wrap items-center gap-1.5">
                         <strong className="font-semibold text-[#1f2328]">{rule.name}</strong>
                         {rule.gatekeeper && <GatekeeperPill compact />}
-                        {rule.rule_id === "code.global_mutable_state" && (
-                          <span className="rounded bg-[#fff8c5] px-1.5 py-0.5 text-[10px] text-[#9a6700]">
-                            高噪默认关闭
-                          </span>
-                        )}
                       </div>
                       <code className="font-mono text-[11px] text-[#59636e]">{rule.rule_id}</code>
                     </div>

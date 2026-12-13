@@ -14,6 +14,7 @@ from ..domain.rules import RULE_ID_SET, rule_name
 from ..domain.scoring import (
     DEFAULT_PRESET,
     PRESETS,
+    SATURATION_ANCHOR,
     load_config_payload,
     normalize_audit_config,
     render_json_report,
@@ -205,10 +206,11 @@ def render_terminal_report(
     not_found_count = sum(1 for item in outcomes if item.get("state") == "NotFound")
     unanalyzed_items = [item for item in outcomes if item.get("state") == "Unanalyzed"]
 
+    anchor = int(score_basis.get("saturation_anchor") or SATURATION_ANCHOR)
     lines: list[str] = [
         _paint(f"Prisk Code Audit  {repo}", "1;36", use_color=use_color),
         f"Range:      {base_ref} ({base_sha}) ... {head_ref} ({head_sha})  [three-dot committed snapshot]",
-        f"Priority:   {score}/100  {level_label}  (earned {score_basis.get('earned_points', 0)}/{score_basis.get('maximum_points', 0)})",
+        f"Priority:   {score}/100  {level_label}  (risk pts {score_basis.get('earned_points', 0)}, anchor k={anchor})",
         f"Policy:     preset={snapshot.get('preset', DEFAULT_PRESET)}  digest={snapshot.get('config_digest', '')}  customized={bool(snapshot.get('customized'))}",
         f"Gatekeeper: {gk_text}",
         (

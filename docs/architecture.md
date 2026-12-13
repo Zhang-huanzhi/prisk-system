@@ -63,11 +63,11 @@ backend/prisk/
 
 ## 运行时配置预设、快照缓存与报告导出
 
-- **4 套校准预设（`prisk/domain/scoring/config.py`）**：
-  - `balanced`（默认，36 条全启用，等比例重校准阈值 `4/10`）
-  - `security_focus`（安全加固审查，阈值 `4/10`）
-  - `framework_upgrade`（框架与迁移升级，阈值 `4/10`）
-  - `daily_review`（日常代码合规，阈值 `5/12`）
+- **4 套 DRF 场景预设（`prisk/domain/scoring/config.py`）**：
+  - `balanced`（均衡全量基线，默认，`36 / 36` 条全启用，阈值 `30/65`）
+  - `security_focus`（DRF 安全与鉴权专项，`18 / 36` 条安全/鉴权/配置/后端安全子集，阈值 `25/55`，收紧 `hardcoded_secret.min_length = 6`）
+  - `release_migration`（发布兼容与迁移护航，`16 / 36` 条数据迁移/API 契约/全局配置子集，阈值 `30/60`）
+  - `daily_review`（日常研发与代码健康，`20 / 36` 条代码异味/测试协同/高频 DRF 陷阱子集，阈值 `35/65`，收紧 `deep_control_flow.max_depth = 3`）
   - 36 条规则（含 `workflow.test_collaboration_gap`）全部通过 `enabled_rules` 与 `rule_weights`（0–5）单轨统一控制，无独立协同双轨字段；并支持覆盖 `thresholds`（`medium` / `high`）与规则内部参数 `rule_thresholds`（`code.deep_control_flow.max_depth`、`code.hardcoded_secret.min_length`）。
 - **三级快照局部重跑缓存（`prisk/services/analysis_cache.py`）**：
   - 按 `f"{repo}:{base_sha}..{head_sha}"`（加载自定义项目配置时并入框架配置指纹 `:fw=<digest>`）线程安全缓存 Diff 与 AST 结构对象；
@@ -75,8 +75,8 @@ backend/prisk/
   - `rules_rerun`（Tier 1）：规则开关或 `rule_thresholds` 变化时复用 Diff/AST，仅重跑规则引擎与评分；
   - `rescore_only`（Tier 2）：仅权重或分段阈值变化时毫秒级重算评分。
 - **评分与 Gatekeeper 一票抬升（`prisk/domain/scoring/scorer.py` & `gatekeeper.py`）**：
-  - 统一由 `score_rule_results` 计算 0–100 人工复核优先级分数并判定 `low` / `medium` / `high`；
-  - 当命中 `gatekeeper=true` 规则（`data.django_destructive_migration`、`auth.drf_permission_policy_downgrade` 或 `config.drf_global_settings_weakened` 的全局默认权限降级子条件）时，无论综合得分是否达到高风险阈值，均强制将 `risk_level` 抬升至 `"high"` 并记录 `gatekeeper_lift=True` 与命中证据。
+  - 统一由 `score_rule_results` 采用分母无关的**指数饱和标尺（`exp_saturation_v1`，锚点 `k=12`）**将累计风险权重分 `earned_points` 映射到 0–100 人工复核优先级分数（`min(100, round(100 * (1 - exp(-earned / 12))))`）并按阈值判定 `low` / `medium` / `high`，消除规则扩容或子集裁剪导致的分母膨胀/漂移问题；
+  - 当已启用的 `gatekeeper=true` 规则（`data.django_destructive_migration`、`auth.drf_permission_policy_downgrade` 或 `config.drf_global_settings_weakened` 的全局默认权限降级子条件）命中时，无论综合得分是否达到高风险阈值，均强制将 `risk_level` 抬升至 `"high"` 并记录 `gatekeeper_lift=True` 与命中证据；结构侧扫描同样严格受 `enabled_rules` 约束。
 - **报告固化导出（`prisk/domain/scoring/report_export.py` + `POST /api/v1/reports/export`）**：
   - 报告内嵌 `config_snapshot`（`config.snapshot.v2`）与确定性 16 位 SHA-256 指纹 `config_digest`；
   - Markdown 与 JSON 导出完全由后端统一渲染，确保下载产物与运行时评分快照严格一致。
@@ -129,7 +129,7 @@ frontend/src/
    ├─ source/                   WelcomeLauncher、ProjectSwitchModal、SampleDrawer
    ├─ overview/                 OverviewTab（风险总览、聚合重点规则与复核结论）
    ├─ code-review/              CodeReviewTab、FileTreePanel（风险角标与过滤）、DiffFileCard（文件风险摘要条）、InlineFindingCard（同类行内折叠）
-   ├─ rules/                    RulesTab（规则→文件两级折叠手风琴 + 24 规则三态矩阵）、RuleDetailDrawer（按文件折叠证据）
+   ├─ rules/                    RulesTab（规则→文件两级折叠手风琴 + 36 规则三态矩阵）、RuleDetailDrawer（按文件折叠证据）
    └─ policy/                   PolicyTab、PresetGrid、RuleWeightsMatrix、ThresholdsSidebar
 ```
 

@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from prisk.cli import check_cli, main as cli_main, serve_cli, web_cli
-from prisk.domain.scoring import PRESET_SECURITY_FOCUS
+from prisk.domain.scoring import PRESET_RELEASE_MIGRATION, PRESET_SECURITY_FOCUS
 from tests.support import git, make_temp_dir
 
 
@@ -158,7 +158,7 @@ class PriskCheckCliTests(unittest.TestCase):
             "--repo",
             str(self.repo),
             "--preset",
-            PRESET_SECURITY_FOCUS,
+            PRESET_RELEASE_MIGRATION,
             "--format",
             "json",
             "--fail-on",
@@ -167,7 +167,9 @@ class PriskCheckCliTests(unittest.TestCase):
         self.assertEqual(code_json, check_cli.EXIT_OK)
         parsed = json.loads(out_json)
         self.assertEqual(parsed["schema_version"], "prisk.branch-report.v2")
-        self.assertEqual(parsed["config_snapshot"]["preset"], PRESET_SECURITY_FOCUS)
+        self.assertEqual(parsed["config_snapshot"]["preset"], PRESET_RELEASE_MIGRATION)
+        self.assertEqual(parsed["risk_level"], "high")
+        self.assertTrue(parsed["score_basis"]["gatekeeper_lift"])
 
         # Save exported JSON report and pass it back via --config + write markdown to --output
         cfg_file = self.repo / "repro-report.json"
@@ -190,13 +192,31 @@ class PriskCheckCliTests(unittest.TestCase):
             "--fail-on",
             "high",
         ])
-        # Structural Gatekeeper still lifts DeleteModel to high even when the rule is disabled
-        self.assertEqual(code_md, check_cli.EXIT_GATE_FAILED)
+        # Disabling the gatekeeper rule suppresses both finding and structural gatekeeper lift
+        self.assertEqual(code_md, check_cli.EXIT_OK)
         self.assertIn("Prisk report written to", out_md)
         md_content = md_file.read_text(encoding="utf-8")
         self.assertIn("## 运行配置快照（可复现封存）", md_content)
-        self.assertIn("`security_focus`", md_content)
+        self.assertIn("`release_migration`", md_content)
         self.assertIn("`data.django_destructive_migration`", md_content)
+
+        # security_focus preset disables migration rules by default
+        code_sec, out_sec, _ = self._run_cli([
+            "check",
+            "main..feature/destructive",
+            "--repo",
+            str(self.repo),
+            "--preset",
+            PRESET_SECURITY_FOCUS,
+            "--format",
+            "json",
+            "--fail-on",
+            "high",
+        ])
+        self.assertEqual(code_sec, check_cli.EXIT_OK)
+        sec_parsed = json.loads(out_sec)
+        self.assertEqual(sec_parsed["config_snapshot"]["preset"], PRESET_SECURITY_FOCUS)
+        self.assertFalse(sec_parsed["score_basis"]["gatekeeper_lift"])
 
     def test_check_show_outcomes_and_error_exit_codes(self) -> None:
         code_out, out, _ = self._run_cli([

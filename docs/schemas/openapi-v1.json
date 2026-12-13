@@ -149,7 +149,7 @@
                 "type": "null"
               }
             ],
-            "description": "预设名称：balanced / security_focus / framework_upgrade / daily_review",
+            "description": "预设名称：balanced / security_focus / release_migration / daily_review",
             "title": "Preset"
           },
           "rule_thresholds": {
@@ -2441,6 +2441,19 @@
             "title": "Registry Gatekeeper Rule Ids",
             "type": "array"
           },
+          "saturation_anchor": {
+            "default": 12,
+            "description": "指数饱和评分锚点 k",
+            "minimum": 1.0,
+            "title": "Saturation Anchor",
+            "type": "integer"
+          },
+          "scoring_model": {
+            "default": "exp_saturation_v1",
+            "description": "评分标尺模型标识",
+            "title": "Scoring Model",
+            "type": "string"
+          },
           "test_collaboration": {
             "title": "Test Collaboration",
             "type": "boolean"
@@ -2606,7 +2619,7 @@
     }
   },
   "info": {
-    "description": "本地 Git 分支结构化变更审计与风险复核优先级评估 API（/api/v1 标准边界 · 24 条研究规则 · 4 套校准预设 · 统一错误契约）",
+    "description": "本地 Git 分支结构化变更审计与风险复核优先级评估 API（/api/v1 标准边界 · 36 条活跃研究规则 · 4 套 DRF 场景预设 · 统一错误契约）",
     "title": "Prisk-System API",
     "version": "2.0.0"
   },
@@ -2770,7 +2783,7 @@
             "description": "服务内部错误"
           }
         },
-        "summary": "获取 4 套实证校准评分预设",
+        "summary": "获取 4 套 DRF 场景评分预设",
         "tags": [
           "config"
         ]
@@ -3028,7 +3041,7 @@
             "description": "服务内部错误"
           }
         },
-        "summary": "获取 24 条活跃研究规则单一事实源目录",
+        "summary": "获取 36 条活跃研究规则单一事实源目录",
         "tags": [
           "config"
         ]
@@ -3314,7 +3327,7 @@
       "name": "system"
     },
     {
-      "description": "4 套校准预设与 24 条研究规则单一事实源目录",
+      "description": "4 套 DRF 场景预设与 36 条活跃研究规则单一事实源目录",
       "name": "config"
     },
     {
