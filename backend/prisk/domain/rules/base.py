@@ -18,7 +18,7 @@ REASON_CONTEXT = "context_not_established"
 REASON_PRIOR = "prior_stage_unavailable"
 REASON_PATH = "path_classification_unavailable"
 
-MIGRATIONS_RE = re.compile(r"(?:^|/)migrations(?:/|$)", re.I)
+MIGRATIONS_RE = re.compile(r"(?:^|/)(?:[a-z0-9_]+_)?migrations(?:/|$)", re.I)
 IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 

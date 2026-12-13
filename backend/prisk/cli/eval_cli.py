@@ -20,6 +20,7 @@ from ..evaluation.runner import (
     run_distribution_audit,
     run_empirical_aggregation,
     run_preset_comparison,
+    run_v2_validation_report,
     sample_github_prs,
     sync_exclusion_list,
 )
@@ -41,6 +42,22 @@ def _parse_windows(raw_windows: list[str] | None) -> list[tuple[str, str]] | Non
             raise ValueError(f"时间窗口起止日期不能为空: {item}")
         parsed.append((start.strip(), end.strip()))
     return parsed
+
+
+def _parse_local_repos(raw_items: list[str] | None) -> dict[str, Path] | None:
+    if not raw_items:
+        return None
+    mapping: dict[str, Path] = {}
+    for item in raw_items:
+        if "=" not in item:
+            raise ValueError(f"--local-repo 参数格式必须为 owner/repo=PATH: {item}")
+        repo_name, repo_path = item.split("=", 1)
+        repo_name = repo_name.strip()
+        repo_path = repo_path.strip()
+        if not repo_name or not repo_path:
+            raise ValueError(f"--local-repo 参数不能为空: {item}")
+        mapping[repo_name] = Path(repo_path)
+    return mapping
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -81,6 +98,9 @@ def build_parser() -> argparse.ArgumentParser:
     batch_parser.add_argument("--output", required=True, type=Path, help="输出精简 prisk.branch-report.v2 JSONL 路径")
     batch_parser.add_argument("--preset", choices=sorted(PRESETS), default="balanced", help="批跑使用的命名预设（默认 balanced）")
     batch_parser.add_argument("--config", type=Path, help="可选自定义配置 JSON 覆盖")
+    batch_parser.add_argument("--local-repo", action="append", help="可选本地 Git 克隆映射 owner/repo=PATH（支持 --bare，可重复）")
+    batch_parser.add_argument("--project-config", type=Path, help="可选 .prisk.toml 项目配置文件（如 A/B 消融配置）")
+    batch_parser.add_argument("--disable-cross-file-resolution", action="store_true", help="禁用跨文件基类追踪（仅单文件基线，用于 A/B 盲区消融）")
     batch_parser.add_argument("--no-resume", action="store_true", help="禁用断点续跑，强制全量重跑")
     batch_parser.add_argument("--exclusion", type=Path, help="可选自定义 exclusion-list.json 路径")
 
@@ -124,12 +144,21 @@ def build_parser() -> argparse.ArgumentParser:
     dist_parser.add_argument("--json-output", type=Path, help="输出 JSON 审计报告路径")
     dist_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 审计报告路径")
 
-    bundle_parser = subparsers.add_parser("build-samples", help="构建含行级 Diff 与 24 条研究规则原始命中的交互式冻结样本包（.jsonl / .jsonl.gz）")
+    bundle_parser = subparsers.add_parser("build-samples", help="构建含行级 Diff 与全量活跃规则原始命中的交互式体验样本包（.jsonl / .jsonl.gz）")
     bundle_parser.add_argument("datasets", nargs="+", type=Path, help="一个或多个隔离样本 JSONL/JSON 路径")
     bundle_parser.add_argument("--output", required=True, type=Path, help="输出样本包路径（推荐 .jsonl.gz）")
     bundle_parser.add_argument("--max-hunk-lines", type=int, default=600, help="单文件最大保留 Diff 行数（默认 600）")
+    bundle_parser.add_argument("--local-repo", action="append", help="可选本地 Git 克隆映射 owner/repo=PATH（支持 --bare，可重复）")
+    bundle_parser.add_argument("--project-config", type=Path, help="可选 .prisk.toml 项目配置文件")
     bundle_parser.add_argument("--no-resume", action="store_true", help="禁用断点续跑，强制全量重建")
     bundle_parser.add_argument("--exclusion", type=Path, help="可选自定义 exclusion-list.json 路径")
+
+    v2_parser = subparsers.add_parser("v2-report", help="生成 v2.0 多 DRF 仓实证简报（盲区压降 A/B、36 规则分布、4 预设区分度）")
+    v2_parser.add_argument("--reports", required=True, type=Path, help="默认零配置批跑报告 JSONL 路径")
+    v2_parser.add_argument("--single-file-reports", type=Path, help="可选单文件基线 (max_depth=0) 批跑报告 JSONL 路径")
+    v2_parser.add_argument("--json-output", type=Path, help="输出 JSON 实证简报路径")
+    v2_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 实证简报路径")
+    v2_parser.add_argument("--hit-slices-output", type=Path, help="可选真实 Hit 切片透明审阅清单 Markdown 路径")
 
     return parser
 
@@ -200,6 +229,9 @@ def _handle_command(args: argparse.Namespace, *, gh_runner: GhRunner | None = No
             config_path=args.config,
             resume=not args.no_resume,
             gh_runner=gh_runner,
+            local_repos=_parse_local_repos(args.local_repo),
+            project_config_path=args.project_config,
+            disable_cross_file_resolution=args.disable_cross_file_resolution,
             exclusion_json_path=args.exclusion,
         )
         return 0, summary
@@ -299,9 +331,31 @@ def _handle_command(args: argparse.Namespace, *, gh_runner: GhRunner | None = No
             max_hunk_lines_per_file=args.max_hunk_lines,
             resume=not args.no_resume,
             gh_runner=gh_runner,
+            local_repos=_parse_local_repos(args.local_repo),
+            project_config_path=args.project_config,
             exclusion_json_path=args.exclusion,
         )
         return 0, summary
+
+    if args.command == "v2-report":
+        report = run_v2_validation_report(
+            args.reports,
+            single_file_reports_path=args.single_file_reports,
+            json_output=args.json_output,
+            markdown_output=args.markdown_output,
+            hit_slices_output=args.hit_slices_output,
+        )
+        return 0, {
+            "schema_version": report["schema_version"],
+            "total_prs": report["total_prs"],
+            "ok_prs": report["ok_prs"],
+            "triggered_rule_count": report["triggered_rule_count"],
+            "active_rule_count": report["active_rule_count"],
+            "ab_overall": (report["framework_resolution"].get("ab_vs_single_file") or {}).get("overall"),
+            "json_output": str(args.json_output) if args.json_output else None,
+            "markdown_output": str(args.markdown_output) if args.markdown_output else None,
+            "hit_slices_output": str(args.hit_slices_output) if args.hit_slices_output else None,
+        }
 
     raise ValueError(f"未知子命令: {args.command}")
 

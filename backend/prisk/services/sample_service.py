@@ -1,4 +1,4 @@
-"""Interactive frozen sample bundle service serving the 48 real NetBox PRs."""
+"""Interactive multi-repo curated DRF sample bundle service."""
 
 from __future__ import annotations
 
@@ -30,17 +30,23 @@ _LEVEL_RANK = {"high": 0, "medium": 1, "low": 2}
 
 
 class SampleBundleData:
-    """Serve frozen NetBox PRs with full diffs, three-state outcomes, and live rescoring."""
+    """Serve curated multi-repo DRF PRs with full diffs, 36-rule three-state outcomes, and live rescoring."""
 
     def __init__(self, bundle_path: Path, *, default_preset: str = DEFAULT_PRESET) -> None:
         self.bundle_path = bundle_path
         self.default_preset = default_preset
         raw_records = load_jsonl(bundle_path)
-        self.records: dict[int, dict[str, Any]] = {
-            int(item["pr_number"]): item
-            for item in raw_records
-            if isinstance(item, dict) and isinstance(item.get("pr_number"), int)
-        }
+        records: dict[int, dict[str, Any]] = {}
+        for item in raw_records:
+            if not isinstance(item, dict) or not isinstance(item.get("pr_number"), int):
+                continue
+            pr_num = int(item["pr_number"])
+            if pr_num in records:
+                prev_repo = records[pr_num].get("repo")
+                curr_repo = item.get("repo")
+                raise ValueError(f"样本包存在冲突的 PR 编号 #{pr_num}: {prev_repo} vs {curr_repo}")
+            records[pr_num] = item
+        self.records = records
 
     def pr_numbers(self) -> list[int]:
         return sorted(self.records)
@@ -156,7 +162,7 @@ class SampleBundleData:
                 "diff_reused": True,
                 "ast_reused": True,
                 "rules_reused": rules_reused,
-                "cache_key": f"netbox-sample:pr_{pr_number}",
+                "cache_key": f"drf-sample:pr_{pr_number}",
             },
             "config_snapshot": config_snapshot,
             "status": record.get("status", "ok"),
@@ -165,7 +171,7 @@ class SampleBundleData:
             "track": record.get("track"),
             "cohort": record.get("cohort"),
             "title": record.get("title") or f"Pull Request #{pr_number}",
-            "author": record.get("author") or "NetBox contributor",
+            "author": record.get("author") or "Open-source contributor",
             "url": record.get("url"),
             "merged_at": record.get("merged_at"),
             "base_sha": record.get("base_sha"),
@@ -196,7 +202,7 @@ class SampleBundleData:
             "rule_outcome_availability": "recorded",
             "limitations": [
                 "分数用于排列人工复核优先级，不是缺陷概率或安全结论。",
-                "默认采用均衡基线预设（36 条活跃规则，离线冻结样本复用其预录的 24 条规则结果），可随时切换预设或微调权重并实时重算。",
+                "默认采用均衡全量基线预设（全量预录 36 条活跃规则与零配置基类解析快照），可随时切换 4 套 DRF 预设或微调权重与阈值并实时重算。",
                 "规则命中仅表示对应静态结构值得人工复核，需结合业务上下文确认。",
                 "未发现仅表示该规则在适用上下文中完整执行且未命中；无法分析（Unanalyzed）不是通过，也不表示代码安全。",
             ],
@@ -215,6 +221,7 @@ class SampleBundleData:
         ok_analyses = [item for item in analyses if item["status"] == "ok"]
         level_counts = Counter(item["risk_level"] for item in ok_analyses)
         cohort_counts = Counter(str(item.get("cohort") or "unknown") for item in ok_analyses)
+        repo_counts = Counter(str(item.get("repo") or "unknown") for item in ok_analyses)
         hit_count = sum(item["summary"]["finding_count"] > 0 for item in ok_analyses)
         gatekeeper_count = sum(bool(item["score_basis"].get("gatekeeper_lift")) for item in ok_analyses)
 
@@ -248,7 +255,7 @@ class SampleBundleData:
 
         return {
             "schema_version": SAMPLE_DATASET_SCHEMA_VERSION,
-            "sample_source": "netbox-48",
+            "sample_source": "drf-multi-repo-v2",
             "default_preset": config_snapshot["preset"],
             "default_pr_number": default_pr,
             "config_snapshot": config_snapshot,
@@ -261,6 +268,7 @@ class SampleBundleData:
                 "levels": {lv: level_counts.get(lv, 0) for lv in ("high", "medium", "low")},
                 "gatekeeper_lift_prs": gatekeeper_count,
                 "cohorts": dict(sorted(cohort_counts.items())),
+                "repos": dict(sorted(repo_counts.items())),
             },
             "rules": self.catalog(),
             "prs": prs,

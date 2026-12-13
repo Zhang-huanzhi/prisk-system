@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ...adapters.git_client import ProjectError
-from ...paths import netbox_samples_path
+from ...paths import default_samples_path
 from ...services.analysis_cache import AnalysisSnapshotCache
 from ...services.project_service import ProjectRegistry
 from ...services.sample_service import SampleBundleData
@@ -27,7 +27,7 @@ APP_VERSION = "2.0.0"
 OPENAPI_TAGS: list[dict[str, str]] = [
     {"name": "system", "description": "服务健康检查与三级快照缓存管理"},
     {"name": "config", "description": "4 套 DRF 场景预设与 36 条活跃研究规则单一事实源目录"},
-    {"name": "samples", "description": "随仓 48 条冻结 NetBox PR 交互体验样本与实时重算"},
+    {"name": "samples", "description": "随仓 36 条多仓精选 DRF 体验样本与实时重算"},
     {"name": "projects", "description": "本地 Git 工作树只读登记与分支枚举"},
     {"name": "analysis", "description": "本地 Git 分支三点 Diff 结构化审计与局部重跑"},
     {"name": "reports", "description": "带固化配置快照的 Markdown / JSON 报告导出"},
@@ -145,7 +145,7 @@ def create_default_app() -> FastAPI:
     disable_samples = os.environ.get("PRISK_DISABLE_SAMPLES", "").strip().lower() in {"1", "true", "yes"}
     if not disable_samples:
         configured = os.environ.get("PRISK_SAMPLES_PATH", "").strip()
-        sample_path = Path(configured) if configured else netbox_samples_path()
+        sample_path = Path(configured) if configured else default_samples_path()
         if sample_path.is_file():
             bundle = SampleBundleData(sample_path)
     return create_app(sample_bundle=bundle)

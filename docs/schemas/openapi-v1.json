@@ -1980,6 +1980,13 @@
             "title": "Records",
             "type": "integer"
           },
+          "repos": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Repos",
+            "type": "object"
+          },
           "with_findings": {
             "title": "With Findings",
             "type": "integer"
@@ -3122,7 +3129,7 @@
             "description": "依赖资源不可用（例如未加载冻结样本包）"
           }
         },
-        "summary": "列出随仓冻结 NetBox 体验样本集",
+        "summary": "列出随仓多仓精选 DRF 体验样本集",
         "tags": [
           "samples"
         ]
@@ -3331,7 +3338,7 @@
       "name": "config"
     },
     {
-      "description": "随仓 48 条冻结 NetBox PR 交互体验样本与实时重算",
+      "description": "随仓 36 条多仓精选 DRF 体验样本与实时重算",
       "name": "samples"
     },
     {

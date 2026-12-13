@@ -1,6 +1,6 @@
 # 规则说明卡片：`api.drf_pagination_disabled`
 
-> 本卡片同时服务于工程登记和研究追溯。生命周期为 `implemented`（Task 044 接入检测器与闭集黄金测试）；未经过独立大规模真实 PR 实证前不标 `validated`。
+> 本卡片同时服务于工程登记和研究追溯。生命周期为 `validated`（Task 044 接入检测器与闭集黄金测试；Task 046 在 240 条隔离 DRF PR 上达成 0 误报，并在 DefectDojo 与 InvenTree 6 笔真实历史提交中完成真阳性切片实证）。
 
 ## 1. 基础信息
 
@@ -10,7 +10,7 @@
 | 规则名称 | DRF 列表视图显式关闭分页 |
 | 版本 | `v1` |
 | 规则阵营 | `backend_contract` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 ## 2. 分类标签

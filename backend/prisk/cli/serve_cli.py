@@ -17,7 +17,7 @@ from typing import Any
 import uvicorn
 
 from ..adapters.api import create_app
-from ..paths import netbox_samples_path, project_root
+from ..paths import default_samples_path, project_root
 from ..services.sample_service import SampleBundleData
 
 
@@ -30,7 +30,7 @@ def configure_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser
         "--samples",
         type=Path,
         default=None,
-        help="可选冻结样本包路径（.jsonl / .jsonl.gz）；默认自动加载随仓 48 条 NetBox 样本",
+        help="可选离线体验样本包路径（.jsonl / .jsonl.gz）；默认自动加载随仓多仓精选 DRF 样本",
     )
     parser.add_argument(
         "--no-samples",
@@ -82,7 +82,7 @@ def _resolve_sample_path(samples: Path | None, *, no_samples: bool) -> Path | No
         if not samples.is_file():
             raise FileNotFoundError(f"样本包文件不存在: {samples}")
         return samples
-    default_path = netbox_samples_path()
+    default_path = default_samples_path()
     return default_path if default_path.is_file() else None
 
 

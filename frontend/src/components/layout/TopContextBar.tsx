@@ -117,7 +117,7 @@ export function TopContextBar({
                 : "text-[#59636e] hover:bg-[#f6f8fa] hover:text-[#1f2328]"
             }`}
           >
-            <ListFilter size={13} /> NetBox 样本 ({sampleCount})
+            <ListFilter size={13} /> DRF 样本 ({sampleCount})
           </button>
         </div>
       </div>

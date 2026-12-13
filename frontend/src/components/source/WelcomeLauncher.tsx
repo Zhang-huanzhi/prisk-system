@@ -51,7 +51,8 @@ export function WelcomeLauncher({
   onBrowseSamples,
 }: Props) {
   const branches = project?.branches ?? [];
-  const sampleCount = dataset?.counts.analyzable ?? 48;
+  const sampleCount = dataset?.counts.analyzable ?? 36;
+  const repoEntries = Object.entries(dataset?.counts.repos ?? {});
   const highCount = dataset?.counts.levels.high ?? 0;
   const medCount = dataset?.counts.levels.medium ?? 0;
   const lowCount = dataset?.counts.levels.low ?? 0;
@@ -213,7 +214,7 @@ export function WelcomeLauncher({
             )}
           </section>
 
-          {/* Right Card: Built-in 48 NetBox Real PR Samples */}
+          {/* Right Card: Built-in Multi-Repo Curated DRF Real PR Samples */}
           <section className="flex flex-col justify-between rounded-lg border border-[#d0d7de] bg-white p-5 shadow-2xs">
             <div>
               <div className="mb-4 flex items-center gap-2.5">
@@ -221,14 +222,27 @@ export function WelcomeLauncher({
                   <FileText size={18} />
                 </span>
                 <div>
-                  <h2 className="text-base font-semibold text-[#1f2328]">冻结 NetBox 真实样本</h2>
-                  <p className="text-xs text-[#59636e]">离线内置 {sampleCount} 条已验证 PR，开箱即用</p>
+                  <h2 className="text-base font-semibold text-[#1f2328]">多仓精选 DRF 体验样本</h2>
+                  <p className="text-xs text-[#59636e]">离线内置 {sampleCount} 条跨仓真实 PR，开箱即用</p>
                 </div>
               </div>
 
               <p className="text-[13px] leading-relaxed text-[#59636e]">
-                包含完整的行级 Diff、预录 24 条研究规则三态记录与 Gatekeeper 一票抬升样本，支持实时切换 4 套 DRF 场景预设与行内风险批注体验（本地分支审计完整运行全部 {dataset?.rules.length ?? 36} 条规则）。
+                覆盖 NetBox、DefectDojo 与 InvenTree 三个开源 DRF 仓库的迁移、鉴权、Serializer、路由与低危对照 PR，完整预录 {dataset?.rules.length ?? 36} 条活跃规则三态终态与零配置基类解析诊断，支持实时切换 4 套 DRF 场景预设。
               </p>
+
+              {repoEntries.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {repoEntries.map(([repoName, count]) => (
+                    <span
+                      key={repoName}
+                      className="rounded-full border border-[#d0d7de] bg-[#f6f8fa] px-2 py-0.5 font-mono text-[11px] text-[#59636e]"
+                    >
+                      {repoName.split("/").pop()} · {count}
+                    </span>
+                  ))}
+                </div>
+              )}
 
               {dataset && (
                 <div className="mt-4 grid grid-cols-3 gap-2 text-center">

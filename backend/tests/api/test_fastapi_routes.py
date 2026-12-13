@@ -72,7 +72,7 @@ class FastApiContractTests(unittest.TestCase):
         self.assertEqual(health["status"], "ok")
         self.assertEqual(health["version"], "2.0.0")
         self.assertEqual(health["api_version"], "v1")
-        self.assertEqual(health["samples_loaded"], 48)
+        self.assertEqual(health["samples_loaded"], 36)
 
         r_presets = self.client.get("/api/v1/config/presets")
         self.assertEqual(r_presets.status_code, 200)
@@ -123,7 +123,10 @@ class FastApiContractTests(unittest.TestCase):
         r_list = self.client.get("/api/v1/samples")
         self.assertEqual(r_list.status_code, 200)
         ds = r_list.json()
-        self.assertEqual(ds["counts"]["analyzable"], 48)
+        self.assertEqual(ds["counts"]["analyzable"], 36)
+        self.assertEqual(len(ds["counts"]["repos"]), 3)
+        default_pr = ds["default_pr_number"]
+        self.assertIsNotNone(default_pr)
 
         r_sec = self.client.get(f"/api/v1/samples?preset={PRESET_SECURITY_FOCUS}")
         self.assertEqual(r_sec.status_code, 200)
@@ -132,17 +135,17 @@ class FastApiContractTests(unittest.TestCase):
         r_bad = self.client.get("/api/v1/samples?preset=nonexistent")
         self._assert_unified_error(r_bad, expected_status=400, expected_code="invalid_request")
 
-        r_pr = self.client.get("/api/v1/samples/9615")
+        r_pr = self.client.get(f"/api/v1/samples/{default_pr}")
         self.assertEqual(r_pr.status_code, 200)
         report = r_pr.json()
-        self.assertEqual(report["pr_number"], 9615)
-        self.assertEqual(len(report["rule_outcomes"]), 24)
+        self.assertEqual(report["pr_number"], default_pr)
+        self.assertEqual(len(report["rule_outcomes"]), 36)
 
         r_missing = self.client.get("/api/v1/samples/999999")
         self._assert_unified_error(r_missing, expected_status=404, expected_code="not_found")
 
         r_re = self.client.post(
-            "/api/v1/samples/9615/analyze",
+            f"/api/v1/samples/{default_pr}/analyze",
             json={"config": {"preset": PRESET_RELEASE_MIGRATION}},
         )
         self.assertEqual(r_re.status_code, 200)

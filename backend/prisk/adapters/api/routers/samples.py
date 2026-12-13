@@ -1,4 +1,4 @@
-"""Frozen 48-PR NetBox sample dataset routes under /api/v1/samples."""
+"""Curated multi-repo DRF sample dataset routes under /api/v1/samples."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def _require_samples(state: AppState) -> Any:
 
 @router.get(
     "",
-    summary="列出随仓冻结 NetBox 体验样本集",
+    summary="列出随仓多仓精选 DRF 体验样本集",
     response_model=SampleDatasetResponse,
     responses=error_responses(400, 500, 503),
 )

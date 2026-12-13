@@ -10,6 +10,7 @@ from ..ast.framework_bases import (
     NATIVE_SERIALIZER_BASES,
     classify_class_framework_bases,
 )
+from ..diff.path_classifier import classify_collaboration_path
 from .base import (
     REASON_DETAILS as _REASON_DETAILS,
     REASON_FRAMEWORK as _REASON_FRAMEWORK,
@@ -34,6 +35,16 @@ DRF_AUTH_EXTRA_RULE_IDS: frozenset[str] = frozenset({
     THROTTLE_BYPASSED_ID,
     SERIALIZER_READONLY_RELAXED_ID,
 })
+
+_INHERENTLY_READ_ONLY_SERIALIZER_FIELDS: frozenset[str] = frozenset({
+    "ReadOnlyField",
+    "SerializerMethodField",
+    "HiddenField",
+})
+
+
+def _is_test_file(file_item: dict[str, Any], path: str) -> bool:
+    return file_item.get("role") == "test" or classify_collaboration_path(path) == "test"
 
 
 def extract_action_keyword_expr(
@@ -125,6 +136,8 @@ def _collect_empty_policy(
     if rule_id not in enabled:
         return [], [], {}
     path = _path(file_item)
+    if _is_test_file(file_item, path):
+        return [], [], {"examined": 0, "gaps": []}
     findings: list[dict[str, Any]] = []
     gaps: list[dict[str, str]] = []
     examined = 0
@@ -277,6 +290,8 @@ def _field_read_only_state(segment: str, *, truncated: bool) -> dict[str, Any]:
             if isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, bool):
                 return {"status": "ready", "read_only": kw.value.value}
             return {"status": "unsupported"}
+    if _expr_last_segment(value.func) in _INHERENTLY_READ_ONLY_SERIALIZER_FIELDS:
+        return {"status": "ready", "read_only": True}
     return {"status": "ready", "read_only": False}
 
 

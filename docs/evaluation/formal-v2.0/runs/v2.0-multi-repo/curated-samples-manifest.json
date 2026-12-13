@@ -1,0 +1,531 @@
+{
+  "schema_version": "prisk.eval.curated-samples.v2",
+  "total_prs": 36,
+  "by_repo": {
+    "netbox-community/netbox": 12,
+    "DefectDojo/django-DefectDojo": 12,
+    "inventree/InvenTree": 12
+  },
+  "unique_rules_covered": [
+    "api.django_url_pattern_changed",
+    "api.drf_public_parameter_added",
+    "api.drf_public_parameter_removed",
+    "api.drf_serializer_fields_all_exposed",
+    "api.drf_viewset_action_changed",
+    "auth.django_csrf_exempt_added",
+    "auth.drf_permission_decorator_removed",
+    "auth.drf_queryset_scope_tighten_bypassed",
+    "code.bare_exception",
+    "code.deep_control_flow",
+    "code.global_mutable_state",
+    "code.http_request_without_timeout",
+    "code.mutable_default_argument",
+    "code.swallowed_exception",
+    "code.unmanaged_open",
+    "data.django_destructive_migration",
+    "data.django_field_rename_without_db_column",
+    "data.django_irreversible_migration",
+    "data.django_non_null_constraint_tightened",
+    "data.django_raw_sql_execution",
+    "data.django_signal_receiver_leak",
+    "data.django_unique_constraint_added",
+    "workflow.test_collaboration_gap"
+  ],
+  "items": [
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 22692,
+      "cohort": "netbox_targeted",
+      "title": "#20285 - Support multiple protocols per application service via port mappings",
+      "balanced_score": 63,
+      "balanced_risk_level": "high",
+      "gatekeeper_lift": true,
+      "auto_resolved_classes": 4,
+      "matched_rules": [
+        "data.django_destructive_migration",
+        "data.django_irreversible_migration",
+        "data.django_raw_sql_execution"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 19939,
+      "cohort": "netbox_random",
+      "title": "Closes #19924: Record model features on ObjectType",
+      "balanced_score": 53,
+      "balanced_risk_level": "high",
+      "gatekeeper_lift": true,
+      "auto_resolved_classes": 13,
+      "matched_rules": [
+        "code.swallowed_exception",
+        "data.django_destructive_migration",
+        "data.django_signal_receiver_leak"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 5924,
+      "cohort": "netbox_random",
+      "title": "Fixes #5913: Improve change logging",
+      "balanced_score": 49,
+      "balanced_risk_level": "medium",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 6,
+      "matched_rules": [
+        "api.drf_public_parameter_removed",
+        "api.drf_viewset_action_changed",
+        "code.deep_control_flow"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 10676,
+      "cohort": "netbox_targeted",
+      "title": "Closes #10560: New global search",
+      "balanced_score": 49,
+      "balanced_risk_level": "medium",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 1,
+      "matched_rules": [
+        "code.global_mutable_state",
+        "data.django_raw_sql_execution",
+        "data.django_signal_receiver_leak"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 6011,
+      "cohort": "netbox_random",
+      "title": "Closes #5986: Introduce the cloud model",
+      "balanced_score": 39,
+      "balanced_risk_level": "medium",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 10,
+      "matched_rules": [
+        "data.django_signal_receiver_leak",
+        "data.django_unique_constraint_added"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 19908,
+      "cohort": "netbox_random",
+      "title": "Closes #19713: Enable recording user messages in the change log",
+      "balanced_score": 34,
+      "balanced_risk_level": "medium",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 2,
+      "matched_rules": [
+        "code.deep_control_flow",
+        "data.django_non_null_constraint_tightened"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 19815,
+      "cohort": "netbox_random",
+      "title": "Closes #18349: Replace houskeeping management command with a system job",
+      "balanced_score": 28,
+      "balanced_risk_level": "low",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 0,
+      "matched_rules": [
+        "code.http_request_without_timeout"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 6062,
+      "cohort": "netbox_random",
+      "title": "Closes #5971: Dedicated views for organizational models",
+      "balanced_score": 22,
+      "balanced_risk_level": "low",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 16,
+      "matched_rules": [
+        "api.django_url_pattern_changed"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 22452,
+      "cohort": "netbox_targeted",
+      "title": "Closes #21992: Enable background job support for REST API bulk requests",
+      "balanced_score": 22,
+      "balanced_risk_level": "low",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 1,
+      "matched_rules": [
+        "api.drf_viewset_action_changed"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 18911,
+      "cohort": "netbox_targeted",
+      "title": "Fixes #17443: Adds ExportTemplate.file_name field",
+      "balanced_score": 22,
+      "balanced_risk_level": "low",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 1,
+      "matched_rules": [
+        "data.django_non_null_constraint_tightened"
+      ]
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 5992,
+      "cohort": "netbox_random",
+      "title": "Closes #5981: Add display field to all REST API serializers",
+      "balanced_score": 0,
+      "balanced_risk_level": "low",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 140,
+      "matched_rules": []
+    },
+    {
+      "repo": "netbox-community/netbox",
+      "pr_number": 5930,
+      "cohort": "netbox_random",
+      "title": "Closes #1519: Enable parent assignment for interfaces",
+      "balanced_score": 0,
+      "balanced_risk_level": "low",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 12,
+      "matched_rules": []
+    },
+    {
+      "repo": "DefectDojo/django-DefectDojo",
+      "pr_number": 4188,
+      "cohort": "defectdojo_targeted",
+      "title": "Add full support for using ports and userinfo in endpoints",
+      "balanced_score": 71,
+      "balanced_risk_level": "high",
+      "gatekeeper_lift": true,
+      "auto_resolved_classes": 1,
+      "matched_rules": [
+        "code.deep_control_flow",
+        "code.swallowed_exception",
+        "data.django_destructive_migration",
+        "data.django_field_rename_without_db_column",
+        "data.django_irreversible_migration"
+      ]
+    },
+    {
+      "repo": "DefectDojo/django-DefectDojo",
+      "pr_number": 3529,
+      "cohort": "defectdojo_random",
+      "title": "risk acceptance: enhance!",
+      "balanced_score": 60,
+      "balanced_risk_level": "high",
+      "gatekeeper_lift": true,
+      "auto_resolved_classes": 2,
+      "matched_rules": [
+        "code.deep_control_flow",
+        "code.global_mutable_state",
+        "code.unmanaged_open",
+        "data.django_destructive_migration"
+      ]
+    },
+    {
+      "repo": "DefectDojo/django-DefectDojo",
+      "pr_number": 6193,
+      "cohort": "defectdojo_random",
+      "title": "Endpoint_Status: Optimize DB (remove redundancy)",
+      "balanced_score": 49,
+      "balanced_risk_level": "high",
+      "gatekeeper_lift": true,
+      "auto_resolved_classes": 0,
+      "matched_rules": [
+        "data.django_destructive_migration",
+        "data.django_field_rename_without_db_column"
+      ]
+    },
+    {
+      "repo": "DefectDojo/django-DefectDojo",
+      "pr_number": 3566,
+      "cohort": "defectdojo_random",
+      "title": "Add Arbitrary File Uploads",
+      "balanced_score": 60,
+      "balanced_risk_level": "medium",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 2,
+      "matched_rules": [
+        "api.drf_serializer_fields_all_exposed",
+        "api.drf_viewset_action_changed",
+        "code.global_mutable_state",
+        "code.unmanaged_open"
+      ]
+    },
+    {
+      "repo": "DefectDojo/django-DefectDojo",
+      "pr_number": 9112,
+      "cohort": "defectdojo_random",
+      "title": "API: Add Announcements",
+      "balanced_score": 49,
+      "balanced_risk_level": "medium",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 1,
+      "matched_rules": [
+        "api.drf_serializer_fields_all_exposed",
+        "code.mutable_default_argument",
+        "data.django_signal_receiver_leak"
+      ]
+    },
+    {
+      "repo": "DefectDojo/django-DefectDojo",
+      "pr_number": 3757,
+      "cohort": "defectdojo_targeted",
+      "title": "AuthZv2.0: Object-based authorization (1st pull request)",
+      "balanced_score": 44,
+      "balanced_risk_level": "medium",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 0,
+      "matched_rules": [
+        "api.drf_public_parameter_removed",
+        "auth.drf_permission_decorator_removed"
+      ]
+    },
+    {
+      "repo": "DefectDojo/django-DefectDojo",
+      "pr_number": 10543,
+      "cohort": "defectdojo_targeted",
+      "title": "API: Convert `get_filterset` calls to `get_queryset`",
+      "balanced_score": 34,
+      "balanced_risk_level": "medium",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 16,
+      "matched_rules": [
+        "auth.drf_queryset_scope_tighten_bypassed",
+        "workflow.test_collaboration_gap"
+      ]
+    },
+    {
+      "repo": "DefectDojo/django-DefectDojo",
+      "pr_number": 3562,
+      "cohort": "defectdojo_random",
+      "title": "system settings through apiv2",
+      "balanced_score": 34,
+      "balanced_risk_level": "medium",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 1,
+      "matched_rules": [
+        "api.drf_serializer_fields_all_exposed",
+        "workflow.test_collaboration_gap"
+      ]
+    },
+    {
+      "repo": "DefectDojo/django-DefectDojo",
+      "pr_number": 3608,
+      "cohort": "defectdojo_random",
+      "title": "APIv1: disable by default",
+      "balanced_score": 28,
+      "balanced_risk_level": "low",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 0,
+      "matched_rules": [
+        "auth.django_csrf_exempt_added"
+      ]
+    },
+    {
+      "repo": "DefectDojo/django-DefectDojo",
+      "pr_number": 14553,
+      "cohort": "defectdojo_targeted",
+      "title": "Fix import-languages 500 errors and optimize DB performance",
+      "balanced_score": 28,
+      "balanced_risk_level": "low",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 0,
+      "matched_rules": [
+        "data.django_unique_constraint_added"
+      ]
+    },
+    {
+      "repo": "DefectDojo/django-DefectDojo",
+      "pr_number": 9108,
+      "cohort": "defectdojo_random",
+      "title": "API: removal of drf_yasg (OpenAPI 2.0 Swagger)",
+      "balanced_score": 0,
+      "balanced_risk_level": "low",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 11,
+      "matched_rules": []
+    },
+    {
+      "repo": "DefectDojo/django-DefectDojo",
+      "pr_number": 12711,
+      "cohort": "defectdojo_random",
+      "title": "finding groups: filter by product if applicable",
+      "balanced_score": 0,
+      "balanced_risk_level": "low",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 0,
+      "matched_rules": []
+    },
+    {
+      "repo": "inventree/InvenTree",
+      "pr_number": 1417,
+      "cohort": "inventree_targeted",
+      "title": "Manufacturer Parts",
+      "balanced_score": 60,
+      "balanced_risk_level": "high",
+      "gatekeeper_lift": true,
+      "auto_resolved_classes": 3,
+      "matched_rules": [
+        "code.deep_control_flow",
+        "code.global_mutable_state",
+        "code.swallowed_exception",
+        "data.django_destructive_migration"
+      ]
+    },
+    {
+      "repo": "inventree/InvenTree",
+      "pr_number": 4732,
+      "cohort": "inventree_targeted",
+      "title": "[Feature] Company Addresses",
+      "balanced_score": 60,
+      "balanced_risk_level": "high",
+      "gatekeeper_lift": true,
+      "auto_resolved_classes": 7,
+      "matched_rules": [
+        "data.django_destructive_migration",
+        "data.django_signal_receiver_leak",
+        "data.django_unique_constraint_added"
+      ]
+    },
+    {
+      "repo": "inventree/InvenTree",
+      "pr_number": 9735,
+      "cohort": "inventree_random",
+      "title": "[Refactor] Notification plugins",
+      "balanced_score": 60,
+      "balanced_risk_level": "high",
+      "gatekeeper_lift": true,
+      "auto_resolved_classes": 0,
+      "matched_rules": [
+        "code.global_mutable_state",
+        "code.http_request_without_timeout",
+        "data.django_destructive_migration"
+      ]
+    },
+    {
+      "repo": "inventree/InvenTree",
+      "pr_number": 2890,
+      "cohort": "inventree_random",
+      "title": "Adds 'consumable' field to BomItem model",
+      "balanced_score": 34,
+      "balanced_risk_level": "high",
+      "gatekeeper_lift": true,
+      "auto_resolved_classes": 4,
+      "matched_rules": [
+        "data.django_destructive_migration"
+      ]
+    },
+    {
+      "repo": "inventree/InvenTree",
+      "pr_number": 1212,
+      "cohort": "inventree_random",
+      "title": "Label API",
+      "balanced_score": 53,
+      "balanced_risk_level": "medium",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 6,
+      "matched_rules": [
+        "code.bare_exception",
+        "code.swallowed_exception",
+        "data.django_unique_constraint_added"
+      ]
+    },
+    {
+      "repo": "inventree/InvenTree",
+      "pr_number": 3267,
+      "cohort": "inventree_random",
+      "title": "Reference fields",
+      "balanced_score": 49,
+      "balanced_risk_level": "medium",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 12,
+      "matched_rules": [
+        "api.drf_public_parameter_added",
+        "code.swallowed_exception",
+        "data.django_unique_constraint_added"
+      ]
+    },
+    {
+      "repo": "inventree/InvenTree",
+      "pr_number": 1292,
+      "cohort": "inventree_random",
+      "title": "BOM report",
+      "balanced_score": 34,
+      "balanced_risk_level": "medium",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 9,
+      "matched_rules": [
+        "code.bare_exception",
+        "code.deep_control_flow"
+      ]
+    },
+    {
+      "repo": "inventree/InvenTree",
+      "pr_number": 9914,
+      "cohort": "inventree_random",
+      "title": "Fix for URL redirect",
+      "balanced_score": 28,
+      "balanced_risk_level": "low",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 0,
+      "matched_rules": [
+        "api.django_url_pattern_changed",
+        "workflow.test_collaboration_gap"
+      ]
+    },
+    {
+      "repo": "inventree/InvenTree",
+      "pr_number": 6149,
+      "cohort": "inventree_random",
+      "title": "Add additional test fields",
+      "balanced_score": 22,
+      "balanced_risk_level": "low",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 2,
+      "matched_rules": [
+        "data.django_non_null_constraint_tightened"
+      ]
+    },
+    {
+      "repo": "inventree/InvenTree",
+      "pr_number": 3143,
+      "cohort": "inventree_targeted",
+      "title": "Refactor stock item test result form for API",
+      "balanced_score": 22,
+      "balanced_risk_level": "low",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 0,
+      "matched_rules": [
+        "api.django_url_pattern_changed"
+      ]
+    },
+    {
+      "repo": "inventree/InvenTree",
+      "pr_number": 4824,
+      "cohort": "inventree_random",
+      "title": "Machine integration",
+      "balanced_score": 0,
+      "balanced_risk_level": "low",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 12,
+      "matched_rules": []
+    },
+    {
+      "repo": "inventree/InvenTree",
+      "pr_number": 9236,
+      "cohort": "inventree_targeted",
+      "title": "Check for schema generation state when removing fields",
+      "balanced_score": 0,
+      "balanced_risk_level": "low",
+      "gatekeeper_lift": false,
+      "auto_resolved_classes": 6,
+      "matched_rules": []
+    }
+  ]
+}

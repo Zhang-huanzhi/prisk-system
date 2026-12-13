@@ -23,9 +23,12 @@ from ..ports import SourceAccessError, SourceLoader
 from .framework_bases import (
     NATIVE_FRAMEWORK_BASES,
     NON_FRAMEWORK_BUILTIN_BASES,
+    NON_TARGET_STANDARD_BASES,
+    UNAMBIGUOUS_NON_TARGET_BARE_BASES,
     aggregate_resolved_bases,
     dotted_parts,
     is_native_framework_module,
+    is_non_target_standard_module,
     last_segment,
     lookup_custom_base,
     strip_generic_args,
@@ -562,13 +565,23 @@ class BaseResolutionEngine:
                             "source": "native_import_alias" if orig_name != name else "native",
                             "chain": out_chain,
                         }
-                    if orig_name in NON_FRAMEWORK_BUILTIN_BASES:
+                    if orig_name in NON_FRAMEWORK_BUILTIN_BASES or orig_name in NON_TARGET_STANDARD_BASES:
                         return {
                             "status": "non_framework",
                             "last_segment": name,
                             "native_base": None,
                             "native_bases": [],
-                            "source": "builtin",
+                            "source": "standard_non_target" if orig_name in NON_TARGET_STANDARD_BASES else "builtin",
+                            "chain": list(chain),
+                        }
+                if binding.level == 0 and is_non_target_standard_module(binding.module):
+                    if orig_name in NON_TARGET_STANDARD_BASES or orig_name in NON_FRAMEWORK_BUILTIN_BASES:
+                        return {
+                            "status": "non_framework",
+                            "last_segment": name,
+                            "native_base": None,
+                            "native_bases": [],
+                            "source": "standard_non_target" if orig_name in NON_TARGET_STANDARD_BASES else "builtin",
                             "chain": list(chain),
                         }
 
@@ -636,13 +649,13 @@ class BaseResolutionEngine:
                 "source": "native",
                 "chain": list(chain),
             }
-        if name in NON_FRAMEWORK_BUILTIN_BASES:
+        if name in NON_FRAMEWORK_BUILTIN_BASES or name in UNAMBIGUOUS_NON_TARGET_BARE_BASES:
             return {
                 "status": "non_framework",
                 "last_segment": name,
                 "native_base": None,
                 "native_bases": [],
-                "source": "builtin",
+                "source": "standard_non_target" if name in UNAMBIGUOUS_NON_TARGET_BARE_BASES else "builtin",
                 "chain": list(chain),
             }
         detail = "wildcard_import" if summary.wildcard_modules else "unresolved_name"
@@ -706,13 +719,23 @@ class BaseResolutionEngine:
                         "source": "native",
                         "chain": out_chain,
                     }
-                if tail in NON_FRAMEWORK_BUILTIN_BASES:
+                if tail in NON_FRAMEWORK_BUILTIN_BASES or tail in NON_TARGET_STANDARD_BASES:
                     return {
                         "status": "non_framework",
                         "last_segment": tail,
                         "native_base": None,
                         "native_bases": [],
-                        "source": "builtin",
+                        "source": "standard_non_target" if tail in NON_TARGET_STANDARD_BASES else "builtin",
+                        "chain": list(chain),
+                    }
+            if target_level == 0 and is_non_target_standard_module(target_module):
+                if tail in NON_TARGET_STANDARD_BASES or tail in NON_FRAMEWORK_BUILTIN_BASES:
+                    return {
+                        "status": "non_framework",
+                        "last_segment": tail,
+                        "native_base": None,
+                        "native_bases": [],
+                        "source": "standard_non_target" if tail in NON_TARGET_STANDARD_BASES else "builtin",
                         "chain": list(chain),
                     }
 
@@ -757,13 +780,13 @@ class BaseResolutionEngine:
                 "source": "native",
                 "chain": list(chain),
             }
-        if tail in NON_FRAMEWORK_BUILTIN_BASES:
+        if tail in NON_FRAMEWORK_BUILTIN_BASES or tail in UNAMBIGUOUS_NON_TARGET_BARE_BASES:
             return {
                 "status": "non_framework",
                 "last_segment": tail,
                 "native_base": None,
                 "native_bases": [],
-                "source": "builtin",
+                "source": "standard_non_target" if tail in UNAMBIGUOUS_NON_TARGET_BARE_BASES else "builtin",
                 "chain": list(chain),
             }
         return {

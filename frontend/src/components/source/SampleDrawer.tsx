@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
-import { cohortLabel, DOMAIN_LABELS } from "@/lib/formatters";
+import { cohortLabel, DOMAIN_LABELS, shortRepoName } from "@/lib/formatters";
 import type { PresetItem, SampleDataset, SamplePRItem } from "@/types/audit";
 import { GatekeeperPill, RiskPill } from "@/components/shared/Badges";
 
@@ -31,20 +31,28 @@ export function SampleDrawer({
 }: Props) {
   const [search, setSearch] = useState("");
   const [riskFilter, setRiskFilter] = useState("all");
-  const [cohortFilter, setCohortFilter] = useState("all");
+  const [repoFilter, setRepoFilter] = useState("all");
   const [domainFilter, setDomainFilter] = useState("all");
+
+  const availableRepos = useMemo(() => {
+    const repos = new Set<string>();
+    for (const item of dataset?.prs ?? []) {
+      if (item.status === "ok" && item.repo) repos.add(item.repo);
+    }
+    return Array.from(repos).sort();
+  }, [dataset]);
 
   const filteredPrs = useMemo(
     () =>
       (dataset?.prs ?? []).filter((item) => {
         if (item.status !== "ok") return false;
         if (riskFilter !== "all" && item.risk_level !== riskFilter) return false;
-        if (cohortFilter !== "all" && item.cohort !== cohortFilter) return false;
+        if (repoFilter !== "all" && item.repo !== repoFilter) return false;
         if (domainFilter !== "all" && !item.domains.includes(domainFilter)) return false;
-        const hay = `${item.pr_number} ${item.title} ${item.author ?? ""} ${item.cohort ?? ""}`.toLowerCase();
+        const hay = `${item.pr_number} ${item.repo ?? ""} ${item.title} ${item.author ?? ""} ${item.cohort ?? ""}`.toLowerCase();
         return hay.includes(search.toLowerCase());
       }),
-    [dataset, riskFilter, cohortFilter, domainFilter, search],
+    [dataset, riskFilter, repoFilter, domainFilter, search],
   );
 
   if (!open) return null;
@@ -66,7 +74,7 @@ export function SampleDrawer({
         <header className="flex items-start justify-between border-b border-[#d0d7de] bg-[#f6f8fa] px-4 py-3.5">
           <div>
             <h2 id="sample-drawer-title" className="text-sm font-semibold text-[#1f2328]">
-              冻结 NetBox 真实 PR 样本（{dataset?.counts.analyzable ?? 0} 条）
+              多仓精选 DRF 体验样本（{dataset?.counts.analyzable ?? 0} 条）
             </h2>
             <small className="text-xs text-[#59636e]">
               {dataset?.counts.levels.high ?? 0} 优先 · {dataset?.counts.levels.medium ?? 0} 建议 ·{" "}
@@ -122,13 +130,16 @@ export function SampleDrawer({
               <option value="low">常规</option>
             </select>
             <select
-              value={cohortFilter}
-              onChange={(e) => setCohortFilter(e.target.value)}
+              value={repoFilter}
+              onChange={(e) => setRepoFilter(e.target.value)}
               className="rounded-md border border-[#d0d7de] bg-[#f6f8fa] px-2 py-1 text-xs text-[#1f2328]"
             >
-              <option value="all">全部队列</option>
-              <option value="netbox_targeted">靶向高危</option>
-              <option value="netbox_random">随机抽样</option>
+              <option value="all">全部仓库</option>
+              {availableRepos.map((repo) => (
+                <option key={repo} value={repo}>
+                  {shortRepoName(repo)}
+                </option>
+              ))}
             </select>
             <select
               value={domainFilter}
@@ -163,10 +174,15 @@ export function SampleDrawer({
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-mono text-xs font-semibold text-[#0969da]">#{item.pr_number}</span>
+                      {item.repo && (
+                        <span className="rounded bg-[#ddf4ff] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#0969da]">
+                          {shortRepoName(item.repo)}
+                        </span>
+                      )}
                       {item.cohort && (
                         <span
                           className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                            item.cohort === "netbox_targeted"
+                            item.cohort.endsWith("_targeted")
                               ? "bg-[#fbefff] text-[#8250df]"
                               : "bg-[#eaeef2] text-[#59636e]"
                           }`}
@@ -180,7 +196,7 @@ export function SampleDrawer({
                       {item.title}
                     </strong>
                     <small className="mt-0.5 block text-[11px] text-[#59636e]">
-                      {item.author ?? "NetBox contributor"} ·{" "}
+                      {item.author ?? "Open-source contributor"} ·{" "}
                       <span className="text-[#1a7f37]">+{item.additions}</span> /{" "}
                       <span className="text-[#cf222e]">−{item.deletions}</span> · {item.finding_count} 命中
                     </small>

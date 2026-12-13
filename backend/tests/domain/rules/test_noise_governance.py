@@ -230,6 +230,55 @@ class NoiseGovernanceTests(unittest.TestCase):
         self.assertEqual(_findings(report, "data.django_non_null_constraint_tightened"), [])
         self.assertEqual(_outcome(report, "data.django_non_null_constraint_tightened")["state"], "NotFound")
 
+    def test_custom_db_migrations_dir_and_django_tests_py_convergence(self) -> None:
+        root, repo = _init_repo()
+        self.addCleanup(shutil.rmtree, root, True)
+        base = _commit_files(
+            repo,
+            {
+                "dojo/db_migrations/0172_cleanup.py": "from django.db import migrations\n",
+                "app/users/tests.py": "from django.test import TestCase\n",
+                "app/constants.py": "VERSION = 1\n",
+                "app/urls.py": "from django.urls import path\n",
+            },
+            "base",
+        )
+        head = _commit_files(
+            repo,
+            {
+                "dojo/db_migrations/0172_cleanup.py": (
+                    "from django.db import migrations\n\n"
+                    "class Migration(migrations.Migration):\n"
+                    "    dependencies = [('dojo', '0171_prev')]\n"
+                    "    operations = [\n"
+                    "        migrations.RemoveField(model_name='finding', name='legacy_col'),\n"
+                    "    ]\n"
+                ),
+                "app/users/tests.py": (
+                    "from django.test import TestCase\n"
+                    "def create_user():\n"
+                    "    return dict(password='custom12345')\n"
+                ),
+                "app/constants.py": (
+                    "VERSION = 1\n"
+                    "TREATMENT_CHOICES = [('a', 'Accept')]\n"
+                    "SEVERITY_MAPPING = {'high': 'High'}\n"
+                ),
+                "app/urls.py": (
+                    "from django.urls import path\n"
+                    "apipatterns = []\n"
+                    "report_api_urls = []\n"
+                ),
+            },
+            "head",
+        )
+        report = analyze_branches(repo, base, head, refresh=True)
+        # db_migrations/ recognized as migrations: triggers destructive migration, suppresses global_mutable_state
+        self.assertEqual(len(_findings(report, "data.django_destructive_migration")), 1)
+        self.assertEqual(_findings(report, "code.global_mutable_state"), [])
+        # app/users/tests.py recognized as test file: suppresses hardcoded_secret
+        self.assertEqual(_findings(report, "code.hardcoded_secret"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

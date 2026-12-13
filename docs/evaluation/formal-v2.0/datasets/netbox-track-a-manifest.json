@@ -1,0 +1,48 @@
+{
+  "schema_version": "prisk.eval.sample.v1",
+  "repo": "netbox-community/netbox",
+  "track": "track_a_random",
+  "seed": 20261213,
+  "target_count": 60,
+  "selected_count": 60,
+  "candidate_count": 110,
+  "windows": [
+    "2021-01-01..2022-06-30",
+    "2022-07-01..2023-12-31",
+    "2024-01-01..2025-06-30",
+    "2025-07-01..2026-12-13"
+  ],
+  "query_terms": [],
+  "skipped_counts": {
+    "excluded_historical": 35,
+    "no_python_changes": 39,
+    "release_pr": 11,
+    "too_many_files": 5
+  },
+  "by_window": {
+    "2021-01-01..2022-06-30": 15,
+    "2022-07-01..2023-12-31": 10,
+    "2024-01-01..2025-06-30": 15,
+    "2025-07-01..2026-12-13": 20
+  },
+  "by_size_band": {
+    "large": 7,
+    "medium": 16,
+    "small": 37
+  },
+  "isolation": {
+    "ok": true,
+    "total_records": 60,
+    "unique_records": 60,
+    "repos": [
+      "netbox-community/netbox"
+    ],
+    "by_track": {
+      "track_a_random": 60
+    },
+    "duplicate_prs": [],
+    "overlap_prs": [],
+    "invalid_records": []
+  },
+  "output_path": "docs\\evaluation\\formal-v2.0\\datasets\\netbox-track-a.jsonl"
+}

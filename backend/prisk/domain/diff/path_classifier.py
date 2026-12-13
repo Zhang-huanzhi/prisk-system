@@ -33,6 +33,7 @@ def classify_path(path: str | None, *, path_mode: str = "generic") -> str:
         or "/test/" in padded
         or "/unittests/" in padded
         or "/unittest/" in padded
+        or base in {"tests.py", "test.py"}
         or base.startswith("test_")
         or base.endswith("_test.py")
     ):
@@ -64,12 +65,14 @@ def classify_collaboration_path(path: str | None) -> str:
     if any(part in _TEST_SEGMENTS for part in lowered):
         return "test"
     filename = lowered[-1]
+    if filename in {"tests.py", "test.py"}:
+        return "test"
     if filename.startswith("test_") and (filename.endswith(".py") or filename.endswith(".pyi")):
         return "test"
     if filename.endswith("_test.py") or filename.endswith("_test.pyi"):
         return "test"
     directories = lowered[:-1]
-    if any(part in _EXCLUDED_SEGMENTS for part in directories):
+    if any(part in _EXCLUDED_SEGMENTS or part.endswith("_migrations") for part in directories):
         return "non_production"
     if filename in _EXCLUDED_SEGMENTS:
         return "non_production"

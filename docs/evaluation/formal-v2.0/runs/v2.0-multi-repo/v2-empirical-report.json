@@ -1,0 +1,2230 @@
+{
+  "schema_version": "prisk.eval.v2-validation.v1",
+  "total_prs": 240,
+  "ok_prs": 240,
+  "error_prs": 0,
+  "active_rule_count": 36,
+  "triggered_rule_count": 23,
+  "zero_hit_rules": [
+    "api.drf_pagination_disabled",
+    "auth.drf_permission_policy_downgrade",
+    "auth.drf_authentication_bypassed",
+    "auth.drf_throttle_bypassed",
+    "auth.drf_serializer_readonly_relaxed",
+    "data.django_cascade_delete_introduced",
+    "config.django_sensitive_settings_changed",
+    "config.drf_global_settings_weakened",
+    "code.dynamic_execution",
+    "code.hardcoded_secret",
+    "code.assert_in_production",
+    "code.tls_verification_disabled",
+    "code.unsafe_subprocess_or_deserialization"
+  ],
+  "corpus_by_repo": {
+    "DefectDojo/django-DefectDojo": {
+      "total_prs": 80,
+      "ok_prs": 80,
+      "error_prs": 0,
+      "random_ok_prs": 60,
+      "targeted_ok_prs": 20
+    },
+    "inventree/InvenTree": {
+      "total_prs": 80,
+      "ok_prs": 80,
+      "error_prs": 0,
+      "random_ok_prs": 60,
+      "targeted_ok_prs": 20
+    },
+    "netbox-community/netbox": {
+      "total_prs": 80,
+      "ok_prs": 80,
+      "error_prs": 0,
+      "random_ok_prs": 60,
+      "targeted_ok_prs": 20
+    }
+  },
+  "framework_resolution": {
+    "overall": {
+      "prs_with_telemetry": 240,
+      "prs_with_classes": 208,
+      "prs_with_in_repo_resolution": 77,
+      "total_classes": 2191,
+      "native_direct": 247,
+      "resolved_in_repo": 415,
+      "resolved_by_config": 0,
+      "non_framework": 823,
+      "unlisted": 706,
+      "auto_resolved_share_of_custom": 0.3702,
+      "unlisted_rate_of_classes": 0.3222,
+      "top_resolved_chains": [
+        {
+          "chain": "InvenTreeModelSerializer → serializers.ModelSerializer → ModelSerializer",
+          "count": 31
+        },
+        {
+          "chain": "PrefetchDojoModelViewSet → DojoModelViewSet → viewsets.ModelViewSet → ModelViewSet",
+          "count": 14
+        },
+        {
+          "chain": "ChangeLoggedModel → models.Model → Model",
+          "count": 12
+        },
+        {
+          "chain": "NetBoxModel → models.Model → Model",
+          "count": 10
+        },
+        {
+          "chain": "TaggitSerializer → serializers.Serializer → Serializer",
+          "count": 10
+        },
+        {
+          "chain": "PrimaryModel → NetBoxModel → models.Model → Model",
+          "count": 9
+        },
+        {
+          "chain": "DojoModelViewSet → viewsets.ModelViewSet → ModelViewSet",
+          "count": 9
+        },
+        {
+          "chain": "MetadataMixin → models.Model → Model",
+          "count": 9
+        },
+        {
+          "chain": "WritableNestedSerializer → BaseModelSerializer → serializers.ModelSerializer → ModelSerializer",
+          "count": 7
+        },
+        {
+          "chain": "OrganizationalModel → ChangeLoggingMixin → models.Model → Model",
+          "count": 6
+        },
+        {
+          "chain": "ContactsMixin → models.Model → Model",
+          "count": 6
+        },
+        {
+          "chain": "Order → models.Model → Model",
+          "count": 6
+        }
+      ],
+      "top_unlisted_bases": [
+        {
+          "base": "InvenTreeAPITestCase",
+          "count": 10
+        },
+        {
+          "base": "MigratorTestCase",
+          "count": 9
+        },
+        {
+          "base": "BaseMultiObjectView",
+          "count": 8
+        },
+        {
+          "base": "MPTTModel",
+          "count": 8
+        },
+        {
+          "base": "APIViewTestCase",
+          "count": 7
+        },
+        {
+          "base": "NetBoxTable",
+          "count": 7
+        },
+        {
+          "base": "FilterSet",
+          "count": 7
+        },
+        {
+          "base": "BaseFilterSet",
+          "count": 6
+        },
+        {
+          "base": "ObjectView",
+          "count": 6
+        },
+        {
+          "base": "PrimaryObjectViewTestCase",
+          "count": 6
+        },
+        {
+          "base": "AjaxView",
+          "count": 6
+        },
+        {
+          "base": "InvenTreeModelSerializer",
+          "count": 6
+        }
+      ]
+    },
+    "by_repo": {
+      "DefectDojo/django-DefectDojo": {
+        "prs_with_telemetry": 80,
+        "prs_with_classes": 73,
+        "prs_with_in_repo_resolution": 12,
+        "total_classes": 482,
+        "native_direct": 98,
+        "resolved_in_repo": 41,
+        "resolved_by_config": 0,
+        "non_framework": 312,
+        "unlisted": 31,
+        "auto_resolved_share_of_custom": 0.5694,
+        "unlisted_rate_of_classes": 0.0643,
+        "top_resolved_chains": [
+          {
+            "chain": "PrefetchDojoModelViewSet → DojoModelViewSet → viewsets.ModelViewSet → ModelViewSet",
+            "count": 14
+          },
+          {
+            "chain": "TaggitSerializer → serializers.Serializer → Serializer",
+            "count": 10
+          },
+          {
+            "chain": "DojoModelViewSet → viewsets.ModelViewSet → ModelViewSet",
+            "count": 9
+          },
+          {
+            "chain": "CommonImportScanSerializer → serializers.Serializer → Serializer",
+            "count": 1
+          }
+        ],
+        "top_unlisted_bases": [
+          {
+            "base": "DojoFilter",
+            "count": 4
+          },
+          {
+            "base": "DojoVCRAPITestCase",
+            "count": 4
+          },
+          {
+            "base": "BaseClassTest",
+            "count": 3
+          },
+          {
+            "base": "SwaggerAutoSchema",
+            "count": 2
+          },
+          {
+            "base": "MigratorTestCase",
+            "count": 2
+          },
+          {
+            "base": "ListModelMixin",
+            "count": 1
+          },
+          {
+            "base": "RetrieveModelMixin",
+            "count": 1
+          },
+          {
+            "base": "ChoiceFilter",
+            "count": 1
+          },
+          {
+            "base": "Aggregate",
+            "count": 1
+          },
+          {
+            "base": "ProductComponentFilter",
+            "count": 1
+          },
+          {
+            "base": "ModelResource",
+            "count": 1
+          },
+          {
+            "base": "ResourceTestCaseMixin",
+            "count": 1
+          }
+        ]
+      },
+      "inventree/InvenTree": {
+        "prs_with_telemetry": 80,
+        "prs_with_classes": 69,
+        "prs_with_in_repo_resolution": 38,
+        "total_classes": 734,
+        "native_direct": 121,
+        "resolved_in_repo": 121,
+        "resolved_by_config": 0,
+        "non_framework": 257,
+        "unlisted": 235,
+        "auto_resolved_share_of_custom": 0.3399,
+        "unlisted_rate_of_classes": 0.3202,
+        "top_resolved_chains": [
+          {
+            "chain": "InvenTreeModelSerializer → serializers.ModelSerializer → ModelSerializer",
+            "count": 31
+          },
+          {
+            "chain": "MetadataMixin → models.Model → Model",
+            "count": 9
+          },
+          {
+            "chain": "Order → models.Model → Model",
+            "count": 6
+          },
+          {
+            "chain": "AbstractOrderSerializer → serializers.Serializer → Serializer",
+            "count": 6
+          },
+          {
+            "chain": "InvenTreeBarcodeMixin → models.Model → Model",
+            "count": 5
+          },
+          {
+            "chain": "ReportListView → generics.ListAPIView → ListAPIView",
+            "count": 4
+          },
+          {
+            "chain": "BaseInvenTreeSetting → models.Model → Model",
+            "count": 4
+          },
+          {
+            "chain": "ListCreateDestroyAPIView → ListCreateAPI → generics.ListCreateAPIView → ListCreateAPIView",
+            "count": 4
+          },
+          {
+            "chain": "OrderLineItem → models.Model → Model",
+            "count": 4
+          },
+          {
+            "chain": "TotalPriceMixin → serializers.Serializer → Serializer",
+            "count": 4
+          },
+          {
+            "chain": "StockAdjust → APIView",
+            "count": 3
+          },
+          {
+            "chain": "ReportBase → models.Model → Model",
+            "count": 3
+          }
+        ],
+        "top_unlisted_bases": [
+          {
+            "base": "InvenTreeAPITestCase",
+            "count": 10
+          },
+          {
+            "base": "MPTTModel",
+            "count": 8
+          },
+          {
+            "base": "MigratorTestCase",
+            "count": 7
+          },
+          {
+            "base": "AjaxView",
+            "count": 6
+          },
+          {
+            "base": "FilterSet",
+            "count": 6
+          },
+          {
+            "base": "InvenTreeModelSerializer",
+            "count": 6
+          },
+          {
+            "base": "AjaxCreateView",
+            "count": 5
+          },
+          {
+            "base": "AjaxUpdateView",
+            "count": 5
+          },
+          {
+            "base": "InvenTreeTree",
+            "count": 5
+          },
+          {
+            "base": "InvenTreeBarcodeMixin",
+            "count": 5
+          },
+          {
+            "base": "InvenTreeNotesMixin",
+            "count": 5
+          },
+          {
+            "base": "MetadataMixin",
+            "count": 5
+          }
+        ]
+      },
+      "netbox-community/netbox": {
+        "prs_with_telemetry": 80,
+        "prs_with_classes": 66,
+        "prs_with_in_repo_resolution": 27,
+        "total_classes": 975,
+        "native_direct": 28,
+        "resolved_in_repo": 253,
+        "resolved_by_config": 0,
+        "non_framework": 254,
+        "unlisted": 440,
+        "auto_resolved_share_of_custom": 0.3651,
+        "unlisted_rate_of_classes": 0.4513,
+        "top_resolved_chains": [
+          {
+            "chain": "ChangeLoggedModel → models.Model → Model",
+            "count": 12
+          },
+          {
+            "chain": "NetBoxModel → models.Model → Model",
+            "count": 10
+          },
+          {
+            "chain": "PrimaryModel → NetBoxModel → models.Model → Model",
+            "count": 9
+          },
+          {
+            "chain": "WritableNestedSerializer → BaseModelSerializer → serializers.ModelSerializer → ModelSerializer",
+            "count": 7
+          },
+          {
+            "chain": "OrganizationalModel → ChangeLoggingMixin → models.Model → Model",
+            "count": 6
+          },
+          {
+            "chain": "ContactsMixin → models.Model → Model",
+            "count": 6
+          },
+          {
+            "chain": "BigIDModel → models.Model → Model",
+            "count": 5
+          },
+          {
+            "chain": "ExportTemplatesMixin → models.Model → Model",
+            "count": 5
+          },
+          {
+            "chain": "ChangeLoggingMixin → models.Model → Model",
+            "count": 4
+          },
+          {
+            "chain": "PrimaryModel → ChangeLoggingMixin → models.Model → Model",
+            "count": 4
+          },
+          {
+            "chain": "ServiceBase → models.Model → Model",
+            "count": 4
+          },
+          {
+            "chain": "TagsMixin → models.Model → Model",
+            "count": 4
+          }
+        ],
+        "top_unlisted_bases": [
+          {
+            "base": "BaseMultiObjectView",
+            "count": 8
+          },
+          {
+            "base": "APIViewTestCase",
+            "count": 7
+          },
+          {
+            "base": "NetBoxTable",
+            "count": 7
+          },
+          {
+            "base": "BaseFilterSet",
+            "count": 6
+          },
+          {
+            "base": "ObjectView",
+            "count": 6
+          },
+          {
+            "base": "PrimaryObjectViewTestCase",
+            "count": 6
+          },
+          {
+            "base": "BootstrapMixin",
+            "count": 5
+          },
+          {
+            "base": "BaseTable",
+            "count": 4
+          },
+          {
+            "base": "CustomFieldBulkEditForm",
+            "count": 4
+          },
+          {
+            "base": "BulkEditForm",
+            "count": 4
+          },
+          {
+            "base": "DeleteObjectViewTestCase",
+            "count": 4
+          },
+          {
+            "base": "GetObjectViewTestCase",
+            "count": 4
+          }
+        ]
+      }
+    },
+    "ab_vs_single_file": {
+      "overall": {
+        "paired_prs": 240,
+        "classes_total": 2191,
+        "unlisted_classes_before": 1174,
+        "unlisted_classes_after": 706,
+        "unlisted_classes_drop": 468,
+        "unlisted_classes_drop_rate": 0.3986,
+        "resolved_in_repo_after": 415,
+        "non_framework_before": 620,
+        "non_framework_after": 823,
+        "mfc_outcomes_before": 624,
+        "mfc_outcomes_after": 473,
+        "mfc_outcomes_drop": 151,
+        "mfc_outcomes_drop_rate": 0.242,
+        "mfc_converted_to_hit": 0,
+        "mfc_converted_to_not_found": 46,
+        "mfc_stayed_unanalyzed": 578,
+        "newly_unlocked_hits_by_rule": {},
+        "mfc_by_rule": {
+          "api.drf_viewset_action_changed": {
+            "before": 162,
+            "after": 113,
+            "to_hit": 0,
+            "to_not_found": 0
+          },
+          "data.django_field_rename_without_db_column": {
+            "before": 116,
+            "after": 86,
+            "to_hit": 0,
+            "to_not_found": 6
+          },
+          "api.drf_public_parameter_added": {
+            "before": 73,
+            "after": 60,
+            "to_hit": 0,
+            "to_not_found": 5
+          },
+          "api.drf_public_parameter_removed": {
+            "before": 58,
+            "after": 48,
+            "to_hit": 0,
+            "to_not_found": 1
+          },
+          "auth.drf_serializer_readonly_relaxed": {
+            "before": 49,
+            "after": 40,
+            "to_hit": 0,
+            "to_not_found": 1
+          },
+          "auth.django_csrf_exempt_added": {
+            "before": 47,
+            "after": 47,
+            "to_hit": 0,
+            "to_not_found": 0
+          },
+          "api.drf_serializer_fields_all_exposed": {
+            "before": 39,
+            "after": 19,
+            "to_hit": 0,
+            "to_not_found": 19
+          },
+          "data.django_unique_constraint_added": {
+            "before": 37,
+            "after": 23,
+            "to_hit": 0,
+            "to_not_found": 8
+          },
+          "api.django_url_pattern_changed": {
+            "before": 21,
+            "after": 21,
+            "to_hit": 0,
+            "to_not_found": 0
+          },
+          "data.django_cascade_delete_introduced": {
+            "before": 11,
+            "after": 6,
+            "to_hit": 0,
+            "to_not_found": 5
+          },
+          "data.django_destructive_migration": {
+            "before": 6,
+            "after": 6,
+            "to_hit": 0,
+            "to_not_found": 0
+          },
+          "data.django_signal_receiver_leak": {
+            "before": 3,
+            "after": 3,
+            "to_hit": 0,
+            "to_not_found": 0
+          },
+          "auth.drf_queryset_scope_tighten_bypassed": {
+            "before": 2,
+            "after": 1,
+            "to_hit": 0,
+            "to_not_found": 1
+          }
+        }
+      },
+      "by_repo": {
+        "DefectDojo/django-DefectDojo": {
+          "paired_prs": 80,
+          "classes_total": 482,
+          "unlisted_classes_before": 90,
+          "unlisted_classes_after": 31,
+          "unlisted_classes_drop": 59,
+          "unlisted_classes_drop_rate": 0.6556,
+          "resolved_in_repo_after": 41,
+          "non_framework_before": 255,
+          "non_framework_after": 312,
+          "mfc_outcomes_before": 106,
+          "mfc_outcomes_after": 68,
+          "mfc_outcomes_drop": 38,
+          "mfc_outcomes_drop_rate": 0.3585,
+          "mfc_converted_to_hit": 0,
+          "mfc_converted_to_not_found": 2,
+          "mfc_stayed_unanalyzed": 104,
+          "newly_unlocked_hits_by_rule": {},
+          "mfc_by_rule": {
+            "api.drf_viewset_action_changed": {
+              "before": 44,
+              "after": 18,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "data.django_field_rename_without_db_column": {
+              "before": 27,
+              "after": 15,
+              "to_hit": 0,
+              "to_not_found": 2
+            },
+            "auth.django_csrf_exempt_added": {
+              "before": 14,
+              "after": 14,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "api.drf_public_parameter_added": {
+              "before": 5,
+              "after": 5,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "api.django_url_pattern_changed": {
+              "before": 4,
+              "after": 4,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "api.drf_public_parameter_removed": {
+              "before": 4,
+              "after": 4,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "auth.drf_serializer_readonly_relaxed": {
+              "before": 3,
+              "after": 3,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "data.django_destructive_migration": {
+              "before": 3,
+              "after": 3,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "api.drf_serializer_fields_all_exposed": {
+              "before": 1,
+              "after": 1,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "data.django_signal_receiver_leak": {
+              "before": 1,
+              "after": 1,
+              "to_hit": 0,
+              "to_not_found": 0
+            }
+          }
+        },
+        "inventree/InvenTree": {
+          "paired_prs": 80,
+          "classes_total": 734,
+          "unlisted_classes_before": 334,
+          "unlisted_classes_after": 235,
+          "unlisted_classes_drop": 99,
+          "unlisted_classes_drop_rate": 0.2964,
+          "resolved_in_repo_after": 121,
+          "non_framework_before": 215,
+          "non_framework_after": 257,
+          "mfc_outcomes_before": 256,
+          "mfc_outcomes_after": 184,
+          "mfc_outcomes_drop": 72,
+          "mfc_outcomes_drop_rate": 0.2812,
+          "mfc_converted_to_hit": 0,
+          "mfc_converted_to_not_found": 34,
+          "mfc_stayed_unanalyzed": 222,
+          "newly_unlocked_hits_by_rule": {},
+          "mfc_by_rule": {
+            "api.drf_viewset_action_changed": {
+              "before": 58,
+              "after": 47,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "data.django_field_rename_without_db_column": {
+              "before": 43,
+              "after": 31,
+              "to_hit": 0,
+              "to_not_found": 2
+            },
+            "api.drf_public_parameter_added": {
+              "before": 31,
+              "after": 27,
+              "to_hit": 0,
+              "to_not_found": 2
+            },
+            "api.drf_public_parameter_removed": {
+              "before": 24,
+              "after": 18,
+              "to_hit": 0,
+              "to_not_found": 1
+            },
+            "api.drf_serializer_fields_all_exposed": {
+              "before": 22,
+              "after": 3,
+              "to_hit": 0,
+              "to_not_found": 18
+            },
+            "data.django_unique_constraint_added": {
+              "before": 18,
+              "after": 7,
+              "to_hit": 0,
+              "to_not_found": 6
+            },
+            "auth.drf_serializer_readonly_relaxed": {
+              "before": 17,
+              "after": 12,
+              "to_hit": 0,
+              "to_not_found": 1
+            },
+            "auth.django_csrf_exempt_added": {
+              "before": 16,
+              "after": 16,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "api.django_url_pattern_changed": {
+              "before": 15,
+              "after": 15,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "data.django_cascade_delete_introduced": {
+              "before": 8,
+              "after": 5,
+              "to_hit": 0,
+              "to_not_found": 3
+            },
+            "auth.drf_queryset_scope_tighten_bypassed": {
+              "before": 2,
+              "after": 1,
+              "to_hit": 0,
+              "to_not_found": 1
+            },
+            "data.django_destructive_migration": {
+              "before": 2,
+              "after": 2,
+              "to_hit": 0,
+              "to_not_found": 0
+            }
+          }
+        },
+        "netbox-community/netbox": {
+          "paired_prs": 80,
+          "classes_total": 975,
+          "unlisted_classes_before": 750,
+          "unlisted_classes_after": 440,
+          "unlisted_classes_drop": 310,
+          "unlisted_classes_drop_rate": 0.4133,
+          "resolved_in_repo_after": 253,
+          "non_framework_before": 150,
+          "non_framework_after": 254,
+          "mfc_outcomes_before": 262,
+          "mfc_outcomes_after": 221,
+          "mfc_outcomes_drop": 41,
+          "mfc_outcomes_drop_rate": 0.1565,
+          "mfc_converted_to_hit": 0,
+          "mfc_converted_to_not_found": 10,
+          "mfc_stayed_unanalyzed": 252,
+          "newly_unlocked_hits_by_rule": {},
+          "mfc_by_rule": {
+            "api.drf_viewset_action_changed": {
+              "before": 60,
+              "after": 48,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "data.django_field_rename_without_db_column": {
+              "before": 46,
+              "after": 40,
+              "to_hit": 0,
+              "to_not_found": 2
+            },
+            "api.drf_public_parameter_added": {
+              "before": 37,
+              "after": 28,
+              "to_hit": 0,
+              "to_not_found": 3
+            },
+            "api.drf_public_parameter_removed": {
+              "before": 30,
+              "after": 26,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "auth.drf_serializer_readonly_relaxed": {
+              "before": 29,
+              "after": 25,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "data.django_unique_constraint_added": {
+              "before": 19,
+              "after": 16,
+              "to_hit": 0,
+              "to_not_found": 2
+            },
+            "auth.django_csrf_exempt_added": {
+              "before": 17,
+              "after": 17,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "api.drf_serializer_fields_all_exposed": {
+              "before": 16,
+              "after": 15,
+              "to_hit": 0,
+              "to_not_found": 1
+            },
+            "data.django_cascade_delete_introduced": {
+              "before": 3,
+              "after": 1,
+              "to_hit": 0,
+              "to_not_found": 2
+            },
+            "api.django_url_pattern_changed": {
+              "before": 2,
+              "after": 2,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "data.django_signal_receiver_leak": {
+              "before": 2,
+              "after": 2,
+              "to_hit": 0,
+              "to_not_found": 0
+            },
+            "data.django_destructive_migration": {
+              "before": 1,
+              "after": 1,
+              "to_hit": 0,
+              "to_not_found": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "triage_balanced": {
+    "overall": {
+      "ok_prs": 240,
+      "distribution": {
+        "n": 240,
+        "zero_count": 97,
+        "zero_rate": 0.4042,
+        "mean": 11.72,
+        "std": 15.41,
+        "median": 8.0,
+        "p75": 15.0,
+        "p90": 34.0,
+        "p95": 49.0,
+        "max": 71,
+        "skewness": 1.694,
+        "excess_kurtosis": 2.362,
+        "bins": {
+          "0": 97,
+          "1-5": 0,
+          "6-15": 95,
+          "16-30": 17,
+          "31+": 31
+        }
+      },
+      "risk_level_counts": {
+        "low": 209,
+        "medium": 22,
+        "high": 9
+      },
+      "without_gatekeeper_levels": {
+        "low": 209,
+        "medium": 30,
+        "high": 1
+      },
+      "med_high_prs": 31,
+      "med_high_rate": 0.1292,
+      "gatekeeper_triggered_prs": 9,
+      "gatekeeper_net_upgraded_prs": 8
+    },
+    "random": {
+      "ok_prs": 180,
+      "distribution": {
+        "n": 180,
+        "zero_count": 76,
+        "zero_rate": 0.4222,
+        "mean": 10.63,
+        "std": 14.32,
+        "median": 8.0,
+        "p75": 15.0,
+        "p90": 34.0,
+        "p95": 49.0,
+        "max": 60,
+        "skewness": 1.73,
+        "excess_kurtosis": 2.413,
+        "bins": {
+          "0": 76,
+          "1-5": 0,
+          "6-15": 72,
+          "16-30": 12,
+          "31+": 20
+        }
+      },
+      "risk_level_counts": {
+        "low": 160,
+        "medium": 15,
+        "high": 5
+      },
+      "without_gatekeeper_levels": {
+        "low": 160,
+        "medium": 20,
+        "high": 0
+      },
+      "med_high_prs": 20,
+      "med_high_rate": 0.1111,
+      "gatekeeper_triggered_prs": 5,
+      "gatekeeper_net_upgraded_prs": 5
+    },
+    "targeted": {
+      "ok_prs": 60,
+      "distribution": {
+        "n": 60,
+        "zero_count": 21,
+        "zero_rate": 0.35,
+        "mean": 14.98,
+        "std": 17.88,
+        "median": 8.0,
+        "p75": 22.0,
+        "p90": 39.0,
+        "p95": 60.0,
+        "max": 71,
+        "skewness": 1.466,
+        "excess_kurtosis": 1.467,
+        "bins": {
+          "0": 21,
+          "1-5": 0,
+          "6-15": 23,
+          "16-30": 5,
+          "31+": 11
+        }
+      },
+      "risk_level_counts": {
+        "low": 49,
+        "medium": 7,
+        "high": 4
+      },
+      "without_gatekeeper_levels": {
+        "low": 49,
+        "medium": 10,
+        "high": 1
+      },
+      "med_high_prs": 11,
+      "med_high_rate": 0.1833,
+      "gatekeeper_triggered_prs": 4,
+      "gatekeeper_net_upgraded_prs": 3
+    },
+    "targeted_vs_random_lift": 1.65,
+    "two_proportion_z": {
+      "k1": 11,
+      "n1": 60,
+      "k2": 20,
+      "n2": 180,
+      "rate1": 0.1833,
+      "rate2": 0.1111,
+      "z": 1.445,
+      "p_value": 0.148583
+    },
+    "mann_whitney": {
+      "n_a": 60,
+      "n_b": 180,
+      "u_a": 6187.0,
+      "u_b": 4613.0,
+      "z": 1.77,
+      "p_value": 0.076805,
+      "cliffs_delta": 0.1457,
+      "effect_magnitude": "negligible"
+    },
+    "by_repo": {
+      "DefectDojo/django-DefectDojo": {
+        "all": {
+          "ok_prs": 80,
+          "distribution": {
+            "n": 80,
+            "zero_count": 31,
+            "zero_rate": 0.3875,
+            "mean": 13.82,
+            "std": 16.14,
+            "median": 11.5,
+            "p75": 15.0,
+            "p90": 34.0,
+            "p95": 49.0,
+            "max": 71,
+            "skewness": 1.436,
+            "excess_kurtosis": 1.815,
+            "bins": {
+              "0": 31,
+              "1-5": 0,
+              "6-15": 31,
+              "16-30": 7,
+              "31+": 11
+            }
+          },
+          "risk_level_counts": {
+            "low": 69,
+            "medium": 8,
+            "high": 3
+          },
+          "without_gatekeeper_levels": {
+            "low": 69,
+            "medium": 10,
+            "high": 1
+          },
+          "med_high_prs": 11,
+          "med_high_rate": 0.1375,
+          "gatekeeper_triggered_prs": 3,
+          "gatekeeper_net_upgraded_prs": 2
+        },
+        "random": {
+          "ok_prs": 60,
+          "distribution": {
+            "n": 60,
+            "zero_count": 26,
+            "zero_rate": 0.4333,
+            "mean": 12.65,
+            "std": 15.56,
+            "median": 8.0,
+            "p75": 15.0,
+            "p90": 34.0,
+            "p95": 49.0,
+            "max": 60,
+            "skewness": 1.391,
+            "excess_kurtosis": 1.386,
+            "bins": {
+              "0": 26,
+              "1-5": 0,
+              "6-15": 21,
+              "16-30": 6,
+              "31+": 7
+            }
+          },
+          "risk_level_counts": {
+            "low": 53,
+            "medium": 5,
+            "high": 2
+          },
+          "without_gatekeeper_levels": {
+            "low": 53,
+            "medium": 7,
+            "high": 0
+          },
+          "med_high_prs": 7,
+          "med_high_rate": 0.1167,
+          "gatekeeper_triggered_prs": 2,
+          "gatekeeper_net_upgraded_prs": 2
+        },
+        "targeted": {
+          "ok_prs": 20,
+          "distribution": {
+            "n": 20,
+            "zero_count": 5,
+            "zero_rate": 0.25,
+            "mean": 17.35,
+            "std": 17.29,
+            "median": 15.0,
+            "p75": 15.0,
+            "p90": 34.0,
+            "p95": 44.0,
+            "max": 71,
+            "skewness": 1.508,
+            "excess_kurtosis": 2.27,
+            "bins": {
+              "0": 5,
+              "1-5": 0,
+              "6-15": 10,
+              "16-30": 1,
+              "31+": 4
+            }
+          },
+          "risk_level_counts": {
+            "low": 16,
+            "medium": 3,
+            "high": 1
+          },
+          "without_gatekeeper_levels": {
+            "low": 16,
+            "medium": 3,
+            "high": 1
+          },
+          "med_high_prs": 4,
+          "med_high_rate": 0.2,
+          "gatekeeper_triggered_prs": 1,
+          "gatekeeper_net_upgraded_prs": 0
+        },
+        "targeted_vs_random_lift": 1.71
+      },
+      "inventree/InvenTree": {
+        "all": {
+          "ok_prs": 80,
+          "distribution": {
+            "n": 80,
+            "zero_count": 37,
+            "zero_rate": 0.4625,
+            "mean": 12.03,
+            "std": 16.69,
+            "median": 8.0,
+            "p75": 15.0,
+            "p90": 34.0,
+            "p95": 49.0,
+            "max": 60,
+            "skewness": 1.481,
+            "excess_kurtosis": 1.167,
+            "bins": {
+              "0": 37,
+              "1-5": 0,
+              "6-15": 23,
+              "16-30": 6,
+              "31+": 14
+            }
+          },
+          "risk_level_counts": {
+            "low": 66,
+            "medium": 10,
+            "high": 4
+          },
+          "without_gatekeeper_levels": {
+            "low": 66,
+            "medium": 14,
+            "high": 0
+          },
+          "med_high_prs": 14,
+          "med_high_rate": 0.175,
+          "gatekeeper_triggered_prs": 4,
+          "gatekeeper_net_upgraded_prs": 4
+        },
+        "random": {
+          "ok_prs": 60,
+          "distribution": {
+            "n": 60,
+            "zero_count": 28,
+            "zero_rate": 0.4667,
+            "mean": 10.75,
+            "std": 15.46,
+            "median": 8.0,
+            "p75": 8.0,
+            "p90": 34.0,
+            "p95": 49.0,
+            "max": 60,
+            "skewness": 1.614,
+            "excess_kurtosis": 1.596,
+            "bins": {
+              "0": 28,
+              "1-5": 0,
+              "6-15": 19,
+              "16-30": 4,
+              "31+": 9
+            }
+          },
+          "risk_level_counts": {
+            "low": 51,
+            "medium": 7,
+            "high": 2
+          },
+          "without_gatekeeper_levels": {
+            "low": 51,
+            "medium": 9,
+            "high": 0
+          },
+          "med_high_prs": 9,
+          "med_high_rate": 0.15,
+          "gatekeeper_triggered_prs": 2,
+          "gatekeeper_net_upgraded_prs": 2
+        },
+        "targeted": {
+          "ok_prs": 20,
+          "distribution": {
+            "n": 20,
+            "zero_count": 9,
+            "zero_rate": 0.45,
+            "mean": 15.85,
+            "std": 19.44,
+            "median": 8.0,
+            "p75": 22.0,
+            "p90": 39.0,
+            "p95": 60.0,
+            "max": 60,
+            "skewness": 1.091,
+            "excess_kurtosis": 0.042,
+            "bins": {
+              "0": 9,
+              "1-5": 0,
+              "6-15": 4,
+              "16-30": 2,
+              "31+": 5
+            }
+          },
+          "risk_level_counts": {
+            "low": 15,
+            "medium": 3,
+            "high": 2
+          },
+          "without_gatekeeper_levels": {
+            "low": 15,
+            "medium": 5,
+            "high": 0
+          },
+          "med_high_prs": 5,
+          "med_high_rate": 0.25,
+          "gatekeeper_triggered_prs": 2,
+          "gatekeeper_net_upgraded_prs": 2
+        },
+        "targeted_vs_random_lift": 1.67
+      },
+      "netbox-community/netbox": {
+        "all": {
+          "ok_prs": 80,
+          "distribution": {
+            "n": 80,
+            "zero_count": 29,
+            "zero_rate": 0.3625,
+            "mean": 9.3,
+            "std": 12.75,
+            "median": 8.0,
+            "p75": 8.0,
+            "p90": 22.0,
+            "p95": 39.0,
+            "max": 63,
+            "skewness": 2.382,
+            "excess_kurtosis": 5.755,
+            "bins": {
+              "0": 29,
+              "1-5": 0,
+              "6-15": 41,
+              "16-30": 4,
+              "31+": 6
+            }
+          },
+          "risk_level_counts": {
+            "low": 74,
+            "medium": 4,
+            "high": 2
+          },
+          "without_gatekeeper_levels": {
+            "low": 74,
+            "medium": 6,
+            "high": 0
+          },
+          "med_high_prs": 6,
+          "med_high_rate": 0.075,
+          "gatekeeper_triggered_prs": 2,
+          "gatekeeper_net_upgraded_prs": 2
+        },
+        "random": {
+          "ok_prs": 60,
+          "distribution": {
+            "n": 60,
+            "zero_count": 22,
+            "zero_rate": 0.3667,
+            "mean": 8.48,
+            "std": 11.2,
+            "median": 8.0,
+            "p75": 8.0,
+            "p90": 15.0,
+            "p95": 34.0,
+            "max": 53,
+            "skewness": 2.34,
+            "excess_kurtosis": 5.693,
+            "bins": {
+              "0": 22,
+              "1-5": 0,
+              "6-15": 32,
+              "16-30": 2,
+              "31+": 4
+            }
+          },
+          "risk_level_counts": {
+            "low": 56,
+            "medium": 3,
+            "high": 1
+          },
+          "without_gatekeeper_levels": {
+            "low": 56,
+            "medium": 4,
+            "high": 0
+          },
+          "med_high_prs": 4,
+          "med_high_rate": 0.0667,
+          "gatekeeper_triggered_prs": 1,
+          "gatekeeper_net_upgraded_prs": 1
+        },
+        "targeted": {
+          "ok_prs": 20,
+          "distribution": {
+            "n": 20,
+            "zero_count": 7,
+            "zero_rate": 0.35,
+            "mean": 11.75,
+            "std": 16.3,
+            "median": 8.0,
+            "p75": 8.0,
+            "p90": 22.0,
+            "p95": 49.0,
+            "max": 63,
+            "skewness": 2.04,
+            "excess_kurtosis": 3.362,
+            "bins": {
+              "0": 7,
+              "1-5": 0,
+              "6-15": 9,
+              "16-30": 2,
+              "31+": 2
+            }
+          },
+          "risk_level_counts": {
+            "low": 18,
+            "medium": 1,
+            "high": 1
+          },
+          "without_gatekeeper_levels": {
+            "low": 18,
+            "medium": 2,
+            "high": 0
+          },
+          "med_high_prs": 2,
+          "med_high_rate": 0.1,
+          "gatekeeper_triggered_prs": 1,
+          "gatekeeper_net_upgraded_prs": 1
+        },
+        "targeted_vs_random_lift": 1.5
+      }
+    }
+  },
+  "preset_distinction": {
+    "presets": {
+      "balanced": {
+        "preset": "balanced",
+        "preset_name": "均衡全量基线",
+        "config_digest": "fbac90834798a647",
+        "enabled_rule_count": 36,
+        "thresholds": {
+          "medium": 30,
+          "high": 65
+        },
+        "risk_level_counts": {
+          "low": 209,
+          "medium": 22,
+          "high": 9
+        },
+        "med_high_rate": 0.1292,
+        "gatekeeper_lift_prs": 9,
+        "distribution": {
+          "n": 240,
+          "zero_count": 97,
+          "zero_rate": 0.4042,
+          "mean": 11.72,
+          "std": 15.41,
+          "median": 8.0,
+          "p75": 15.0,
+          "p90": 34.0,
+          "p95": 49.0,
+          "max": 71,
+          "skewness": 1.694,
+          "excess_kurtosis": 2.362,
+          "bins": {
+            "0": 97,
+            "1-5": 0,
+            "6-15": 95,
+            "16-30": 17,
+            "31+": 31
+          }
+        }
+      },
+      "security_focus": {
+        "preset": "security_focus",
+        "preset_name": "DRF 安全与鉴权专项",
+        "config_digest": "1b07a11a578cd126",
+        "enabled_rule_count": 18,
+        "thresholds": {
+          "medium": 25,
+          "high": 55
+        },
+        "risk_level_counts": {
+          "low": 230,
+          "medium": 10,
+          "high": 0
+        },
+        "med_high_rate": 0.0417,
+        "gatekeeper_lift_prs": 0,
+        "distribution": {
+          "n": 240,
+          "zero_count": 228,
+          "zero_rate": 0.95,
+          "mean": 1.6,
+          "std": 7.05,
+          "median": 0.0,
+          "p75": 0.0,
+          "p90": 0.0,
+          "p95": 0.0,
+          "max": 34,
+          "skewness": 4.243,
+          "excess_kurtosis": 16.222,
+          "bins": {
+            "0": 228,
+            "1-5": 0,
+            "6-15": 0,
+            "16-30": 2,
+            "31+": 10
+          }
+        }
+      },
+      "release_migration": {
+        "preset": "release_migration",
+        "preset_name": "发布兼容与迁移护航",
+        "config_digest": "7fa145da8c573a60",
+        "enabled_rule_count": 16,
+        "thresholds": {
+          "medium": 30,
+          "high": 60
+        },
+        "risk_level_counts": {
+          "low": 219,
+          "medium": 12,
+          "high": 9
+        },
+        "med_high_rate": 0.0875,
+        "gatekeeper_lift_prs": 9,
+        "distribution": {
+          "n": 240,
+          "zero_count": 207,
+          "zero_rate": 0.8625,
+          "mean": 5.21,
+          "std": 13.77,
+          "median": 0.0,
+          "p75": 0.0,
+          "p90": 28.0,
+          "p95": 34.0,
+          "max": 66,
+          "skewness": 2.613,
+          "excess_kurtosis": 5.949,
+          "bins": {
+            "0": 207,
+            "1-5": 0,
+            "6-15": 0,
+            "16-30": 12,
+            "31+": 21
+          }
+        }
+      },
+      "daily_review": {
+        "preset": "daily_review",
+        "preset_name": "日常研发与代码健康",
+        "config_digest": "91adc855f7f30d9e",
+        "enabled_rule_count": 20,
+        "thresholds": {
+          "medium": 35,
+          "high": 65
+        },
+        "risk_level_counts": {
+          "low": 215,
+          "medium": 25,
+          "high": 0
+        },
+        "med_high_rate": 0.1042,
+        "gatekeeper_lift_prs": 0,
+        "distribution": {
+          "n": 240,
+          "zero_count": 107,
+          "zero_rate": 0.4458,
+          "mean": 15.38,
+          "std": 15.85,
+          "median": 22.0,
+          "p75": 22.0,
+          "p90": 39.0,
+          "p95": 49.0,
+          "max": 60,
+          "skewness": 0.69,
+          "excess_kurtosis": -0.204,
+          "bins": {
+            "0": 107,
+            "1-5": 0,
+            "6-15": 3,
+            "16-30": 105,
+            "31+": 25
+          }
+        }
+      }
+    },
+    "pairwise": [
+      {
+        "preset_a": "balanced",
+        "preset_b": "security_focus",
+        "level_diff_prs": 26,
+        "level_diff_rate": 0.1083,
+        "score_diff_prs": 140,
+        "score_diff_rate": 0.5833,
+        "mean_abs_score_delta": 10.22,
+        "max_abs_score_delta": 71
+      },
+      {
+        "preset_a": "balanced",
+        "preset_b": "release_migration",
+        "level_diff_prs": 12,
+        "level_diff_rate": 0.05,
+        "score_diff_prs": 137,
+        "score_diff_rate": 0.5708,
+        "mean_abs_score_delta": 7.07,
+        "max_abs_score_delta": 39
+      },
+      {
+        "preset_a": "balanced",
+        "preset_b": "daily_review",
+        "level_diff_prs": 25,
+        "level_diff_rate": 0.1042,
+        "score_diff_prs": 138,
+        "score_diff_rate": 0.575,
+        "mean_abs_score_delta": 8.46,
+        "max_abs_score_delta": 49
+      },
+      {
+        "preset_a": "security_focus",
+        "preset_b": "release_migration",
+        "level_diff_prs": 22,
+        "level_diff_rate": 0.0917,
+        "score_diff_prs": 35,
+        "score_diff_rate": 0.1458,
+        "mean_abs_score_delta": 4.51,
+        "max_abs_score_delta": 66
+      },
+      {
+        "preset_a": "security_focus",
+        "preset_b": "daily_review",
+        "level_diff_prs": 25,
+        "level_diff_rate": 0.1042,
+        "score_diff_prs": 135,
+        "score_diff_rate": 0.5625,
+        "mean_abs_score_delta": 14.65,
+        "max_abs_score_delta": 60
+      },
+      {
+        "preset_a": "release_migration",
+        "preset_b": "daily_review",
+        "level_diff_prs": 31,
+        "level_diff_rate": 0.1292,
+        "score_diff_prs": 141,
+        "score_diff_rate": 0.5875,
+        "mean_abs_score_delta": 14.65,
+        "max_abs_score_delta": 60
+      }
+    ]
+  },
+  "per_rule": [
+    {
+      "rule_id": "api.drf_viewset_action_changed",
+      "name": "ViewSet 暴露动作变化",
+      "domain": "api",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 3,
+      "all_findings": 6,
+      "all_hit_rate": 0.0125,
+      "random_hit_prs": 2,
+      "random_hit_rate": 0.0111,
+      "targeted_hit_prs": 1,
+      "targeted_hit_rate": 0.0167,
+      "unanalyzed_prs": 237,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 1,
+        "netbox-community/netbox": 2
+      }
+    },
+    {
+      "rule_id": "api.drf_public_parameter_added",
+      "name": "公有接口新增必填参数",
+      "domain": "api",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 1,
+      "all_findings": 1,
+      "all_hit_rate": 0.0042,
+      "random_hit_prs": 1,
+      "random_hit_rate": 0.0056,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 188,
+      "by_repo_hit_prs": {
+        "inventree/InvenTree": 1
+      }
+    },
+    {
+      "rule_id": "api.drf_public_parameter_removed",
+      "name": "公有接口删除既有参数",
+      "domain": "api",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 2,
+      "all_findings": 2,
+      "all_hit_rate": 0.0083,
+      "random_hit_prs": 1,
+      "random_hit_rate": 0.0056,
+      "targeted_hit_prs": 1,
+      "targeted_hit_rate": 0.0167,
+      "unanalyzed_prs": 236,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 1,
+        "netbox-community/netbox": 1
+      }
+    },
+    {
+      "rule_id": "api.django_url_pattern_changed",
+      "name": "路由映射变化",
+      "domain": "api",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 4,
+      "all_findings": 5,
+      "all_hit_rate": 0.0167,
+      "random_hit_prs": 2,
+      "random_hit_rate": 0.0111,
+      "targeted_hit_prs": 2,
+      "targeted_hit_rate": 0.0333,
+      "unanalyzed_prs": 230,
+      "by_repo_hit_prs": {
+        "inventree/InvenTree": 3,
+        "netbox-community/netbox": 1
+      }
+    },
+    {
+      "rule_id": "api.drf_serializer_fields_all_exposed",
+      "name": "Serializer 全字段暴露",
+      "domain": "api",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": true,
+      "all_hit_prs": 5,
+      "all_findings": 7,
+      "all_hit_rate": 0.0208,
+      "random_hit_prs": 4,
+      "random_hit_rate": 0.0222,
+      "targeted_hit_prs": 1,
+      "targeted_hit_rate": 0.0167,
+      "unanalyzed_prs": 213,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 5
+      }
+    },
+    {
+      "rule_id": "api.drf_pagination_disabled",
+      "name": "DRF 列表视图显式关闭分页",
+      "domain": "api",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": true,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 240,
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "auth.django_csrf_exempt_added",
+      "name": "新增的 Django CSRF 豁免",
+      "domain": "auth",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 1,
+      "all_findings": 1,
+      "all_hit_rate": 0.0042,
+      "random_hit_prs": 1,
+      "random_hit_rate": 0.0056,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 197,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 1
+      }
+    },
+    {
+      "rule_id": "auth.drf_permission_policy_downgrade",
+      "name": "DRF 权限策略显式降级",
+      "domain": "auth",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 231,
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "auth.drf_permission_decorator_removed",
+      "name": "权限装饰器被移除",
+      "domain": "auth",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 1,
+      "all_findings": 3,
+      "all_hit_rate": 0.0042,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 1,
+      "targeted_hit_rate": 0.0167,
+      "unanalyzed_prs": 221,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 1
+      }
+    },
+    {
+      "rule_id": "auth.drf_queryset_scope_tighten_bypassed",
+      "name": "DRF 查询集收紧被绕过",
+      "domain": "auth",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 1,
+      "all_findings": 25,
+      "all_hit_rate": 0.0042,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 1,
+      "targeted_hit_rate": 0.0167,
+      "unanalyzed_prs": 236,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 1
+      }
+    },
+    {
+      "rule_id": "auth.drf_authentication_bypassed",
+      "name": "DRF 视图显式禁用认证",
+      "domain": "auth",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": true,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 240,
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "auth.drf_throttle_bypassed",
+      "name": "DRF 视图显式禁用限流",
+      "domain": "auth",
+      "rule_family": "backend_contract",
+      "lifecycle": "implemented",
+      "is_v2_new": true,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 240,
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "auth.drf_serializer_readonly_relaxed",
+      "name": "Serializer 只读保护撤销",
+      "domain": "auth",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": true,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 238,
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "data.django_raw_sql_execution",
+      "name": "绕过 ORM 的原生 SQL",
+      "domain": "data",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 2,
+      "all_findings": 2,
+      "all_hit_rate": 0.0083,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 2,
+      "targeted_hit_rate": 0.0333,
+      "unanalyzed_prs": 28,
+      "by_repo_hit_prs": {
+        "netbox-community/netbox": 2
+      }
+    },
+    {
+      "rule_id": "data.django_destructive_migration",
+      "name": "破坏性数据库迁移风险",
+      "domain": "data",
+      "rule_family": "breaking_impact",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 9,
+      "all_findings": 19,
+      "all_hit_rate": 0.0375,
+      "random_hit_prs": 5,
+      "random_hit_rate": 0.0278,
+      "targeted_hit_prs": 4,
+      "targeted_hit_rate": 0.0667,
+      "unanalyzed_prs": 193,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 3,
+        "inventree/InvenTree": 4,
+        "netbox-community/netbox": 2
+      }
+    },
+    {
+      "rule_id": "data.django_non_null_constraint_tightened",
+      "name": "非空约束收紧",
+      "domain": "data",
+      "rule_family": "breaking_impact",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 3,
+      "all_findings": 3,
+      "all_hit_rate": 0.0125,
+      "random_hit_prs": 2,
+      "random_hit_rate": 0.0111,
+      "targeted_hit_prs": 1,
+      "targeted_hit_rate": 0.0167,
+      "unanalyzed_prs": 168,
+      "by_repo_hit_prs": {
+        "inventree/InvenTree": 1,
+        "netbox-community/netbox": 2
+      }
+    },
+    {
+      "rule_id": "data.django_signal_receiver_leak",
+      "name": "Django 信号接收器缺少 dispatch_uid",
+      "domain": "data",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 6,
+      "all_findings": 17,
+      "all_hit_rate": 0.025,
+      "random_hit_prs": 4,
+      "random_hit_rate": 0.0222,
+      "targeted_hit_prs": 2,
+      "targeted_hit_rate": 0.0333,
+      "unanalyzed_prs": 233,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 2,
+        "inventree/InvenTree": 1,
+        "netbox-community/netbox": 3
+      }
+    },
+    {
+      "rule_id": "data.django_field_rename_without_db_column",
+      "name": "模型字段改名缺少 db_column",
+      "domain": "data",
+      "rule_family": "breaking_impact",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 2,
+      "all_findings": 2,
+      "all_hit_rate": 0.0083,
+      "random_hit_prs": 1,
+      "random_hit_rate": 0.0056,
+      "targeted_hit_prs": 1,
+      "targeted_hit_rate": 0.0167,
+      "unanalyzed_prs": 229,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 2
+      }
+    },
+    {
+      "rule_id": "data.django_irreversible_migration",
+      "name": "不可逆数据迁移操作",
+      "domain": "data",
+      "rule_family": "breaking_impact",
+      "lifecycle": "validated",
+      "is_v2_new": true,
+      "all_hit_prs": 2,
+      "all_findings": 3,
+      "all_hit_rate": 0.0083,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 2,
+      "targeted_hit_rate": 0.0333,
+      "unanalyzed_prs": 229,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 1,
+        "netbox-community/netbox": 1
+      }
+    },
+    {
+      "rule_id": "data.django_unique_constraint_added",
+      "name": "已有表新增唯一约束",
+      "domain": "data",
+      "rule_family": "breaking_impact",
+      "lifecycle": "validated",
+      "is_v2_new": true,
+      "all_hit_prs": 8,
+      "all_findings": 14,
+      "all_hit_rate": 0.0333,
+      "random_hit_prs": 5,
+      "random_hit_rate": 0.0278,
+      "targeted_hit_prs": 3,
+      "targeted_hit_rate": 0.05,
+      "unanalyzed_prs": 203,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 1,
+        "inventree/InvenTree": 6,
+        "netbox-community/netbox": 1
+      }
+    },
+    {
+      "rule_id": "data.django_cascade_delete_introduced",
+      "name": "已有外键保护策略降级为级联删除",
+      "domain": "data",
+      "rule_family": "breaking_impact",
+      "lifecycle": "validated",
+      "is_v2_new": true,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 226,
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "config.django_sensitive_settings_changed",
+      "name": "敏感配置变化",
+      "domain": "config",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 240,
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "config.drf_global_settings_weakened",
+      "name": "DRF 全局与跨域安全配置放宽",
+      "domain": "config",
+      "rule_family": "backend_contract",
+      "lifecycle": "validated",
+      "is_v2_new": true,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 239,
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "code.swallowed_exception",
+      "name": "静默吞异常模式",
+      "domain": "code",
+      "rule_family": "code_smell",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 15,
+      "all_findings": 42,
+      "all_hit_rate": 0.0625,
+      "random_hit_prs": 10,
+      "random_hit_rate": 0.0556,
+      "targeted_hit_prs": 5,
+      "targeted_hit_rate": 0.0833,
+      "unanalyzed_prs": 180,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 3,
+        "inventree/InvenTree": 9,
+        "netbox-community/netbox": 3
+      }
+    },
+    {
+      "rule_id": "code.bare_exception",
+      "name": "宽泛或裸异常捕获",
+      "domain": "code",
+      "rule_family": "code_smell",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 6,
+      "all_findings": 13,
+      "all_hit_rate": 0.025,
+      "random_hit_prs": 5,
+      "random_hit_rate": 0.0278,
+      "targeted_hit_prs": 1,
+      "targeted_hit_rate": 0.0167,
+      "unanalyzed_prs": 180,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 2,
+        "inventree/InvenTree": 4
+      }
+    },
+    {
+      "rule_id": "code.dynamic_execution",
+      "name": "动态代码执行调用",
+      "domain": "code",
+      "rule_family": "code_smell",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 24,
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "code.unmanaged_open",
+      "name": "未用 with 管理的 open",
+      "domain": "code",
+      "rule_family": "code_smell",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 15,
+      "all_findings": 38,
+      "all_hit_rate": 0.0625,
+      "random_hit_prs": 12,
+      "random_hit_rate": 0.0667,
+      "targeted_hit_prs": 3,
+      "targeted_hit_rate": 0.05,
+      "unanalyzed_prs": 31,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 15
+      }
+    },
+    {
+      "rule_id": "code.deep_control_flow",
+      "name": "深层控制流嵌套",
+      "domain": "code",
+      "rule_family": "code_smell",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 27,
+      "all_findings": 107,
+      "all_hit_rate": 0.1125,
+      "random_hit_prs": 19,
+      "random_hit_rate": 0.1056,
+      "targeted_hit_prs": 8,
+      "targeted_hit_rate": 0.1333,
+      "unanalyzed_prs": 63,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 16,
+        "inventree/InvenTree": 7,
+        "netbox-community/netbox": 4
+      }
+    },
+    {
+      "rule_id": "code.hardcoded_secret",
+      "name": "硬编码敏感字面量",
+      "domain": "code",
+      "rule_family": "code_smell",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 6,
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "code.global_mutable_state",
+      "name": "全局可变状态",
+      "domain": "code",
+      "rule_family": "code_smell",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 11,
+      "all_findings": 14,
+      "all_hit_rate": 0.0458,
+      "random_hit_prs": 6,
+      "random_hit_rate": 0.0333,
+      "targeted_hit_prs": 5,
+      "targeted_hit_rate": 0.0833,
+      "unanalyzed_prs": 30,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 4,
+        "inventree/InvenTree": 5,
+        "netbox-community/netbox": 2
+      }
+    },
+    {
+      "rule_id": "code.assert_in_production",
+      "name": "生产代码中的 assert",
+      "domain": "code",
+      "rule_family": "code_smell",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 239,
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "code.mutable_default_argument",
+      "name": "函数默认参数中的可变对象",
+      "domain": "code",
+      "rule_family": "code_smell",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 3,
+      "all_findings": 4,
+      "all_hit_rate": 0.0125,
+      "random_hit_prs": 3,
+      "random_hit_rate": 0.0167,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 228,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 1,
+        "inventree/InvenTree": 2
+      }
+    },
+    {
+      "rule_id": "code.http_request_without_timeout",
+      "name": "外部 HTTP 请求缺少超时配置",
+      "domain": "code",
+      "rule_family": "code_smell",
+      "lifecycle": "validated",
+      "is_v2_new": true,
+      "all_hit_prs": 2,
+      "all_findings": 2,
+      "all_hit_rate": 0.0083,
+      "random_hit_prs": 2,
+      "random_hit_rate": 0.0111,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 113,
+      "by_repo_hit_prs": {
+        "inventree/InvenTree": 1,
+        "netbox-community/netbox": 1
+      }
+    },
+    {
+      "rule_id": "code.tls_verification_disabled",
+      "name": "显式禁用 TLS 证书校验",
+      "domain": "code",
+      "rule_family": "code_smell",
+      "lifecycle": "implemented",
+      "is_v2_new": true,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 113,
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "code.unsafe_subprocess_or_deserialization",
+      "name": "危险命令执行或不安全反序列化",
+      "domain": "code",
+      "rule_family": "code_smell",
+      "lifecycle": "validated",
+      "is_v2_new": true,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "unanalyzed_prs": 113,
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "workflow.test_collaboration_gap",
+      "name": "业务变更缺少测试协同",
+      "domain": "workflow",
+      "rule_family": "breaking_impact",
+      "lifecycle": "validated",
+      "is_v2_new": false,
+      "all_hit_prs": 73,
+      "all_findings": 73,
+      "all_hit_rate": 0.3042,
+      "random_hit_prs": 58,
+      "random_hit_rate": 0.3222,
+      "targeted_hit_prs": 15,
+      "targeted_hit_rate": 0.25,
+      "unanalyzed_prs": 92,
+      "by_repo_hit_prs": {
+        "DefectDojo/django-DefectDojo": 13,
+        "inventree/InvenTree": 24,
+        "netbox-community/netbox": 36
+      }
+    }
+  ]
+}

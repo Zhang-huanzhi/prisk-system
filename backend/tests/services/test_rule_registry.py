@@ -73,19 +73,8 @@ class RuleRegistryTests(unittest.TestCase):
         self.assertEqual(
             implemented,
             [
-                "code.global_mutable_state",
-                "api.drf_serializer_fields_all_exposed",
-                "api.drf_pagination_disabled",
-                "auth.drf_authentication_bypassed",
                 "auth.drf_throttle_bypassed",
-                "auth.drf_serializer_readonly_relaxed",
-                "config.drf_global_settings_weakened",
-                "data.django_irreversible_migration",
-                "data.django_unique_constraint_added",
-                "data.django_cascade_delete_introduced",
-                "code.http_request_without_timeout",
                 "code.tls_verification_disabled",
-                "code.unsafe_subprocess_or_deserialization",
             ],
         )
         self.assertEqual(
@@ -97,6 +86,7 @@ class RuleRegistryTests(unittest.TestCase):
                 "code.hardcoded_secret",
                 "code.unmanaged_open",
                 "code.deep_control_flow",
+                "code.global_mutable_state",
                 "workflow.test_collaboration_gap",
                 "api.drf_public_parameter_added",
                 "api.drf_public_parameter_removed",
@@ -114,6 +104,16 @@ class RuleRegistryTests(unittest.TestCase):
                 "auth.drf_queryset_scope_tighten_bypassed",
                 "data.django_signal_receiver_leak",
                 "data.django_field_rename_without_db_column",
+                "api.drf_serializer_fields_all_exposed",
+                "api.drf_pagination_disabled",
+                "auth.drf_authentication_bypassed",
+                "auth.drf_serializer_readonly_relaxed",
+                "config.drf_global_settings_weakened",
+                "data.django_irreversible_migration",
+                "data.django_unique_constraint_added",
+                "data.django_cascade_delete_introduced",
+                "code.http_request_without_timeout",
+                "code.unsafe_subprocess_or_deserialization",
             ],
         )
         registered = [rule["rule_id"] for rule in self.registry["rules"] if rule["lifecycle"] == "registered"]
@@ -215,11 +215,11 @@ class LifecycleFieldConsistencyTests(unittest.TestCase):
         self.assertIsNone(rule["classification"]["gatekeeper_condition"])
         self.assertEqual(rule["definition"]["impact_type"], "pr_intrinsic_risk")
         lifecycles = [item["lifecycle"] for item in self.registry["rules"]]
-        # 23 validated + 13 implemented (code.global_mutable_state + 12 Task 044 expansion rules) + 5 drafts.
+        # 34 validated + 2 implemented (0-occurrence rare Task 044 rules) + 5 drafts.
         self.assertEqual(lifecycles.count("draft"), 5)
-        self.assertEqual(lifecycles.count("implemented"), 13)
+        self.assertEqual(lifecycles.count("implemented"), 2)
         self.assertEqual(lifecycles.count("registered"), 0)
-        self.assertEqual(lifecycles.count("validated"), 23)
+        self.assertEqual(lifecycles.count("validated"), 34)
         self.assertEqual(lifecycles.count("deprecated"), 0)
 
         card = (KNOWLEDGE_BASE / "catalog/breaking_impact/workflow.large_change_scope.md").read_text(encoding="utf-8")
@@ -305,10 +305,10 @@ class Task016DraftCardTests(unittest.TestCase):
             self.assertNotIn("NetBox 试点结果", card.replace("也没有 NetBox 试点结果", ""))
         mutable = (KNOWLEDGE_BASE / "catalog/code_smell/code.global_mutable_state.md").read_text(encoding="utf-8")
         self.assertIn("code.mutable_default_argument.md", mutable)
-        self.assertEqual(_lifecycle_tokens(mutable), {"implemented"})
+        self.assertEqual(_lifecycle_tokens(mutable), {"validated"})
         gap = self.by_id["code.global_mutable_state"]["rationale"]["coverage_gap"]
         self.assertIn("code.mutable_default_argument", gap)
-        self.assertEqual(self.by_id["code.global_mutable_state"]["lifecycle"], "implemented")
+        self.assertEqual(self.by_id["code.global_mutable_state"]["lifecycle"], "validated")
 
 
 class DraftContractConsistencyTests(unittest.TestCase):

@@ -10,12 +10,13 @@
 
 | 语义分组 | 原生基类闭集 | 适用规则 |
 | :--- | :--- | :--- |
-| **Serializer 族** (`NATIVE_SERIALIZER_BASES`) | `BaseSerializer`、`Serializer`、`ModelSerializer`、`HyperlinkedModelSerializer`、`ListSerializer` | `api.drf_public_parameter_added`、`api.drf_public_parameter_removed` |
+| **Serializer 族** (`NATIVE_SERIALIZER_BASES`) | `BaseSerializer`、`Serializer`、`ModelSerializer`、`HyperlinkedModelSerializer`、`ListSerializer` | `api.drf_public_parameter_added`、`api.drf_public_parameter_removed`、`auth.drf_serializer_readonly_relaxed`（其中 `NATIVE_MODEL_SERIALIZER_BASES` 另用于 `api.drf_serializer_fields_all_exposed`） |
 | **ViewSet 族** (`NATIVE_VIEWSET_BASES`) | `ViewSetMixin`、`ViewSet`、`GenericViewSet`、`ModelViewSet`、`ReadOnlyModelViewSet` | `api.drf_viewset_action_changed`、`auth.drf_queryset_scope_tighten_bypassed` |
-| **DRF 通用视图族** (`NATIVE_GENERIC_VIEW_BASES`) | `GenericAPIView`、`CreateAPIView`、`ListAPIView`、`RetrieveAPIView`、`DestroyAPIView`、`UpdateAPIView`、`ListCreateAPIView`、`RetrieveUpdateAPIView`、`RetrieveDestroyAPIView`、`RetrieveUpdateDestroyAPIView` | `auth.drf_queryset_scope_tighten_bypassed`（与 ViewSet 族共同构成 `NATIVE_QUERYSET_VIEW_BASES`） |
+| **DRF 通用视图族** (`NATIVE_GENERIC_VIEW_BASES`) | `GenericAPIView`、`CreateAPIView`、`ListAPIView`、`RetrieveAPIView`、`DestroyAPIView`、`UpdateAPIView`、`ListCreateAPIView`、`RetrieveUpdateAPIView`、`RetrieveDestroyAPIView`、`RetrieveUpdateDestroyAPIView` | `auth.drf_queryset_scope_tighten_bypassed`（与 ViewSet 族共同构成 `NATIVE_QUERYSET_VIEW_BASES`）；列表视图子集 `NATIVE_LIST_VIEW_BASES` 用于 `api.drf_pagination_disabled` |
 | **APIView 基类** (`NATIVE_API_VIEW_BASES`) | `APIView` | 作为已知原生基类记录，不触发 ViewSet 或 `get_queryset` 规则 |
-| **Django Model 族** (`NATIVE_MODEL_BASES`) | `Model`、`AbstractBaseUser`、`AbstractUser` | `data.django_field_rename_without_db_column` |
-| **非框架内建基类** (`NON_FRAMEWORK_BUILTIN_BASES`) | `object`、`ABC`、`Protocol`、`Generic`、`Enum`、`IntEnum`、`StrEnum`、`NamedTuple`、`TypedDict`、`Exception`、`BaseException` | 静态确认为非框架类，不产生 `missing_framework_context` 误报缺口 |
+| **Django Model 族** (`NATIVE_MODEL_BASES`) | `Model`、`AbstractBaseUser`、`AbstractUser` | `data.django_field_rename_without_db_column`、`data.django_cascade_delete_introduced`、`data.django_unique_constraint_added` |
+| **非框架内建基类** (`NON_FRAMEWORK_BUILTIN_BASES`) | `object`、`ABC`、`Protocol`、`Generic`、`Enum`、`IntEnum`、`StrEnum`、`Flag`、`IntFlag`、`NamedTuple`、`TypedDict`、`Exception`、`BaseException` 等 | 静态确认为非框架类，不产生 `missing_framework_context` 误报缺口 |
+| **标准非目标生态基类** (`NON_TARGET_STANDARD_BASES`) | 标准 Django / DRF / unittest 非目标基类（如 `Migration`、`TestCase`、`APITestCase`、`Form`、`ModelForm`、`ModelAdmin`、`BaseCommand`、`AppConfig`、经典 HTML `View`、`Manager`、`QuerySet`、`TextChoices`、`BaseFilterBackend`、`BasePermission`、`BaseAuthentication`、`BasePagination` 等） | 当显式来源于标准生态模块或属于无歧义标准名时，静态确认为 `non_framework`（含其仓内子类），防止常规测试/表单/迁移类污染未解析列表与 `missing_framework_context` |
 
 ---
 
@@ -28,7 +29,7 @@
 3. **同文件类定义与别名追踪**：追踪当前文件内多层父类继承与顶层类别名赋值；
 4. **仓内跨文件按需静态追踪**：通过只读 `SourceLoader` 端口读取同一提交快照中的相对导入、绝对导入（支持基于变更路径自动推断 `src/`、`backend/`、`app/` 及项目包根）与 `__init__.py` 重导出链；
    - 默认受最大深度 `max_depth = 6`、单侧最大外部文件预算 `max_files_per_side = 64` 与循环继承检测保护；
-   - 若所有父类均静态终止于无父类普通类或 `NON_FRAMEWORK_BUILTIN_BASES`，则标记为 `non_framework`，不制造虚假缺口；
+   - 若所有父类均静态终止于无父类普通类、`NON_FRAMEWORK_BUILTIN_BASES` 或显式确认的标准非目标生态基类（`NON_TARGET_STANDARD_BASES`），则标记为 `non_framework`，不制造虚假缺口；
 5. **诚实降级**：第三方已安装包（仓库内无源码）、星号导入（`from ... import *`）、动态调用基类、循环继承或超出深度预算时，标记为 `unlisted` / `unreadable`，由规则层输出 `Unanalyzed (missing_framework_context)`。
 
 ---

@@ -164,7 +164,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 列出随仓冻结 NetBox 体验样本集 */
+        /** 列出随仓多仓精选 DRF 体验样本集 */
         get: operations["list_samples_api_v1_samples_get"];
         put?: never;
         post?: never;
@@ -1063,6 +1063,10 @@ export interface components {
             };
             /** Records */
             records: number;
+            /** Repos */
+            repos?: {
+                [key: string]: number;
+            };
             /** With Findings */
             with_findings: number;
             /** Without Findings */

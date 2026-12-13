@@ -30,6 +30,7 @@ def analyze_branches(
     project: dict[str, Any] | None = None,
     config: dict[str, Any] | None = None,
     project_config_path: Path | None = None,
+    disable_cross_file_resolution: bool = False,
     refresh: bool = False,
     cache: AnalysisSnapshotCache | None = None,
 ) -> dict[str, Any]:
@@ -41,6 +42,40 @@ def analyze_branches(
         raise ProjectError("same_ref", "base 和 head 指向同一个提交")
 
     git_provider = LocalGitProvider(repo)
+    try:
+        return _analyze_branches_with_provider(
+            repo=repo,
+            base_ref=base_ref,
+            head_ref=head_ref,
+            base_sha=base_sha,
+            head_sha=head_sha,
+            git_provider=git_provider,
+            project=project,
+            config=config,
+            project_config_path=project_config_path,
+            disable_cross_file_resolution=disable_cross_file_resolution,
+            refresh=refresh,
+            cache=cache,
+        )
+    finally:
+        git_provider.close()
+
+
+def _analyze_branches_with_provider(
+    *,
+    repo: Path,
+    base_ref: str,
+    head_ref: str,
+    base_sha: str,
+    head_sha: str,
+    git_provider: LocalGitProvider,
+    project: dict[str, Any] | None,
+    config: dict[str, Any] | None,
+    project_config_path: Path | None,
+    disable_cross_file_resolution: bool,
+    refresh: bool,
+    cache: AnalysisSnapshotCache | None,
+) -> dict[str, Any]:
     framework_config = load_project_framework_config(
         repo,
         head_sha=head_sha,
@@ -55,6 +90,8 @@ def analyze_branches(
         if fw_fp == "default"
         else f"{repo}:{base_sha}..{head_sha}:fw={fw_fp}"
     )
+    if disable_cross_file_resolution:
+        cache_key = f"{cache_key}:no_cross_file"
     config_value = normalize_audit_config(config, default_preset=DEFAULT_PRESET)
     config_snapshot = build_config_snapshot(config or config_value, default_preset=DEFAULT_PRESET)
 
@@ -97,6 +134,7 @@ def analyze_branches(
             change,
             source_loader=git_provider.read_source,
             framework_config=framework_config,
+            disable_cross_file_resolution=disable_cross_file_resolution,
         )
         rules = evaluate_rules(structure, config_value)
         active_cache.put(cache_key, change, structure, rules, config_value)

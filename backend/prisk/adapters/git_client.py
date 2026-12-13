@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 import subprocess
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -284,10 +285,107 @@ def read_source_at_commit(repo: Path, sha: str, path: str) -> str:
 
 
 class LocalGitProvider:
-    """Adapter binding a local Git repository path to domain DiffProvider and SourceLoader ports."""
+    """Adapter binding a local Git repository path to domain DiffProvider and SourceLoader ports.
+
+    Uses a persistent ``git cat-file --batch`` process (plus per-provider in-memory cache)
+    for ``read_source`` so cross-file base-class resolution avoids spawning hundreds of
+    short-lived ``git show`` subprocesses on large repositories.
+    """
 
     def __init__(self, repo_path: Path) -> None:
         self.repo_path = repo_path.expanduser().resolve()
+        self._lock = threading.Lock()
+        self._batch_proc: subprocess.Popen[bytes] | None = None
+        self._source_cache: dict[tuple[str, str], str | None] = {}
+
+    def close(self) -> None:
+        with self._lock:
+            proc = self._batch_proc
+            self._batch_proc = None
+        if proc is not None:
+            for stream in (proc.stdin, proc.stdout):
+                if stream is not None:
+                    try:
+                        stream.close()
+                    except OSError:
+                        pass
+            try:
+                proc.wait(timeout=2)
+            except (OSError, subprocess.TimeoutExpired):
+                proc.kill()
+                try:
+                    proc.wait(timeout=1)
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+
+    def __del__(self) -> None:  # pragma: no cover - defensive cleanup
+        try:
+            self.close()
+        except Exception:
+            pass
+
+    def _ensure_batch_proc(self) -> subprocess.Popen[bytes]:
+        if self._batch_proc is None or self._batch_proc.poll() is not None:
+            self._batch_proc = subprocess.Popen(
+                ["git", "cat-file", "--batch"],
+                cwd=self.repo_path,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            )
+        return self._batch_proc
+
+    def _read_source_batch(self, sha: str, rel_path: str) -> str:
+        spec = f"{sha}:{rel_path}"
+        with self._lock:
+            cache_key = (sha, rel_path)
+            if cache_key in self._source_cache:
+                cached = self._source_cache[cache_key]
+                if cached is None:
+                    raise GitError(f"对象不存在: {spec}")
+                return cached
+
+            try:
+                proc = self._ensure_batch_proc()
+                assert proc.stdin is not None and proc.stdout is not None
+                proc.stdin.write((spec + "\n").encode("utf-8"))
+                proc.stdin.flush()
+                header_raw = proc.stdout.readline()
+                if not header_raw:
+                    raise OSError("git cat-file --batch EOF")
+                header = header_raw.decode("utf-8", errors="replace").strip()
+                if header.endswith(" missing") or header.endswith(" ambiguous"):
+                    self._source_cache[cache_key] = None
+                    raise GitError(f"对象不存在: {spec}")
+                parts = header.split()
+                if len(parts) < 3:
+                    raise OSError(f"unexpected cat-file header: {header!r}")
+                obj_type = parts[1]
+                size = int(parts[2])
+                payload = proc.stdout.read(size)
+                # Consume trailing LF delimiter emitted by git cat-file --batch.
+                proc.stdout.read(1)
+                if obj_type != "blob":
+                    self._source_cache[cache_key] = None
+                    raise GitError(f"路径不是文件对象 ({obj_type}): {spec}")
+                text = payload.decode("utf-8", errors="replace")
+                self._source_cache[cache_key] = text
+                return text
+            except GitError:
+                raise
+            except (OSError, ValueError):
+                # Reset broken batch process and fall back to one-shot git show.
+                broken = self._batch_proc
+                self._batch_proc = None
+                if broken is not None:
+                    try:
+                        broken.kill()
+                    except OSError:
+                        pass
+        text = read_source_at_commit(self.repo_path, sha, rel_path)
+        with self._lock:
+            self._source_cache[(sha, rel_path)] = text
+        return text
 
     def verify_commit(self, sha: str) -> None:
         verify_commit(self.repo_path, sha)
@@ -302,4 +400,6 @@ class LocalGitProvider:
         return read_diff_text(self.repo_path, base_sha, head_sha)
 
     def read_source(self, sha: str, rel_path: str) -> str:
-        return read_source_at_commit(self.repo_path, sha, rel_path)
+        if "\n" in rel_path or "\r" in rel_path:
+            return read_source_at_commit(self.repo_path, sha, rel_path)
+        return self._read_source_batch(sha, rel_path)
