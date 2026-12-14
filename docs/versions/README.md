@@ -82,3 +82,18 @@
 - [基线摘要](v1.4.0/00-baseline-summary.md)
 - [v1.4 迭代入口总结](v1.4.0/v1.4-entry.md)
 - [已归档任务 030–038](v1.4.0/tasks/)
+
+## v2.0.0
+
+| 项目 | 内容 |
+| --- | --- |
+| 路径 | [docs/versions/v2.0.0/](v2.0.0/README.md) |
+| 范围 | 全栈架构去历史化与 FastAPI `/api/v1` 契约标准化、开发者统一 CLI（`prisk check` / `prisk serve`）、前端模块化与 OpenAPI 强类型同步、零配置跨文件 DRF 基类自动解析与可选 `.prisk.toml`、36 条活跃规则（`34 validated / 2 implemented`）与噪声治理、4 套 DRF 场景预设与 `exp_saturation_v1` 指数饱和标尺、240 条三仓隔离实证与 36 条精选样本包、基于 `RuleSpec` 自动生成的 DRF 规则参考手册 |
+| 冻结 | Frozen / Release Closure |
+| 任务索引 | 包含 Task 039（v1.4 衔接）及 Task 040–046 任务记录，归档于 [tasks/](v2.0.0/tasks/) |
+
+### 档案文件
+
+- [README](v2.0.0/README.md)
+- [基线摘要](v2.0.0/00-baseline-summary.md)
+- [已归档任务 039–046](v2.0.0/tasks/)

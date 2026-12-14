@@ -1,21 +1,24 @@
-# 研究规则索引
+# 规则知识库索引
 
-本目录保存规则知识库的研究材料：规则卡片、规范化母版模板、责任矩阵与设计决策记录。它不是运行时规则目录，也不是代码登记册。
+本目录集中维护 Prisk-System 的 **DRF 规则参考手册**、规范化规则设计卡片以及框架基类解析规范。
 
-概念分类、Rule ID 与运行配置的目标边界以 [核心蓝图](../blueprint.md) 为准。
+- **主参考手册（推荐入口）**：[DRF 规则参考手册](README.md) — 由 `backend/scripts/generate_rules_manual.py` 直接基于运行时唯一数据源 `RuleRegistry`（`RuleSpec`）与 `PRESETS` 生成，涵盖全部 36 条活跃规则（`34 validated / 2 implemented`）、4 套 DRF 场景预设权重与 5 条延后设计草稿。
+- **元数据单一数据源**：
+  - 结构化登记册：[backend/data/rules/rule-registry.json](../../backend/data/rules/rule-registry.json)
+  - JSON Schema 契约：[docs/schemas/rule-metadata.schema.json](../schemas/rule-metadata.schema.json)
+  - 目标概念边界：[核心蓝图](../blueprint.md)
 
-## 卡片框架与规范
+## 规范与研究框架
 
-- **卡片模板**：统一按照 [规则说明卡片模板](rule-card-template.md) 编写，包含 12 项标准化检测定义子节。
-- **元数据契约**：结构化 Schema 见 [rule-metadata.schema.json](../schemas/rule-metadata.schema.json)，登记册见 [rule-registry.json](../../backend/data/rules/rule-registry.json)。
-- **基类映射**：NetBox 典型基类与框架原生语义对照见 [已知框架基类映射](known-framework-bases.md)。
-- **可行性与责任**：
-  - [结构可行性筛选](structural-feasibility.md)：明确局部 AST、有界框架上下文、延后跨文件/策略三分类；
-  - [责任矩阵](rule-responsibility-matrix.md)：区分论文责任与工程验证责任；
-  - [v1.1 卡片门槛决策](v1.1-card-gate-decision.md)：Task 018 所有者终裁以 `yes with carve-outs` 收口设计范围。
+- **卡片编写模板**：[规则说明卡片模板](rule-card-template.md)（12 项标准化检测定义与验证记录结构）
+- **基类解析规范**：[Django / DRF 框架基类解析规范](known-framework-bases.md)（原生分层闭集、零配置跨文件静态继承链追踪与可选 `.prisk.toml` 机制）
+- **历史设计依据与责任矩阵**：
+  - [结构可行性筛选](structural-feasibility.md)：局部 AST、有界框架上下文与延后跨文件/策略三分类研究记录
+  - [责任矩阵](rule-responsibility-matrix.md)：文献依据与工程实证责任边界
+  - [v1.1 卡片门槛决策](v1.1-card-gate-decision.md)：早期规则设计收口记录
 
-## 阵营目录
+## 卡片目录
 
-- **通用代码异味**：[规则状态看板](README.md)（语言级卡片直接按文件索引）
-- **框架契约**：[后端契约规则卡片](catalog/backend_contract/README.md)
-- **变更破坏冲击**：[变更冲击规则卡片](catalog/breaking_impact/README.md)
+- **通用代码异味与后端安全（`code_smell`）**：`catalog/code_smell/`（12 张活跃卡片，详见 [DRF 规则参考手册](README.md)）
+- **框架契约（`backend_contract`）**：[后端契约规则卡片](catalog/backend_contract/README.md)（17 张活跃卡片）
+- **变更破坏冲击（`breaking_impact`）**：[变更冲击规则卡片](catalog/breaking_impact/README.md)（7 张活跃卡片 + 2 张延后草稿卡片）

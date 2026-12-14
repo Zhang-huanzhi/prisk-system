@@ -241,9 +241,6 @@ class LifecycleFieldConsistencyTests(unittest.TestCase):
         screen = (KNOWLEDGE_BASE / "structural-feasibility.md").read_text(encoding="utf-8")
         self.assertIn("两边写成 `High` / `pr_intrinsic`", screen)
         self.assertIn("这不是终局", screen)
-        readme = (KNOWLEDGE_BASE / "README.md").read_text(encoding="utf-8")
-        self.assertIn("严重度 `High`、风险性质 `pr_intrinsic`", readme)
-        self.assertIn("这不是终局", readme)
 
     def test_knowledge_base_badges_use_registry_lifecycle(self) -> None:
         index = (KNOWLEDGE_BASE / "README.md").read_text(encoding="utf-8")
@@ -281,8 +278,6 @@ class Task016DraftCardTests(unittest.TestCase):
             self.assertIn(rule_id, catalog_ids)
             self.assertEqual(self.by_id[rule_id]["lifecycle"], "validated")
         index = (KNOWLEDGE_BASE / "README.md").read_text(encoding="utf-8")
-        self.assertIn("011 整理的研究候选仍是 20 条", index)
-        self.assertIn("016 在这 20 条之外新增 6 条草稿候选", index)
         screen = (KNOWLEDGE_BASE / "structural-feasibility.md").read_text(encoding="utf-8")
         self.assertIn("8 + 10 + 2 = 20", screen)
         self.assertIn("task_016_additional_candidates:", screen)
@@ -564,6 +559,27 @@ class RuleContractAlignmentTests(unittest.TestCase):
             card_text = (KNOWLEDGE_BASE / match.group(1)).read_text(encoding="utf-8")
             for stale in STALE_IMPLEMENTED_PHRASES:
                 self.assertNotIn(stale, card_text, f"Stale phrase {stale!r} in card for {rid}")
+
+    def test_rules_manual_matches_generator(self) -> None:
+        import importlib.util
+
+        script_path = ROOT / "backend" / "scripts" / "generate_rules_manual.py"
+        spec = importlib.util.spec_from_file_location("prisk_generate_rules_manual", script_path)
+        self.assertIsNotNone(spec)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        manual_path = KNOWLEDGE_BASE / "README.md"
+        self.assertTrue(manual_path.is_file(), f"Missing generated rules manual: {manual_path}")
+        expected = module.render_rules_manual()
+        actual = manual_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        self.assertEqual(
+            actual,
+            expected,
+            "docs/rules/README.md drifted from DEFAULT_RULE_REGISTRY / PRESETS. "
+            "Run: backend/.venv/Scripts/python.exe backend/scripts/generate_rules_manual.py",
+        )
 
 
 if __name__ == "__main__":

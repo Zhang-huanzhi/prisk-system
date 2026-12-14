@@ -1,93 +1,176 @@
 # Prisk-System
 
-Prisk-System 是一个本地 Git 分支静态代码变更风险审查工具。它读取已提交的 `base` 和 `head` 分支，以 `base...head` 三点 Diff 为基础，生成统一变更、Python AST 结构证据、36 条活跃研究规则三态终态（`Hit` / `NotFound` / `Unanalyzed`）、Gatekeeper 一票抬升与可复现的人工复核优先级报告。
+**Prisk-System** (`v2.0.0`) is a read-only local Git branch risk review and static change auditing tool purpose-built for **Django & Django REST Framework (DRF)** repositories.
 
-评分和规则命中用于辅助人工复核排序，不表示已经确认存在缺陷，也不代表缺陷概率。系统只读本地仓库，不执行 checkout、fetch、merge、pull 或其他会改变仓库状态的操作。
+Given any committed `base...head` three-dot diff in a local Git repository, Prisk extracts Python AST structural evidence, resolves repository-local DRF/Django base class hierarchies automatically with **zero configuration**, evaluates **36 tri-state rules** (`Hit` / `NotFound` / `Unanalyzed`), applies **Gatekeeper** risk elevation, and produces reproducible human-review priority reports via CLI (`prisk check`), FastAPI (`/api/v1`), or an interactive GitHub Primer-style Web Workbench (`prisk serve`).
 
-## 当前版本（v2.0.0）
+> **Scope & Safety**: Scores and rule hits represent **heuristic manual-review priority**, not confirmed defects or bug probabilities. Prisk is strictly read-only on target repositories — it never runs `checkout`, `fetch`, `merge`, `pull`, or modifies your working tree, and only inspects committed Git snapshots.
 
-`v2.0.0` 在 `v1.0.0`–`v1.4.0` 四个冻结里程碑（见 [`docs/versions/v1.4.0/`](docs/versions/v1.4.0/README.md)）的基础上完成了全栈架构去历史化、后端 FastAPI 迁移与前端交互工作台模块化重构：
+---
 
-- **36 条活跃研究规则与零配置基类解析**：移除 `v1.0` 历史演示规则、旧兼容基线、`stage03..08` 编号与 `test_collaboration` 双轨字段，运行时由 `RuleRegistry` 联动 `rule-registry.json` 作为唯一数据源（36 条活跃研究规则：`34 validated / 2 implemented`，全部默认启用），结合跨文件静态基类自动解析与可选 `.prisk.toml` 覆盖，按 `api`、`auth`、`data`、`config`、`code`、`workflow` 六域拆分；
-- **多语言解析协议与纯领域分层**：建立 `LanguageParser` / `ParserRegistry` 解析抽象协议（内置 `PythonAstParser`）与 `DiffProvider` / `SourceLoader` 领域端口，`domain/` 对 `adapters/`、`services/`、`evaluation/` 保持零反向依赖；
-- **4 套 DRF 场景预设、指数饱和标尺与局部重跑**：提供 `balanced`（均衡全量基线，默认 `36/36` 规则，阈值 `30/65`）、`security_focus`（DRF 安全与鉴权专项，`18/36` 规则，阈值 `25/55`）、`release_migration`（发布兼容与迁移护航，`16/36` 规则，阈值 `30/60`）、`daily_review`（日常研发与代码健康，`20/36` 规则，阈值 `35/65`）；采用分母无关的指数饱和百分制（`exp_saturation_v1`，锚点 `k=12`）、三级快照缓存（`full_run` / `rules_rerun` / `rescore_only`）与服务端统一 Markdown/JSON 报告导出；
-- **FastAPI `/api/v1` + OpenAPI 后端与开发者 CLI**：HTTP 层基于 FastAPI + Pydantic v2 + Uvicorn 输出标准 `/api/v1/*` 契约、统一错误载荷（`{"error": {"code", "message", "status", "details"}}`）与完整 `/docs` OpenAPI 文档；新增面向日常研发与 CI 门禁的统一 CLI（`prisk check base..head` 与 `prisk serve`）；前端按组件域拆分并升级为 GitHub Primer 风格原地切换分支、Diff 行内风险批注卡片与 `1/N` 证据步进器审查流；
-- **离线实证与基准验证**：36 条活跃规则闭集黄金验证集 `118 / 118` 全量通过；v2.0 多 DRF 开源仓 240 条全新隔离 PR 实证资产（NetBox / DefectDojo / InvenTree）保存于 [`docs/evaluation/formal-v2.0/`](docs/evaluation/formal-v2.0/README.md)（v1.4 152 条冻结资产位于 [`docs/evaluation/formal-v1.4/`](docs/evaluation/formal-v1.4/README.md)）。
+## Why Prisk-System for DRF?
 
-后续维护或扩展工作在 [`docs/tasks/`](docs/tasks/README.md) 中按编号新建任务，不回写已冻结的 `docs/versions/` 目录。目标系统规格见 [核心蓝图](docs/blueprint.md)，当前工程实现以 [架构说明](docs/architecture.md) 为准。
+- **Zero-Config DRF Base Resolution**: Automatically traces custom repo-local base classes across files (`ModelViewSet`, `GenericAPIView`, `generics.*`, `ModelSerializer`, `HyperlinkedModelSerializer`, `Model`, etc.) using static import & `__init__.py` re-export resolution — no repo-specific hardcoding and no guesswork by class-name suffix. Optional `.prisk.toml` or `pyproject.toml [tool.prisk]` overrides are available if your project inherits from third-party installed packages.
+- **36 Tri-State Rules across 6 Domains**: Every enabled rule returns an explicit outcome — `Hit` (actionable code/diff evidence), `NotFound` (applicable context established and cleanly scanned), or `Unanalyzed` (missing context or statically undecidable; never disguised as "safe"). Rules cover `api` (6), `auth` (7), `data` (8), `config` (2), `code` (12), and `workflow` (1), with **3 Gatekeeper rules** that force `high` priority on destructive migrations or explicit DRF auth downgrades.
+- **4 Distinct DRF Review Presets & Exponential Saturation Scoring**: Switch between `balanced` (36 rules), `security_focus` (18 rules), `release_migration` (16 rules), and `daily_review` (20 rules). Scoring uses the denominator-invariant exponential saturation model (`exp_saturation_v1`, anchor `k=12`) so scores remain comparable across full and subset presets, backed by deterministic `config.snapshot.v2` SHA-256 digests and a 3-tier partial rerun cache (`full_run` / `rules_rerun` / `rescore_only`).
+- **3-Minute Developer Experience**: Run `prisk check main..HEAD` in your terminal or CI pipeline (exit codes `0` pass / `1` gate failed / `2` error), or launch `prisk serve --with-frontend --open` to explore **36 built-in curated multi-repo DRF sample PRs** (from NetBox, DefectDojo, and InvenTree) or audit any local Git repository interactively.
 
-## 目录结构
+---
 
-```text
-Prisk-System/
-├─ backend/                 Python 工作区（FastAPI + Pydantic v2 + Uvicorn）
-│  ├─ prisk/
-│  │  ├─ domain/            核心领域模型：diff / ast / rules / scoring
-│  │  ├─ services/          分析编排、快照缓存、本地项目管理与冻结样本服务
-│  │  ├─ adapters/          外部边界：git_client / jsonl_store / api (FastAPI)
-│  │  ├─ evaluation/        离线实证评估管线与黄金基准（与在线审计解耦）
-│  │  └─ cli/               正式命令行入口（main / check_cli / serve_cli / web_cli / eval_cli）
-│  ├─ data/                 规则登记册（rule-registry.json）与 36 条多仓精选 DRF 体验样本
-│  ├─ tests/                按 domain / services / evaluation / api 分层的测试套件
-│  └─ pyproject.toml        Python 依赖与包配置（uv.lock 锁定）
-├─ frontend/                Next.js + Tailwind v4 模块化交互审查工作台
-├─ docs/                    蓝图、架构、规范、任务、规则卡片、实证资产与冻结版本
-└─ AGENTS.md                协作与工程边界
-```
+## 3-Minute Quick Start
 
-## 初始化开发环境
+### Prerequisites
 
-Python 需要 3.12 或更高版本，Node.js 用于前端工作台开发。
+- **Python 3.12+** and [`uv`](https://docs.astral.sh/uv/)
+- **Node.js 20+** and `npm` (for the interactive Web Workbench)
+- **Git**
 
-Python 只保留一个项目虚拟环境：`backend/.venv`。根目录不创建 `.venv`；使用 `uv --project backend` 时，uv 会自动使用或创建后端环境。
+### 1. Install Dependencies
+
+Python uses a single managed virtual environment inside `backend/.venv`:
 
 ```powershell
 uv sync --project backend --locked
 npm --prefix frontend ci
 ```
 
-如需运行后端接口契约测试（依赖 `httpx`），可追加 `--extra dev`：
+To also run FastAPI contract tests (requires `httpx`):
 
 ```powershell
 uv sync --project backend --locked --extra dev
 ```
 
-## 启动本地工作台与日常 CLI
+### 2. Audit a Local Branch or Run a CI Gate (`prisk check`)
 
-启动 FastAPI 只读 API（默认监听 `127.0.0.1:8765`，提供 `/api/v1/*` 端点与 OpenAPI 文档 `http://127.0.0.1:8765/docs`）：
+Run from inside any local Django/DRF Git repository (or pass `--repo <path>`):
 
 ```powershell
-uv run --project backend prisk serve
+# Default balanced preset (36 rules, fails with exit code 1 on high risk / Gatekeeper)
+uv run --project backend prisk check main..HEAD --repo /path/to/your-drf-repo
+
+# Focused security review with Markdown report export
+uv run --project backend prisk check main..HEAD --repo /path/to/your-drf-repo `
+  --preset security_focus --format markdown --output audit.md
+
+# Strict CI gate in JSON format (exit 0 = pass, 1 = gate failed, 2 = runtime error)
+uv run --project backend prisk check main..HEAD --repo /path/to/your-drf-repo `
+  --preset release_migration --fail-on medium --max-score 50 --format json
 ```
 
-如需一键同时拉起后端 API 与前端开发服务器（可加 `--open` 就绪后自动打开浏览器）：
+### 3. Launch the Interactive Web Workbench (`prisk serve`)
+
+Start the FastAPI backend (`127.0.0.1:8765`) and Next.js workbench (`localhost:3000`) together and open your browser automatically:
 
 ```powershell
 uv run --project backend prisk serve --with-frontend --open
 ```
 
-在本地终端或 CI 流水线执行分支变更门禁检查（默认 `--fail-on high`，退出码 `0` 通过 / `1` 触发门禁 / `2` 运行错误）：
+- **Web Workbench**: <http://localhost:3000> — immediately explore the **36 curated multi-repo DRF sample PRs** (NetBox / DefectDojo / InvenTree) without cloning any external repo, or enter any local Git repository path to inspect branches with inline diff annotations, `1/N` evidence stepping, file-tree risk filters, and live policy tuning.
+- **API-only mode**: `uv run --project backend prisk serve` (interactive OpenAPI docs at <http://127.0.0.1:8765/docs>, health check at `/api/v1/health`).
 
-```powershell
-uv run --project backend prisk check main..HEAD
-uv run --project backend prisk check main..HEAD --preset security_focus --format markdown --output audit.md
+---
+
+## Review Presets & Scoring
+
+Prisk maps deduplicated hit weights (`earned_points`) onto a 0–100 priority scale using `min(100, round(100 * (1 - exp(-earned_points / 12))))` (`exp_saturation_v1`, `k=12`):
+
+| Preset | Rules Enabled | Thresholds (`med / high`) | Parameter Overrides | Config Digest | Focus |
+| :--- | :---: | :---: | :--- | :---: | :--- |
+| `balanced` *(default)* | `36 / 36` | `30 / 65` | `max_depth=4`, `min_length=8` | `fbac90834798a647` | Comprehensive DRF contract, auth, migration, and code-health review |
+| `security_focus` | `18 / 36` | `25 / 55` | `max_depth=4`, `min_length=6` | `1b07a11a578cd126` | Auth/CSRF/permissions, DRF/CORS settings, raw SQL, RCE/TLS/secrets |
+| `release_migration` | `16 / 36` | `30 / 60` | `max_depth=4`, `min_length=8` | `7fa145da8c573a60` | Destructive/irreversible migrations, lock constraints, API/URL compatibility |
+| `daily_review` | `20 / 36` | `35 / 65` | `max_depth=3`, `min_length=8` | `91adc855f7f30d9e` | Code structure, exception hygiene, HTTP timeouts, test gaps, common DRF pitfalls |
+
+**Gatekeeper rules** (when enabled and triggered, elevate `risk_level` to `high` regardless of score):
+- `data.django_destructive_migration` (`DeleteModel` / `RemoveField`)
+- `auth.drf_permission_policy_downgrade` (`AllowAny` or empty `permission_classes` on views or `@action`)
+- `config.drf_global_settings_weakened` (global `REST_FRAMEWORK["DEFAULT_PERMISSION_CLASSES"]` downgrade)
+
+See the auto-generated [DRF Rules Reference Manual](docs/rules/README.md) (synced directly from `RuleSpec`) for the full 36-rule catalog, triggers, weights, and limitations.
+
+---
+
+## Optional Project Configuration (`.prisk.toml`)
+
+Most projects need **zero configuration** — repo-local base classes are traced statically out of the box. Only when inheriting from **third-party installed packages** (outside your repository tree) or using non-standard source roots, add an optional `.prisk.toml` (or `[tool.prisk.framework]` in `pyproject.toml`):
+
+```toml
+# .prisk.toml (completely optional)
+[framework]
+max_depth = 6
+source_roots = ["src", "backend"]
+
+[framework.base_mappings]
+VendorModelViewSet = "ModelViewSet"
+ThirdPartyModelSerializer = "ModelSerializer"
+ExternalBaseModel = "Model"
 ```
 
-如需单独启动前端：
+Discovery order: `--project-config <path>` → workspace `.prisk.toml` → workspace `pyproject.toml [tool.prisk]` → target `head` commit `.prisk.toml` → target `head` commit `pyproject.toml [tool.prisk]` → zero-config default.
 
-```powershell
-npm --prefix frontend run start
+---
+
+## API & Architecture Overview
+
+```text
+Local Git repo + base/head
+  -> Three-dot Diff (domain/diff, prisk.diff.v2)
+  -> Python AST + Zero-Config Base Resolution (domain/ast, prisk.structure.v2)
+  -> 3-Tier Snapshot Cache (services/analysis_cache: full_run / rules_rerun / rescore_only)
+  -> 36 Tri-State Rules via RuleRegistry (domain/rules, prisk.rules.v2)
+  -> exp_saturation_v1 Scorer + Gatekeeper + config.snapshot.v2 (domain/scoring)
+  -> CLI (prisk check) | FastAPI /api/v1 | Next.js Workbench | Markdown & JSON Reports
 ```
 
-打开 <http://localhost:3000>，可加载随仓提供的 36 条多仓精选 DRF 交互体验样本（覆盖 NetBox / DefectDojo / InvenTree），或输入本地仓库路径后选择基准分支和目标分支开始审查。开发模式可使用：
+FastAPI `/api/v1` endpoints (unified error envelope `{"error": {"code", "message", "status", "details"}}`, schema at `/docs`):
 
-```powershell
-npm --prefix frontend run dev
+```text
+GET    /api/v1/health                         GET    /api/v1/samples
+GET    /api/v1/cache/stats                    GET    /api/v1/samples/{pr_number}
+DELETE /api/v1/cache                          POST   /api/v1/samples/{pr_number}/analyze
+GET    /api/v1/config/presets                 POST   /api/v1/projects/load
+GET    /api/v1/rules/catalog                  GET    /api/v1/projects/{project_id}/branches
+POST   /api/v1/analysis/branches              POST   /api/v1/reports/export
 ```
 
-## 测试与检查
+---
+
+## Empirical Validation & Known Boundaries
+
+- **Closed-Set Golden Benchmark**: `118 / 118` end-to-end Git diff test cases passing across all 36 active rules (`prisk.cli.eval_cli golden-bench`).
+- **Multi-Repo DRF Empirical Evaluation**: Validated on **240 isolated real-world PRs** (`240 / 240 ok`, zero crashes) across `netbox-community/netbox`, `DefectDojo/django-DefectDojo`, and `inventree/InvenTree` ([`docs/evaluation/formal-v2.0/`](docs/evaluation/formal-v2.0/README.md)):
+  - Zero-config cross-file resolution automatically traced **415** custom repo-local classes, cutting unresolved classes (`unlisted`) by **39.9%** and `missing_framework_context` rule gaps by **24.2%** in controlled A/B ablation;
+  - **34 / 36** active rules are empirically `validated` on real open-source slices; the remaining **2** zero-occurrence rules (`auth.drf_throttle_bypassed`, `code.tls_verification_disabled`) remain honestly marked `implemented` with 0 false positives across 240 PRs and full golden-benchmark coverage.
+- **Explicit Boundaries**:
+  - Analyzes committed local Git snapshots only (no uncommitted working-tree diff, no `clone`/`fetch`);
+  - Deterministic static AST/diff analysis with bounded repo-local inheritance tracking — no cross-function taint/dataflow analysis, no `site-packages` scanning, and no class-name suffix guessing (unknown contexts degrade cleanly to `Unanalyzed`);
+  - Output scores and levels assist human review triage and do not represent defect probability or runtime vulnerability proof.
+
+---
+
+## Repository Layout
+
+```text
+Prisk-System/
+├─ backend/                 Python 3.12+ backend (FastAPI + Pydantic v2 + Uvicorn)
+│  ├─ prisk/
+│  │  ├─ domain/            Pure domain layer (zero outer imports): diff / ast / rules / scoring
+│  │  ├─ services/          Orchestration, 3-tier snapshot cache, project & sample services
+│  │  ├─ adapters/          Read-only Git client, TOML project config, JSONL store, FastAPI /api/v1
+│  │  ├─ evaluation/        Decoupled offline evaluation & golden benchmark
+│  │  └─ cli/               Developer CLI (prisk check / prisk serve) & offline eval_cli
+│  ├─ data/                 Single-source rule-registry.json & 36 curated DRF sample PRs
+│  ├─ scripts/              OpenAPI exporter & RuleSpec rules manual generator
+│  └─ tests/                Layered domain / services / api / cli / evaluation test suites
+├─ frontend/                Next.js + React + Tailwind v4 interactive review workbench
+├─ docs/                    Engineering docs, generated DRF rules manual, schemas & frozen archives
+└─ AGENTS.md                Engineering collaboration rules & workspace boundaries
+```
+
+## Development & Verification Commands
 
 ```powershell
+backend/.venv/Scripts/python.exe backend/scripts/generate_rules_manual.py --check
 backend/.venv/Scripts/python.exe backend/scripts/export_openapi.py --check
 backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -t backend
 $env:PYTHONPATH = "backend"; backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli golden-bench
@@ -98,48 +181,12 @@ npm --prefix frontend run build
 git diff --check
 ```
 
-## 正式分支审计流程与 API
+## Documentation
 
-分支审计链路：
+Engineering documentation under `docs/` is maintained in Chinese alongside the Chinese rule metadata:
 
-```text
-项目路径 + base/head
-→ Git 三点 Diff（domain/diff）
-→ Python AST 结构证据（domain/ast）
-→ 三级快照缓存与局部重跑判定（full_run / rules_rerun / rescore_only）
-→ 36 条三态活跃研究规则评估（domain/rules，prisk.rules.v2）
-→ 单轨指数饱和复核评分 + Gatekeeper 一票抬升 + config.snapshot.v2 固化（domain/scoring）
-```
-
-FastAPI 端点（统一 `/api/v1` 边界，OpenAPI 契约见 `/docs`）：
-
-```text
-GET    /api/v1/health
-GET    /api/v1/cache/stats
-DELETE /api/v1/cache
-GET    /api/v1/config/presets
-GET    /api/v1/rules/catalog
-GET    /api/v1/samples
-GET    /api/v1/samples/{pr_number}
-POST   /api/v1/samples/{pr_number}/analyze
-POST   /api/v1/projects/load
-GET    /api/v1/projects/{project_id}/branches
-POST   /api/v1/analysis/branches
-POST   /api/v1/reports/export
-```
-
-## 命令行入口
-
-- **开发者统一 CLI（`prisk` / `python -m prisk`）**：
-  - `prisk check base..head`：本地终端与 CI 门禁只读三点 Diff 审计（支持 `text` / `json` / `markdown`、`--preset`、`--config`、`--fail-on`、`--max-score`）
-  - `prisk serve`：基于 Uvicorn 启动 FastAPI `/api/v1` 应用，可选 `--with-frontend` 联动启动前端工作台（`python -m prisk.cli.web_cli` 保留为兼容代理）
-- **实证评估与黄金基准**：`python -m prisk.cli.eval_cli`（`golden-bench`、`sync-exclusion`、`check-isolation`、`run-batch`、`v2-report`、`aggregate`、`calibration-report`、`distribution-audit`、`build-samples`）
-
-离线体验样本默认使用仓库内跟踪的 `backend/data/samples/drf-samples.jsonl.gz`（36 条多仓精选 DRF 真实 PR，含全量 36 规则三态与零配置基类解析快照），不读取冻结文档目录或上一级笔记工作区。
-
-## 当前边界
-
-- 只分析本地已有的 Git 提交，不负责 clone 或 fetch，不纳入未提交工作区改动；
-- 仅支持基于同仓静态继承链与局部 AST/Diff 的确定性检测，不执行跨函数运行时数据流/污点分析，缺少框架上下文或遇到动态表达式时保守输出 `Unanalyzed`；
-- 在 `v2.0` 三仓 240 条全新隔离 DRF PR 实证与独立三仓历史提交稀缺规则专项探测中，34 / 36 条活跃规则已完成真实开源切片实证并晋升为 `validated`（全库 `34 validated / 2 implemented`），仅余 2 条在三仓主干历史自然零出现的规则（`auth.drf_throttle_bypassed`、`code.tls_verification_disabled`）诚实保持 `implemented`，全集 240 条 PR 保持 0 误报并通过 118 / 118 闭集黄金集；
-- 评分与等级表示启发式人工复核优先级，不代表线上缺陷概率，未进行全集人工缺陷召回率标注或开发者盲测。
+- [DRF Rules Reference Manual (`docs/rules/README.md`)](docs/rules/README.md) — auto-generated from `RuleSpec` & `PRESETS`
+- [Architecture Guide (`docs/architecture.md`)](docs/architecture.md) — layered architecture, contracts & frontend workbench
+- [Local Operations & CLI Handbook (`docs/operations.md`)](docs/operations.md) — setup, `prisk serve`, `prisk check`, `.prisk.toml` & CI usage
+- [Django / DRF Base Resolution Spec (`docs/rules/known-framework-bases.md`)](docs/rules/known-framework-bases.md)
+- [Documentation Index (`docs/README.md`)](docs/README.md) · [Target Blueprint (`docs/blueprint.md`)](docs/blueprint.md) · [v2.0.0 Frozen Archive (`docs/versions/v2.0.0/README.md`)](docs/versions/v2.0.0/README.md)
