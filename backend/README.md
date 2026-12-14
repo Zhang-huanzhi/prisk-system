@@ -1,13 +1,17 @@
 # Prisk-System Backend
 
-本目录是独立的 Python 工作区：`prisk/` 是应用包（作用对应 EiheiZone 的 `app/`），保存 domain、services、adapters 和 cli；`tests/` 保存 Python 测试；`pyproject.toml` 与 `uv.lock` 管理 uv 环境。
+本目录是独立的 Python 3.12+ 后端工作区（FastAPI + Pydantic v2 + Uvicorn），使用 `pyproject.toml` 与 `uv.lock` 管理单一虚拟环境 `backend/.venv`：
 
-`prisk/` 不是第二个项目目录，也不是第二个虚拟环境；它是 Python 的稳定导入根，因此正式入口使用 `python -m prisk.cli.<name>`。
+- `prisk/`：应用包，按 `domain/`、`services/`、`adapters/`、`evaluation/`、`cli/` 严格分层；
+- `data/`：规则单一数据源 `rules/rule-registry.json` 与 36 条多仓精选 DRF 体验样本 `samples/drf-samples.jsonl.gz`；
+- `scripts/`：契约与文档同步脚本（`export_openapi.py`、`generate_rules_manual.py`）；
+- `tests/`：按领域、服务、接口契约、CLI 与离线评估分层的测试套件。
 
 从仓库根目录运行：
 
 ```powershell
-uv sync --project backend --locked
-uv run --project backend python -m prisk.cli.web_cli
-uv run --project backend python -m unittest discover -s backend/tests -t backend
+uv sync --project backend --locked --extra dev
+uv run --project backend prisk serve
+uv run --project backend prisk check main..HEAD --repo /path/to/drf-repo
+backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -t backend
 ```

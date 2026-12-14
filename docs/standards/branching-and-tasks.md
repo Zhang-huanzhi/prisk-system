@@ -1,10 +1,10 @@
 # 任务与分支
 
-| 适用版本 | v1.x |
+| 适用版本 | v2.x |
 | --- | --- |
 | 状态 | Active |
-| 任务 | [039](../tasks/039-v14-milestone-closure.md) |
-| 分支 | `docs/039-v14-milestone-closure` |
+| 任务 | [047](../tasks/047-v20-documentation-and-release-closure.md) |
+| 分支 | `docs/047-v20-documentation-and-release-closure` |
 
 ## 每个变更都有任务
 
@@ -18,7 +18,8 @@
 - **019–024**：已全部评定为 Accepted，并已随 v1.2.0 里程碑归档移入 [docs/versions/v1.2.0/tasks/](../versions/v1.2.0/tasks/)。
 - **025–029**：已全部评定为 Accepted，并已随 v1.3.0 里程碑归档移入 [docs/versions/v1.3.0/tasks/](../versions/v1.3.0/tasks/)。
 - **030–038**：已全部评定为 Accepted，并已随 v1.4.0 里程碑归档移入 [docs/versions/v1.4.0/tasks/](../versions/v1.4.0/tasks/)。
-- **039 及后续活动任务**：实时状态与**下一个未使用的任务编号**统一以 [活动任务工作区](../tasks/README.md) 为准（Task 039 占用后，下一个未使用编号为 **040**）。
+- **039–046**：已全部评定为 Accepted，并已随 v2.0.0 里程碑归档移入 [docs/versions/v2.0.0/tasks/](../versions/v2.0.0/tasks/)。
+- **047 及后续活动任务**：实时状态与**下一个未使用的任务编号**统一以 [活动任务工作区](../tasks/README.md) 为准（Task 047 占用后，下一个未使用编号为 **048**）。
 
 任务状态只使用 `Proposed`、`In Progress`、`Accepted`。任务不使用 `Archived` 作为其内部状态值。没有明确验收时保持 `In Progress` 或 `Proposed`。
 
@@ -28,8 +29,8 @@
 
 YAML 元数据写在文件开头的前言里：
 
-- `task_id`：三位数字字符串（如 `"030"`）
-- `target_version`：目标版本（如 `"v1.3.0"`）
+- `task_id`：三位数字字符串（如 `"047"`）
+- `target_version`：目标版本（如 `"v2.0.0"`）
 - `title`：任务标题
 - `status`：`Proposed` / `In Progress` / `Accepted`
 - `branch`：承载该工作的 Git 分支名
@@ -39,7 +40,7 @@ YAML 元数据写在文件开头的前言里：
 
 1. **背景与目标**：承接的阶段入口、前序遗留与核心目标；
 2. **范围与边界**：纳入范围与不做事项（仅记录技术与产品边界，不写日常流程套话）；
-3. **技术方案与契约设计**：核心实现机制（如三态判定契约、架构设计）及对既有 Schema、满分基线与历史快照的兼容性影响；
+3. **技术方案与契约设计**：核心实现机制（如三态判定契约、架构设计）及对既有 Schema、评分基线与样本契约的兼容性影响；
 4. **交付物与改动清单**：分类改动文件列表及可选的「规则生命周期变更」表；
 5. **验证与验收**：核心验收断言与实际执行的测试/检查结果；
 6. **已知限制与残余风险**：静态分析边界、工程管线限制与后续演进事项。
@@ -56,4 +57,4 @@ YAML 元数据写在文件开头的前言里：
 
 - 未完成或活动中的任务存放在 `docs/tasks/`。
 - 阶段里程碑或版本收工归档时，将对应的任务文件迁入 `docs/versions/<version>/tasks/`，并在版本目录主 README 中提供完整任务索引表。
-- 仓库当前已建立的归档目录包含 `docs/versions/v1.0.0/`、`docs/versions/v1.1.0/`、`docs/versions/v1.2.0/`、`docs/versions/v1.3.0/` 与 `docs/versions/v1.4.0/`。
+- 仓库当前已建立的归档目录包含 `docs/versions/v1.0.0/`、`docs/versions/v1.1.0/`、`docs/versions/v1.2.0/`、`docs/versions/v1.3.0/`、`docs/versions/v1.4.0/` 与 `docs/versions/v2.0.0/`。

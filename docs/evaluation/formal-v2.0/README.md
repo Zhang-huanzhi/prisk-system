@@ -1,5 +1,7 @@
 # Prisk v2.0 多 DRF 开源仓实证评估资产（`formal-v2.0`）
 
+> 状态：已随 [`docs/versions/v2.0.0/`](../../versions/v2.0.0/README.md) 冻结归档，不再回写实验数据。
+
 本目录保存 Task `046` 针对 Prisk `v2.0.0`（零配置跨文件基类解析、36 条活跃规则、4 套 DRF 场景预设与 `exp_saturation_v1` 指数饱和评分标尺）的多仓库独立实证评估资产，与已冻结的 [`formal-v1.4/`](../formal-v1.4/README.md) 和 [`pilot-v1.1/`](../pilot-v1.1/README.md) 保持严格物理隔离。
 
 ## 目录结构
