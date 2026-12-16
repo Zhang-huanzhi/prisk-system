@@ -3,8 +3,8 @@
 | 适用版本 | v2.x |
 | --- | --- |
 | 状态 | Active |
-| 任务 | [047](../tasks/047-v20-documentation-and-release-closure.md) |
-| 分支 | `docs/047-v20-documentation-and-release-closure` |
+| 任务 | [048](../tasks/048-rule-card-metadata-api.md) |
+| 分支 | `feat/048-rule-card-metadata-api` |
 
 ## 目录分工
 
@@ -16,7 +16,7 @@
 | `docs/architecture.md` | 当前 `v2.0.0` 工程实现架构与契约说明 |
 | `docs/operations.md` | 本地环境初始化、`prisk serve`/`prisk check` 与验证指引 |
 | `docs/standards/` | 文档结构、任务与分支、开发流程及推进大纲 |
-| `docs/tasks/` | 当前活动任务与标准任务模板 |
+| `docs/tasks/` | 当前活动任务、活动阶段蓝图（如 `v2.1-blueprint.md`）与标准任务模板 |
 | `docs/evaluation/pilot-v1.1/` | 真实 PR 先导试点协议与 16 条样本摸底（永久排除出正式集） |
 | `docs/evaluation/formal-v1.4/` | `v1.4.0` 正式实证协议、136 条永久排除清单与 152 条跨仓评估报告（随 `v1.4.0` 冻结） |
 | `docs/evaluation/formal-v2.0/` | `v2.0.0` 多 DRF 仓 240 条隔离 PR 实证、A/B 消融、稀缺规则探测与 36 条精选样本清单（随 `v2.0.0` 冻结） |
@@ -36,7 +36,7 @@
   - `docs/versions/v1.3.0/`：动态交互工作台、快照局部重跑、可复现审查报告固化、GitHub Primer 审查视图重构及 Task `025`–`029` 归档任务；
   - `docs/versions/v1.4.0/`：规模型实证打靶、高噪治理、默认权重校准、23 条规则 `validated` 晋升及 Task `030`–`038` 归档任务；
   - `docs/versions/v2.0.0/`：全栈去历史化与 FastAPI `/api/v1`、开发者 CLI、零配置 DRF 基类解析、36 条活跃规则与 4 套 DRF 预设、240 条多仓实证、36 条精选样本包、自动生成规则手册及 Task `039`–`046` 归档任务。
-- 对应阶段收工归档后，已完成的任务记录迁入对应的 `docs/versions/<version>/tasks/`，活动工作区 `docs/tasks/` 仅保留当前活动任务与标准模板。
+- 对应阶段收工归档后，已完成的任务记录（自 `v2.1.0` 起包含收工归档任务本身）迁入对应的 `docs/versions/<version>/tasks/`，活动阶段蓝图迁入 `docs/versions/<version>/` 根目录；活动工作区 `docs/tasks/` 仅保留当前活动任务、活动阶段蓝图与标准模板。
 
 ## 冻结文本原则
 

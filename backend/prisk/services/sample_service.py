@@ -213,6 +213,7 @@ class SampleBundleData:
         return enriched_rule_catalog(
             default_weights=preset_cfg["rule_weights"],
             default_enabled=set(preset_cfg["enabled_rules"]),
+            presets=PRESETS,
         )
 
     def dataset(self, config: dict[str, Any] | None = None) -> dict[str, Any]:

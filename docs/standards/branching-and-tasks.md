@@ -3,8 +3,8 @@
 | 适用版本 | v2.x |
 | --- | --- |
 | 状态 | Active |
-| 任务 | [047](../tasks/047-v20-documentation-and-release-closure.md) |
-| 分支 | `docs/047-v20-documentation-and-release-closure` |
+| 任务 | [048](../tasks/048-rule-card-metadata-api.md) |
+| 分支 | `feat/048-rule-card-metadata-api` |
 
 ## 每个变更都有任务
 
@@ -19,7 +19,7 @@
 - **025–029**：已全部评定为 Accepted，并已随 v1.3.0 里程碑归档移入 [docs/versions/v1.3.0/tasks/](../versions/v1.3.0/tasks/)。
 - **030–038**：已全部评定为 Accepted，并已随 v1.4.0 里程碑归档移入 [docs/versions/v1.4.0/tasks/](../versions/v1.4.0/tasks/)。
 - **039–046**：已全部评定为 Accepted，并已随 v2.0.0 里程碑归档移入 [docs/versions/v2.0.0/tasks/](../versions/v2.0.0/tasks/)。
-- **047 及后续活动任务**：实时状态与**下一个未使用的任务编号**统一以 [活动任务工作区](../tasks/README.md) 为准（Task 047 占用后，下一个未使用编号为 **048**）。
+- **047 及后续活动任务**：实时状态与**下一个未使用的任务编号**统一以 [活动任务工作区](../tasks/README.md) 为准（Task 048 占用后，下一个未使用编号为 **049**）。
 
 任务状态只使用 `Proposed`、`In Progress`、`Accepted`。任务不使用 `Archived` 作为其内部状态值。没有明确验收时保持 `In Progress` 或 `Proposed`。
 
@@ -55,6 +55,7 @@ YAML 元数据写在文件开头的前言里：
 
 ## 归档规则
 
-- 未完成或活动中的任务存放在 `docs/tasks/`。
-- 阶段里程碑或版本收工归档时，将对应的任务文件迁入 `docs/versions/<version>/tasks/`，并在版本目录主 README 中提供完整任务索引表。
+- 未完成或活动中的任务与活动阶段蓝图（如 `v2.1-blueprint.md`）暂存于 `docs/tasks/`。
+- 阶段里程碑或版本收工归档时，将对应的任务文件迁入 `docs/versions/<version>/tasks/`，将活动阶段蓝图迁入 `docs/versions/<version>/` 根目录，并在版本目录主 README 中提供完整任务索引表。
+- 自 `v2.1.0` 起，里程碑收工归档任务记录本身在收工分支中一并迁入对应 `docs/versions/<version>/tasks/` 同步冻结，不再遗留至下一版本目录；已冻结的历史版本目录（`v1.0.0`–`v2.0.0`）保持原貌不回写。
 - 仓库当前已建立的归档目录包含 `docs/versions/v1.0.0/`、`docs/versions/v1.1.0/`、`docs/versions/v1.2.0/`、`docs/versions/v1.3.0/`、`docs/versions/v1.4.0/` 与 `docs/versions/v2.0.0/`。

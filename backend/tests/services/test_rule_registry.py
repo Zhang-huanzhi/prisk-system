@@ -581,6 +581,53 @@ class RuleContractAlignmentTests(unittest.TestCase):
             "Run: backend/.venv/Scripts/python.exe backend/scripts/generate_rules_manual.py",
         )
 
+    def test_runtime_rule_specs_preserve_full_card_metadata(self) -> None:
+        from prisk.domain.rules import DEFAULT_RULE_REGISTRY, enriched_rule_detail
+        from prisk.domain.scoring import DEFAULT_PRESET, PRESETS
+
+        default_cfg = PRESETS[DEFAULT_PRESET]
+        for raw_rule in self.active_research:
+            rid = raw_rule["rule_id"]
+            spec = DEFAULT_RULE_REGISTRY.spec(rid)
+            self.assertIsNotNone(spec, rid)
+            assert spec is not None
+
+            self.assertEqual(spec.version, raw_rule["version"], rid)
+            self.assertEqual(spec.owner, raw_rule["owner"], rid)
+            self.assertEqual(list(spec.applicability), raw_rule["classification"]["applicability"], rid)
+            self.assertEqual(list(spec.target_layer), raw_rule["classification"]["target_layer"], rid)
+            self.assertEqual(spec.rationale.to_dict(), raw_rule["rationale"], rid)
+            self.assertEqual(spec.basis.to_dict(), raw_rule["basis"], rid)
+            self.assertEqual(spec.limitations_detail.to_dict(), raw_rule["limitations"], rid)
+            self.assertEqual(spec.validation_obligation.to_dict(), raw_rule["validation_obligation"], rid)
+
+            defn_dict = spec.definition.to_dict()
+            self.assertEqual(defn_dict["target"], raw_rule["definition"]["target"], rid)
+            self.assertEqual(defn_dict["trigger"], raw_rule["definition"]["trigger"], rid)
+            self.assertEqual(defn_dict["non_trigger"], raw_rule["definition"]["non_trigger"], rid)
+            self.assertEqual(defn_dict["inputs"], raw_rule["definition"]["inputs"], rid)
+            self.assertEqual(defn_dict["finding"], raw_rule["definition"]["finding"], rid)
+            self.assertEqual(defn_dict["evidence_location"], raw_rule["definition"]["evidence_location"], rid)
+            self.assertEqual(defn_dict["context_slice"], raw_rule["definition"]["context_slice"], rid)
+            self.assertEqual(defn_dict["impact_type"], raw_rule["definition"]["impact_type"], rid)
+            self.assertEqual(
+                len(defn_dict["trigger_features"]),
+                len(raw_rule["definition"]["trigger_features"]),
+                rid,
+            )
+
+            detail = enriched_rule_detail(
+                rid,
+                default_weights=default_cfg["rule_weights"],
+                default_enabled=set(default_cfg["enabled_rules"]),
+                presets=PRESETS,
+            )
+            self.assertIsNotNone(detail, rid)
+            assert detail is not None
+            self.assertEqual(set(detail["preset_membership"].keys()), set(PRESETS.keys()), rid)
+
+        self.assertIsNone(enriched_rule_detail("unknown.nonexistent_rule"))
+
 
 if __name__ == "__main__":
     unittest.main()

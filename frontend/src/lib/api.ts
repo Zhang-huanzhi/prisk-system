@@ -12,6 +12,7 @@ import type {
   Report,
   ReportExportRequest,
   RuleCatalogResponse,
+  RuleDetailResponse,
   SampleAnalyzeRequest,
   SampleDataset,
   SampleReport,
@@ -67,6 +68,12 @@ export async function fetchRuleCatalog(): Promise<RuleCatalogResponse> {
   const res = await fetch(`${API_V1_BASE}/rules/catalog`);
   if (!res.ok) throw new Error(await parseError(res, "无法加载规则目录"));
   return (await res.json()) as RuleCatalogResponse;
+}
+
+export async function fetchRuleDetail(ruleId: string): Promise<RuleDetailResponse> {
+  const res = await fetch(`${API_V1_BASE}/rules/${encodeURIComponent(ruleId)}`);
+  if (!res.ok) throw new Error(await parseError(res, `无法加载规则详情：${ruleId}`));
+  return (await res.json()) as RuleDetailResponse;
 }
 
 export async function fetchSamples(preset?: string): Promise<SampleDataset> {

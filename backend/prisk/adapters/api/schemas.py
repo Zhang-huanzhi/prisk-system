@@ -209,19 +209,95 @@ class RuleParamModel(BaseModel):
     max: int | float | None = None
 
 
+class RuleTriggerFeatureModel(BaseModel):
+    """Structured closed-set detection feature defined on a rule card."""
+
+    name: str
+    source: str
+    value_type: str
+    operator: str
+    threshold: Any = None
+    required: bool = True
+
+
+class RuleRationaleModel(BaseModel):
+    """Problem background, engineering rationale, and value of a rule."""
+
+    observed_problem: str = ""
+    why_worth_detecting: str = ""
+    expected_consequence: str = ""
+    coverage_gap: str = ""
+    value: str = ""
+
+
+class RuleDefinitionModel(BaseModel):
+    """Complete detection definition and evidence contract of a rule."""
+
+    target: str = ""
+    trigger: str = ""
+    trigger_features: list[RuleTriggerFeatureModel] = Field(default_factory=list)
+    non_trigger: str = ""
+    inputs: list[str] = Field(default_factory=list)
+    finding: str = ""
+    evidence_location: list[str] = Field(default_factory=list)
+    context_slice: str = ""
+    impact_type: str = ""
+
+
+class RuleBasisModel(BaseModel):
+    """Authoritative documentation, security standards, and literature basis."""
+
+    kind: str = ""
+    references: list[str] = Field(default_factory=list)
+
+
+class RuleLimitationsDetailModel(BaseModel):
+    """Categorized analysis boundaries and manual-review guidance."""
+
+    false_positive: str = ""
+    false_negative: str = ""
+    dynamic_language: str = ""
+    does_not_decide: str = ""
+    manual_review: str = ""
+
+
+class RuleValidationObligationModel(BaseModel):
+    """Empirical and benchmark validation provenance for a rule."""
+
+    level: str = "implementation_only"
+    method: str = ""
+    dataset: str = ""
+    oracle: str = ""
+    metrics: list[str] = Field(default_factory=list)
+    acceptance_criteria: str = ""
+    unresolved_questions: list[str] = Field(default_factory=list)
+
+
+class RulePresetStatusModel(BaseModel):
+    """Enablement and default weight of a rule inside a named scenario preset."""
+
+    enabled: bool
+    weight: int = Field(..., ge=0, le=5)
+
+
 class RuleCatalogItemModel(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     rule_id: str
     name: str
+    version: str = "v1"
+    owner: str = "Prisk-System"
     domain: str
     domain_label: str
     rule_family: str
     lifecycle: str
     severity: str
     evidence_type: str
+    evidence_types: list[str] = Field(default_factory=list)
     risk_nature: str | None = None
     dependency_level: str | None = None
+    applicability: list[str] = Field(default_factory=list)
+    target_layer: list[str] = Field(default_factory=list)
     gatekeeper: bool
     gatekeeper_condition: str | None = None
     trigger: str
@@ -229,8 +305,16 @@ class RuleCatalogItemModel(BaseModel):
     suggested_action: str
     limitations: str
     references: list[str] = Field(default_factory=list)
+    rationale: RuleRationaleModel = Field(default_factory=RuleRationaleModel)
+    definition: RuleDefinitionModel = Field(default_factory=RuleDefinitionModel)
+    basis: RuleBasisModel = Field(default_factory=RuleBasisModel)
+    limitations_detail: RuleLimitationsDetailModel = Field(default_factory=RuleLimitationsDetailModel)
+    validation_obligation: RuleValidationObligationModel = Field(
+        default_factory=RuleValidationObligationModel
+    )
     default_weight: int
     enabled_by_default: bool
+    preset_membership: dict[str, RulePresetStatusModel] = Field(default_factory=dict)
     params: list[RuleParamModel] = Field(default_factory=list)
 
 
@@ -239,6 +323,11 @@ class RuleCatalogResponse(BaseModel):
     count: int
     domains: dict[str, str]
     rules: list[RuleCatalogItemModel]
+
+
+class RuleDetailResponse(BaseModel):
+    status: Literal["ok"] = "ok"
+    rule: RuleCatalogItemModel
 
 
 # ---------------------------------------------------------------------------

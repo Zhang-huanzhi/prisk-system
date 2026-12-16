@@ -3,8 +3,8 @@
 | 适用版本 | v2.x |
 | --- | --- |
 | 状态 | Active |
-| 更新时间 | 2026-12-14 |
-| 任务 | [047](../tasks/047-v20-documentation-and-release-closure.md) |
+| 更新时间 | 2026-12-16 |
+| 任务 | [048](../tasks/048-rule-card-metadata-api.md) |
 
 ## 迭代生命周期
 
@@ -14,7 +14,7 @@
 
 同一目标的后续提交和评审修复继续使用同一条任务和同一条分支。
 
-阶段里程碑或版本收工时，已完成任务归档至 `docs/versions/<version>/tasks/`。已冻结版本目录不回写新行为。
+阶段里程碑或版本收工时，已完成任务（自 `v2.1.0` 起包含收工归档任务本身）归档至 `docs/versions/<version>/tasks/`，活动阶段蓝图迁入 `docs/versions/<version>/` 根目录。已冻结版本目录不回写新行为。
 
 目标系统的规格原文是 [核心蓝图](../blueprint.md)。实现、测试和验收记录没有写明的能力，不回填成已经完成的功能。
 
@@ -42,7 +42,7 @@ git diff --check
 
 - `backend/prisk/`、`backend/scripts/`、`backend/tests/`、`frontend/src/`：受版本控制的源码与守卫脚本；
 - `docs/versions/<version>/`：验收后的冻结版本记录；若发现历史事实错误，先记录审查依据，再由维护者修正文档并保留变更记录；
-- `docs/tasks/`：未完成，或已接受但尚未随版本归档的任务；
+- `docs/tasks/`：未完成任务、活动阶段蓝图（如 `v2.1-blueprint.md`），以及尚未随版本归档的历史衔接任务；
 - `docs/standards/`：文档结构、任务与分支、开发流程和推进大纲；
 - `docs/blueprint.md`：目标系统规格原文；
 - `docs/adr/`：长期有效的架构决策；

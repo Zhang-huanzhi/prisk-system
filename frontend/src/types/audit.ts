@@ -62,8 +62,16 @@ export type CacheStats = ApiSchemas["CacheStatsModel"];
 export type CacheStatsResponse = ApiSchemas["CacheStatsResponse"];
 
 export type RuleParam = StripIndex<ApiSchemas["RuleParamModel"]>;
+export type RuleTriggerFeature = ApiSchemas["RuleTriggerFeatureModel"];
+export type RuleRationale = ApiSchemas["RuleRationaleModel"];
+export type RuleDefinition = ApiSchemas["RuleDefinitionModel"];
+export type RuleBasis = ApiSchemas["RuleBasisModel"];
+export type RuleLimitationsDetail = ApiSchemas["RuleLimitationsDetailModel"];
+export type RuleValidationObligation = ApiSchemas["RuleValidationObligationModel"];
+export type RulePresetStatus = ApiSchemas["RulePresetStatusModel"];
 export type RuleCatalogItem = StripIndex<ApiSchemas["RuleCatalogItemModel"]>;
 export type RuleCatalogResponse = ApiSchemas["RuleCatalogResponse"];
+export type RuleDetailResponse = ApiSchemas["RuleDetailResponse"];
 
 export type Evidence = StripIndex<ApiSchemas["EvidenceModel"]> & EvidenceDetailFields;
 export type Finding = Omit<StripIndex<ApiSchemas["FindingModel"]>, "evidence"> & {

@@ -147,8 +147,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取 36 条活跃研究规则单一事实源目录 */
+        /** 获取 36 条活跃研究规则完整卡片元数据目录 */
         get: operations["get_rule_catalog_api_v1_rules_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取单条活跃研究规则的完整规则卡片元数据 */
+        get: operations["get_rule_detail_api_v1_rules__rule_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -924,12 +941,29 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * RuleBasisModel
+         * @description Authoritative documentation, security standards, and literature basis.
+         */
+        RuleBasisModel: {
+            /**
+             * Kind
+             * @default
+             */
+            kind: string;
+            /** References */
+            references?: string[];
+        };
         /** RuleCatalogItemModel */
         RuleCatalogItemModel: {
+            /** Applicability */
+            applicability?: string[];
             /** Applicable Scope */
             applicable_scope: string;
+            basis?: components["schemas"]["RuleBasisModel"];
             /** Default Weight */
             default_weight: number;
+            definition?: components["schemas"]["RuleDefinitionModel"];
             /** Dependency Level */
             dependency_level?: string | null;
             /** Domain */
@@ -940,6 +974,8 @@ export interface components {
             enabled_by_default: boolean;
             /** Evidence Type */
             evidence_type: string;
+            /** Evidence Types */
+            evidence_types?: string[];
             /** Gatekeeper */
             gatekeeper: boolean;
             /** Gatekeeper Condition */
@@ -948,10 +984,21 @@ export interface components {
             lifecycle: string;
             /** Limitations */
             limitations: string;
+            limitations_detail?: components["schemas"]["RuleLimitationsDetailModel"];
             /** Name */
             name: string;
+            /**
+             * Owner
+             * @default Prisk-System
+             */
+            owner: string;
             /** Params */
             params?: components["schemas"]["RuleParamModel"][];
+            /** Preset Membership */
+            preset_membership?: {
+                [key: string]: components["schemas"]["RulePresetStatusModel"];
+            };
+            rationale?: components["schemas"]["RuleRationaleModel"];
             /** References */
             references?: string[];
             /** Risk Nature */
@@ -964,8 +1011,16 @@ export interface components {
             severity: string;
             /** Suggested Action */
             suggested_action: string;
+            /** Target Layer */
+            target_layer?: string[];
             /** Trigger */
             trigger: string;
+            validation_obligation?: components["schemas"]["RuleValidationObligationModel"];
+            /**
+             * Version
+             * @default v1
+             */
+            version: string;
         } & {
             [key: string]: unknown;
         };
@@ -985,6 +1040,89 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /**
+         * RuleDefinitionModel
+         * @description Complete detection definition and evidence contract of a rule.
+         */
+        RuleDefinitionModel: {
+            /**
+             * Context Slice
+             * @default
+             */
+            context_slice: string;
+            /** Evidence Location */
+            evidence_location?: string[];
+            /**
+             * Finding
+             * @default
+             */
+            finding: string;
+            /**
+             * Impact Type
+             * @default
+             */
+            impact_type: string;
+            /** Inputs */
+            inputs?: string[];
+            /**
+             * Non Trigger
+             * @default
+             */
+            non_trigger: string;
+            /**
+             * Target
+             * @default
+             */
+            target: string;
+            /**
+             * Trigger
+             * @default
+             */
+            trigger: string;
+            /** Trigger Features */
+            trigger_features?: components["schemas"]["RuleTriggerFeatureModel"][];
+        };
+        /** RuleDetailResponse */
+        RuleDetailResponse: {
+            rule: components["schemas"]["RuleCatalogItemModel"];
+            /**
+             * Status
+             * @default ok
+             * @constant
+             */
+            status: "ok";
+        };
+        /**
+         * RuleLimitationsDetailModel
+         * @description Categorized analysis boundaries and manual-review guidance.
+         */
+        RuleLimitationsDetailModel: {
+            /**
+             * Does Not Decide
+             * @default
+             */
+            does_not_decide: string;
+            /**
+             * Dynamic Language
+             * @default
+             */
+            dynamic_language: string;
+            /**
+             * False Negative
+             * @default
+             */
+            false_negative: string;
+            /**
+             * False Positive
+             * @default
+             */
+            false_positive: string;
+            /**
+             * Manual Review
+             * @default
+             */
+            manual_review: string;
         };
         /** RuleOutcomeModel */
         RuleOutcomeModel: {
@@ -1025,6 +1163,47 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * RulePresetStatusModel
+         * @description Enablement and default weight of a rule inside a named scenario preset.
+         */
+        RulePresetStatusModel: {
+            /** Enabled */
+            enabled: boolean;
+            /** Weight */
+            weight: number;
+        };
+        /**
+         * RuleRationaleModel
+         * @description Problem background, engineering rationale, and value of a rule.
+         */
+        RuleRationaleModel: {
+            /**
+             * Coverage Gap
+             * @default
+             */
+            coverage_gap: string;
+            /**
+             * Expected Consequence
+             * @default
+             */
+            expected_consequence: string;
+            /**
+             * Observed Problem
+             * @default
+             */
+            observed_problem: string;
+            /**
+             * Value
+             * @default
+             */
+            value: string;
+            /**
+             * Why Worth Detecting
+             * @default
+             */
+            why_worth_detecting: string;
+        };
+        /**
          * RuleThresholdsModel
          * @description Typed map of tunable internal rule parameters (extensible via extra keys).
          */
@@ -1033,6 +1212,62 @@ export interface components {
             "code.hardcoded_secret"?: components["schemas"]["HardcodedSecretThresholdModel"] | null;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * RuleTriggerFeatureModel
+         * @description Structured closed-set detection feature defined on a rule card.
+         */
+        RuleTriggerFeatureModel: {
+            /** Name */
+            name: string;
+            /** Operator */
+            operator: string;
+            /**
+             * Required
+             * @default true
+             */
+            required: boolean;
+            /** Source */
+            source: string;
+            /** Threshold */
+            threshold?: unknown;
+            /** Value Type */
+            value_type: string;
+        };
+        /**
+         * RuleValidationObligationModel
+         * @description Empirical and benchmark validation provenance for a rule.
+         */
+        RuleValidationObligationModel: {
+            /**
+             * Acceptance Criteria
+             * @default
+             */
+            acceptance_criteria: string;
+            /**
+             * Dataset
+             * @default
+             */
+            dataset: string;
+            /**
+             * Level
+             * @default implementation_only
+             */
+            level: string;
+            /**
+             * Method
+             * @default
+             */
+            method: string;
+            /** Metrics */
+            metrics?: string[];
+            /**
+             * Oracle
+             * @default
+             */
+            oracle: string;
+            /** Unresolved Questions */
+            unresolved_questions?: string[];
         };
         /**
          * SampleAnalyzeRequest
@@ -1632,6 +1867,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RuleCatalogResponse"];
+                };
+            };
+            /** @description 服务内部错误 */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_rule_detail_api_v1_rules__rule_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDetailResponse"];
+                };
+            };
+            /** @description 请求的项目、引用、样本或接口不存在 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description 服务内部错误 */

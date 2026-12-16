@@ -86,6 +86,41 @@ class FastApiContractTests(unittest.TestCase):
         self.assertEqual(cat["count"], 36)
         self.assertEqual(len(cat["rules"]), 36)
         self.assertTrue(all(rule["name"] and rule["domain_label"] for rule in cat["rules"]))
+        for rule in cat["rules"]:
+            self.assertTrue(rule["version"])
+            self.assertTrue(rule["owner"])
+            self.assertTrue(rule["applicability"])
+            self.assertTrue(rule["target_layer"])
+            self.assertTrue(rule["evidence_types"])
+            self.assertTrue(rule["rationale"]["observed_problem"])
+            self.assertTrue(rule["rationale"]["why_worth_detecting"])
+            self.assertTrue(rule["definition"]["target"])
+            self.assertTrue(rule["definition"]["trigger"])
+            self.assertTrue(rule["definition"]["non_trigger"])
+            self.assertIsInstance(rule["definition"]["trigger_features"], list)
+            self.assertTrue(rule["basis"]["kind"])
+            self.assertGreaterEqual(len(rule["basis"]["references"]), 2)
+            self.assertTrue(rule["limitations_detail"]["manual_review"])
+            self.assertTrue(rule["validation_obligation"]["level"])
+            self.assertEqual(
+                set(rule["preset_membership"].keys()),
+                {"balanced", "security_focus", "release_migration", "daily_review"},
+            )
+
+        r_detail = self.client.get("/api/v1/rules/auth.drf_authentication_bypassed")
+        self.assertEqual(r_detail.status_code, 200)
+        detail = r_detail.json()
+        self.assertEqual(detail["status"], "ok")
+        self.assertEqual(detail["rule"]["rule_id"], "auth.drf_authentication_bypassed")
+        catalog_by_id = {rule["rule_id"]: rule for rule in cat["rules"]}
+        self.assertEqual(detail["rule"], catalog_by_id["auth.drf_authentication_bypassed"])
+
+        r_missing_rule = self.client.get("/api/v1/rules/unknown.nonexistent_rule")
+        self._assert_unified_error(
+            r_missing_rule,
+            expected_status=404,
+            expected_code="rule_not_found",
+        )
 
         r_openapi = self.client.get("/openapi.json")
         self.assertEqual(r_openapi.status_code, 200)
@@ -97,6 +132,7 @@ class FastApiContractTests(unittest.TestCase):
             "/api/v1/cache",
             "/api/v1/config/presets",
             "/api/v1/rules/catalog",
+            "/api/v1/rules/{rule_id}",
             "/api/v1/samples",
             "/api/v1/samples/{pr_number}",
             "/api/v1/samples/{pr_number}/analyze",
@@ -112,6 +148,7 @@ class FastApiContractTests(unittest.TestCase):
             "HealthResponse",
             "PresetsResponse",
             "RuleCatalogResponse",
+            "RuleDetailResponse",
             "ProjectLoadResponse",
             "BranchReportResponse",
             "SampleDatasetResponse",
