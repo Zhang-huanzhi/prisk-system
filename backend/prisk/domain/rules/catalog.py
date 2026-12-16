@@ -34,11 +34,29 @@ def enriched_rule_catalog(
     *,
     default_weights: dict[str, int] | None = None,
     default_enabled: set[str] | None = None,
+    presets: dict[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Return full API-ready metadata for all active rules from DEFAULT_RULE_REGISTRY."""
     return DEFAULT_RULE_REGISTRY.to_catalog(
         default_weights=default_weights,
         default_enabled=default_enabled,
+        presets=presets,
+    )
+
+
+def enriched_rule_detail(
+    rule_id: str,
+    *,
+    default_weights: dict[str, int] | None = None,
+    default_enabled: set[str] | None = None,
+    presets: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any] | None:
+    """Return full API-ready rule card metadata for a single active rule, or None."""
+    return DEFAULT_RULE_REGISTRY.to_rule_entry(
+        rule_id,
+        default_weights=default_weights,
+        default_enabled=default_enabled,
+        presets=presets,
     )
 
 
@@ -50,6 +68,7 @@ __all__ = [
     "RULE_IDS",
     "RULES_BY_ID",
     "enriched_rule_catalog",
+    "enriched_rule_detail",
     "rule_domain",
     "rule_name",
     "validate_rule_catalog",

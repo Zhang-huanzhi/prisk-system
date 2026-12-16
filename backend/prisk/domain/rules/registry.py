@@ -65,6 +65,151 @@ class RuntimeRuleBinding:
 
 
 @dataclass(frozen=True)
+class RuleTriggerFeatureSpec:
+    """Structured trigger feature definition sourced from rule-registry.json."""
+
+    name: str
+    source: str
+    value_type: str
+    operator: str
+    threshold: Any = None
+    required: bool = True
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "source": self.source,
+            "value_type": self.value_type,
+            "operator": self.operator,
+            "threshold": self.threshold,
+            "required": bool(self.required),
+        }
+
+
+@dataclass(frozen=True)
+class RuleRationaleSpec:
+    """Structured problem background and engineering rationale for a rule."""
+
+    observed_problem: str
+    why_worth_detecting: str
+    expected_consequence: str
+    coverage_gap: str
+    value: str
+
+    def to_dict(self) -> dict[str, str]:
+        return {
+            "observed_problem": self.observed_problem,
+            "why_worth_detecting": self.why_worth_detecting,
+            "expected_consequence": self.expected_consequence,
+            "coverage_gap": self.coverage_gap,
+            "value": self.value,
+        }
+
+
+@dataclass(frozen=True)
+class RuleDefinitionSpec:
+    """Structured detection specification and closed-set boundaries for a rule."""
+
+    target: str
+    trigger: str
+    trigger_features: tuple[RuleTriggerFeatureSpec, ...]
+    non_trigger: str
+    inputs: tuple[str, ...]
+    finding: str
+    evidence_location: tuple[str, ...]
+    context_slice: str
+    impact_type: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "target": self.target,
+            "trigger": self.trigger,
+            "trigger_features": [feature.to_dict() for feature in self.trigger_features],
+            "non_trigger": self.non_trigger,
+            "inputs": list(self.inputs),
+            "finding": self.finding,
+            "evidence_location": list(self.evidence_location),
+            "context_slice": self.context_slice,
+            "impact_type": self.impact_type,
+        }
+
+
+@dataclass(frozen=True)
+class RuleBasisSpec:
+    """Authoritative literature, security standard, or documentation references."""
+
+    kind: str
+    references: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "kind": self.kind,
+            "references": list(self.references),
+        }
+
+
+@dataclass(frozen=True)
+class RuleLimitationsSpec:
+    """Categorized false-positive, false-negative, and manual-review boundaries."""
+
+    false_positive: str
+    false_negative: str
+    dynamic_language: str
+    does_not_decide: str
+    manual_review: str
+
+    def to_dict(self) -> dict[str, str]:
+        return {
+            "false_positive": self.false_positive,
+            "false_negative": self.false_negative,
+            "dynamic_language": self.dynamic_language,
+            "does_not_decide": self.does_not_decide,
+            "manual_review": self.manual_review,
+        }
+
+
+@dataclass(frozen=True)
+class RuleValidationObligationSpec:
+    """Empirical and benchmark validation provenance recorded for a rule."""
+
+    level: str
+    method: str
+    dataset: str
+    oracle: str
+    metrics: tuple[str, ...]
+    acceptance_criteria: str
+    unresolved_questions: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "level": self.level,
+            "method": self.method,
+            "dataset": self.dataset,
+            "oracle": self.oracle,
+            "metrics": list(self.metrics),
+            "acceptance_criteria": self.acceptance_criteria,
+            "unresolved_questions": list(self.unresolved_questions),
+        }
+
+
+def _build_preset_membership(
+    rule_id: str,
+    presets: dict[str, dict[str, Any]] | None,
+) -> dict[str, dict[str, Any]]:
+    if not presets:
+        return {}
+    membership: dict[str, dict[str, Any]] = {}
+    for preset_id, preset_cfg in presets.items():
+        enabled = rule_id in (preset_cfg.get("enabled_rules") or ())
+        weights = preset_cfg.get("rule_weights") or {}
+        membership[preset_id] = {
+            "enabled": enabled,
+            "weight": int(weights.get(rule_id, 0)) if enabled else 0,
+        }
+    return membership
+
+
+@dataclass(frozen=True)
 class RuleSpec:
     """Canonical unified specification for one active runtime rule."""
 
@@ -89,24 +234,41 @@ class RuleSpec:
     collector_group: str
     enabled_by_default: bool
     params: tuple[RuleParamSpec, ...]
+    version: str = "v1"
+    owner: str = "Prisk-System"
+    applicability: tuple[str, ...] = ()
+    target_layer: tuple[str, ...] = ()
+    rationale: RuleRationaleSpec = RuleRationaleSpec("", "", "", "", "")
+    definition: RuleDefinitionSpec = RuleDefinitionSpec("", "", (), "", (), "", (), "", "")
+    basis: RuleBasisSpec = RuleBasisSpec("", ())
+    limitations_detail: RuleLimitationsSpec = RuleLimitationsSpec("", "", "", "", "")
+    validation_obligation: RuleValidationObligationSpec = RuleValidationObligationSpec(
+        "implementation_only", "", "", "", (), "", ()
+    )
 
     def to_catalog_entry(
         self,
         *,
         default_weight: int = 0,
         enabled_override: bool | None = None,
+        presets: dict[str, dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         return {
             "rule_id": self.rule_id,
             "name": self.name,
+            "version": self.version,
+            "owner": self.owner,
             "domain": self.domain,
             "domain_label": DOMAIN_LABELS.get(self.domain, self.domain),
             "rule_family": self.rule_family,
             "lifecycle": self.lifecycle,
             "severity": self.severity,
             "evidence_type": self.evidence_type,
+            "evidence_types": list(self.evidence_types),
             "risk_nature": self.risk_nature,
             "dependency_level": self.dependency_level,
+            "applicability": list(self.applicability),
+            "target_layer": list(self.target_layer),
             "gatekeeper": self.gatekeeper,
             "gatekeeper_condition": self.gatekeeper_condition,
             "trigger": self.trigger,
@@ -114,8 +276,14 @@ class RuleSpec:
             "suggested_action": self.suggested_action,
             "limitations": self.limitations,
             "references": list(self.references),
+            "rationale": self.rationale.to_dict(),
+            "definition": self.definition.to_dict(),
+            "basis": self.basis.to_dict(),
+            "limitations_detail": self.limitations_detail.to_dict(),
+            "validation_obligation": self.validation_obligation.to_dict(),
             "default_weight": int(default_weight),
             "enabled_by_default": self.enabled_by_default if enabled_override is None else bool(enabled_override),
+            "preset_membership": _build_preset_membership(self.rule_id, presets),
             "params": [param.to_dict() for param in self.params],
         }
 
@@ -187,8 +355,11 @@ class RuleRegistry:
         for binding in binding_list:
             reg = active_json[binding.rule_id]
             cls = reg.get("classification") or {}
+            rationale_raw = reg.get("rationale") or {}
             defn = reg.get("definition") or {}
             basis = reg.get("basis") or {}
+            limitations_raw = reg.get("limitations") or {}
+            validation_raw = reg.get("validation_obligation") or {}
             raw_ev_types = cls.get("evidence_type")
             if isinstance(raw_ev_types, list) and raw_ev_types:
                 ev_tuple = tuple(str(item) for item in raw_ev_types)
@@ -197,10 +368,37 @@ class RuleRegistry:
             else:
                 ev_tuple = ("code_slice",)
 
+            trigger_features = tuple(
+                RuleTriggerFeatureSpec(
+                    name=str(feat.get("name") or ""),
+                    source=str(feat.get("source") or ""),
+                    value_type=str(feat.get("value_type") or ""),
+                    operator=str(feat.get("operator") or ""),
+                    threshold=feat.get("threshold"),
+                    required=bool(feat.get("required", True)),
+                )
+                for feat in (defn.get("trigger_features") or [])
+                if isinstance(feat, dict)
+            )
+            references_tuple = tuple(str(r) for r in (basis.get("references") or []))
+            limitations_detail = (
+                RuleLimitationsSpec(
+                    false_positive=str(limitations_raw.get("false_positive") or ""),
+                    false_negative=str(limitations_raw.get("false_negative") or ""),
+                    dynamic_language=str(limitations_raw.get("dynamic_language") or ""),
+                    does_not_decide=str(limitations_raw.get("does_not_decide") or ""),
+                    manual_review=str(limitations_raw.get("manual_review") or ""),
+                )
+                if isinstance(limitations_raw, dict)
+                else RuleLimitationsSpec("", "", "", "", "")
+            )
+
             specs.append(
                 RuleSpec(
                     rule_id=binding.rule_id,
                     name=str(reg.get("name") or binding.rule_id),
+                    version=str(reg.get("version") or "v1"),
+                    owner=str(reg.get("owner") or "Prisk-System"),
                     domain=rule_domain(binding.rule_id),
                     rule_family=str(reg.get("rule_family") or ""),
                     lifecycle=str(reg.get("lifecycle") or "validated"),
@@ -209,12 +407,48 @@ class RuleRegistry:
                     evidence_types=ev_tuple,
                     risk_nature=cls.get("risk_nature"),
                     dependency_level=cls.get("dependency_level"),
+                    applicability=tuple(str(item) for item in (cls.get("applicability") or [])),
+                    target_layer=tuple(str(item) for item in (cls.get("target_layer") or [])),
                     gatekeeper=bool(cls.get("gatekeeper", False)),
                     gatekeeper_condition=cls.get("gatekeeper_condition"),
                     applicable_scope=str(defn.get("target") or ""),
                     trigger=str(defn.get("trigger") or ""),
-                    limitations=_compose_limitations(reg.get("limitations")),
-                    references=tuple(str(r) for r in (basis.get("references") or [])),
+                    limitations=_compose_limitations(limitations_raw),
+                    references=references_tuple,
+                    rationale=RuleRationaleSpec(
+                        observed_problem=str(rationale_raw.get("observed_problem") or ""),
+                        why_worth_detecting=str(rationale_raw.get("why_worth_detecting") or ""),
+                        expected_consequence=str(rationale_raw.get("expected_consequence") or ""),
+                        coverage_gap=str(rationale_raw.get("coverage_gap") or ""),
+                        value=str(rationale_raw.get("value") or ""),
+                    ),
+                    definition=RuleDefinitionSpec(
+                        target=str(defn.get("target") or ""),
+                        trigger=str(defn.get("trigger") or ""),
+                        trigger_features=trigger_features,
+                        non_trigger=str(defn.get("non_trigger") or ""),
+                        inputs=tuple(str(item) for item in (defn.get("inputs") or [])),
+                        finding=str(defn.get("finding") or ""),
+                        evidence_location=tuple(str(item) for item in (defn.get("evidence_location") or [])),
+                        context_slice=str(defn.get("context_slice") or ""),
+                        impact_type=str(defn.get("impact_type") or ""),
+                    ),
+                    basis=RuleBasisSpec(
+                        kind=str(basis.get("kind") or ""),
+                        references=references_tuple,
+                    ),
+                    limitations_detail=limitations_detail,
+                    validation_obligation=RuleValidationObligationSpec(
+                        level=str(validation_raw.get("level") or "implementation_only"),
+                        method=str(validation_raw.get("method") or ""),
+                        dataset=str(validation_raw.get("dataset") or ""),
+                        oracle=str(validation_raw.get("oracle") or ""),
+                        metrics=tuple(str(item) for item in (validation_raw.get("metrics") or [])),
+                        acceptance_criteria=str(validation_raw.get("acceptance_criteria") or ""),
+                        unresolved_questions=tuple(
+                            str(item) for item in (validation_raw.get("unresolved_questions") or [])
+                        ),
+                    ),
                     suggested_action=binding.suggested_action,
                     evaluation_mode=binding.evaluation_mode,
                     collector_group=binding.collector_group,
@@ -276,17 +510,37 @@ class RuleRegistry:
         spec = self._by_id.get(rule_id)
         return spec.name if spec is not None else rule_id
 
+    def to_rule_entry(
+        self,
+        rule_id: str,
+        *,
+        default_weights: dict[str, int] | None = None,
+        default_enabled: set[str] | None = None,
+        presets: dict[str, dict[str, Any]] | None = None,
+    ) -> dict[str, Any] | None:
+        spec = self._by_id.get(rule_id)
+        if spec is None:
+            return None
+        weights = default_weights or {}
+        return spec.to_catalog_entry(
+            default_weight=int(weights.get(spec.rule_id, 0)),
+            enabled_override=(spec.rule_id in default_enabled) if default_enabled is not None else None,
+            presets=presets,
+        )
+
     def to_catalog(
         self,
         *,
         default_weights: dict[str, int] | None = None,
         default_enabled: set[str] | None = None,
+        presets: dict[str, dict[str, Any]] | None = None,
     ) -> list[dict[str, Any]]:
         weights = default_weights or {}
         return [
             spec.to_catalog_entry(
                 default_weight=int(weights.get(spec.rule_id, 0)),
                 enabled_override=(spec.rule_id in default_enabled) if default_enabled is not None else None,
+                presets=presets,
             )
             for spec in self._specs
         ]

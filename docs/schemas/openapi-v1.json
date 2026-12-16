@@ -1613,16 +1613,48 @@
         "title": "ReportSummaryModel",
         "type": "object"
       },
+      "RuleBasisModel": {
+        "description": "Authoritative documentation, security standards, and literature basis.",
+        "properties": {
+          "kind": {
+            "default": "",
+            "title": "Kind",
+            "type": "string"
+          },
+          "references": {
+            "items": {
+              "type": "string"
+            },
+            "title": "References",
+            "type": "array"
+          }
+        },
+        "title": "RuleBasisModel",
+        "type": "object"
+      },
       "RuleCatalogItemModel": {
         "additionalProperties": true,
         "properties": {
+          "applicability": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Applicability",
+            "type": "array"
+          },
           "applicable_scope": {
             "title": "Applicable Scope",
             "type": "string"
           },
+          "basis": {
+            "$ref": "#/components/schemas/RuleBasisModel"
+          },
           "default_weight": {
             "title": "Default Weight",
             "type": "integer"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/RuleDefinitionModel"
           },
           "dependency_level": {
             "anyOf": [
@@ -1651,6 +1683,13 @@
             "title": "Evidence Type",
             "type": "string"
           },
+          "evidence_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Types",
+            "type": "array"
+          },
           "gatekeeper": {
             "title": "Gatekeeper",
             "type": "boolean"
@@ -1674,8 +1713,16 @@
             "title": "Limitations",
             "type": "string"
           },
+          "limitations_detail": {
+            "$ref": "#/components/schemas/RuleLimitationsDetailModel"
+          },
           "name": {
             "title": "Name",
+            "type": "string"
+          },
+          "owner": {
+            "default": "Prisk-System",
+            "title": "Owner",
             "type": "string"
           },
           "params": {
@@ -1684,6 +1731,16 @@
             },
             "title": "Params",
             "type": "array"
+          },
+          "preset_membership": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RulePresetStatusModel"
+            },
+            "title": "Preset Membership",
+            "type": "object"
+          },
+          "rationale": {
+            "$ref": "#/components/schemas/RuleRationaleModel"
           },
           "references": {
             "items": {
@@ -1719,8 +1776,23 @@
             "title": "Suggested Action",
             "type": "string"
           },
+          "target_layer": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Target Layer",
+            "type": "array"
+          },
           "trigger": {
             "title": "Trigger",
+            "type": "string"
+          },
+          "validation_obligation": {
+            "$ref": "#/components/schemas/RuleValidationObligationModel"
+          },
+          "version": {
+            "default": "v1",
+            "title": "Version",
             "type": "string"
           }
         },
@@ -1777,6 +1849,114 @@
           "rules"
         ],
         "title": "RuleCatalogResponse",
+        "type": "object"
+      },
+      "RuleDefinitionModel": {
+        "description": "Complete detection definition and evidence contract of a rule.",
+        "properties": {
+          "context_slice": {
+            "default": "",
+            "title": "Context Slice",
+            "type": "string"
+          },
+          "evidence_location": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Location",
+            "type": "array"
+          },
+          "finding": {
+            "default": "",
+            "title": "Finding",
+            "type": "string"
+          },
+          "impact_type": {
+            "default": "",
+            "title": "Impact Type",
+            "type": "string"
+          },
+          "inputs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Inputs",
+            "type": "array"
+          },
+          "non_trigger": {
+            "default": "",
+            "title": "Non Trigger",
+            "type": "string"
+          },
+          "target": {
+            "default": "",
+            "title": "Target",
+            "type": "string"
+          },
+          "trigger": {
+            "default": "",
+            "title": "Trigger",
+            "type": "string"
+          },
+          "trigger_features": {
+            "items": {
+              "$ref": "#/components/schemas/RuleTriggerFeatureModel"
+            },
+            "title": "Trigger Features",
+            "type": "array"
+          }
+        },
+        "title": "RuleDefinitionModel",
+        "type": "object"
+      },
+      "RuleDetailResponse": {
+        "properties": {
+          "rule": {
+            "$ref": "#/components/schemas/RuleCatalogItemModel"
+          },
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule"
+        ],
+        "title": "RuleDetailResponse",
+        "type": "object"
+      },
+      "RuleLimitationsDetailModel": {
+        "description": "Categorized analysis boundaries and manual-review guidance.",
+        "properties": {
+          "does_not_decide": {
+            "default": "",
+            "title": "Does Not Decide",
+            "type": "string"
+          },
+          "dynamic_language": {
+            "default": "",
+            "title": "Dynamic Language",
+            "type": "string"
+          },
+          "false_negative": {
+            "default": "",
+            "title": "False Negative",
+            "type": "string"
+          },
+          "false_positive": {
+            "default": "",
+            "title": "False Positive",
+            "type": "string"
+          },
+          "manual_review": {
+            "default": "",
+            "title": "Manual Review",
+            "type": "string"
+          }
+        },
+        "title": "RuleLimitationsDetailModel",
         "type": "object"
       },
       "RuleOutcomeModel": {
@@ -1901,6 +2081,59 @@
         "title": "RuleParamModel",
         "type": "object"
       },
+      "RulePresetStatusModel": {
+        "description": "Enablement and default weight of a rule inside a named scenario preset.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "weight": {
+            "maximum": 5.0,
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "weight"
+        ],
+        "title": "RulePresetStatusModel",
+        "type": "object"
+      },
+      "RuleRationaleModel": {
+        "description": "Problem background, engineering rationale, and value of a rule.",
+        "properties": {
+          "coverage_gap": {
+            "default": "",
+            "title": "Coverage Gap",
+            "type": "string"
+          },
+          "expected_consequence": {
+            "default": "",
+            "title": "Expected Consequence",
+            "type": "string"
+          },
+          "observed_problem": {
+            "default": "",
+            "title": "Observed Problem",
+            "type": "string"
+          },
+          "value": {
+            "default": "",
+            "title": "Value",
+            "type": "string"
+          },
+          "why_worth_detecting": {
+            "default": "",
+            "title": "Why Worth Detecting",
+            "type": "string"
+          }
+        },
+        "title": "RuleRationaleModel",
+        "type": "object"
+      },
       "RuleThresholdsModel": {
         "additionalProperties": true,
         "description": "Typed map of tunable internal rule parameters (extensible via extra keys).",
@@ -1927,6 +2160,89 @@
           }
         },
         "title": "RuleThresholdsModel",
+        "type": "object"
+      },
+      "RuleTriggerFeatureModel": {
+        "description": "Structured closed-set detection feature defined on a rule card.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "operator": {
+            "title": "Operator",
+            "type": "string"
+          },
+          "required": {
+            "default": true,
+            "title": "Required",
+            "type": "boolean"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold"
+          },
+          "value_type": {
+            "title": "Value Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "source",
+          "value_type",
+          "operator"
+        ],
+        "title": "RuleTriggerFeatureModel",
+        "type": "object"
+      },
+      "RuleValidationObligationModel": {
+        "description": "Empirical and benchmark validation provenance for a rule.",
+        "properties": {
+          "acceptance_criteria": {
+            "default": "",
+            "title": "Acceptance Criteria",
+            "type": "string"
+          },
+          "dataset": {
+            "default": "",
+            "title": "Dataset",
+            "type": "string"
+          },
+          "level": {
+            "default": "implementation_only",
+            "title": "Level",
+            "type": "string"
+          },
+          "method": {
+            "default": "",
+            "title": "Method",
+            "type": "string"
+          },
+          "metrics": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "oracle": {
+            "default": "",
+            "title": "Oracle",
+            "type": "string"
+          },
+          "unresolved_questions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unresolved Questions",
+            "type": "array"
+          }
+        },
+        "title": "RuleValidationObligationModel",
         "type": "object"
       },
       "SampleAnalyzeRequest": {
@@ -3048,7 +3364,69 @@
             "description": "服务内部错误"
           }
         },
-        "summary": "获取 36 条活跃研究规则单一事实源目录",
+        "summary": "获取 36 条活跃研究规则完整卡片元数据目录",
+        "tags": [
+          "config"
+        ]
+      }
+    },
+    "/api/v1/rules/{rule_id}": {
+      "get": {
+        "operationId": "get_rule_detail_api_v1_rules__rule_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "请求的项目、引用、样本或接口不存在"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "服务内部错误"
+          }
+        },
+        "summary": "获取单条活跃研究规则的完整规则卡片元数据",
         "tags": [
           "config"
         ]

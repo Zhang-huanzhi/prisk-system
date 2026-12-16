@@ -12,7 +12,7 @@
   - [架构说明](architecture.md)：当前 `v2.0.0` 领域分层、核心机制与稳定外部契约
   - [核心蓝图](blueprint.md)：目标系统规格原语与远期边界（注意：蓝图中的机器学习与全仓跨函数数据流分析仍属远期目标，当前实现以 `architecture.md` 为准）
   - [Django / DRF 框架基类解析规范](rules/known-framework-bases.md)：原生闭集、零配置跨文件追踪与可选项目配置
-  - [活动任务工作区](tasks/README.md) · [任务与分支规范](standards/branching-and-tasks.md) · [开发流程](standards/development-process.md)
+  - [活动任务工作区](tasks/README.md) · [`v2.1` 演进蓝图（规划中）](tasks/v2.1-blueprint.md) · [任务与分支规范](standards/branching-and-tasks.md) · [开发流程](standards/development-process.md)
 
 ## 版本冻结归档
 
@@ -34,7 +34,7 @@
 | `schemas/` | `openapi-v1.json` 接口契约与 `rule-metadata.schema.json` 元数据 Schema | 契约守卫 |
 | `blueprint.md` | 目标系统规格原文与远期边界 | 目标规格 |
 | `standards/` | 文档结构、任务与分支、开发流程与演进大纲 | 持续更新 |
-| `tasks/` | 当前活动任务与标准任务模板 | 活动 |
+| `tasks/` | 当前活动任务、活动阶段蓝图（如 `v2.1-blueprint.md`）与标准任务模板 | 活动 |
 | `versions/` | 各里程碑冻结归档（`v1.0.0`–`v2.0.0`） | Frozen |
 | `evaluation/formal-v2.0/` | `v2.0.0` 多 DRF 仓 240 条隔离 PR 实证、A/B 消融、稀缺规则探测与 36 条样本清单 | Frozen (`v2.0.0`) |
 | `evaluation/formal-v1.4/` | `v1.4.0` 136 条永久排除清单、152 条跨仓评估报告与黄金基准记录 | Frozen (`v1.4.0`) |
