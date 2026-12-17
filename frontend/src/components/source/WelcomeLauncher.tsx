@@ -3,7 +3,6 @@
 import {
   AlertCircle,
   ArrowRight,
-  Code2,
   FileText,
   FolderGit2,
   GitPullRequest,
@@ -51,39 +50,20 @@ export function WelcomeLauncher({
   onBrowseSamples,
 }: Props) {
   const branches = project?.branches ?? [];
-  const sampleCount = dataset?.counts.analyzable ?? 36;
+  const sampleCount = dataset?.counts.analyzable ?? "—";
   const repoEntries = Object.entries(dataset?.counts.repos ?? {});
   const highCount = dataset?.counts.levels.high ?? 0;
   const medCount = dataset?.counts.levels.medium ?? 0;
   const lowCount = dataset?.counts.levels.low ?? 0;
 
   return (
-    <div className="min-h-screen bg-[#f6f8fa] text-[#1f2328]">
-      <header className="flex h-14 items-center justify-between border-b border-[#d0d7de] bg-white px-6">
-        <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#1f2328] text-white">
-            <Code2 size={16} />
-          </span>
-          <strong className="text-base font-bold tracking-tight">
-            prisk<span className="text-[#0969da]">.</span>
-          </strong>
-          <span className="rounded bg-[#ddf4ff] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0969da]">
-            v2.0
-          </span>
-          <span className="ml-2 text-xs text-[#59636e]">本地 Git 分支结构化变更审计与风险复核工作台</span>
-        </div>
-        <span className="text-xs text-[#59636e]">
-          {dataset?.rules.length ?? 36} 条活跃规则 · 4 套 DRF 场景预设 · FastAPI
-        </span>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-6 py-10">
-        <div className="mb-8">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1f2328]">开始一次代码变更复核</h1>
-          <p className="mt-1.5 text-sm text-[#59636e]">
-            只读解析本地 Git 三点 Diff 与 Python AST，结合三态规则引擎与 Gatekeeper 一票抬升，输出可复现的配置快照审查报告。
-          </p>
-        </div>
+    <div className="mx-auto w-full max-w-5xl px-6 py-8">
+      <div className="mb-6">
+        <h1 className="text-2xl font-semibold tracking-tight text-[#1f2328]">开始一次代码变更审查</h1>
+        <p className="mt-1.5 text-sm text-[#59636e]">
+          选择两个分支，或直接打开一个开源 PR。审查只读取已提交的代码，不切换分支。
+        </p>
+      </div>
 
         {error && (
           <div className="mb-5 flex items-center gap-2 rounded-md border border-[#ff8182] bg-[#ffebe9] px-4 py-2.5 text-sm text-[#cf222e]">
@@ -222,13 +202,13 @@ export function WelcomeLauncher({
                   <FileText size={18} />
                 </span>
                 <div>
-                  <h2 className="text-base font-semibold text-[#1f2328]">多仓精选 DRF 体验样本</h2>
+                  <h2 className="text-base font-semibold text-[#1f2328]">开源 PR 案例</h2>
                   <p className="text-xs text-[#59636e]">离线内置 {sampleCount} 条跨仓真实 PR，开箱即用</p>
                 </div>
               </div>
 
               <p className="text-[13px] leading-relaxed text-[#59636e]">
-                覆盖 NetBox、DefectDojo 与 InvenTree 三个开源 DRF 仓库的迁移、鉴权、Serializer、路由与低危对照 PR，完整预录 {dataset?.rules.length ?? 36} 条活跃规则三态终态与零配置基类解析诊断，支持实时切换 4 套 DRF 场景预设。
+                从数据库迁移、鉴权和接口变更等案例入手，对照代码查看命中依据。切换审查策略可以比较同一次变更的得分。
               </p>
 
               {repoEntries.length > 0 && (
@@ -269,7 +249,7 @@ export function WelcomeLauncher({
                 disabled={busy}
                 className="primer-btn-primary w-full justify-center py-2"
               >
-                <GitPullRequest size={14} /> 立即体验代表性高危 PR
+                <GitPullRequest size={14} /> 打开示例报告
               </button>
               <button
                 type="button"
@@ -282,7 +262,6 @@ export function WelcomeLauncher({
             </div>
           </section>
         </div>
-      </main>
     </div>
   );
 }

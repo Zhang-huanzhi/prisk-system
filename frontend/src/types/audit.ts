@@ -178,6 +178,7 @@ export type RecentProject = {
   path: string;
 };
 
+export type TopView = "intro" | "kb" | "scoring" | "workbench";
 export type TabId = "overview" | "code" | "rules" | "policy";
 export type AnalysisMode = "project" | "sample";
 

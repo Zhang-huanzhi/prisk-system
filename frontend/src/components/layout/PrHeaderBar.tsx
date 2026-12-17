@@ -22,7 +22,7 @@ type Props = {
 const TABS: { id: TabId; label: string; icon: typeof FileText }[] = [
   { id: "overview", label: "审查概览", icon: FileText },
   { id: "code", label: "代码审查", icon: Code2 },
-  { id: "rules", label: "规则三态", icon: ShieldAlert },
+  { id: "rules", label: "规则评估结果", icon: ShieldAlert },
   { id: "policy", label: "评分策略", icon: SlidersHorizontal },
 ];
 

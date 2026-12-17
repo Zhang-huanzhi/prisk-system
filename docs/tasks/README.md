@@ -26,7 +26,7 @@
 
 ## 2. 新建与维护流程
 
-1. **确认编号**：在下方「当前活动任务表」中确认下一个未使用的三位任务编号（当前为 **049**）。任务编号跨版本全局唯一，不重编、不复用。
+1. **确认编号**：在下方「当前活动任务表」中确认下一个未使用的三位任务编号（当前为 **050**）。任务编号跨版本全局唯一，不重编、不复用。
 2. **复制模板**：复制 [`_task-template.md`](_task-template.md) 为 `docs/tasks/NNN-short-name.md`，并按 [`branching-and-tasks.md`](../standards/branching-and-tasks.md) 创建同名一对一分支 `<type>/NNN-short-name`（`<type>` 限 `feat`、`fix`、`docs`、`refactor`、`exp`、`chore`）。
 3. **填写前言与正文**：
    - YAML 前言必填 `task_id`、`target_version`、`title`、`status`（`Proposed` / `In Progress` / `Accepted`）、`branch`、`date`。
@@ -59,5 +59,6 @@
 | :---: | :---: | :---: | :--- | :--- |
 | 047 | v2.0.0 | Accepted | `docs/047-v20-documentation-and-release-closure` | [v2.0.0 文档去历史化、DRF 规则手册生成与版本冻结归档](047-v20-documentation-and-release-closure.md) |
 | 048 | v2.1.0 | Accepted | `feat/048-rule-card-metadata-api` | [后端规则卡片全量元数据接口扩展（含 v2.1 蓝图与归档规范完善）](048-rule-card-metadata-api.md) |
+| 049 | v2.1.0 | Accepted | `feat/049-brand-navigation-and-intro` | [品牌统一、顶层导航与系统介绍页](049-brand-navigation-and-intro.md) |
 
-> 下一个未使用的任务编号为 **049**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
+> 下一个未使用的任务编号为 **050**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。

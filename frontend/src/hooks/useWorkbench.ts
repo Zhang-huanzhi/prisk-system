@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   analyzeBranchApi,
   analyzeSample,
@@ -16,6 +16,8 @@ import { configFromPreset, rerunTierLabel } from "@/lib/formatters";
 import type {
   AnalysisMode,
   AuditConfig,
+  Evidence,
+  SampleReport,
   PresetItem,
   Project,
   Report,
@@ -23,20 +25,26 @@ import type {
   SampleDataset,
   SamplePRItem,
   TabId,
+  TopView,
 } from "@/types/audit";
 import { useEvidenceNavigation } from "./useEvidenceNavigation";
 import { useProjectHistory } from "./useProjectHistory";
 import { useWorkbenchConfig } from "./useWorkbenchConfig";
 
+const VALID_VIEWS: TopView[] = ["intro", "kb", "scoring", "workbench"];
 const VALID_TABS: TabId[] = ["overview", "code", "rules", "policy"];
 
 export function useWorkbench() {
+  const [initializing, setInitializing] = useState(true);
+  const [unavailable, setUnavailable] = useState<string[]>([]);
+  const requestId = useRef(0);
   const [catalog, setCatalog] = useState<RuleCatalogItem[]>([]);
   const [presets, setPresets] = useState<PresetItem[]>([]);
   const [dataset, setDataset] = useState<SampleDataset | null>(null);
   const [datasetPreset, setDatasetPreset] = useState<string>("balanced");
   const [datasetLoading, setDatasetLoading] = useState(false);
 
+  const [activeView, setActiveView] = useState<TopView>("intro");
   const [mode, setMode] = useState<AnalysisMode>("project");
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [report, setReport] = useState<Report | null>(null);
@@ -86,32 +94,50 @@ export function useWorkbench() {
 
   const syncUrl = useCallback(
     (
+      nextView: TopView,
       nextMode: AnalysisMode,
       params: { pr?: number | null; project?: Project | null; base?: string; head?: string; tab: TabId },
       historyMode: "push" | "replace" = "replace",
     ) => {
       const query = new URLSearchParams();
+      if (nextView !== "intro" || params.pr != null || params.project) {
+        query.set("view", nextView);
+      }
       if (nextMode === "sample" && params.pr != null) {
         query.set("pr", String(params.pr));
+        query.set("tab", params.tab);
       } else if (nextMode === "project" && params.project) {
         query.set("project", params.project.project_id);
         if (params.base) query.set("base", params.base);
         if (params.head) query.set("head", params.head);
+        query.set("tab", params.tab);
       }
-      query.set("tab", params.tab);
-      const url = `${window.location.pathname}?${query.toString()}`;
+      const qs = query.toString();
+      const url = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+      if (url === window.location.pathname + window.location.search) return;
       if (historyMode === "push") window.history.pushState(null, "", url);
       else window.history.replaceState(null, "", url);
     },
     [],
   );
 
+  const openView = useCallback(
+    (view: TopView) => {
+      window.scrollTo(0, 0);
+      setActiveView(view);
+      syncUrl(view, mode, { pr: activePr, project, base: baseRef, head: headRef, tab: activeTab }, "push");
+    },
+    [mode, activePr, project, baseRef, headRef, activeTab, syncUrl],
+  );
+
   const openTab = useCallback(
     (tab: TabId) => {
+      setActiveView("workbench");
       setActiveTab(tab);
-      syncUrl(mode, { pr: activePr, project, base: baseRef, head: headRef, tab }, "replace");
+      syncUrl("workbench", mode, { pr: activePr, project, base: baseRef, head: headRef, tab },
+        activeView === "workbench" ? "replace" : "push");
     },
-    [mode, activePr, project, baseRef, headRef, syncUrl],
+    [activeView, mode, activePr, project, baseRef, headRef, syncUrl],
   );
 
   const closeRuleDrawer = useCallback(() => setSelectedRuleId(null), []);
@@ -126,6 +152,7 @@ export function useWorkbench() {
     resetForReport,
     clearSelectionState,
     locateEvidence,
+    focusEvidence,
     stepEvidence,
   } = useEvidenceNavigation({
     report,
@@ -153,32 +180,42 @@ export function useWorkbench() {
       prNumber: number,
       tab: TabId = "overview",
       customConfig?: AuditConfig,
-      historyMode: "push" | "replace" = "push",
+      options: { restoreView?: TopView; preview?: SampleReport; evidence?: Evidence } = {},
     ) => {
+      const id = ++requestId.current;
+      const view = options.restoreView ?? "workbench";
       setBusy(true);
       setError("");
+      setActiveView(view);
       setMode("sample");
       setActivePr(prNumber);
       setActiveTab(tab);
       clearSelectionState();
       setSampleDrawerOpen(false);
-      syncUrl("sample", { pr: prNumber, tab }, historyMode);
+      if (!options.restoreView) {
+        window.scrollTo(0, 0);
+        syncUrl(view, "sample", { pr: prNumber, tab }, "push");
+      }
       try {
-        const nextReport = customConfig
+        const nextReport = options.preview ?? (customConfig
           ? await analyzeSample(prNumber, customConfig)
-          : await fetchSampleReport(prNumber, datasetPreset);
+          : await fetchSampleReport(prNumber, datasetPreset));
+        if (id !== requestId.current) return;
         setReport(nextReport);
         syncFromReport(nextReport);
         setBaselineScore(nextReport.score);
         setScoreDelta(null);
         resetForReport(nextReport);
+        if (options.evidence) focusEvidence(nextReport, options.evidence);
       } catch (cause) {
+        if (id !== requestId.current) return;
+        setReport(null);
         setError(cause instanceof Error ? cause.message : "载入 PR 失败");
       } finally {
-        setBusy(false);
+        if (id === requestId.current) setBusy(false);
       }
     },
-    [datasetPreset, syncUrl, clearSelectionState, syncFromReport, resetForReport],
+    [datasetPreset, focusEvidence, syncUrl, clearSelectionState, syncFromReport, resetForReport],
   );
 
   const analyzeBranch = useCallback(
@@ -189,6 +226,7 @@ export function useWorkbench() {
       nextConfig?: AuditConfig,
       refresh = false,
       tabOverride?: TabId,
+      restoring = false,
     ) => {
       if (!base || !head || base === head) {
         setError("基准分支与目标分支不能相同");
@@ -196,9 +234,15 @@ export function useWorkbench() {
       }
       setBusy(true);
       setError("");
+      const id = ++requestId.current;
+      if (!restoring) setActiveView("workbench");
       setMode("project");
       setActivePr(null);
+      setBaseRef(base);
+      setHeadRef(head);
       const targetTab = tabOverride ?? activeTab;
+      setActiveTab(targetTab);
+      if (!restoring) syncUrl("workbench", "project", { project: loaded, base, head, tab: targetTab }, "push");
       try {
         const prevScore = report && report.base_ref === base && report.head_ref === head ? report.score : null;
         const nextReport = await analyzeBranchApi({
@@ -208,9 +252,8 @@ export function useWorkbench() {
           config: nextConfig,
           refresh,
         });
+        if (id !== requestId.current) return;
         setProject(loaded);
-        setBaseRef(base);
-        setHeadRef(head);
         setReport(nextReport);
         syncFromReport(nextReport);
         if (prevScore === null) {
@@ -221,31 +264,43 @@ export function useWorkbench() {
         }
         resetForReport(nextReport);
         setProjectModalOpen(false);
-        syncUrl("project", { project: loaded, base, head, tab: targetTab }, "push");
         if (refresh) {
           showNotice("已强制丢弃缓存并全量刷新 Git / AST 快照");
         } else if (nextConfig) {
           showNotice(`配置已生效 · ${rerunTierLabel(nextReport.snapshot_meta)}`);
         }
       } catch (cause) {
+        if (id !== requestId.current) return;
+        if (restoring || report?.base_ref !== base || report?.head_ref !== head) setReport(null);
         setError(cause instanceof Error ? cause.message : "分支分析失败");
       } finally {
-        setBusy(false);
+        if (id === requestId.current) setBusy(false);
       }
     },
     [activeTab, report, showNotice, syncUrl, syncFromReport, resetForReport],
   );
 
   const loadProject = useCallback(
-    async (path: string, autoAnalyze = false) => {
+    async (path: string, autoAnalyze = false, restore?: { base: string; head: string; tab: TabId }) => {
+      const id = ++requestId.current;
+      setBusy(false);
       setProjectBusy(true);
       setError("");
       try {
         const loaded = await loadProjectApi(path);
+        if (id !== requestId.current) return;
         setProject(loaded);
         setProjectPath(loaded.path);
         recordRecentProject(loaded);
 
+        if (restore && restore.base && restore.head) {
+          const { base, head, tab } = restore;
+          if ([base, head].every(ref => loaded.branches.some(branch => branch.ref === ref)) && base !== head) {
+            await analyzeBranch(loaded, base, head, undefined, false, tab, true);
+            return;
+          }
+          setError("链接中的分支已不可用，请重新选择分支。");
+        }
         const nextBase = loaded.default_branch;
         const currentBranch = loaded.branches.find(
           (item) => item.ref === loaded.current_branch && item.ref !== nextBase,
@@ -258,6 +313,7 @@ export function useWorkbench() {
           await analyzeBranch(loaded, nextBase, nextHead, draftConfig ?? undefined, false, "overview");
         }
       } catch (cause) {
+        if (id !== requestId.current) return;
         setError(cause instanceof Error ? cause.message : "项目加载失败");
       } finally {
         setProjectBusy(false);
@@ -294,19 +350,22 @@ export function useWorkbench() {
         return;
       }
       if (mode === "sample" && activePr !== null) {
+        const id = ++requestId.current;
         setBusy(true);
         setError("");
         try {
           const prevScore = report?.score ?? null;
           const nextReport = await analyzeSample(activePr, targetCfg);
+          if (id !== requestId.current) return;
           setReport(nextReport);
           syncFromReport(nextReport);
           if (prevScore !== null) setScoreDelta(nextReport.score - prevScore);
           showNotice(`重算完成 · ${rerunTierLabel(nextReport.snapshot_meta)}`);
         } catch (cause) {
+          if (id !== requestId.current) return;
           setError(cause instanceof Error ? cause.message : "重算失败");
         } finally {
-          setBusy(false);
+          if (id === requestId.current) setBusy(false);
         }
       }
     },
@@ -395,6 +454,40 @@ export function useWorkbench() {
     [report, showNotice],
   );
 
+  const restoreLocation = useEffectEvent((samples: SampleDataset | null, recent: typeof recentProjects) => {
+    const q = new URLSearchParams(window.location.search);
+    const view = q.get("view") as TopView | null;
+    const tab = q.get("tab") as TabId | null;
+    const targetTab = tab && VALID_TABS.includes(tab) ? tab : "overview";
+    const pr = Number(q.get("pr"));
+    const projectId = q.get("project");
+    const targetView = view && VALID_VIEWS.includes(view) ? view : pr || projectId ? "workbench" : "intro";
+    setActiveView(targetView);
+    if (pr) {
+      if (mode === "sample" && pr === activePr && (report || busy)) {
+        setActiveTab(targetTab);
+      } else if (samples?.prs.some(item => item.pr_number === pr && item.status === "ok")) {
+        void loadSamplePr(pr, targetTab, undefined, { restoreView: targetView });
+      } else {
+        setError("链接中的样本不可用，请重新选择案例。");
+      }
+    } else if (projectId) {
+      const base = q.get("base") ?? "";
+      const head = q.get("head") ?? "";
+      const match = recent.find(item => item.project_id === projectId);
+      if (mode === "project" && project?.project_id === projectId && base === baseRef && head === headRef) {
+        setActiveTab(targetTab);
+      } else if (match) {
+        setProjectPath(match.path);
+        void loadProject(match.path, false, { base, head, tab: targetTab });
+      } else {
+        setError("请先在这台设备上打开对应的本地仓库。");
+      }
+    }
+  });
+
+  const onPopState = useEffectEvent(() => restoreLocation(dataset, recentProjects));
+
   // Initial boot: fetch catalog, presets, samples, and restore URL context
   useEffect(() => {
     let cancelled = false;
@@ -417,29 +510,30 @@ export function useWorkbench() {
         if (sampleRes.default_preset) setDatasetPreset(sampleRes.default_preset);
       }
 
-      const query = new URLSearchParams(window.location.search);
-      const requestedTab = query.get("tab") as TabId | null;
-      const safeTab: TabId = requestedTab && VALID_TABS.includes(requestedTab) ? requestedTab : "overview";
-      const requestedPr = Number(query.get("pr"));
-      if (requestedPr && sampleRes?.prs.some((item) => item.pr_number === requestedPr && item.status === "ok")) {
-        void loadSamplePr(requestedPr, safeTab, undefined, "replace");
-        return;
-      }
-      const requestedProj = query.get("project");
-      const matchedRecent = recent.find((item) => item.project_id === requestedProj);
-      if (matchedRecent) {
-        setProjectPath(matchedRecent.path);
-        void loadProject(matchedRecent.path, false);
-      }
+      setUnavailable([
+        ...(!catRes ? ["规则目录"] : []),
+        ...(!presetRes ? ["评分策略"] : []),
+        ...(!sampleRes ? ["案例列表"] : []),
+      ]);
+      setInitializing(false);
+      restoreLocation(sampleRes, recent);
     });
+
+    window.addEventListener("popstate", onPopState);
 
     return () => {
       cancelled = true;
+      window.removeEventListener("popstate", onPopState);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [hydrateRecentProjects, initFromPreset]);
 
   return {
+    initializing,
+    unavailable,
+    activeView,
+    openView,
+    openPreview: (preview: SampleReport, evidence?: Evidence) =>
+      loadSamplePr(preview.pr_number, evidence ? "code" : "overview", undefined, { preview, evidence }),
     catalog,
     catalogMap,
     presets,
@@ -503,3 +597,5 @@ export function useWorkbench() {
     downloadReport,
   };
 }
+
+export type WorkbenchState = ReturnType<typeof useWorkbench>;

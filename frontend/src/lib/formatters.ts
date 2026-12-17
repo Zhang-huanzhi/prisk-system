@@ -185,7 +185,9 @@ export function gatekeeperSummary(report: Report, catalogMap?: Map<string, RuleC
   return {
     rules,
     hits,
-    text: `触发一票抬升（Gatekeeper）：命中高危契约（${rules.map((id) => ruleLabel(id, catalogMap)).join("、") || "高危规则"}），强制抬升为「优先复核」。`,
+    text: `命中红线（Gatekeeper）「${rules.map((id) => ruleLabel(id, catalogMap)).join("、") || "高危规则"}」。${report.score >= basis.configuration.thresholds.high
+      ? "本次评分已达到优先复核阈值。"
+      : "本次评分未达阈值，红线规则将等级提升至优先复核。"}`,
   };
 }
 
