@@ -4,14 +4,14 @@ import { useState } from "react";
 import { ChevronDown, ChevronRight, Info } from "lucide-react";
 import type { InlineRuleGroup } from "@/lib/evidence-groups";
 import { evidenceDetail, ruleDomain, ruleLabel } from "@/lib/formatters";
-import type { RuleCatalogItem } from "@/types/audit";
+import type { Evidence, RuleCatalogItem } from "@/types/audit";
 import { DomainIcon, GatekeeperPill, SeverityPill } from "@/components/shared/Badges";
 
 type Props = {
   group: InlineRuleGroup;
   catalogMap: Map<string, RuleCatalogItem>;
   focused?: boolean;
-  onOpenRuleCard: (ruleId: string) => void;
+  onOpenRuleCard: (ruleId: string, evidence?: Evidence) => void;
 };
 
 /**
@@ -58,7 +58,7 @@ export function InlineFindingCard({
 
         <button
           type="button"
-          onClick={() => onOpenRuleCard(finding.rule_id)}
+          onClick={() => onOpenRuleCard(finding.rule_id, primary?.evidence)}
           className="inline-flex items-center gap-1 rounded border border-[#d0d7de] bg-white px-2 py-0.5 text-[11px] font-medium text-[#1f2328] hover:border-[#0969da] hover:text-[#0969da]"
         >
           <Info size={12} /> 规则卡片

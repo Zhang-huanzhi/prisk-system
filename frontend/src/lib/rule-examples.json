@@ -1,0 +1,793 @@
+{
+  "code.swallowed_exception": {
+    "hit": [
+      {
+        "path": "app/service.py",
+        "lines": [
+          "-return 1",
+          "+try:",
+          "+    return 1",
+          "+except ValueError:",
+          "+    pass"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/service.py",
+        "lines": [
+          "-return 1",
+          "+try:",
+          "+    return 1",
+          "+except ValueError:",
+          "+    raise"
+        ]
+      }
+    ]
+  },
+  "code.bare_exception": {
+    "hit": [
+      {
+        "path": "app/service.py",
+        "lines": [
+          "-return 1",
+          "+try:",
+          "+    return 1",
+          "+except:",
+          "+    raise"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/service.py",
+        "lines": [
+          "-return 1",
+          "+try:",
+          "+    return 1",
+          "+except Exception:",
+          "+    raise"
+        ]
+      }
+    ]
+  },
+  "code.dynamic_execution": {
+    "hit": [
+      {
+        "path": "app/calc.py",
+        "lines": [
+          "-return expr",
+          "+return eval(expr)"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/calc.py",
+        "lines": [
+          "-return expr",
+          "+return compile(expr, '<expr>', 'eval')"
+        ]
+      }
+    ]
+  },
+  "code.hardcoded_secret": {
+    "hit": [
+      {
+        "path": "app/client.py",
+        "lines": [
+          "+api_key = \"sk_live_99887766\""
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/client.py",
+        "lines": [
+          "+api_key = \"changeme\"",
+          "+secret_key = os.environ.get(\"SECRET_KEY\")"
+        ]
+      }
+    ]
+  },
+  "code.unmanaged_open": {
+    "hit": [
+      {
+        "path": "app/io_util.py",
+        "lines": [
+          "+def read_cfg():",
+          "+    fh = Path(\"config.ini\").open(\"r\")",
+          "+    return fh.read()"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/io_util.py",
+        "lines": [
+          "-return ''",
+          "+with open(\"config.ini\", \"r\") as fh:",
+          "+    return fh.read()"
+        ]
+      }
+    ]
+  },
+  "code.deep_control_flow": {
+    "hit": [
+      {
+        "path": "app/logic.py",
+        "lines": [
+          "+if a:",
+          "+    if b:",
+          "+        if c:",
+          "+            if d:",
+          "+                if e:",
+          "+                    return True"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/logic.py",
+        "lines": [
+          "+if a:",
+          "+    if b:",
+          "+        if c:",
+          "+            if d:",
+          "+                return True"
+        ]
+      }
+    ]
+  },
+  "code.global_mutable_state": {
+    "hit": [
+      {
+        "path": "app/state.py",
+        "lines": [
+          "+RUNTIME_CACHE = {}"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/state.py",
+        "lines": [
+          "+ALLOWED_MODES = ('a', 'b')",
+          "+def build():",
+          "+    items = []",
+          "+    return items"
+        ]
+      }
+    ]
+  },
+  "code.assert_in_production": {
+    "hit": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "+assert user.is_authenticated"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/tests/test_views.py",
+        "lines": [
+          "-pass",
+          "+assert 1 == 1"
+        ]
+      }
+    ]
+  },
+  "code.mutable_default_argument": {
+    "hit": [
+      {
+        "path": "app/helper.py",
+        "lines": [
+          "-def collect(item):",
+          "-    return [item]",
+          "+def collect(item, bucket=[]):",
+          "+    bucket.append(item)",
+          "+    return bucket"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/helper.py",
+        "lines": [
+          "-def collect(item):",
+          "-    return [item]",
+          "+def collect(item, bucket=None):",
+          "+    bucket = [] if bucket is None else bucket",
+          "+    bucket.append(item)",
+          "+    return bucket"
+        ]
+      }
+    ]
+  },
+  "api.drf_public_parameter_added": {
+    "hit": [
+      {
+        "path": "app/serializers.py",
+        "lines": [
+          "+code = serializers.CharField(required=True)"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/serializers.py",
+        "lines": [
+          "+note = serializers.CharField(required=False, default=\"\")"
+        ]
+      }
+    ]
+  },
+  "api.drf_public_parameter_removed": {
+    "hit": [
+      {
+        "path": "app/serializers.py",
+        "lines": [
+          "-fields = (\"id\", \"name\", \"legacy_code\")",
+          "+fields = (\"id\", \"name\")"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/serializers.py",
+        "lines": [
+          "-fields = (\"id\", \"name\")",
+          "+fields = (\"id\", \"name\", \"extra\")"
+        ]
+      }
+    ]
+  },
+  "api.django_url_pattern_changed": {
+    "hit": [
+      {
+        "path": "app/urls.py",
+        "lines": [
+          "-path('items/', views.ItemView.as_view(), name='item-list'),",
+          "+path('v2/items/', views.ItemView.as_view(), name='item-list'),"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/urls.py",
+        "lines": [
+          "-path('items/', views.ItemView.as_view(), name='item-list'),",
+          "+path(\"items/\", views.ItemView.as_view(), name=\"item-list\"),"
+        ]
+      }
+    ]
+  },
+  "api.drf_viewset_action_changed": {
+    "hit": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "+@action(detail=True, methods=['post'])",
+          "+def archive(self, request, pk=None):",
+          "+    return {'ok': True}"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          " def list(self, request):",
+          "-    return [1]",
+          "+    return [1, 2]"
+        ]
+      }
+    ]
+  },
+  "auth.drf_permission_decorator_removed": {
+    "hit": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "-@permission_classes([IsAuthenticated])",
+          "-def item_detail(request):",
+          "-    return {'v': 1}",
+          "+def item_detail(request, pk=None):",
+          "+    return {'v': 2, 'pk': pk}"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "-@api_view(['GET'])",
+          "+@api_view(['GET', 'POST'])",
+          " @permission_classes([IsAuthenticated])"
+        ]
+      }
+    ]
+  },
+  "auth.drf_permission_policy_downgrade": {
+    "hit": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "-permission_classes = [IsAuthenticated]",
+          "+permission_classes = [AllowAny]"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "-permission_classes = [IsAuthenticated]",
+          "+permission_classes = [IsAdminUser]"
+        ]
+      }
+    ]
+  },
+  "data.django_raw_sql_execution": {
+    "hit": [
+      {
+        "path": "app/repo.py",
+        "lines": [
+          "-return Item.objects.all()",
+          "+return Item.objects.raw(\"SELECT * FROM app_item\")"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/repo.py",
+        "lines": [
+          "-return Item.objects.all()",
+          "+return Item.objects.filter(active=True)"
+        ]
+      }
+    ]
+  },
+  "config.django_sensitive_settings_changed": {
+    "hit": [
+      {
+        "path": "app/settings.py",
+        "lines": [
+          "-DEBUG = False",
+          "+DEBUG = True"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/settings.py",
+        "lines": [
+          "-DEBUG = True",
+          "+DEBUG = False"
+        ]
+      }
+    ]
+  },
+  "auth.django_csrf_exempt_added": {
+    "hit": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "+from django.views.decorators.csrf import csrf_exempt",
+          "+@csrf_exempt"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "+from rest_framework.decorators import api_view",
+          "+@api_view(['POST'])"
+        ]
+      }
+    ]
+  },
+  "auth.drf_queryset_scope_tighten_bypassed": {
+    "hit": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "-return Item.objects.filter(owner=self.request.user)",
+          "+return Item.objects.all()"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "-return Item.objects.filter(owner=self.request.user)",
+          "+return Item.objects.filter(owner=self.request.user, active=True)"
+        ]
+      }
+    ]
+  },
+  "data.django_signal_receiver_leak": {
+    "hit": [
+      {
+        "path": "app/signals.py",
+        "lines": [
+          "+from django.db.models.signals import post_save",
+          "+@receiver(post_save, sender=Item)",
+          "+def on_item_saved(sender, **kwargs):",
+          "+    return None"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/signals.py",
+        "lines": [
+          "+from django.db.models.signals import post_save",
+          "+@receiver(post_save, sender=Item, dispatch_uid=\"item_saved_once\")",
+          "+def on_item_saved(sender, **kwargs):",
+          "+    return None"
+        ]
+      }
+    ]
+  },
+  "workflow.test_collaboration_gap": {
+    "hit": [
+      {
+        "path": "app/core.py",
+        "lines": [
+          "-return x",
+          "+return x * 2"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/core.py",
+        "lines": [
+          "-return x",
+          "+return x * 2"
+        ]
+      },
+      {
+        "path": "app/tests/test_core.py",
+        "lines": [
+          "-assert True",
+          "+assert 2 == 2"
+        ]
+      }
+    ]
+  },
+  "data.django_destructive_migration": {
+    "hit": [
+      {
+        "path": "app/migrations/0002_drop_legacy.py",
+        "lines": [
+          "+from django.db import migrations",
+          "+class Migration(migrations.Migration):",
+          "+    operations = [",
+          "+        migrations.DeleteModel(name=\"LegacyItem\"),",
+          "+    ]"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/migrations/0002_add_tag.py",
+        "lines": [
+          "+from django.db import migrations, models",
+          "+class Migration(migrations.Migration):",
+          "+    operations = [",
+          "+        migrations.AddField(",
+          "+            model_name=\"item\",",
+          "+            name=\"tag\",",
+          "+            field=models.CharField(default=\"\", max_length=20),",
+          "+        ),",
+          "+    ]"
+        ]
+      }
+    ]
+  },
+  "data.django_non_null_constraint_tightened": {
+    "hit": [
+      {
+        "path": "app/models.py",
+        "lines": [
+          "-tag = models.CharField(max_length=50, null=True)",
+          "+tag = models.CharField(max_length=50, null=False)"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/models.py",
+        "lines": [
+          "-tag = models.CharField(max_length=50, null=True)",
+          "+tag = models.CharField(max_length=50, null=False, default=\"\")"
+        ]
+      }
+    ]
+  },
+  "data.django_field_rename_without_db_column": {
+    "hit": [
+      {
+        "path": "app/models.py",
+        "lines": [
+          "-old_code = models.CharField(max_length=20)",
+          "+new_code = models.CharField(max_length=20)"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/models.py",
+        "lines": [
+          "-old_code = models.CharField(max_length=20)",
+          "+new_code = models.CharField(max_length=20, db_column=\"old_code\")"
+        ]
+      }
+    ]
+  },
+  "api.drf_serializer_fields_all_exposed": {
+    "hit": [
+      {
+        "path": "app/serializers.py",
+        "lines": [
+          "+class UserSerializer(serializers.ModelSerializer):",
+          "+    class Meta:",
+          "+        fields = '__all__'"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/serializers.py",
+        "lines": [
+          "+class UserSerializer(serializers.ModelSerializer):",
+          "+    class Meta:",
+          "+        fields = ('id', 'username')"
+        ]
+      }
+    ]
+  },
+  "api.drf_pagination_disabled": {
+    "hit": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "-pass",
+          "+pagination_class = None"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "-pagination_class = None",
+          "+pagination_class = PageNumberPagination"
+        ]
+      }
+    ]
+  },
+  "auth.drf_authentication_bypassed": {
+    "hit": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "-pass",
+          "+authentication_classes = []"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "+from rest_framework.authentication import TokenAuthentication",
+          "-    pass",
+          "+    authentication_classes = [TokenAuthentication]"
+        ]
+      }
+    ]
+  },
+  "auth.drf_throttle_bypassed": {
+    "hit": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "-pass",
+          "+throttle_classes = ()"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/views.py",
+        "lines": [
+          "-pass",
+          "+throttle_classes = [UserRateThrottle]"
+        ]
+      }
+    ]
+  },
+  "auth.drf_serializer_readonly_relaxed": {
+    "hit": [
+      {
+        "path": "app/serializers.py",
+        "lines": [
+          "-read_only_fields = ('id', 'role')",
+          "+read_only_fields = ('id',)"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/serializers.py",
+        "lines": [
+          "-read_only_fields = ('id',)",
+          "+read_only_fields = ('id', 'role')"
+        ]
+      }
+    ]
+  },
+  "config.drf_global_settings_weakened": {
+    "hit": [
+      {
+        "path": "config/settings.py",
+        "lines": [
+          "-'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],",
+          "+'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.AllowAny'],"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "config/settings.py",
+        "lines": [
+          "-'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.AllowAny'],",
+          "+'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],"
+        ]
+      }
+    ]
+  },
+  "data.django_irreversible_migration": {
+    "hit": [
+      {
+        "path": "app/migrations/0002_backfill.py",
+        "lines": [
+          "+def forwards(apps, schema_editor):",
+          "+    pass",
+          "+class Migration(migrations.Migration):",
+          "+    operations = [migrations.RunPython(forwards)]"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/migrations/0002_backfill.py",
+        "lines": [
+          "+def forwards(apps, schema_editor):",
+          "+    pass",
+          "+class Migration(migrations.Migration):",
+          "+    operations = [migrations.RunPython(forwards, migrations.RunPython.noop)]"
+        ]
+      }
+    ]
+  },
+  "data.django_unique_constraint_added": {
+    "hit": [
+      {
+        "path": "app/migrations/0003_unique.py",
+        "lines": [
+          "+class Migration(migrations.Migration):",
+          "+    operations = [",
+          "+        migrations.AddConstraint(",
+          "+            model_name='item',",
+          "+            constraint=models.UniqueConstraint(fields=('code',), name='uniq_code'),",
+          "+        ),",
+          "+    ]"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/migrations/0001_initial.py",
+        "lines": [
+          "+class Migration(migrations.Migration):",
+          "+    operations = [",
+          "+        migrations.CreateModel(",
+          "+            name='Item',",
+          "+            fields=[('code', models.CharField(max_length=32, unique=True))],",
+          "+        ),",
+          "+    ]"
+        ]
+      }
+    ]
+  },
+  "data.django_cascade_delete_introduced": {
+    "hit": [
+      {
+        "path": "app/models.py",
+        "lines": [
+          "-owner = models.ForeignKey('User', on_delete=models.PROTECT)",
+          "+owner = models.ForeignKey('User', on_delete=models.CASCADE)"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/models.py",
+        "lines": [
+          "-owner = models.ForeignKey('User', on_delete=models.CASCADE)",
+          "+owner = models.ForeignKey('User', on_delete=models.PROTECT)"
+        ]
+      }
+    ]
+  },
+  "code.http_request_without_timeout": {
+    "hit": [
+      {
+        "path": "app/gateway.py",
+        "lines": [
+          "+def fetch(url):",
+          "+    return requests.get(url)"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/gateway.py",
+        "lines": [
+          "+def fetch(url):",
+          "+    requests.get(url, timeout=(3, 10))",
+          "+    return httpx.get(url)"
+        ]
+      }
+    ]
+  },
+  "code.tls_verification_disabled": {
+    "hit": [
+      {
+        "path": "app/gateway.py",
+        "lines": [
+          "+def send(url):",
+          "+    return requests.post(url, timeout=5, verify=False)"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/gateway.py",
+        "lines": [
+          "+def send(url):",
+          "+    return requests.post(url, timeout=5, verify='/etc/ssl/ca.pem')"
+        ]
+      }
+    ]
+  },
+  "code.unsafe_subprocess_or_deserialization": {
+    "hit": [
+      {
+        "path": "app/runner.py",
+        "lines": [
+          "+def run_cmd(cmd):",
+          "+    return subprocess.run(cmd, shell=True)"
+        ]
+      }
+    ],
+    "miss": [
+      {
+        "path": "app/runner.py",
+        "lines": [
+          "+def run_cmd(raw):",
+          "+    subprocess.run(['echo', 'ok'], shell=False)",
+          "+    return yaml.safe_load(raw)"
+        ]
+      }
+    ]
+  }
+}
