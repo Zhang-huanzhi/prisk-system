@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Prisk v2.0 · 代码变更结构审计工作台",
-  description: "基于局部 AST 与三态规则引擎的本地 Git 分支与 PR 风险复核工作台",
+  title: "后端代码变更风险分析与审查系统 · Prisk-System",
+  description:
+    "面向 Python / Django / DRF 仓库的静态代码变更风险分析与可解释复核系统（Prisk-System v2.1）",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

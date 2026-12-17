@@ -72,7 +72,7 @@ export function GatekeeperPill({ compact = false }: { compact?: boolean }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-full border border-[#cf222e] bg-[#cf222e] px-2.5 py-0.5 text-xs font-semibold leading-5 text-white whitespace-nowrap">
       <ShieldAlert size={12} />
-      {compact ? "Gatekeeper" : "一票抬升"}
+      {compact ? "Gatekeeper" : "命中红线"}
     </span>
   );
 }

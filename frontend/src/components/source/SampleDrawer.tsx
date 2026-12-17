@@ -78,7 +78,7 @@ export function SampleDrawer({
             </h2>
             <small className="text-xs text-[#59636e]">
               {dataset?.counts.levels.high ?? 0} 优先 · {dataset?.counts.levels.medium ?? 0} 建议 ·{" "}
-              {dataset?.counts.levels.low ?? 0} 常规 · {dataset?.counts.gatekeeper_lift_prs ?? 0} 一票抬升
+              {dataset?.counts.levels.low ?? 0} 常规 · {dataset?.counts.gatekeeper_lift_prs ?? 0} 命中红线
             </small>
           </div>
           <button type="button" onClick={onClose} className="primer-icon-btn" title="关闭">

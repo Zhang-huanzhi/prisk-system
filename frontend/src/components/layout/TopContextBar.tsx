@@ -4,7 +4,6 @@ import {
   ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
-  Code2,
   Download,
   FileText,
   FolderGit2,
@@ -69,8 +68,8 @@ export function TopContextBar({
   const sampleCount = dataset?.counts.analyzable ?? 0;
 
   return (
-    <header className="sticky top-0 z-30 flex h-13 items-center justify-between gap-3 border-b border-[#d0d7de] bg-[#f6f8fa] px-3.5 text-[13px] text-[#1f2328]">
-      {/* Left: Sidebar toggle + Brand + Mode switch */}
+    <div className="sticky top-14 z-30 flex h-12 items-center justify-between gap-3 border-b border-[#d0d7de] bg-[#f6f8fa] px-3.5 text-[13px] text-[#1f2328]">
+      {/* Left: Sidebar toggle + Mode switch */}
       <div className="flex min-w-0 items-center gap-2.5">
         <button
           type="button"
@@ -81,25 +80,11 @@ export function TopContextBar({
           {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
         </button>
 
-        <div className="flex items-center gap-1.5 select-none">
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#1f2328] text-white">
-            <Code2 size={14} />
-          </span>
-          <strong className="text-[15px] font-bold tracking-tight text-[#1f2328]">
-            prisk<span className="text-[#0969da]">.</span>
-          </strong>
-          <span className="rounded bg-[#ddf4ff] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#0969da]">
-            v2.0
-          </span>
-        </div>
-
-        <span className="h-4 w-px bg-[#d0d7de]" />
-
         {/* Mode Segmented Control */}
         <div className="inline-flex rounded-md border border-[#d0d7de] bg-white p-0.5">
           <button
             type="button"
-            onClick={() => (project ? onOpenProjectModal() : onOpenProjectModal())}
+            onClick={onOpenProjectModal}
             className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition ${
               mode === "project"
                 ? "bg-[#1f2328] text-white shadow-xs"
@@ -246,6 +231,6 @@ export function TopContextBar({
           <Download size={14} />
         </button>
       </div>
-    </header>
+    </div>
   );
 }

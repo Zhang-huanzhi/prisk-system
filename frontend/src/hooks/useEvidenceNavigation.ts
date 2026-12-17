@@ -39,11 +39,10 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
     setActiveEvidenceIdx(0);
   }, []);
 
-  const locateEvidence = useCallback(
-    (evidence: Evidence, jumpIndex?: number) => {
-      if (!report) return;
+  const focusEvidence = useCallback(
+    (source: Report, evidence: Evidence, jumpIndex?: number) => {
       const evPath = evidence.path ?? "";
-      const file = report.files.find(
+      const file = source.files.find(
         (item) =>
           item.path === evPath ||
           item.old_path === evPath ||
@@ -58,7 +57,8 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
       if (typeof jumpIndex === "number") {
         setActiveEvidenceIdx(jumpIndex);
       } else {
-        const matchedIdx = jumpableEvidence.findIndex(
+        const entries = source === report ? jumpableEvidence : flattenJumpableEvidence(source);
+        const matchedIdx = entries.findIndex(
           (item) =>
             item.evidence.path === targetPath &&
             item.evidence.node_id === evidence.node_id &&
@@ -67,19 +67,12 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
         if (matchedIdx >= 0) setActiveEvidenceIdx(matchedIdx);
       }
 
-      onOpenCodeTab("code");
-      window.setTimeout(() => {
+      window.requestAnimationFrame(() => {
         const targetLine = (evidence.lines ?? [])[0];
         if (targetLine != null) {
-          const rows = [
-            ...document.querySelectorAll<HTMLElement>("[data-diff-old-line], [data-diff-new-line]"),
-          ];
-          const row = rows.find(
-            (el) =>
-              el.dataset.filePath === targetPath &&
-              (Number(el.dataset.diffOldLine) === targetLine ||
-                Number(el.dataset.diffNewLine) === targetLine),
-          );
+          const card = document.getElementById(`diff-file-${encodeURIComponent(targetPath)}`);
+          const row = card?.querySelector(`[data-diff-new-line="${targetLine}"]`)
+            ?? card?.querySelector(`[data-diff-old-line="${targetLine}"]`);
           if (row) {
             row.scrollIntoView({ behavior: "smooth", block: "center" });
             return;
@@ -87,9 +80,18 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
         }
         const card = document.getElementById(`diff-file-${encodeURIComponent(targetPath)}`);
         card?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 90);
+      });
     },
-    [report, jumpableEvidence, onOpenCodeTab, onCloseRuleDrawer],
+    [report, jumpableEvidence, onCloseRuleDrawer],
+  );
+
+  const locateEvidence = useCallback(
+    (evidence: Evidence, jumpIndex?: number) => {
+      if (!report) return;
+      onOpenCodeTab("code");
+      focusEvidence(report, evidence, jumpIndex);
+    },
+    [report, onOpenCodeTab, focusEvidence],
   );
 
   const stepEvidence = useCallback(
@@ -111,6 +113,7 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
     activeEvidenceIdx,
     resetForReport,
     clearSelectionState,
+    focusEvidence,
     locateEvidence,
     stepEvidence,
   };
