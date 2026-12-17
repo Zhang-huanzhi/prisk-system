@@ -8,7 +8,7 @@ import {
   type MatchedEvidencePair,
 } from "@/lib/evidence-groups";
 import { fileStatusLabel, roleLabel, ruleLabel } from "@/lib/formatters";
-import type { DiffFile, RuleCatalogItem } from "@/types/audit";
+import type { Evidence, DiffFile, RuleCatalogItem } from "@/types/audit";
 import { InlineFindingCard } from "./InlineFindingCard";
 
 export type { MatchedEvidencePair };
@@ -24,7 +24,7 @@ type Props = {
   showInlineComments: boolean;
   onToggleCollapse: () => void;
   onToggleViewed: () => void;
-  onOpenRuleCard: (ruleId: string) => void;
+  onOpenRuleCard: (ruleId: string, evidence?: Evidence) => void;
 };
 
 export function DiffFileCard({

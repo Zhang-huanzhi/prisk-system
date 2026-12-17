@@ -84,7 +84,7 @@ export function Workbench({ wb }: Props) {
             catalogMap={wb.catalogMap}
             scoreDelta={wb.scoreDelta}
             onLocateEvidence={(ev) => wb.locateEvidence(ev)}
-            onOpenRuleCard={(id) => wb.setSelectedRuleId(id)}
+            onOpenRuleCard={wb.openRuleDrawer}
             onOpenRulesTab={() => wb.openTab("rules")}
             onOpenPolicyTab={() => wb.openTab("policy")}
           />
@@ -144,7 +144,7 @@ export function Workbench({ wb }: Props) {
                     jumpableEvidence={wb.jumpableEvidence}
                     activeEvidenceIdx={wb.activeEvidenceIdx}
                     onStepEvidence={wb.stepEvidence}
-                    onOpenRuleCard={(id) => wb.setSelectedRuleId(id)}
+                    onOpenRuleCard={wb.openRuleDrawer}
                   />
                 )}
 
@@ -154,7 +154,7 @@ export function Workbench({ wb }: Props) {
                     catalog={wb.catalog}
                     catalogMap={wb.catalogMap}
                     onLocate={(ev) => wb.locateEvidence(ev)}
-                    onOpenRuleCard={(id) => wb.setSelectedRuleId(id)}
+                    onOpenRuleCard={wb.openRuleDrawer}
                   />
                 )}
 

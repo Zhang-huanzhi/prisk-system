@@ -16,9 +16,10 @@ type Options = {
   report: Report | null;
   onOpenCodeTab: (tab: TabId) => void;
   onCloseRuleDrawer: () => void;
+  showNotice: (message: string) => void;
 };
 
-export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer }: Options) {
+export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer, showNotice }: Options) {
   const [selectedPath, setSelectedPath] = useState("");
   const [focusLines, setFocusLines] = useState<number[]>([]);
   const [activeEvidenceIdx, setActiveEvidenceIdx] = useState<number>(0);
@@ -48,7 +49,11 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
           item.old_path === evPath ||
           item.new_path === evPath,
       );
-      if (!file || !file.path) return;
+      if (!file?.path) {
+        onCloseRuleDrawer();
+        showNotice("当前差异中找不到对应文件。");
+        return;
+      }
       const targetPath = file.path;
       setSelectedPath(targetPath);
       setFocusLines(evidence.lines ?? []);
@@ -79,10 +84,12 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
           }
         }
         const card = document.getElementById(`diff-file-${encodeURIComponent(targetPath)}`);
+        if (!card) showNotice("文件当前不可见，请检查文件筛选条件。");
+        else if (targetLine != null) showNotice("差异中没有对应行，已定位到文件。");
         card?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     },
-    [report, jumpableEvidence, onCloseRuleDrawer],
+    [report, jumpableEvidence, onCloseRuleDrawer, showNotice],
   );
 
   const locateEvidence = useCallback(

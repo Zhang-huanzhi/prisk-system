@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, MessageSquareCode, ShieldAlert } from "lucide-react";
 import { buildFileTree } from "@/lib/file-tree";
 import { ruleLabel } from "@/lib/formatters";
-import type { EvidenceJumpItem, Report, RuleCatalogItem } from "@/types/audit";
+import type { Evidence, EvidenceJumpItem, Report, RuleCatalogItem } from "@/types/audit";
 import { DiffFileCard, type MatchedEvidencePair } from "./DiffFileCard";
 import { FileTreePanel, type FileFilterMode } from "./FileTreePanel";
 
@@ -17,7 +17,7 @@ type Props = {
   jumpableEvidence: EvidenceJumpItem[];
   activeEvidenceIdx: number;
   onStepEvidence: (dir: -1 | 1) => void;
-  onOpenRuleCard: (ruleId: string) => void;
+  onOpenRuleCard: (ruleId: string, evidence?: Evidence) => void;
 };
 
 export function CodeReviewTab({

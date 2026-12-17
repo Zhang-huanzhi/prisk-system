@@ -3,6 +3,8 @@
 import { useWorkbench } from "@/hooks/useWorkbench";
 import { GlobalHeader } from "@/components/layout/GlobalHeader";
 import { IntroPage } from "@/components/intro/IntroPage";
+import { RuleKnowledgeBase } from "@/components/rules/RuleKnowledgeBase";
+import { emptyFilters } from "@/lib/rule-browser";
 import { ModuleOverview } from "@/components/intro/ModuleOverview";
 import { Workbench } from "@/components/Workbench";
 import { ProjectSwitchModal } from "@/components/source/ProjectSwitchModal";
@@ -42,11 +44,9 @@ export function AppShell() {
           />
         )}
 
-        {(wb.activeView === "kb" || wb.activeView === "scoring") && (
+        {wb.activeView === "kb" && <RuleKnowledgeBase wb={wb} />}
+        {wb.activeView === "scoring" && (
           <ModuleOverview
-            key={wb.activeView}
-            variant={wb.activeView}
-            catalog={wb.catalog}
             presets={wb.presets}
             initializing={wb.initializing}
             onSelectView={wb.openView}
@@ -90,14 +90,18 @@ export function AppShell() {
         onChoosePr={wb.chooseSamplePr}
       />
 
-      <RuleDetailDrawer
+      {wb.selectedRuleId && <RuleDetailDrawer
+        key={wb.selectedRuleId}
+        catalogMap={wb.catalogMap}
+        onSelect={wb.openRuleDrawer}
         ruleId={wb.selectedRuleId}
-        ruleMeta={wb.selectedRuleId ? wb.catalogMap.get(wb.selectedRuleId) : undefined}
+        rule={wb.catalogMap.get(wb.selectedRuleId)}
         report={wb.report}
         config={wb.draftConfig}
-        onClose={() => wb.setSelectedRuleId(null)}
-        onLocate={(ev) => wb.locateEvidence(ev)}
-      />
+        onClose={wb.closeRuleDrawer}
+        onBrowse={() => wb.browseRules(wb.selectedRuleId, emptyFilters)}
+        onLocate={wb.locateEvidence}
+      />}
     </div>
   );
 }

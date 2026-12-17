@@ -1,55 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowRight, ChevronDown, Library } from "lucide-react";
-import { DOMAIN_LABELS, DOMAIN_ORDER } from "@/lib/formatters";
-import type { PresetItem, RuleCatalogItem, TopView } from "@/types/audit";
-import { DomainIcon, SeverityPill } from "@/components/shared/Badges";
+import { ArrowRight } from "lucide-react";
+import type { PresetItem, TopView } from "@/types/audit";
 
 type Props = {
-  variant: "kb" | "scoring";
-  catalog: RuleCatalogItem[];
   presets: PresetItem[];
   initializing: boolean;
   onSelectView: (view: TopView) => void;
 };
-
-function RuleIndex({ catalog }: { catalog: RuleCatalogItem[] }) {
-  const [domain, setDomain] = useState<string>("all");
-  const rules = catalog.filter(r => domain === "all" || r.domain === domain);
-  return (
-    <div className="grid items-start gap-6 lg:grid-cols-[230px_1fr]">
-      <nav aria-label="风险领域" className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
-        {["all", ...DOMAIN_ORDER].map(key => (
-          <button key={key} type="button" aria-pressed={domain === key} onClick={() => setDomain(key)}
-            className={`flex items-center gap-2 rounded-lg px-3 py-3 text-left text-[14px] font-medium ${domain === key ?
-              "bg-[#ddf4ff] text-[#075ebf]" : "text-[#44566a] hover:bg-[#eaeef2]"}`}>
-            {key === "all" ? <Library size={15} /> : <DomainIcon domain={key} />}{DOMAIN_LABELS[key] ?? "全部规则"}
-            <span className="ml-auto font-mono">{catalog.filter(r => key === "all" || r.domain === key).length}</span>
-          </button>
-        ))}
-      </nav>
-      <div className="divide-y divide-[#e4eaf0] rounded-xl border border-[#d0d7de] bg-white">
-        {rules.map(rule => (
-          <details key={rule.rule_id} className="group">
-            <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 hover:bg-[#f7faff]">
-              <SeverityPill severity={rule.severity} />
-              <strong className="text-[15px]">{rule.name}</strong>
-              {rule.gatekeeper && <span className="shrink-0 text-[12px] font-semibold text-[#b4232a]">红线</span>}
-              <ChevronDown size={16} className="ml-auto shrink-0 group-open:rotate-180" />
-            </summary>
-            <div className="space-y-2 px-5 pb-5 leading-relaxed text-[#45576b]">
-              <p>{rule.definition?.trigger || rule.rationale?.observed_problem || rule.definition?.finding}</p>
-              <p><strong>复核建议　</strong>{rule.suggested_action}</p>
-              <p className="text-[13px] break-all">{rule.domain_label} · 默认权重 {rule.default_weight} · {rule.rule_id}</p>
-            </div>
-          </details>
-        ))}
-        {!rules.length && <p className="p-5">暂无可展示的规则。</p>}
-      </div>
-    </div>
-  );
-}
 
 function StrategyComparison({ presets }: { presets: PresetItem[] }) {
   return (
@@ -89,23 +47,20 @@ function StrategyComparison({ presets }: { presets: PresetItem[] }) {
   );
 }
 
-export function ModuleOverview({ variant, catalog, presets, initializing, onSelectView }: Props) {
-  const kb = variant === "kb";
+export function ModuleOverview({ presets, initializing, onSelectView }: Props) {
   return (
     <main className="mx-auto w-full max-w-[1160px] px-5 py-9 text-[#14243a] sm:px-8">
       <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[26px] font-bold">{kb ? "规则知识库" : "评分模型与策略"}</h1>
-          <p className="mt-2 text-[15px] text-[#526478]">{kb ?
-            "选择风险领域，展开规则查看判定依据与复核建议。标记为红线的规则可触发优先复核。" :
-            "不同场景采用不同的规则范围和复核阈值。可在工作台的评分策略中切换并重算。"}</p>
+          <h1 className="text-[26px] font-bold">评分模型与策略</h1>
+          <p className="mt-2 text-[15px] text-[#526478]">不同场景采用不同的规则范围和复核阈值。可在工作台的评分策略中切换并重算。</p>
         </div>
-        <button type="button" onClick={() => onSelectView(kb ? "scoring" : "workbench")}
+        <button type="button" onClick={() => onSelectView("workbench")}
           className="inline-flex items-center gap-2 font-semibold text-[#0969da] hover:underline">
-          {kb ? "了解评分策略" : "进入审查工作台"} <ArrowRight size={16} />
+          进入审查工作台 <ArrowRight size={16} />
         </button>
       </div>
-      {initializing ? <p role="status">正在加载…</p> : kb ? <RuleIndex catalog={catalog} /> : <StrategyComparison presets={presets} />}
+      {initializing ? <p role="status">正在加载…</p> : <StrategyComparison presets={presets} />}
     </main>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { emptyFilters, type RuleFilters, type RuleOrigin } from "@/lib/rule-browser";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   analyzeBranchApi,
@@ -60,6 +61,15 @@ export function useWorkbench() {
   const [sampleDrawerOpen, setSampleDrawerOpen] = useState(false);
   const [projectModalOpen, setProjectModalOpen] = useState(false);
   const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
+  const [kbRule, setKbRule] = useState<string | null>(null);
+  const [lastKbRule, setLastKbRule] = useState<string | null>(null);
+  const [filters, setFilters] = useState(emptyFilters);
+  const directoryScrollRef = useRef(0);
+  const [origin, setOrigin] = useState<RuleOrigin>();
+  const openRuleDrawer = (ruleId: string, evidence?: Evidence) => {
+    setSelectedRuleId(ruleId);
+    setOrigin(report && evidence ? { report, evidence, ruleId } : undefined);
+  };
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const [busy, setBusy] = useState(false);
@@ -96,13 +106,14 @@ export function useWorkbench() {
     (
       nextView: TopView,
       nextMode: AnalysisMode,
-      params: { pr?: number | null; project?: Project | null; base?: string; head?: string; tab: TabId },
+      params: { pr?: number | null; project?: Project | null; base?: string; head?: string; tab: TabId; rule?: string | null; filters?: RuleFilters },
       historyMode: "push" | "replace" = "replace",
     ) => {
       const query = new URLSearchParams();
       if (nextView !== "intro" || params.pr != null || params.project) {
         query.set("view", nextView);
       }
+      if (nextView === "kb" && params.rule) query.set("rule", params.rule);
       if (nextMode === "sample" && params.pr != null) {
         query.set("pr", String(params.pr));
         query.set("tab", params.tab);
@@ -114,9 +125,10 @@ export function useWorkbench() {
       }
       const qs = query.toString();
       const url = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
-      if (url === window.location.pathname + window.location.search) return;
-      if (historyMode === "push") window.history.pushState(null, "", url);
-      else window.history.replaceState(null, "", url);
+      const state = nextView === "kb" ? { filters: params.filters } : null;
+      if (historyMode === "push" && url !== window.location.pathname + window.location.search) {
+        window.history.pushState(state, "", url);
+      } else window.history.replaceState(state, "", url);
     },
     [],
   );
@@ -125,10 +137,21 @@ export function useWorkbench() {
     (view: TopView) => {
       window.scrollTo(0, 0);
       setActiveView(view);
-      syncUrl(view, mode, { pr: activePr, project, base: baseRef, head: headRef, tab: activeTab }, "push");
+      syncUrl(view, mode, { pr: activePr, project, base: baseRef, head: headRef, tab: activeTab, rule: kbRule, filters }, "push");
     },
-    [mode, activePr, project, baseRef, headRef, activeTab, syncUrl],
+    [mode, activePr, project, baseRef, headRef, activeTab, kbRule, filters, syncUrl],
   );
+
+  const browseRules = (rule: string | null, nextFilters: RuleFilters, replace = false) => {
+    setSelectedRuleId(null);
+    setActiveView("kb");
+    setKbRule(rule);
+    if (rule) setLastKbRule(rule);
+    setFilters(nextFilters);
+    if (!replace) window.scrollTo(0, 0);
+    syncUrl("kb", mode, { pr: activePr, project, base: baseRef, head: headRef,
+      tab: activeTab, rule, filters: nextFilters }, replace ? "replace" : "push");
+  };
 
   const openTab = useCallback(
     (tab: TabId) => {
@@ -158,6 +181,7 @@ export function useWorkbench() {
     report,
     onOpenCodeTab: openTab,
     onCloseRuleDrawer: closeRuleDrawer,
+    showNotice,
   });
 
   const refreshSamples = useCallback(async (presetName?: string): Promise<SampleDataset | null> => {
@@ -188,6 +212,7 @@ export function useWorkbench() {
       setError("");
       setActiveView(view);
       setMode("sample");
+      if (prNumber !== activePr || mode !== "sample") setReport(null);
       setActivePr(prNumber);
       setActiveTab(tab);
       clearSelectionState();
@@ -202,6 +227,7 @@ export function useWorkbench() {
           : await fetchSampleReport(prNumber, datasetPreset));
         if (id !== requestId.current) return;
         setReport(nextReport);
+        setOrigin(undefined);
         syncFromReport(nextReport);
         setBaselineScore(nextReport.score);
         setScoreDelta(null);
@@ -215,7 +241,7 @@ export function useWorkbench() {
         if (id === requestId.current) setBusy(false);
       }
     },
-    [datasetPreset, focusEvidence, syncUrl, clearSelectionState, syncFromReport, resetForReport],
+    [activePr, mode, datasetPreset, focusEvidence, syncUrl, clearSelectionState, syncFromReport, resetForReport],
   );
 
   const analyzeBranch = useCallback(
@@ -255,6 +281,7 @@ export function useWorkbench() {
         if (id !== requestId.current) return;
         setProject(loaded);
         setReport(nextReport);
+        setOrigin(undefined);
         syncFromReport(nextReport);
         if (prevScore === null) {
           setBaselineScore(nextReport.score);
@@ -358,6 +385,7 @@ export function useWorkbench() {
           const nextReport = await analyzeSample(activePr, targetCfg);
           if (id !== requestId.current) return;
           setReport(nextReport);
+          setOrigin(undefined);
           syncFromReport(nextReport);
           if (prevScore !== null) setScoreDelta(nextReport.score - prevScore);
           showNotice(`重算完成 · ${rerunTierLabel(nextReport.snapshot_meta)}`);
@@ -462,13 +490,30 @@ export function useWorkbench() {
     const pr = Number(q.get("pr"));
     const projectId = q.get("project");
     const targetView = view && VALID_VIEWS.includes(view) ? view : pr || projectId ? "workbench" : "intro";
+    setSelectedRuleId(null);
     setActiveView(targetView);
+    if (targetView === "kb") {
+      setKbRule(q.get("rule"));
+      if (q.has("rule")) setLastKbRule(q.get("rule"));
+      setFilters(window.history.state?.filters ?? emptyFilters);
+    }
+    if (targetView === "kb" && !pr && !projectId) {
+      setError("");
+      ++requestId.current;
+      setReport(null);
+      setActivePr(null);
+      setMode("sample");
+      setBusy(false);
+      setProjectBusy(false);
+      setOrigin(undefined);
+    }
     if (pr) {
       if (mode === "sample" && pr === activePr && (report || busy)) {
         setActiveTab(targetTab);
       } else if (samples?.prs.some(item => item.pr_number === pr && item.status === "ok")) {
         void loadSamplePr(pr, targetTab, undefined, { restoreView: targetView });
       } else {
+        setReport(null);
         setError("链接中的样本不可用，请重新选择案例。");
       }
     } else if (projectId) {
@@ -479,8 +524,10 @@ export function useWorkbench() {
         setActiveTab(targetTab);
       } else if (match) {
         setProjectPath(match.path);
+        setReport(null);
         void loadProject(match.path, false, { base, head, tab: targetTab });
       } else {
+        setReport(null);
         setError("请先在这台设备上打开对应的本地仓库。");
       }
     }
@@ -572,7 +619,14 @@ export function useWorkbench() {
     projectModalOpen,
     setProjectModalOpen,
     selectedRuleId,
-    setSelectedRuleId,
+    openRuleDrawer,
+    closeRuleDrawer,
+    browseRules,
+    filters,
+    kbRule,
+    lastKbRule,
+    directoryScrollRef,
+    origin,
     sidebarCollapsed,
     setSidebarCollapsed,
     busy,
