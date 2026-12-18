@@ -61,5 +61,6 @@
 | 048 | v2.1.0 | Accepted | `feat/048-rule-card-metadata-api` | [后端规则卡片全量元数据接口扩展（含 v2.1 蓝图与归档规范完善）](048-rule-card-metadata-api.md) |
 | 049 | v2.1.0 | Accepted | `feat/049-brand-navigation-and-intro` | [品牌统一、顶层导航与系统介绍页](049-brand-navigation-and-intro.md) |
 | 050 | v2.1.0 | Accepted | `feat/050-rule-knowledge-base` | [独立规则知识库与完整规则卡片查阅](050-rule-knowledge-base.md) |
+| 051 | v2.1.0 | Accepted | `feat/051-scoring-model-and-breakdown` | [评分模型可视化与单次报告算分透明化](051-scoring-model-and-breakdown.md) |
 
-> 下一个未使用的任务编号为 **051**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
+> 下一个未使用的任务编号为 **052**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。

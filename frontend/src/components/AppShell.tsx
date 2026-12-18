@@ -5,7 +5,7 @@ import { GlobalHeader } from "@/components/layout/GlobalHeader";
 import { IntroPage } from "@/components/intro/IntroPage";
 import { RuleKnowledgeBase } from "@/components/rules/RuleKnowledgeBase";
 import { emptyFilters } from "@/lib/rule-browser";
-import { ModuleOverview } from "@/components/intro/ModuleOverview";
+import { ScoringModelPage } from "@/components/scoring/ScoringModelPage";
 import { Workbench } from "@/components/Workbench";
 import { ProjectSwitchModal } from "@/components/source/ProjectSwitchModal";
 import { SampleDrawer } from "@/components/source/SampleDrawer";
@@ -45,13 +45,7 @@ export function AppShell() {
         )}
 
         {wb.activeView === "kb" && <RuleKnowledgeBase wb={wb} />}
-        {wb.activeView === "scoring" && (
-          <ModuleOverview
-            presets={wb.presets}
-            initializing={wb.initializing}
-            onSelectView={wb.openView}
-          />
-        )}
+        {wb.activeView === "scoring" && <ScoringModelPage wb={wb} />}
 
         {wb.activeView === "workbench" && <Workbench wb={wb} />}
       </div>

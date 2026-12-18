@@ -127,6 +127,8 @@ export function Workbench({ wb }: Props) {
                     baselineScore={wb.baselineScore}
                     onShowRules={() => wb.openTab("rules")}
                     onShowCode={() => wb.openTab("code")}
+                    onShowScoring={() => wb.openView("scoring")}
+                    onOpenRuleCard={wb.openRuleDrawer}
                     onLocate={(ev) => wb.locateEvidence(ev)}
                   />
                 )}

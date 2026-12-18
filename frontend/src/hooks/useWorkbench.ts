@@ -253,6 +253,7 @@ export function useWorkbench() {
       refresh = false,
       tabOverride?: TabId,
       restoring = false,
+      keepView = false,
     ) => {
       if (!base || !head || base === head) {
         setError("基准分支与目标分支不能相同");
@@ -261,14 +262,14 @@ export function useWorkbench() {
       setBusy(true);
       setError("");
       const id = ++requestId.current;
-      if (!restoring) setActiveView("workbench");
+      if (!restoring && !keepView) setActiveView("workbench");
       setMode("project");
       setActivePr(null);
       setBaseRef(base);
       setHeadRef(head);
       const targetTab = tabOverride ?? activeTab;
       setActiveTab(targetTab);
-      if (!restoring) syncUrl("workbench", "project", { project: loaded, base, head, tab: targetTab }, "push");
+      if (!restoring && !keepView) syncUrl("workbench", "project", { project: loaded, base, head, tab: targetTab }, "push");
       try {
         const prevScore = report && report.base_ref === base && report.head_ref === head ? report.score : null;
         const nextReport = await analyzeBranchApi({
@@ -369,11 +370,11 @@ export function useWorkbench() {
   }, [project, baseRef, headRef, appliedConfig, analyzeBranch]);
 
   const applyConfig = useCallback(
-    async (overrideCfg?: AuditConfig) => {
+    async (overrideCfg?: AuditConfig, options: { keepView?: boolean } = {}) => {
       const targetCfg = overrideCfg ?? draftConfig;
       if (!targetCfg) return;
       if (mode === "project" && project) {
-        await analyzeBranch(project, baseRef, headRef, targetCfg, false);
+        await analyzeBranch(project, baseRef, headRef, targetCfg, false, undefined, false, Boolean(options.keepView));
         return;
       }
       if (mode === "sample" && activePr !== null) {
@@ -401,16 +402,25 @@ export function useWorkbench() {
   );
 
   const selectAndApplyPreset = useCallback(
-    async (presetItem: PresetItem) => {
+    async (presetItem: PresetItem, options: { keepView?: boolean } = {}) => {
       const nextCfg = configFromPreset(presetItem);
-      setDraftConfig(nextCfg);
       setDatasetPreset(presetItem.preset);
-      await applyConfig(nextCfg);
+      const hasActiveTarget =
+        (mode === "project" && project !== null && Boolean(baseRef) && Boolean(headRef)) ||
+        (mode === "sample" && activePr !== null);
+      if (!hasActiveTarget) {
+        initFromPreset(presetItem);
+        void refreshSamples(presetItem.preset);
+        showNotice(`已将默认审查策略切换为「${presetItem.name}」`);
+        return;
+      }
+      setDraftConfig(nextCfg);
+      await applyConfig(nextCfg, options);
       if (mode === "sample") {
         void refreshSamples(presetItem.preset);
       }
     },
-    [applyConfig, mode, refreshSamples, setDraftConfig],
+    [applyConfig, mode, project, baseRef, headRef, activePr, initFromPreset, refreshSamples, setDraftConfig, showNotice],
   );
 
   const resetConfigToPreset = useCallback(async () => {
