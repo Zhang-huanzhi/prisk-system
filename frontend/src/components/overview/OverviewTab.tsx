@@ -9,6 +9,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { groupFindingsByRuleAndFile } from "@/lib/evidence-groups";
+import { buildReportBreakdown } from "@/lib/scoring-model";
 import {
   collaborationCopy,
   DOMAIN_LABELS,
@@ -23,6 +24,7 @@ import {
 import type { Evidence, Report, RuleCatalogItem } from "@/types/audit";
 import { DomainIcon, GatekeeperPill, RiskPill, SeverityPill } from "@/components/shared/Badges";
 import { FrameworkResolutionCard } from "@/components/overview/FrameworkResolutionCard";
+import { ScoreBreakdownCard } from "@/components/scoring/ScoreBreakdownCard";
 
 type Props = {
   report: Report;
@@ -30,6 +32,8 @@ type Props = {
   baselineScore: number | null;
   onShowRules: () => void;
   onShowCode: () => void;
+  onShowScoring: () => void;
+  onOpenRuleCard: (ruleId: string) => void;
   onLocate: (evidence: Evidence) => void;
 };
 
@@ -39,10 +43,16 @@ export function OverviewTab({
   baselineScore,
   onShowRules,
   onShowCode,
+  onShowScoring,
+  onOpenRuleCard,
   onLocate,
 }: Props) {
   const collaboration = collaborationCopy(report);
   const gatekeeper = gatekeeperSummary(report, catalogMap);
+  const scoreBreakdown = useMemo(
+    () => buildReportBreakdown(report, catalogMap),
+    [report, catalogMap],
+  );
 
   const groupedRules = useMemo(
     () => groupFindingsByRuleAndFile(report, catalogMap),
@@ -183,6 +193,15 @@ export function OverviewTab({
         </div>
         <span className="shrink-0 text-[11px] font-medium opacity-80">过程协同信号</span>
       </div>
+
+      {/* White-box Score Breakdown */}
+      <ScoreBreakdownCard
+        breakdown={scoreBreakdown}
+        variant="compact"
+        onOpenRule={onOpenRuleCard}
+        onLocateEvidence={onLocate}
+        onOpenScoringPage={onShowScoring}
+      />
 
       {/* Main Two-Column Insights */}
       <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
