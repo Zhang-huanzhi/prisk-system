@@ -1,6 +1,8 @@
 "use client";
 
-import { AlertCircle, Check, LoaderCircle } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AlertCircle, Check, Compass, LoaderCircle } from "lucide-react";
+import { buildTypicalCaseGuides } from "@/lib/workbench-insights";
 import type { WorkbenchState } from "@/hooks/useWorkbench";
 import { TopContextBar } from "@/components/layout/TopContextBar";
 import { ReviewSidebar } from "@/components/layout/ReviewSidebar";
@@ -16,6 +18,25 @@ type Props = {
 };
 
 export function Workbench({ wb }: Props) {
+  const [rulesFilterIntent, setRulesFilterIntent] = useState<{ filter: string; nonce: number }>({
+    filter: "all",
+    nonce: 0,
+  });
+
+  const typicalGuides = useMemo(
+    () =>
+      buildTypicalCaseGuides(
+        wb.dataset,
+        wb.dataset?.config_snapshot?.thresholds?.high ?? 65,
+      ),
+    [wb.dataset],
+  );
+
+  const openRulesWithFilter = (stateFilter = "all") => {
+    setRulesFilterIntent((prev) => ({ filter: stateFilter, nonce: prev.nonce + 1 }));
+    wb.openTab("rules");
+  };
+
   // Empty state inside Workbench view when no report is active yet
   if (!wb.report && !wb.busy) {
     return (
@@ -37,6 +58,7 @@ export function Workbench({ wb }: Props) {
         }
         onLaunchSample={() => void wb.openSampleExperience(false)}
         onBrowseSamples={() => void wb.openSampleExperience(true)}
+        onChooseSamplePr={wb.chooseSamplePr}
       />
     );
   }
@@ -85,7 +107,7 @@ export function Workbench({ wb }: Props) {
             scoreDelta={wb.scoreDelta}
             onLocateEvidence={(ev) => wb.locateEvidence(ev)}
             onOpenRuleCard={wb.openRuleDrawer}
-            onOpenRulesTab={() => wb.openTab("rules")}
+            onOpenRulesTab={openRulesWithFilter}
             onOpenPolicyTab={() => wb.openTab("policy")}
           />
         )}
@@ -96,10 +118,54 @@ export function Workbench({ wb }: Props) {
             mode={wb.mode}
             activeTab={wb.activeTab}
             isDirty={wb.isDirty}
-            onSelectTab={wb.openTab}
+            onSelectTab={(tab) => {
+              if (tab === "rules") {
+                openRulesWithFilter("all");
+              } else {
+                wb.openTab(tab);
+              }
+            }}
           />
 
-          <div className="mx-auto w-full max-w-[1440px] flex-1 space-y-4 px-6 py-5">
+          <div className="mx-auto w-full max-w-[1440px] flex-1 space-y-4 px-4 py-4 sm:px-6 sm:py-5">
+            {/* Compact One-Click Typical Showcase Strip in Sample Mode */}
+            {wb.mode === "sample" && typicalGuides.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#d8dee4] bg-white px-3 py-2 text-xs">
+                <span className="mr-1 inline-flex items-center gap-1 font-medium text-[#59636e]">
+                  <Compass size={13} className="text-[#0969da]" />
+                  典型案例速切：
+                </span>
+                {typicalGuides.map((guide) => {
+                  const active = guide.item.pr_number === wb.activePr;
+                  return (
+                    <button
+                      key={guide.id}
+                      type="button"
+                      disabled={wb.busy}
+                      onClick={() => wb.chooseSamplePr(guide.item)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11.5px] transition ${
+                        active
+                          ? "border-[#0969da] bg-[#ddf4ff] font-semibold text-[#0969da]"
+                          : "border-[#d0d7de] bg-[#f6f8fa] text-[#1f2328] hover:border-[#0969da] hover:bg-white"
+                      }`}
+                      title={`${guide.shortTitle}：${guide.highlight}`}
+                    >
+                      <span className="font-mono font-semibold">#{guide.item.pr_number}</span>
+                      <span>{guide.badge}</span>
+                      <span className="font-mono text-[10.5px] opacity-80">{guide.item.score}分</span>
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => wb.setSampleDrawerOpen(true)}
+                  className="ml-auto text-[11.5px] font-medium text-[#0969da] hover:underline"
+                >
+                  全部 {wb.dataset?.counts.analyzable ?? 36} 条 →
+                </button>
+              </div>
+            )}
+
             {wb.error && (
               <div className="flex items-center gap-2 rounded-md border border-[#ff8182] bg-[#ffebe9] px-4 py-2.5 text-xs text-[#cf222e]">
                 <AlertCircle size={15} />
@@ -122,10 +188,13 @@ export function Workbench({ wb }: Props) {
               <>
                 {wb.activeTab === "overview" && (
                   <OverviewTab
+                    key={wb.report.pr_number ?? wb.report.head_sha ?? "overview"}
                     report={wb.report}
                     catalogMap={wb.catalogMap}
+                    totalCatalogRules={wb.catalog.length || 36}
                     baselineScore={wb.baselineScore}
-                    onShowRules={() => wb.openTab("rules")}
+                    scoreDelta={wb.scoreDelta}
+                    onShowRules={openRulesWithFilter}
                     onShowCode={() => wb.openTab("code")}
                     onShowScoring={() => wb.openView("scoring")}
                     onOpenRuleCard={wb.openRuleDrawer}
@@ -152,9 +221,11 @@ export function Workbench({ wb }: Props) {
 
                 {wb.activeTab === "rules" && (
                   <RulesTab
+                    key={`${wb.report.pr_number ?? wb.report.head_sha ?? "rules"}-${rulesFilterIntent.nonce}`}
                     report={wb.report}
                     catalog={wb.catalog}
                     catalogMap={wb.catalogMap}
+                    initialStateFilter={rulesFilterIntent.filter}
                     onLocate={(ev) => wb.locateEvidence(ev)}
                     onOpenRuleCard={wb.openRuleDrawer}
                   />

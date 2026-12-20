@@ -1,8 +1,11 @@
 "use client";
 
+import { useMemo } from "react";
 import {
   AlertCircle,
   ArrowRight,
+  ArrowUpRight,
+  Compass,
   FileText,
   FolderGit2,
   GitPullRequest,
@@ -12,7 +15,9 @@ import {
   Search,
 } from "lucide-react";
 import { shortSha } from "@/lib/formatters";
-import type { Project, RecentProject, SampleDataset } from "@/types/audit";
+import { buildTypicalCaseGuides, type TypicalCaseTone } from "@/lib/workbench-insights";
+import type { Project, RecentProject, SampleDataset, SamplePRItem } from "@/types/audit";
+import { GatekeeperPill, RiskPill } from "@/components/shared/Badges";
 
 type Props = {
   path: string;
@@ -30,7 +35,15 @@ type Props = {
   onAnalyze: () => void;
   onLaunchSample: () => void;
   onBrowseSamples: () => void;
+  onChooseSamplePr: (item: SamplePRItem) => void;
 };
+
+function toneBadgeClass(tone: TypicalCaseTone): string {
+  if (tone === "danger") return "border-[#ff8182] bg-[#ffebe9] text-[#cf222e]";
+  if (tone === "warning") return "border-[#d4a72c] bg-[#fff8c5] text-[#6a4c00]";
+  if (tone === "info") return "border-[#54aeff] bg-[#ddf4ff] text-[#0969da]";
+  return "border-[#d0d7de] bg-[#f6f8fa] text-[#526478]";
+}
 
 export function WelcomeLauncher({
   path,
@@ -48,6 +61,7 @@ export function WelcomeLauncher({
   onAnalyze,
   onLaunchSample,
   onBrowseSamples,
+  onChooseSamplePr,
 }: Props) {
   const branches = project?.branches ?? [];
   const sampleCount = dataset?.counts.analyzable ?? "—";
@@ -55,6 +69,14 @@ export function WelcomeLauncher({
   const highCount = dataset?.counts.levels.high ?? 0;
   const medCount = dataset?.counts.levels.medium ?? 0;
   const lowCount = dataset?.counts.levels.low ?? 0;
+  const typicalGuides = useMemo(
+    () =>
+      buildTypicalCaseGuides(
+        dataset,
+        dataset?.config_snapshot?.thresholds?.high ?? 65,
+      ),
+    [dataset],
+  );
 
   return (
     <div className="mx-auto w-full max-w-5xl px-6 py-8">
@@ -262,6 +284,73 @@ export function WelcomeLauncher({
             </div>
           </section>
         </div>
+
+        {/* Curated Typical Showcase Cases Guide */}
+        {typicalGuides.length > 0 && (
+          <section className="mt-6 rounded-lg border border-[#d0d7de] bg-white p-5 shadow-2xs">
+            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Compass size={16} className="text-[#0969da]" />
+                <div>
+                  <h2 className="text-sm font-semibold text-[#1f2328]">典型演示案例导览</h2>
+                  <p className="text-xs text-[#59636e]">
+                    精选 4 类跨仓真实 DRF 场景，一键对照高危迁移、红线抬升、鉴权降级与常规未覆盖边界
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onBrowseSamples}
+                disabled={busy}
+                className="text-xs font-medium text-[#0969da] hover:underline"
+              >
+                查看全部 {sampleCount} 条样本 →
+              </button>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {typicalGuides.map((guide) => (
+                <button
+                  key={guide.id}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onChooseSamplePr(guide.item)}
+                  className="group flex flex-col justify-between rounded-lg border border-[#d0d7de] bg-[#fbfcfe] p-3.5 text-left transition hover:border-[#0969da] hover:bg-white hover:shadow-xs"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${toneBadgeClass(guide.tone)}`}
+                      >
+                        {guide.badge}
+                      </span>
+                      <span className="font-mono text-[11px] font-semibold text-[#59636e]">
+                        {guide.repoLabel} #{guide.item.pr_number}
+                      </span>
+                    </div>
+                    <strong className="mt-2 block text-[13px] font-semibold text-[#1f2328] group-hover:text-[#0969da]">
+                      {guide.shortTitle}
+                    </strong>
+                    <p className="mt-1 text-[11.5px] leading-relaxed text-[#59636e]">
+                      {guide.highlight}
+                    </p>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#eaeef2] pt-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <RiskPill level={guide.item.risk_level} score={guide.item.score} />
+                      {guide.item.gatekeeper_lift && <GatekeeperPill compact />}
+                    </div>
+                    <ArrowUpRight
+                      size={14}
+                      className="shrink-0 text-[#8c959f] transition group-hover:text-[#0969da]"
+                    />
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
     </div>
   );
 }

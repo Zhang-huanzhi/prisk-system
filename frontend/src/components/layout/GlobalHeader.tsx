@@ -32,12 +32,12 @@ export function GlobalHeader({ activeView, ruleCount, report, onSelectView }: Pr
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#d0d7de] bg-white">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-3 px-4 py-2 lg:h-14 lg:flex-nowrap lg:px-6 lg:py-0">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-3 px-4 py-2 lg:grid lg:h-14 lg:grid-cols-[1fr_auto_164px] lg:px-6 lg:py-0">
         {/* Left: Unified System Branding */}
         <button
           type="button"
           onClick={() => onSelectView("intro")}
-          className="flex min-w-0 flex-1 items-center gap-2.5 text-left lg:flex-initial"
+          className="flex min-w-0 flex-1 items-center gap-2.5 text-left lg:flex-initial lg:justify-self-start"
           title="返回系统介绍首页"
         >
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#14243a] text-white">
@@ -55,7 +55,10 @@ export function GlobalHeader({ activeView, ruleCount, report, onSelectView }: Pr
         </button>
 
         {/* Center: Four-Module Primary Navigation */}
-        <nav className="order-last mt-2 flex w-full items-center justify-between gap-1 overflow-x-auto lg:order-none lg:mt-0 lg:w-auto" aria-label="系统主导航">
+        <nav
+          className="order-last mt-2 flex w-full items-center justify-between gap-1 overflow-x-auto lg:order-none lg:mt-0 lg:w-auto lg:justify-self-center"
+          aria-label="系统主导航"
+        >
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
             const isActive = activeView === id;
             return (
@@ -86,8 +89,9 @@ export function GlobalHeader({ activeView, ruleCount, report, onSelectView }: Pr
           })}
         </nav>
 
-        {/* Right: Active Workbench Status Shortcut */}
-        {activeContextLabel && report && activeView !== "workbench" && (
+        {/* Right: Active Workbench Status Shortcut (fixed slot on lg+ to prevent nav shift) */}
+        <div className="flex shrink-0 items-center justify-end lg:w-[164px] lg:justify-self-end">
+          {activeContextLabel && report && activeView !== "workbench" && (
             <button
               type="button"
               onClick={() => onSelectView("workbench")}
@@ -98,7 +102,8 @@ export function GlobalHeader({ activeView, ruleCount, report, onSelectView }: Pr
               <span className="truncate font-mono">{activeContextLabel}</span>
               <span className="shrink-0">继续审查</span>
             </button>
-        )}
+          )}
+        </div>
       </div>
     </header>
   );

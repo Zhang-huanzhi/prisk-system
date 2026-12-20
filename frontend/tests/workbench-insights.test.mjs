@@ -1,0 +1,348 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildTypicalCaseGuides,
+  buildWorkbenchVerdict,
+  summarizeCoverageGaps,
+} from "../src/lib/workbench-insights.ts";
+
+const catalogMap = new Map([
+  [
+    "data.django_destructive_migration",
+    {
+      rule_id: "data.django_destructive_migration",
+      name: "破坏性数据库迁移风险",
+      domain: "data",
+      severity: "Critical",
+      gatekeeper: true,
+    },
+  ],
+  [
+    "code.deep_control_flow",
+    {
+      rule_id: "code.deep_control_flow",
+      name: "深层嵌套控制流",
+      domain: "code",
+      severity: "Medium",
+      gatekeeper: false,
+    },
+  ],
+  [
+    "auth.drf_permission_decorator_removed",
+    {
+      rule_id: "auth.drf_permission_decorator_removed",
+      name: "移除权限控制装饰器",
+      domain: "auth",
+      severity: "High",
+      gatekeeper: false,
+    },
+  ],
+]);
+
+function makeBaseReport(overrides = {}) {
+  return {
+    score: 71,
+    risk_level: "high",
+    files: [{ path: "dojo/db_migrations/0100_remove.py" }, { path: "dojo/views.py" }],
+    findings: [
+      {
+        rule_id: "data.django_destructive_migration",
+        severity: "Critical",
+        message: "检测到字段删除迁移操作",
+        suggested_action: "确认回滚方案与备份",
+        evidence: [{ path: "dojo/db_migrations/0100_remove.py", lines: [14, 15] }],
+      },
+      {
+        rule_id: "code.deep_control_flow",
+        severity: "Medium",
+        message: "嵌套过深",
+        suggested_action: "拆分子函数",
+        evidence: [{ path: "dojo/views.py", lines: [88] }],
+      },
+    ],
+    rule_outcome_availability: "recorded",
+    rule_outcomes: [
+      { rule_id: "data.django_destructive_migration", state: "Hit" },
+      { rule_id: "code.deep_control_flow", state: "Hit" },
+      { rule_id: "auth.drf_permission_decorator_removed", state: "NotFound" },
+      { rule_id: "api.drf_public_parameter_removed", state: "Unanalyzed" },
+    ],
+    summary: {
+      files_changed: 70,
+      business_files: 42,
+      test_files: 12,
+      additions: 1200,
+      deletions: 400,
+      domains: ["data", "code"],
+      unanalyzed: [
+        { path: "dojo/views.py", reason: "unsupported_structure_details" },
+        { path: "dojo/serializers.py", reason: "missing_framework_context" },
+        { path: "dojo/filters.py", reason: "missing_framework_context" },
+      ],
+    },
+    score_basis: {
+      earned_points: 15,
+      maximum_points: 112,
+      saturation_anchor: 12,
+      matched_rule_ids: ["data.django_destructive_migration", "code.deep_control_flow"],
+      gatekeeper_lift: true,
+      gatekeeper_finding_rule_ids: ["data.django_destructive_migration"],
+      gatekeeper_structural_rule_ids: [],
+      gatekeeper_structural_hits: [
+        { path: "dojo/db_migrations/0100_remove.py", operation: "RemoveField" },
+      ],
+      configuration: {
+        preset: "balanced",
+        enabled_rules: [
+          "data.django_destructive_migration",
+          "code.deep_control_flow",
+          "auth.drf_permission_decorator_removed",
+          "api.drf_public_parameter_removed",
+        ],
+        rule_weights: {},
+        thresholds: { medium: 30, high: 65 },
+        rule_thresholds: {},
+      },
+    },
+    ...overrides,
+  };
+}
+
+test("buildWorkbenchVerdict highlights high-risk gatekeeper PR and first line-level evidence", () => {
+  const report = makeBaseReport();
+  const grouped = [
+    {
+      ruleId: "data.django_destructive_migration",
+      severity: "Critical",
+      gatekeeper: true,
+      message: "检测到字段删除迁移操作",
+      suggestedAction: "确认回滚方案与备份",
+      totalFindings: 1,
+      totalEvidence: 1,
+      fileCount: 1,
+      firstEvidence: { path: "dojo/db_migrations/0100_remove.py", lines: [14, 15] },
+      files: [
+        {
+          path: "dojo/db_migrations/0100_remove.py",
+          firstLine: 14,
+          lastLine: 15,
+          entries: [
+            {
+              finding: report.findings[0],
+              findingIndex: 0,
+              evidence: { path: "dojo/db_migrations/0100_remove.py", lines: [14, 15] },
+              evidenceIndex: 0,
+              resolvedPath: "dojo/db_migrations/0100_remove.py",
+              firstLine: 14,
+            },
+          ],
+        },
+      ],
+    },
+  ];
+
+  const verdict = buildWorkbenchVerdict(report, grouped, catalogMap);
+  assert.equal(verdict.gatekeeperCase, "threshold_and_gatekeeper");
+  assert.equal(verdict.primaryCtaLabel, "定位首条高危证据");
+  assert.equal(verdict.firstTarget?.path, "dojo/db_migrations/0100_remove.py");
+  assert.equal(verdict.firstTarget?.line, 14);
+  assert.match(verdict.rationale, /71/);
+  assert.match(verdict.rationale, /破坏性数据库迁移风险/);
+  assert.deepEqual(verdict.gatekeeperStructuralLines, [
+    "dojo/db_migrations/0100_remove.py (RemoveField)",
+  ]);
+});
+
+test("buildWorkbenchVerdict distinguishes low-score gatekeeper lift from threshold breach", () => {
+  const report = makeBaseReport({
+    score: 34,
+    risk_level: "high",
+  });
+  const grouped = [
+    {
+      ruleId: "data.django_destructive_migration",
+      severity: "Critical",
+      gatekeeper: true,
+      message: "破坏性迁移",
+      suggestedAction: "确认迁移",
+      totalFindings: 1,
+      totalEvidence: 1,
+      fileCount: 1,
+      firstEvidence: { path: "InvenTree/stock/migrations/0088.py", lines: [13] },
+      files: [
+        {
+          path: "InvenTree/stock/migrations/0088.py",
+          firstLine: 13,
+          lastLine: 13,
+          entries: [
+            {
+              finding: report.findings[0],
+              findingIndex: 0,
+              evidence: { path: "InvenTree/stock/migrations/0088.py", lines: [13] },
+              evidenceIndex: 0,
+              resolvedPath: "InvenTree/stock/migrations/0088.py",
+              firstLine: 13,
+            },
+          ],
+        },
+      ],
+    },
+  ];
+
+  const verdict = buildWorkbenchVerdict(report, grouped, catalogMap);
+  assert.equal(verdict.gatekeeperCase, "lifted_by_gatekeeper");
+  assert.match(verdict.headline, /红线一票抬升/);
+  assert.match(verdict.rationale, /未达 65 分/);
+});
+
+test("buildWorkbenchVerdict and summarizeCoverageGaps explain uncovered scope on routine 0-finding PRs", () => {
+  const report = makeBaseReport({
+    score: 0,
+    risk_level: "low",
+    findings: [],
+    rule_outcomes: [
+      { rule_id: "r1", state: "NotFound" },
+      { rule_id: "r2", state: "NotFound" },
+      { rule_id: "r3", state: "Unanalyzed" },
+      { rule_id: "r4", state: "Unanalyzed" },
+      { rule_id: "r5", state: "Unanalyzed" },
+    ],
+    summary: {
+      files_changed: 32,
+      business_files: 23,
+      test_files: 8,
+      additions: 220,
+      deletions: 45,
+      domains: [],
+      unanalyzed: [
+        { path: "netbox/dcim/tests/test_api.py", reason: "missing_framework_context" },
+        { path: "netbox/circuits/tests/test_api.py", reason: "missing_framework_context" },
+        { path: "netbox/dcim/views.py", reason: "unsupported_structure_details" },
+      ],
+    },
+    score_basis: {
+      earned_points: 0,
+      maximum_points: 112,
+      saturation_anchor: 12,
+      matched_rule_ids: [],
+      gatekeeper_lift: false,
+      gatekeeper_finding_rule_ids: [],
+      gatekeeper_structural_rule_ids: [],
+      gatekeeper_structural_hits: [],
+      configuration: {
+        preset: "balanced",
+        enabled_rules: ["r1", "r2", "r3", "r4", "r5"],
+        rule_weights: {},
+        thresholds: { medium: 30, high: 65 },
+        rule_thresholds: {},
+      },
+    },
+  });
+
+  const verdict = buildWorkbenchVerdict(report, [], catalogMap);
+  assert.equal(verdict.firstTarget, null);
+  assert.equal(verdict.primaryCtaLabel, "查看变更代码");
+  assert.match(verdict.rationale, /3 条无法分析/);
+  assert.match(verdict.nextStepSummary, /32 个变更文件/);
+
+  const coverage = summarizeCoverageGaps(report, 36);
+  assert.equal(coverage.hitCount, 0);
+  assert.equal(coverage.notFoundCount, 2);
+  assert.equal(coverage.unanalyzedCount, 3);
+  assert.equal(coverage.disabledCount, 31);
+  assert.equal(coverage.gapFileCount, 3);
+  assert.equal(coverage.reasonBuckets[0].reason, "missing_framework_context");
+  assert.equal(coverage.reasonBuckets[0].itemCount, 2);
+  assert.deepEqual(coverage.reasonBuckets[0].paths, [
+    "netbox/dcim/tests/test_api.py",
+    "netbox/circuits/tests/test_api.py",
+  ]);
+  assert.match(coverage.boundaryNote, /Unanalyzed/);
+});
+
+test("buildTypicalCaseGuides resolves preferred 4 showcase PRs and supports fallback", () => {
+  const dataset = {
+    prs: [
+      {
+        pr_number: 4188,
+        repo: "DefectDojo/django-DefectDojo",
+        title: "Ports and userinfo",
+        status: "ok",
+        score: 71,
+        risk_level: "high",
+        gatekeeper_lift: true,
+        finding_count: 38,
+        domains: ["data", "code"],
+        additions: 2247,
+        deletions: 940,
+      },
+      {
+        pr_number: 2890,
+        repo: "inventree/InvenTree",
+        title: "Consumable field",
+        status: "ok",
+        score: 34,
+        risk_level: "high",
+        gatekeeper_lift: true,
+        finding_count: 1,
+        domains: ["data"],
+        additions: 120,
+        deletions: 20,
+      },
+      {
+        pr_number: 3757,
+        repo: "DefectDojo/django-DefectDojo",
+        title: "AuthZv2.0",
+        status: "ok",
+        score: 44,
+        risk_level: "medium",
+        gatekeeper_lift: false,
+        finding_count: 4,
+        domains: ["auth", "api"],
+        additions: 510,
+        deletions: 90,
+      },
+      {
+        pr_number: 5992,
+        repo: "netbox-community/netbox",
+        title: "Add display field",
+        status: "ok",
+        score: 0,
+        risk_level: "low",
+        gatekeeper_lift: false,
+        finding_count: 0,
+        domains: [],
+        additions: 180,
+        deletions: 30,
+      },
+    ],
+  };
+
+  const guides = buildTypicalCaseGuides(dataset, 65);
+  assert.deepEqual(
+    guides.map((g) => [g.id, g.item.pr_number, g.repoLabel]),
+    [
+      ["migration_large", 4188, "DefectDojo"],
+      ["gatekeeper_lift", 2890, "InvenTree"],
+      ["auth_downgrade", 3757, "DefectDojo"],
+      ["routine_baseline", 5992, "NetBox"],
+    ],
+  );
+
+  // Fallback when preferred PR numbers are absent
+  const fallbackGuides = buildTypicalCaseGuides(
+    {
+      prs: [
+        { ...dataset.prs[0], pr_number: 9001 },
+        { ...dataset.prs[1], pr_number: 9002 },
+        { ...dataset.prs[2], pr_number: 9003 },
+        { ...dataset.prs[3], pr_number: 9004 },
+      ],
+    },
+    65,
+  );
+  assert.deepEqual(
+    fallbackGuides.map((g) => g.item.pr_number),
+    [9001, 9002, 9003, 9004],
+  );
+});

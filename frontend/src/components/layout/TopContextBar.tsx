@@ -68,24 +68,24 @@ export function TopContextBar({
   const sampleCount = dataset?.counts.analyzable ?? 0;
 
   return (
-    <div className="sticky top-14 z-30 flex h-12 items-center justify-between gap-3 border-b border-[#d0d7de] bg-[#f6f8fa] px-3.5 text-[13px] text-[#1f2328]">
+    <div className="z-30 flex flex-wrap items-center justify-between gap-2 border-b border-[#d0d7de] bg-[#f6f8fa] px-3.5 py-2 text-[13px] text-[#1f2328] lg:sticky lg:top-14 lg:h-12 lg:flex-nowrap lg:gap-3 lg:py-0">
       {/* Left: Sidebar toggle + Mode switch */}
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="primer-icon-btn"
+          className="primer-icon-btn hidden lg:inline-flex"
           title={sidebarCollapsed ? "展开审查导航栏" : "收起审查导航栏"}
         >
           {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
         </button>
 
         {/* Mode Segmented Control */}
-        <div className="inline-flex rounded-md border border-[#d0d7de] bg-white p-0.5">
+        <div className="inline-flex shrink-0 rounded-md border border-[#d0d7de] bg-white p-0.5">
           <button
             type="button"
             onClick={onOpenProjectModal}
-            className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition ${
+            className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium whitespace-nowrap transition sm:px-2.5 ${
               mode === "project"
                 ? "bg-[#1f2328] text-white shadow-xs"
                 : "text-[#59636e] hover:bg-[#f6f8fa] hover:text-[#1f2328]"
@@ -96,7 +96,7 @@ export function TopContextBar({
           <button
             type="button"
             onClick={mode === "sample" ? onOpenSampleDrawer : onSwitchToSample}
-            className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition ${
+            className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium whitespace-nowrap transition sm:px-2.5 ${
               mode === "sample"
                 ? "bg-[#1f2328] text-white shadow-xs"
                 : "text-[#59636e] hover:bg-[#f6f8fa] hover:text-[#1f2328]"
@@ -108,9 +108,9 @@ export function TopContextBar({
       </div>
 
       {/* Center: In-place Context Controls (switch branches or step PRs without leaving workspace) */}
-      <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5">
+      <div className="order-last flex w-full min-w-0 items-center justify-center gap-1.5 lg:order-none lg:w-auto lg:flex-1">
         {mode === "project" && project ? (
-          <div className="flex max-w-full items-center gap-1.5 rounded-md border border-[#d0d7de] bg-white px-2 py-1">
+          <div className="flex w-full max-w-full flex-wrap items-center gap-1.5 rounded-md border border-[#d0d7de] bg-white px-2 py-1 lg:w-auto lg:flex-nowrap">
             <button
               type="button"
               onClick={onOpenProjectModal}
@@ -167,12 +167,12 @@ export function TopContextBar({
             </button>
           </div>
         ) : mode === "sample" && activePr !== null ? (
-          <div className="flex items-center gap-1 rounded-md border border-[#d0d7de] bg-white px-2 py-1">
+          <div className="flex w-full min-w-0 items-center gap-1 rounded-md border border-[#d0d7de] bg-white px-2 py-1 lg:w-auto lg:max-w-full">
             <button
               type="button"
               onClick={() => onStepSample(-1)}
               disabled={busy}
-              className="rounded p-1 text-[#59636e] hover:bg-[#f6f8fa] hover:text-[#1f2328] disabled:opacity-40"
+              className="shrink-0 rounded p-1 text-[#59636e] hover:bg-[#f6f8fa] hover:text-[#1f2328] disabled:opacity-40"
               title="上一条样本 PR"
             >
               <ChevronLeft size={14} />
@@ -180,16 +180,16 @@ export function TopContextBar({
             <button
               type="button"
               onClick={onOpenSampleDrawer}
-              className="flex max-w-[320px] items-center gap-1.5 truncate rounded px-2 py-0.5 text-xs font-medium text-[#1f2328] hover:bg-[#f6f8fa]"
+              className="flex min-w-0 flex-1 items-center gap-1.5 truncate rounded px-2 py-0.5 text-xs font-medium text-[#1f2328] hover:bg-[#f6f8fa] lg:max-w-[320px]"
             >
-              <span className="font-mono font-semibold text-[#0969da]">#{activePr}</span>
+              <span className="shrink-0 font-mono font-semibold text-[#0969da]">#{activePr}</span>
               <span className="truncate text-[#59636e]">{report?.title ?? "加载中..."}</span>
             </button>
             <button
               type="button"
               onClick={() => onStepSample(1)}
               disabled={busy}
-              className="rounded p-1 text-[#59636e] hover:bg-[#f6f8fa] hover:text-[#1f2328] disabled:opacity-40"
+              className="shrink-0 rounded p-1 text-[#59636e] hover:bg-[#f6f8fa] hover:text-[#1f2328] disabled:opacity-40"
               title="下一条样本 PR"
             >
               <ChevronRight size={14} />
@@ -217,7 +217,7 @@ export function TopContextBar({
           onClick={() => onExport("md")}
           disabled={!report || exporting}
           className="primer-btn"
-          title="调用后端统一导出包含 config.snapshot.v2 的 Markdown 审查报告"
+          title="导出 Markdown 审查报告（含评分依据、命中证据与策略快照）"
         >
           <FileText size={13} /> 导出报告
         </button>
@@ -226,7 +226,7 @@ export function TopContextBar({
           onClick={() => onExport("json")}
           disabled={!report || exporting}
           className="primer-icon-btn"
-          title="下载 JSON 报告（含完整配置快照与三态记录）"
+          title="下载 JSON 审查报告（含规则评估结果与完整配置快照）"
         >
           <Download size={14} />
         </button>

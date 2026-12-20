@@ -120,12 +120,14 @@ export function outcomeNote(outcome: RuleOutcome): string {
   if (outcome.state !== "Unanalyzed") return "";
   return (outcome.reasons ?? [])
     .map((item) => {
-      const objects = (item.objects ?? [])
-        .map((obj) => (obj.node_id ? `${obj.path || "本次变更"}:${obj.node_id}` : obj.path || "本次变更"))
-        .filter(Boolean);
-      const shown = objects.slice(0, 3).join("、");
-      const extra = objects.length > 3 ? ` 等 ${objects.length} 个对象` : "";
-      return `${reasonText(item.reason)}${shown ? `（${shown}${extra}）` : ""}`;
+      const rawObjects = item.objects ?? [];
+      const distinctPaths = Array.from(
+        new Set(rawObjects.map((obj) => obj.path || "本次变更").filter(Boolean)),
+      );
+      if (distinctPaths.length === 0) return reasonText(item.reason);
+      const shown = distinctPaths.slice(0, 2).join("、");
+      const extraFiles = distinctPaths.length > 2 ? ` 等 ${distinctPaths.length} 个文件` : "";
+      return `${reasonText(item.reason)}（${shown}${extraFiles}）`;
     })
     .join("；");
 }
