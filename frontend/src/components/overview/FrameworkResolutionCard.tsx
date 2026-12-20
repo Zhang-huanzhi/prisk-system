@@ -5,6 +5,7 @@ import type { FrameworkResolutionSummary } from "@/types/audit";
 
 type Props = {
   resolution: FrameworkResolutionSummary;
+  embedded?: boolean;
 };
 
 function configSourceBadge(resolution: FrameworkResolutionSummary): {
@@ -30,7 +31,7 @@ function configSourceBadge(resolution: FrameworkResolutionSummary): {
   return { label: `${src}${suffix}`, tone: "configured" };
 }
 
-export function FrameworkResolutionCard({ resolution }: Props) {
+export function FrameworkResolutionCard({ resolution, embedded = false }: Props) {
   const badge = configSourceBadge(resolution);
   const examples = resolution.auto_resolved_examples ?? [];
   const unresolvedBases = resolution.unresolved_bases ?? [];
@@ -43,13 +44,19 @@ export function FrameworkResolutionCard({ resolution }: Props) {
   const unresolvedCount = resolution.unresolved ?? 0;
 
   return (
-    <section className="overflow-hidden rounded-lg border border-[#d0d7de] bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d0d7de] bg-[#f6f8fa] px-4 py-3">
+    <section
+      className={
+        embedded
+          ? "overflow-hidden rounded-md border border-[#d8dee4] bg-white"
+          : "overflow-hidden rounded-lg border border-[#d0d7de] bg-white"
+      }
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d0d7de] bg-[#f6f8fa] px-4 py-2.5">
         <div className="flex items-center gap-2">
           <GitFork size={15} className="shrink-0 text-[#0969da]" />
           <div>
-            <h2 className="text-sm font-semibold text-[#1f2328]">框架基类静态解析（Django / DRF）</h2>
-            <p className="text-xs text-[#59636e]">
+            <h3 className="text-xs font-semibold text-[#1f2328]">框架基类静态解析（Django / DRF）</h3>
+            <p className="text-[11px] text-[#59636e]">
               基于仓内静态继承链与原生闭集自动识别自定义基类，不做类名后缀猜测
             </p>
           </div>

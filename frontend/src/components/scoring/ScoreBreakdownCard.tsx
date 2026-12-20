@@ -6,6 +6,7 @@ import { DOMAIN_LABELS, riskLabel } from "@/lib/formatters";
 import type { ScoreBreakdown } from "@/lib/scoring-model";
 import type { Evidence } from "@/types/audit";
 import { DomainIcon, GatekeeperPill, RiskPill, SeverityPill } from "@/components/shared/Badges";
+import { TermHint } from "@/components/shared/TermHint";
 
 type Props = {
   breakdown: ScoreBreakdown;
@@ -93,7 +94,10 @@ export function ScoreBreakdownCard({
           </div>
 
           <div className="rounded-lg border border-[#dbe4ee] bg-white px-3 py-2.5">
-            <span className="text-[11px] font-medium text-[#526478]">② 指数饱和映射（k={breakdown.anchor}）</span>
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#526478]">
+              ② 指数饱和映射（k={breakdown.anchor}）
+              <TermHint termKey="anchor_k" />
+            </span>
             <div className="mt-1 font-mono text-sm font-semibold text-[#14243a]">
               100 × (1 − e<sup>−{breakdown.earnedPoints}/{breakdown.anchor}</sup>) ≈{" "}
               {breakdown.rawScore.toFixed(2)} →{" "}

@@ -2,6 +2,7 @@
 
 import { LoaderCircle, Zap } from "lucide-react";
 import type { AuditConfig } from "@/types/audit";
+import { TermHint } from "@/components/shared/TermHint";
 
 type Props = {
   config: AuditConfig;
@@ -52,7 +53,7 @@ export function ThresholdsSidebar({
           <span>100</span>
         </div>
         <p className="mt-1.5 text-[11px] leading-relaxed text-[#59636e]">
-          采用指数饱和标尺（k=12），同一命中权重在不同规则子集预设下得分保持稳定。
+          采用指数饱和标尺（k=12 <TermHint termKey="anchor_k" align="right" />），同一命中权重在不同规则子集预设下得分保持稳定。
         </p>
 
         <div className="mt-3 grid grid-cols-2 gap-2.5">

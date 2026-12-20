@@ -11,23 +11,25 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { groupFindingsByRuleAndFile, type FileEvidenceGroup } from "@/lib/evidence-groups";
+import { summarizeCoverageGaps } from "@/lib/workbench-insights";
 import {
   catalogState,
   DOMAIN_LABELS,
   evidenceDetail,
   findingAbsenceCopy,
   outcomesRecorded,
-  reasonText,
   ruleDomain,
   ruleLabel,
 } from "@/lib/formatters";
 import type { Evidence, Report, RuleCatalogItem } from "@/types/audit";
 import { DomainIcon, GatekeeperPill, OutcomePill, SeverityPill } from "@/components/shared/Badges";
+import { TermHint } from "@/components/shared/TermHint";
 
 type Props = {
   report: Report;
   catalog: RuleCatalogItem[];
   catalogMap: Map<string, RuleCatalogItem>;
+  initialStateFilter?: string;
   onLocate: (evidence: Evidence) => void;
   onOpenRuleCard: (ruleId: string) => void;
 };
@@ -44,12 +46,15 @@ export function RulesTab({
   report,
   catalog,
   catalogMap,
+  initialStateFilter = "all",
   onLocate,
   onOpenRuleCard,
 }: Props) {
   const [expandedRules, setExpandedRules] = useState<Record<string, boolean>>({});
   const [expandedFiles, setExpandedFiles] = useState<Record<string, boolean>>({});
-  const [stateFilter, setStateFilter] = useState("all");
+  const [gapsExpanded, setGapsExpanded] = useState(false);
+  const [expandedGapReasons, setExpandedGapReasons] = useState<Record<string, boolean>>({});
+  const [stateFilter, setStateFilter] = useState(initialStateFilter);
   const [domainFilter, setDomainFilter] = useState("all");
   const [gatekeeperOnly, setGatekeeperOnly] = useState(false);
 
@@ -57,12 +62,21 @@ export function RulesTab({
     () => groupFindingsByRuleAndFile(report, catalogMap),
     [report, catalogMap],
   );
+  const coverageGaps = useMemo(
+    () => summarizeCoverageGaps(report, catalog.length || 36),
+    [report, catalog.length],
+  );
+
+  const isRuleExpanded = (ruleId: string, index: number): boolean => {
+    if (ruleId in expandedRules) return expandedRules[ruleId];
+    return index === 0;
+  };
 
   const recorded = outcomesRecorded(report);
   const outcomes = recorded && report.rule_outcomes ? report.rule_outcomes : [];
   const outcomeSummary = recorded
     ? `命中 ${outcomes.filter((o) => o.state === "Hit").length} · 未发现 ${outcomes.filter((o) => o.state === "NotFound").length} · 无法分析 ${outcomes.filter((o) => o.state === "Unanalyzed").length}`
-    : "终态未记录";
+    : "评估状态未记录";
 
   const filteredCatalog = catalog.filter((rule) => {
     if (domainFilter !== "all" && rule.domain !== domainFilter) return false;
@@ -77,8 +91,9 @@ export function RulesTab({
     return fileCount <= 2 && fileGroup.entries.length <= 5;
   };
 
-  const toggleRule = (ruleId: string) => {
-    setExpandedRules((prev) => ({ ...prev, [ruleId]: !prev[ruleId] }));
+  const toggleRule = (ruleId: string, index: number) => {
+    const current = isRuleExpanded(ruleId, index);
+    setExpandedRules((prev) => ({ ...prev, [ruleId]: !current }));
   };
 
   const toggleFile = (ruleId: string, fileGroup: FileEvidenceGroup, fileCount: number) => {
@@ -141,27 +156,88 @@ export function RulesTab({
           </div>
         </div>
 
-        {report.summary.unanalyzed && report.summary.unanalyzed.length > 0 && (
-          <div className="flex items-start gap-2 border-b border-[#d4a72c] bg-[#fff8c5] px-4 py-2.5 text-xs text-[#6a4c00]">
-            <AlertCircle size={15} className="mt-0.5 shrink-0" />
-            <span>
-              {report.summary.unanalyzed.length} 项变更存在分析缺口（不视作代码安全通过）：
-              {report.summary.unanalyzed
-                .map((item) => `${item.path || "本次变更"} (${reasonText(item.reason)})`)
-                .join("；")}
-            </span>
+        {coverageGaps.gapItemCount > 0 && (
+          <div className="border-b border-[#d4a72c]/70 bg-[#fff8c5]/70 text-xs text-[#6a4c00]">
+            <button
+              type="button"
+              onClick={() => setGapsExpanded((v) => !v)}
+              aria-expanded={gapsExpanded}
+              className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-left transition hover:bg-[#fff8c5]"
+            >
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <AlertCircle size={14} className="shrink-0 text-[#9a6700]" />
+                <strong className="font-semibold text-[#6a4c00]">
+                  {coverageGaps.gapItemCount} 项静态分析缺口（涉及 {coverageGaps.gapFileCount} 个文件，不视作代码安全通过）
+                </strong>
+                <span className="text-[#6a4c00]/90">
+                  {coverageGaps.reasonBuckets.map((b) => `${b.label} ×${b.itemCount}`).join(" · ")}
+                </span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 font-medium text-[#9a6700]">
+                {gapsExpanded ? "收起清单" : "展开按原因分组清单"}
+                {gapsExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+              </span>
+            </button>
+
+            {gapsExpanded && (
+              <div className="space-y-2.5 border-t border-[#d4a72c]/40 bg-white/85 px-4 py-3 text-[#1f2328]">
+                {coverageGaps.reasonBuckets.map((bucket) => {
+                  const showAll = Boolean(expandedGapReasons[bucket.reason]);
+                  const visiblePaths = showAll ? bucket.paths : bucket.paths.slice(0, 8);
+                  return (
+                    <div
+                      key={bucket.reason}
+                      className="rounded-md border border-[#e5d59c] bg-[#fffef5] p-2.5"
+                    >
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[#6a4c00]">
+                          {bucket.label}
+                          <span className="ml-1.5 rounded-full bg-[#fff3b0] px-1.5 py-0.5 font-mono text-[10.5px]">
+                            {bucket.paths.length} 文件 / {bucket.itemCount} 项
+                          </span>
+                        </span>
+                        {bucket.paths.length > 8 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedGapReasons((prev) => ({
+                                ...prev,
+                                [bucket.reason]: !showAll,
+                              }))
+                            }
+                            className="text-[11px] font-medium text-[#0969da] hover:underline"
+                          >
+                            {showAll ? "收起" : `展开全部 ${bucket.paths.length} 个文件`}
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {visiblePaths.map((p) => (
+                          <code
+                            key={p}
+                            className="rounded border border-[#e5d59c]/80 bg-white px-2 py-0.5 font-mono text-[11px] text-[#45576b]"
+                          >
+                            {p}
+                          </code>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
         {groupedRules.length > 0 ? (
           <div className="divide-y divide-[#d8dee4]">
-            {groupedRules.map((group) => {
-              const isOpen = Boolean(expandedRules[group.ruleId]);
+            {groupedRules.map((group, groupIdx) => {
+              const isOpen = isRuleExpanded(group.ruleId, groupIdx);
               return (
                 <article key={group.ruleId}>
                   <button
                     type="button"
-                    onClick={() => toggleRule(group.ruleId)}
+                    onClick={() => toggleRule(group.ruleId, groupIdx)}
                     aria-expanded={isOpen}
                     className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[#f6f8fa]"
                   >
@@ -299,15 +375,16 @@ export function RulesTab({
         )}
       </section>
 
-      {/* Complete Active-Rule Three-State Catalog Table */}
+      {/* Complete Active-Rule Evaluation Table */}
       <section className="overflow-hidden rounded-lg border border-[#d0d7de] bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d0d7de] bg-[#f6f8fa] px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-[#1f2328]">
-              {catalog.length || 36} 条活跃研究规则三态矩阵
+            <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1f2328]">
+              {catalog.length || 36} 条活跃规则评估结果明细
+              <TermHint termKey="unanalyzed" />
             </h2>
             <p className="text-xs text-[#59636e]">
-              每条已启用规则均记录显式终态（Hit / NotFound / Unanalyzed）；未发现不是代码安全结论
+              每条已启用规则均记录明确评估状态（Hit / NotFound / Unanalyzed）；未发现与无法分析均不构成安全证明
             </p>
           </div>
 
@@ -320,14 +397,14 @@ export function RulesTab({
                 className="accent-[#cf222e]"
               />
               <ShieldAlert size={12} className="text-[#cf222e]" />
-              仅看 Gatekeeper
+              仅看红线 (Gatekeeper)
             </label>
             <select
               value={stateFilter}
               onChange={(e) => setStateFilter(e.target.value)}
               className="rounded-md border border-[#d0d7de] bg-white px-2.5 py-1 text-xs text-[#1f2328]"
             >
-              <option value="all">全部终态</option>
+              <option value="all">全部评估状态</option>
               <option value="Hit">命中 (Hit)</option>
               <option value="NotFound">未发现 (NotFound)</option>
               <option value="Unanalyzed">无法分析 (Unanalyzed)</option>
@@ -348,6 +425,19 @@ export function RulesTab({
           </div>
         </div>
 
+        {/* Inline State Glossary Strip */}
+        <div className="grid gap-2 border-b border-[#eaeef2] bg-[#fbfcfe] px-4 py-2.5 text-[11.5px] text-[#526478] md:grid-cols-3">
+          <div>
+            <strong className="text-[#cf222e]">Hit（命中）</strong>：检测到明确风险特征，生成证据并计入去重评分。
+          </div>
+          <div>
+            <strong className="text-[#1a7f37]">NotFound（未发现）</strong>：在适用上下文内完整扫描且未命中（非全局安全证明）。
+          </div>
+          <div>
+            <strong className="text-[#9a6700]">Unanalyzed（无法分析）</strong>：缺少框架上下文、路径不适用或解析降级而跳过，<strong>不视作通过</strong>。
+          </div>
+        </div>
+
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-[13px]">
             <thead>
@@ -356,7 +446,7 @@ export function RulesTab({
                 <th className="px-3 py-2.5">规则名称 / ID</th>
                 <th className="px-3 py-2.5">关注域</th>
                 <th className="px-3 py-2.5">严重度</th>
-                <th className="px-3 py-2.5">本次终态</th>
+                <th className="px-3 py-2.5">评估结果</th>
                 <th className="px-3 py-2.5 text-right">操作</th>
               </tr>
             </thead>

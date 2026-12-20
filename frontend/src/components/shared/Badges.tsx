@@ -61,8 +61,21 @@ export function OutcomePill({ stateKey, label }: { stateKey: string; label: stri
         : stateKey === "Unanalyzed"
           ? "bg-[#fff8c5] text-[#9a6700] border-[#d4a72c]"
           : "bg-[#f6f8fa] text-[#59636e] border-[#d0d7de]";
+  const tip =
+    stateKey === "Hit"
+      ? "命中（Hit）：检测到明确风险特征，生成可定位证据并计入评分"
+      : stateKey === "NotFound"
+        ? "未发现（NotFound）：在适用上下文内完整执行且未发现风险特征，不构成全局安全证明"
+        : stateKey === "Unanalyzed"
+          ? "无法分析（Unanalyzed）：缺少框架上下文、路径不适用或解析降级而跳过，不代表通过或代码安全"
+          : stateKey === "disabled"
+            ? "未启用：当前审查策略未启用该规则"
+            : undefined;
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-4 whitespace-nowrap ${tone}`}>
+    <span
+      title={tip}
+      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-4 whitespace-nowrap ${tone}`}
+    >
       {label}
     </span>
   );
@@ -70,9 +83,12 @@ export function OutcomePill({ stateKey, label }: { stateKey: string; label: stri
 
 export function GatekeeperPill({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-[#cf222e] bg-[#cf222e] px-2.5 py-0.5 text-xs font-semibold leading-5 text-white whitespace-nowrap">
+    <span
+      title="红线（Gatekeeper）：命中高危结构性风险规则时一票抬升复核等级至「优先复核」，统计分保持不变"
+      className="inline-flex items-center gap-1 rounded-full border border-[#cf222e] bg-[#cf222e] px-2.5 py-0.5 text-xs font-semibold leading-5 text-white whitespace-nowrap"
+    >
       <ShieldAlert size={12} />
-      {compact ? "Gatekeeper" : "命中红线"}
+      {compact ? "红线" : "命中红线 · Gatekeeper"}
     </span>
   );
 }

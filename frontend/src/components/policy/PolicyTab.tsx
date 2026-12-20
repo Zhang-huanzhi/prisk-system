@@ -1,9 +1,9 @@
 "use client";
 
 import { Check, LoaderCircle, ShieldAlert, Zap } from "lucide-react";
-import { gatekeeperSummary, rerunTierLabel } from "@/lib/formatters";
+import { rerunTierLabel } from "@/lib/formatters";
 import type { AuditConfig, PresetItem, Report, RuleCatalogItem } from "@/types/audit";
-import { RiskPill } from "@/components/shared/Badges";
+import { TermHint } from "@/components/shared/TermHint";
 import { PresetGrid } from "./PresetGrid";
 import { RuleWeightsMatrix } from "./RuleWeightsMatrix";
 import { ThresholdsSidebar } from "./ThresholdsSidebar";
@@ -39,8 +39,6 @@ export function PolicyTab({
   onApply,
   onReset,
 }: Props) {
-  const gatekeeper = gatekeeperSummary(report, catalogMap);
-
   const toggleRule = (ruleId: string) => {
     setConfig((curr) => {
       if (!curr) return curr;
@@ -68,45 +66,55 @@ export function PolicyTab({
 
   return (
     <div className="space-y-5 pb-16">
-      {/* Live Scoring Summary */}
+      {/* Live Policy Context Strip (header already shows current risk badge) */}
       <section className="grid gap-4 rounded-lg border border-[#d0d7de] bg-white p-4 sm:grid-cols-3">
         <div>
-          <span className="text-xs text-[#59636e]">当前分析评分</span>
-          <div className="mt-1 flex items-center gap-2">
-            <strong className="text-2xl font-bold text-[#1f2328]">
-              {report.score}
-              <small className="text-sm font-normal text-[#59636e]">/100</small>
-            </strong>
-            <RiskPill level={report.risk_level} />
-          </div>
-        </div>
-        <div>
-          <span className="text-xs text-[#59636e]">累计风险权重（指数饱和映射）</span>
+          <span className="inline-flex items-center gap-1 text-xs text-[#59636e]">
+            累计去重权重
+            <TermHint termKey="anchor_k" />
+          </span>
           <strong className="mt-1 block text-2xl font-bold text-[#1f2328]">
             {report.score_basis.earned_points}{" "}
-            <small className="text-sm font-normal text-[#59636e]">pts</small>
+            <small className="text-sm font-normal text-[#59636e]">pts → {report.score} 分</small>
           </strong>
           <small className="text-xs text-[#59636e]">
-            锚点 k={report.score_basis.saturation_anchor ?? 12} · 启用权重上限 {report.score_basis.maximum_points} pts
+            饱和锚点 k={report.score_basis.saturation_anchor ?? 12} · 基线分 {baselineScore ?? report.score}
           </small>
         </div>
         <div>
-          <span className="text-xs text-[#59636e]">快照指纹与重跑层级</span>
-          <strong className="mt-1 block font-mono text-base font-semibold text-[#1f2328]">
-            #{report.config_snapshot?.config_digest.slice(0, 10) ?? "—"}
-          </strong>
+          <span className="inline-flex items-center gap-1 text-xs text-[#59636e]">
+            红线抬升状态
+            <TermHint termKey="gatekeeper" />
+          </span>
+          <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold">
+            {report.score_basis.gatekeeper_lift ? (
+              <span className="inline-flex items-center gap-1 text-[#cf222e]">
+                <ShieldAlert size={15} /> 已触发红线抬升
+              </span>
+            ) : (
+              <span className="text-[#1f2328]">未触发红线</span>
+            )}
+          </div>
           <small className="text-xs text-[#59636e]">
-            {rerunTierLabel(report.snapshot_meta)} · 基线分 {baselineScore ?? report.score}
+            {report.score_basis.gatekeeper_lift
+              ? "红线规则一票抬升不受调高阈值解除"
+              : "调整权重或阈值后点击右侧应用生效"}
+          </small>
+        </div>
+        <div>
+          <span className="inline-flex items-center gap-1 text-xs text-[#59636e]">
+            重跑层级与配置快照
+            <TermHint termKey="rerun_tier" align="right" />
+          </span>
+          <strong className="mt-1 block text-sm font-semibold text-[#1f2328]">
+            {rerunTierLabel(report.snapshot_meta)}
+          </strong>
+          <small className="font-mono text-xs text-[#59636e]">
+            快照 #{report.config_snapshot?.config_digest.slice(0, 10) ?? "—"} · 启用{" "}
+            {config.enabled_rules.length}/{catalog.length || 36} 规则
           </small>
         </div>
       </section>
-
-      {gatekeeper && (
-        <div className="flex items-center gap-2.5 rounded-lg border border-[#ff8182] bg-[#ffebe9] px-4 py-3 text-xs font-medium text-[#cf222e]">
-          <ShieldAlert size={16} className="shrink-0" />
-          <span>{gatekeeper.text}</span>
-        </div>
-      )}
 
       <PresetGrid
         presets={presets}

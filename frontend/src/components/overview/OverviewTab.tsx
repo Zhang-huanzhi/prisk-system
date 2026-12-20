@@ -1,66 +1,103 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   AlertCircle,
+  ArrowRight,
   ArrowUpRight,
+  Calculator,
+  ChevronDown,
   ChevronRight,
   CircleHelp,
+  FileCode2,
+  Info,
+  MapPin,
   ShieldAlert,
 } from "lucide-react";
-import { groupFindingsByRuleAndFile } from "@/lib/evidence-groups";
-import { buildReportBreakdown } from "@/lib/scoring-model";
+import { groupFindingsByRuleAndFile, type FileEvidenceGroup } from "@/lib/evidence-groups";
+import { buildReportBreakdown, type RuleScoreContribution } from "@/lib/scoring-model";
+import { buildWorkbenchVerdict, summarizeCoverageGaps } from "@/lib/workbench-insights";
 import {
   collaborationCopy,
   DOMAIN_LABELS,
   DOMAIN_ORDER,
   findingAbsenceCopy,
-  gatekeeperSummary,
-  reasonText,
   ruleDomain,
   ruleLabel,
-  shortSha,
 } from "@/lib/formatters";
 import type { Evidence, Report, RuleCatalogItem } from "@/types/audit";
 import { DomainIcon, GatekeeperPill, RiskPill, SeverityPill } from "@/components/shared/Badges";
-import { FrameworkResolutionCard } from "@/components/overview/FrameworkResolutionCard";
-import { ScoreBreakdownCard } from "@/components/scoring/ScoreBreakdownCard";
+import { TermHint } from "@/components/shared/TermHint";
+import { TechnicalDiagnosticsPanel } from "@/components/overview/TechnicalDiagnosticsPanel";
 
 type Props = {
   report: Report;
   catalogMap: Map<string, RuleCatalogItem>;
+  totalCatalogRules: number;
   baselineScore: number | null;
-  onShowRules: () => void;
+  scoreDelta: number | null;
+  onShowRules: (stateFilter?: string) => void;
   onShowCode: () => void;
   onShowScoring: () => void;
   onOpenRuleCard: (ruleId: string) => void;
   onLocate: (evidence: Evidence) => void;
 };
 
+function fileLineRange(fileGroup: FileEvidenceGroup): string {
+  if (fileGroup.firstLine === null) return "文件级证据";
+  if (fileGroup.lastLine !== null && fileGroup.lastLine !== fileGroup.firstLine) {
+    return `L${fileGroup.firstLine}..L${fileGroup.lastLine}`;
+  }
+  return `L${fileGroup.firstLine}`;
+}
+
+function formulaSumText(contributions: RuleScoreContribution[]): string {
+  if (contributions.length === 0) return "0";
+  const weights = contributions.map((item) => item.weight);
+  if (weights.length <= 8) return weights.join(" + ");
+  return `${weights.slice(0, 6).join(" + ")} + … + ${weights[weights.length - 1]}`;
+}
+
 export function OverviewTab({
   report,
   catalogMap,
+  totalCatalogRules,
   baselineScore,
+  scoreDelta,
   onShowRules,
   onShowCode,
   onShowScoring,
   onOpenRuleCard,
   onLocate,
 }: Props) {
+  const [expandedRuleFiles, setExpandedRuleFiles] = useState<Record<string, boolean>>({});
+  const [showAllGroups, setShowAllGroups] = useState(false);
+
   const collaboration = collaborationCopy(report);
-  const gatekeeper = gatekeeperSummary(report, catalogMap);
   const scoreBreakdown = useMemo(
     () => buildReportBreakdown(report, catalogMap),
     [report, catalogMap],
   );
-
+  const contributionMap = useMemo(
+    () => new Map(scoreBreakdown.contributions.map((item) => [item.ruleId, item])),
+    [scoreBreakdown.contributions],
+  );
   const groupedRules = useMemo(
     () => groupFindingsByRuleAndFile(report, catalogMap),
     [report, catalogMap],
   );
-  const topGroups = groupedRules.slice(0, 6);
+  const verdict = useMemo(
+    () => buildWorkbenchVerdict(report, groupedRules, catalogMap),
+    [report, groupedRules, catalogMap],
+  );
+  const coverage = useMemo(
+    () => summarizeCoverageGaps(report, totalCatalogRules),
+    [report, totalCatalogRules],
+  );
 
-  const hitsByDomain = useMemo(() => {
+  const visibleGroups = showAllGroups ? groupedRules : groupedRules.slice(0, 6);
+
+  const activeDomains = useMemo(() => {
     const map = new Map<string, { rules: number; findings: number }>();
     for (const group of groupedRules) {
       const d = ruleDomain(group.ruleId);
@@ -69,115 +106,528 @@ export function OverviewTab({
       curr.findings += group.totalFindings;
       map.set(d, curr);
     }
-    return map;
+    return DOMAIN_ORDER.filter((d) => (map.get(d)?.rules ?? 0) > 0).map((d) => ({
+      domain: d,
+      label: DOMAIN_LABELS[d],
+      rules: map.get(d)!.rules,
+      findings: map.get(d)!.findings,
+    }));
   }, [groupedRules]);
+
+  const inactiveDomainCount = DOMAIN_ORDER.length - activeDomains.length;
+
+  const isRuleFilesOpen = (ruleId: string, index: number): boolean => {
+    if (ruleId in expandedRuleFiles) return expandedRuleFiles[ruleId];
+    return index === 0;
+  };
+
+  const toggleRuleFiles = (ruleId: string, index: number) => {
+    const current = isRuleFilesOpen(ruleId, index);
+    setExpandedRuleFiles((prev) => ({ ...prev, [ruleId]: !current }));
+  };
 
   return (
     <div className="space-y-4">
-      {/* Top Score & Change Summary Card */}
-      <section className="grid gap-4 rounded-lg border border-[#d0d7de] bg-white p-5 md:grid-cols-[240px_1fr]">
-        <div className="flex flex-col justify-between border-b border-[#d8dee4] pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
-          <div>
-            <span className="text-xs font-medium text-[#59636e]">人工复核优先级评分</span>
-            <div className="mt-1 flex items-baseline gap-1.5">
-              <strong className="text-4xl font-bold tracking-tight text-[#1f2328]">{report.score}</strong>
-              <span className="text-sm text-[#59636e]">/ 100</span>
+      {/* ① Single-Source Risk Verdict, Rationale & Next Action Hero Card */}
+      <section className="overflow-hidden rounded-xl border border-[#d0d7de] bg-white">
+        <div className="grid gap-4 p-5 lg:grid-cols-[1.45fr_1fr]">
+          {/* Verdict & Rationale */}
+          <div className="flex flex-col justify-between gap-3">
+            <div className="flex flex-wrap items-start gap-4">
+              <div className="shrink-0">
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#59636e]">
+                  人工复核优先级评分
+                  <TermHint termKey="anchor_k" />
+                </span>
+                <div className="mt-0.5 flex items-baseline gap-1.5">
+                  <strong className="text-4xl leading-none font-bold tracking-tight text-[#1f2328] tabular-nums">
+                    {report.score}
+                  </strong>
+                  <span className="text-sm text-[#59636e]">/ 100</span>
+                  {scoreDelta !== null && scoreDelta !== 0 && (
+                    <span
+                      className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold ${
+                        scoreDelta > 0
+                          ? "bg-[#ffebe9] text-[#cf222e]"
+                          : "bg-[#dafbe1] text-[#1a7f37]"
+                      }`}
+                    >
+                      {scoreDelta > 0 ? `+${scoreDelta}` : scoreDelta}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <RiskPill level={report.risk_level} />
+                  {verdict.gatekeeperCase !== "none" && (
+                    <span className="inline-flex items-center gap-1">
+                      <GatekeeperPill />
+                      <TermHint termKey="gatekeeper" />
+                    </span>
+                  )}
+                </div>
+                <h2 className="m-0 text-base font-semibold text-[#1f2328]">{verdict.headline}</h2>
+                <p className="m-0 text-[13px] leading-relaxed text-[#45576b]">{verdict.rationale}</p>
+              </div>
             </div>
-            <div className="mt-2">
-              <RiskPill level={report.risk_level} />
+
+            {verdict.gatekeeperStructuralLines.length > 0 && (
+              <div className="flex items-start gap-2 rounded-md border border-[#ff8182]/80 bg-[#ffebe9]/55 px-3 py-2 text-xs text-[#1f2328]">
+                <ShieldAlert size={14} className="mt-0.5 shrink-0 text-[#cf222e]" />
+                <div className="min-w-0">
+                  <span className="font-semibold text-[#cf222e]">红线结构证据：</span>
+                  <span className="font-mono text-[11.5px] text-[#59636e]">
+                    {verdict.gatekeeperStructuralLines.join("；")}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Active Domain Chips (full-text, zero truncation) */}
+            <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
+              {activeDomains.length > 0 ? (
+                <>
+                  {activeDomains.map((item) => (
+                    <span
+                      key={item.domain}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#ff8182] bg-[#ffebe9]/70 px-2.5 py-1 font-medium text-[#cf222e]"
+                      title={`${item.label}：命中 ${item.rules} 条规则，共 ${item.findings} 条线索`}
+                    >
+                      <DomainIcon domain={item.domain} size={13} />
+                      <span>{item.label}</span>
+                      <strong className="font-mono">{item.rules} 规则</strong>
+                    </span>
+                  ))}
+                  {inactiveDomainCount > 0 && (
+                    <span className="rounded-full border border-[#d8dee4] bg-[#f6f8fa] px-2.5 py-1 text-[11.5px] text-[#59636e]">
+                      其余 {inactiveDomainCount} 个关注域无命中
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="rounded-full border border-[#d8dee4] bg-[#f6f8fa] px-2.5 py-1 text-[11.5px] text-[#59636e]">
+                  6 个关注域均无命中线索
+                </span>
+              )}
             </div>
           </div>
-          <div className="mt-4 space-y-0.5 text-xs text-[#59636e]">
-            <div title={`当前预设启用规则权重上限 ${report.score_basis.maximum_points} pts`}>
-              累计权重：{report.score_basis.earned_points} pts（锚点 k={report.score_basis.saturation_anchor ?? 12}）
+
+          {/* Next Step Action Box + Compact Change Stats */}
+          <div className="flex flex-col justify-between gap-3 rounded-lg border border-[#dbe4ee] bg-[#f6f8fa] p-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-[#1f2328]">推荐下一步操作</span>
+                <span className="font-mono text-[11px] text-[#59636e]">
+                  阈值 {report.score_basis.configuration.thresholds.medium}/
+                  {report.score_basis.configuration.thresholds.high}
+                </span>
+              </div>
+              <p className="m-0 text-xs leading-relaxed text-[#45576b]">{verdict.nextStepSummary}</p>
             </div>
-            <div>
-              基线：{baselineScore ?? report.score} · 阈值 {report.score_basis.configuration.thresholds.medium}/
-              {report.score_basis.configuration.thresholds.high}
+
+            <div className="flex flex-wrap items-center gap-2">
+              {verdict.firstTarget ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onLocate(verdict.firstTarget!.evidence)}
+                    className="primer-btn-primary text-xs"
+                  >
+                    <MapPin size={13} />
+                    {verdict.primaryCtaLabel}
+                    <ArrowRight size={13} />
+                  </button>
+                  <button type="button" onClick={onShowCode} className="primer-btn text-xs">
+                    审查全部文件 ({report.summary.files_changed})
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" onClick={onShowCode} className="primer-btn-primary text-xs">
+                    <FileCode2 size={13} />
+                    {verdict.primaryCtaLabel} ({report.summary.files_changed})
+                    <ArrowRight size={13} />
+                  </button>
+                  {coverage.unanalyzedCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onShowRules("Unanalyzed")}
+                      className="primer-btn text-xs"
+                    >
+                      查看未覆盖规则 ({coverage.unanalyzedCount})
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 border-t border-[#d8dee4] pt-2.5 text-xs">
+              <div>
+                <span className="block text-[11px] text-[#59636e]">变更文件</span>
+                <strong className="font-semibold text-[#1f2328]">{report.summary.files_changed}</strong>
+                <small className="ml-1 text-[10.5px] text-[#59636e]">
+                  (业务 {report.summary.business_files})
+                </small>
+              </div>
+              <div>
+                <span className="block text-[11px] text-[#59636e]">代码增删</span>
+                <strong className="font-mono font-semibold">
+                  <span className="text-[#1a7f37]">+{report.summary.additions}</span>{" "}
+                  <span className="text-[#cf222e]">−{report.summary.deletions}</span>
+                </strong>
+              </div>
+              <div>
+                <span className="block text-[11px] text-[#59636e]">命中 / 线索</span>
+                <strong className="font-semibold text-[#1f2328]">
+                  {groupedRules.length} 规则
+                </strong>
+                <small className="ml-1 text-[10.5px] text-[#59636e]">/ {report.findings.length}</small>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div className="rounded-md border border-[#d8dee4] bg-[#f6f8fa] p-3">
-            <span className="text-xs text-[#59636e]">变更文件</span>
-            <strong className="mt-1 block text-xl font-bold text-[#1f2328]">{report.summary.files_changed}</strong>
-            <small className="text-[11px] text-[#59636e]">
-              业务 {report.summary.business_files} · 测试 {report.summary.test_files}
-            </small>
+        {/* Compact Single-Row White-Box Formula Strip (replaces duplicate rule table) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#eaeef2] bg-[#fbfcfe] px-5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[#45576b]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#1f2328]">
+              <Calculator size={14} className="text-[#0969da]" />
+              算分代入：
+            </span>
+            <span className="font-mono text-[#14243a]">
+              W = {formulaSumText(scoreBreakdown.contributions)} ={" "}
+              <strong className="text-[#0969da]">{scoreBreakdown.earnedPoints}</strong> pts
+            </span>
+            <span className="text-[#8c959f]">→</span>
+            <span className="font-mono text-[#14243a]">
+              100 × (1 − e<sup>−{scoreBreakdown.earnedPoints}/{scoreBreakdown.anchor}</sup>) ≈{" "}
+              {scoreBreakdown.rawScore.toFixed(1)} →{" "}
+              <strong className="text-[#cf222e]">{scoreBreakdown.score} 分</strong>
+            </span>
+            {scoreBreakdown.totalFindings > scoreBreakdown.uniqueRuleCount && (
+              <span className="rounded-full bg-[#fff8c5] px-2 py-0.5 text-[11px] font-medium text-[#6a4c00]">
+                {scoreBreakdown.totalFindings} 线索按规则去重为 {scoreBreakdown.uniqueRuleCount} 项权重
+              </span>
+            )}
           </div>
-          <div className="rounded-md border border-[#d8dee4] bg-[#f6f8fa] p-3">
-            <span className="text-xs text-[#59636e]">代码增删</span>
-            <strong className="mt-1 block font-mono text-xl font-bold">
-              <span className="text-[#1a7f37]">+{report.summary.additions}</span>{" "}
-              <span className="text-sm text-[#cf222e]">−{report.summary.deletions}</span>
-            </strong>
-            <small className="font-mono text-[11px] text-[#59636e]">
-              {shortSha(report.base_sha)} → {shortSha(report.head_sha)}
-            </small>
-          </div>
-          <div className="rounded-md border border-[#d8dee4] bg-[#f6f8fa] p-3">
-            <span className="text-xs text-[#59636e]">命中规则 / 线索</span>
-            <strong className="mt-1 block text-xl font-bold text-[#1f2328]">
-              {groupedRules.length}
-              <span className="ml-1 text-sm font-normal text-[#59636e]">规则</span>
-            </strong>
-            <small className="text-[11px] text-[#59636e]">
-              共 {report.findings.length} 条线索 · 覆盖 {(report.summary.domains ?? []).length} 个关注域
-            </small>
-          </div>
-
-          {/* 6-Domain Matrix Strip */}
-          <div className="col-span-2 rounded-md border border-[#d8dee4] bg-white p-3 sm:col-span-3">
-            <span className="mb-2 block text-xs font-medium text-[#59636e]">六大关注域命中分布（命中规则数）</span>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-              {DOMAIN_ORDER.map((domain) => {
-                const stats = hitsByDomain.get(domain);
-                const ruleCount = stats?.rules ?? 0;
-                const findingCount = stats?.findings ?? 0;
-                return (
-                  <div
-                    key={domain}
-                    title={
-                      findingCount > 0
-                        ? `${DOMAIN_LABELS[domain]}：命中 ${ruleCount} 条规则，共 ${findingCount} 条线索`
-                        : `${DOMAIN_LABELS[domain]}：无命中`
-                    }
-                    className={`flex items-center justify-between rounded border px-2 py-1.5 text-xs ${
-                      ruleCount > 0
-                        ? "border-[#ff8182] bg-[#ffebe9]/70 text-[#cf222e]"
-                        : "border-[#d8dee4] bg-[#f6f8fa] text-[#59636e]"
-                    }`}
-                  >
-                    <span className="flex items-center gap-1 truncate font-medium">
-                      <DomainIcon domain={domain} size={13} />
-                      <span className="truncate">{DOMAIN_LABELS[domain]}</span>
-                    </span>
-                    <strong className="ml-1 font-mono">{ruleCount}</strong>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={onShowScoring}
+            className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#0969da] hover:underline"
+          >
+            饱和曲线与策略对照 <ArrowRight size={13} />
+          </button>
         </div>
       </section>
 
-      {/* Gatekeeper Lift Alert */}
-      {gatekeeper && (
-        <div className="flex items-start gap-3 rounded-lg border border-[#ff8182] bg-[#ffebe9] p-4 text-[#1f2328]">
-          <ShieldAlert size={20} className="mt-0.5 shrink-0 text-[#cf222e]" />
-          <div className="space-y-1">
-            <strong className="block text-[13px] font-semibold text-[#cf222e]">{gatekeeper.text}</strong>
-            {gatekeeper.hits.length > 0 && (
-              <small className="block font-mono text-xs text-[#59636e]">
-                结构证据：{gatekeeper.hits.map((h) => `${h.path ?? "未知文件"} (${h.operation ?? "迁移操作"})`).join("；")}
-              </small>
+      {/* ② Two-Column: Unified Prioritized Review Order (with inline weights + file grouping) & Coverage Scope */}
+      <div className="grid gap-4 lg:grid-cols-[1.45fr_1fr]">
+        {/* Prioritized Review Order with Inline Weight + File Grouping */}
+        <section className="overflow-hidden rounded-lg border border-[#d0d7de] bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d0d7de] bg-[#f6f8fa] px-4 py-3">
+            <div>
+              <h2 className="text-sm font-semibold text-[#1f2328]">优先复核顺序（含权重贡献与按文件聚合）</h2>
+              <p className="text-xs text-[#59636e]">
+                同一规则多处命中只计 1 次权重；展开规则可按文件定位具体代码行
+              </p>
+            </div>
+            <button type="button" onClick={() => onShowRules("all")} className="primer-btn text-xs">
+              规则评估结果 <ChevronRight size={13} />
+            </button>
+          </div>
+
+          {visibleGroups.length > 0 ? (
+            <div className="divide-y divide-[#d8dee4]">
+              {visibleGroups.map((group, idx) => {
+                const filesOpen = isRuleFilesOpen(group.ruleId, idx);
+                const contrib = contributionMap.get(group.ruleId);
+                return (
+                  <div key={group.ruleId}>
+                    <div className="flex flex-wrap items-center gap-2.5 px-4 py-3 hover:bg-[#f6f8fa]/70">
+                      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#eaeef2] font-mono text-[11px] font-semibold text-[#526478]">
+                        {idx + 1}
+                      </span>
+                      <span className="shrink-0 text-[#0969da]">
+                        <DomainIcon domain={ruleDomain(group.ruleId)} size={15} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onOpenRuleCard(group.ruleId)}
+                            className="truncate text-left text-[13px] font-semibold text-[#1f2328] hover:text-[#0969da] hover:underline"
+                          >
+                            {ruleLabel(group.ruleId, catalogMap)}
+                          </button>
+                          <SeverityPill severity={group.severity} />
+                          {group.gatekeeper && <GatekeeperPill compact />}
+                          {contrib && (
+                            <span
+                              className="rounded border border-[#d0d7de] bg-[#f6f8fa] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#14243a]"
+                              title={
+                                group.totalFindings > 1
+                                  ? `命中 ${group.totalFindings} 条线索，按规则去重仅计入 +${contrib.weight} pts`
+                                  : `该规则计入 +${contrib.weight} pts`
+                              }
+                            >
+                              +{contrib.weight} pts
+                            </span>
+                          )}
+                          {group.totalFindings > 1 && (
+                            <span
+                              className="rounded-full border border-[#d4a72c]/70 bg-[#fff8c5] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#6a4c00]"
+                              title={`命中 ${group.totalFindings} 条线索，按规则去重仅计 1 次权重`}
+                            >
+                              ×{group.totalFindings} 仅计 1 次
+                            </span>
+                          )}
+                        </div>
+                        <small className="mt-0.5 block truncate text-[11.5px] text-[#59636e]">
+                          {group.fileCount} 个文件 · {group.totalEvidence} 处证据 · {group.suggestedAction}
+                        </small>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {group.files.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => toggleRuleFiles(group.ruleId, idx)}
+                            aria-expanded={filesOpen}
+                            className="inline-flex items-center gap-1 rounded border border-[#d0d7de] bg-white px-2 py-1 text-[11px] font-medium text-[#1f2328] hover:bg-[#f6f8fa]"
+                          >
+                            {filesOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                            {group.fileCount} 文件
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            group.firstEvidence ? onLocate(group.firstEvidence) : onShowRules("Hit")
+                          }
+                          className="inline-flex items-center gap-1 rounded border border-[#d0d7de] bg-white px-2 py-1 text-[11px] font-medium text-[#0969da] hover:bg-[#edf6ff]"
+                        >
+                          定位 <ArrowUpRight size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onOpenRuleCard(group.ruleId)}
+                          className="rounded p-1 text-[#59636e] hover:bg-[#eaeef2] hover:text-[#0969da]"
+                          title="查看规则卡片"
+                          aria-label={`查看 ${ruleLabel(group.ruleId, catalogMap)} 规则卡片`}
+                        >
+                          <Info size={13} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {filesOpen && group.files.length > 0 && (
+                      <div className="border-t border-[#eaeef2] bg-[#fbfcfe] px-4 py-2.5 pl-11">
+                        <div className="space-y-1.5">
+                          {group.files.slice(0, 6).map((fileGroup) => {
+                            const targetEv = fileGroup.entries[0]?.evidence;
+                            return (
+                              <button
+                                key={fileGroup.path}
+                                type="button"
+                                onClick={() => targetEv && onLocate(targetEv)}
+                                className="flex w-full items-center justify-between gap-2 rounded-md border border-[#d8dee4] bg-white px-2.5 py-1.5 text-left text-xs transition hover:border-[#0969da] hover:bg-[#edf6ff]/40"
+                              >
+                                <span className="flex min-w-0 items-center gap-1.5">
+                                  <FileCode2 size={13} className="shrink-0 text-[#0969da]" />
+                                  <code className="truncate font-mono text-[11.5px] text-[#1f2328]">
+                                    {fileGroup.path}
+                                  </code>
+                                </span>
+                                <span className="flex shrink-0 items-center gap-2 text-[11px] text-[#59636e]">
+                                  <code className="rounded bg-[#f6f8fa] px-1.5 py-0.5 font-mono text-[#0969da]">
+                                    {fileLineRange(fileGroup)}
+                                  </code>
+                                  <span>{fileGroup.entries.length} 处</span>
+                                  <ArrowUpRight size={12} className="text-[#0969da]" />
+                                </span>
+                              </button>
+                            );
+                          })}
+                          {group.files.length > 6 && (
+                            <button
+                              type="button"
+                              onClick={() => onShowRules("Hit")}
+                              className="text-[11px] font-medium text-[#0969da] hover:underline"
+                            >
+                              其余 {group.files.length - 6} 个文件请在「规则评估结果」中展开查看 →
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {groupedRules.length > 6 && (
+                <div className="bg-[#f6f8fa]/60 px-4 py-2 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllGroups((v) => !v)}
+                    className="text-xs font-medium text-[#0969da] hover:underline"
+                  >
+                    {showAllGroups
+                      ? "收起规则列表"
+                      : `展开其余 ${groupedRules.length - 6} 条命中规则`}
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2 p-8 text-center text-xs text-[#59636e]">
+              <CircleHelp size={20} className="text-[#1a7f37]" />
+              <p className="m-0 max-w-md leading-relaxed text-[#1f2328]">{findingAbsenceCopy(report)}</p>
+              {coverage.unanalyzedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onShowRules("Unanalyzed")}
+                  className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#0969da] hover:underline"
+                >
+                  查看 {coverage.unanalyzedCount} 条未覆盖（Unanalyzed）规则 <ArrowRight size={12} />
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Scope & Uncovered Boundary Card */}
+        <section className="overflow-hidden rounded-lg border border-[#d0d7de] bg-white">
+          <div className="flex items-center justify-between border-b border-[#d0d7de] bg-[#f6f8fa] px-4 py-3">
+            <div>
+              <h2 className="inline-flex items-center gap-1 text-sm font-semibold text-[#1f2328]">
+                分析覆盖与未覆盖范围
+                <TermHint termKey="unanalyzed" align="right" />
+              </h2>
+              <p className="text-xs text-[#59636e]">
+                {report.diff_mode === "three_dot" ? "base...head 三点对比快照" : "冻结 PR 三点快照"}
+              </p>
+            </div>
+            <button type="button" onClick={onShowCode} className="primer-btn text-xs">
+              代码审查 <ChevronRight size={13} />
+            </button>
+          </div>
+
+          <div className="space-y-3 p-4 text-xs">
+            {/* Rule outcome summary tiles */}
+            {coverage.recorded && (
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <button
+                  type="button"
+                  onClick={() => onShowRules("Hit")}
+                  className="rounded-md border border-[#ff8182]/70 bg-[#ffebe9]/45 px-2 py-2 transition hover:border-[#cf222e]"
+                >
+                  <strong className="block font-mono text-base font-bold text-[#cf222e]">
+                    {coverage.hitCount}
+                  </strong>
+                  <span className="text-[11px] text-[#59636e]">命中 (Hit)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onShowRules("NotFound")}
+                  className="rounded-md border border-[#4ac26b]/70 bg-[#dafbe1]/45 px-2 py-2 transition hover:border-[#1a7f37]"
+                >
+                  <strong className="block font-mono text-base font-bold text-[#1a7f37]">
+                    {coverage.notFoundCount}
+                  </strong>
+                  <span className="text-[11px] text-[#59636e]">未发现 (NotFound)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onShowRules("Unanalyzed")}
+                  className="rounded-md border border-[#d4a72c]/80 bg-[#fff8c5]/60 px-2 py-2 transition hover:border-[#9a6700]"
+                >
+                  <strong className="block font-mono text-base font-bold text-[#9a6700]">
+                    {coverage.unanalyzedCount}
+                  </strong>
+                  <span className="text-[11px] text-[#59636e]">无法分析</span>
+                </button>
+              </div>
+            )}
+
+            {/* Explicit Coverage Boundary Explanation */}
+            <div
+              className={`rounded-md border p-3 leading-relaxed ${
+                coverage.hitCount === 0 && coverage.unanalyzedCount > 0
+                  ? "border-[#d4a72c] bg-[#fff8c5]/65 text-[#6a4c00]"
+                  : "border-[#d8dee4] bg-[#f6f8fa] text-[#45576b]"
+              }`}
+            >
+              {coverage.boundaryNote}
+            </div>
+
+            {/* File Breakdown */}
+            <div className="divide-y divide-[#eaeef2] rounded-md border border-[#d8dee4] px-3">
+              <div className="flex items-center justify-between py-2">
+                <span className="text-[#59636e]">业务代码文件</span>
+                <strong className="text-[#1f2328]">{report.summary.business_files}</strong>
+              </div>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-[#59636e]">测试代码文件</span>
+                <strong className="text-[#1f2328]">{report.summary.test_files}</strong>
+              </div>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-[#59636e]">配置与其他文件</span>
+                <strong className="text-[#1f2328]">
+                  {Math.max(
+                    0,
+                    report.summary.files_changed -
+                      report.summary.business_files -
+                      report.summary.test_files,
+                  )}
+                </strong>
+              </div>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-[#59636e]">AST 语法解析状态</span>
+                <strong className={report.summary.parse_degraded ? "text-[#9a6700]" : "text-[#1a7f37]"}>
+                  {report.summary.parse_degraded ? "存在降级" : "全部正常"}
+                </strong>
+              </div>
+            </div>
+
+            {/* Reason-Grouped Unanalyzed Gaps */}
+            {coverage.reasonBuckets.length > 0 && (
+              <div className="rounded-md border border-[#d4a72c]/70 bg-[#fff8c5]/45 p-3 text-[#6a4c00]">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <strong className="font-semibold">
+                    静态分析缺口（{coverage.gapItemCount} 项 · 涉及 {coverage.gapFileCount} 文件）
+                  </strong>
+                </div>
+                <ul className="space-y-1.5">
+                  {coverage.reasonBuckets.slice(0, 4).map((bucket) => (
+                    <li key={bucket.reason} className="text-[11.5px]">
+                      <span className="font-medium text-[#1f2328]">{bucket.label}</span>
+                      <span className="ml-1 font-mono text-[11px]">×{bucket.itemCount}</span>
+                      {bucket.samplePaths.length > 0 && (
+                        <div className="mt-0.5 truncate font-mono text-[10.5px] text-[#6a4c00]/90">
+                          例：{bucket.samplePaths.join("、")}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {coverage.unanalyzedCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onShowRules("Unanalyzed")}
+                    className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#0969da] hover:underline"
+                  >
+                    在「规则评估结果」中按规则查看未覆盖明细 <ArrowRight size={12} />
+                  </button>
+                )}
+              </div>
             )}
           </div>
-        </div>
-      )}
+        </section>
+      </div>
 
-      {/* Test Collaboration Banner */}
+      {/* ③ Test Collaboration Signal */}
       <div
         className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-[13px] ${
           collaboration.tone === "attention"
@@ -194,142 +644,8 @@ export function OverviewTab({
         <span className="shrink-0 text-[11px] font-medium opacity-80">过程协同信号</span>
       </div>
 
-      {/* White-box Score Breakdown */}
-      <ScoreBreakdownCard
-        breakdown={scoreBreakdown}
-        variant="compact"
-        onOpenRule={onOpenRuleCard}
-        onLocateEvidence={onLocate}
-        onOpenScoringPage={onShowScoring}
-      />
-
-      {/* Main Two-Column Insights */}
-      <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
-        {/* Top Grouped Findings Direct Jump */}
-        <section className="overflow-hidden rounded-lg border border-[#d0d7de] bg-white">
-          <div className="flex items-center justify-between border-b border-[#d0d7de] bg-[#f6f8fa] px-4 py-3">
-            <div>
-              <h2 className="text-sm font-semibold text-[#1f2328]">重点风险规则（按规则聚合，点击直达代码）</h2>
-              <p className="text-xs text-[#59636e]">
-                同类重复线索已自动聚合，避免大 PR 中单规则刷屏；完整文件分布见「规则三态」
-              </p>
-            </div>
-            <button type="button" onClick={onShowRules} className="primer-btn text-xs">
-              查看全部规则 <ChevronRight size={13} />
-            </button>
-          </div>
-
-          {topGroups.length > 0 ? (
-            <div className="divide-y divide-[#d8dee4]">
-              {topGroups.map((group) => {
-                const firstFile = group.files[0]?.path;
-                return (
-                  <button
-                    key={group.ruleId}
-                    type="button"
-                    onClick={() => (group.firstEvidence ? onLocate(group.firstEvidence) : onShowRules())}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[#f6f8fa]"
-                  >
-                    <span className="shrink-0 text-[#0969da]">
-                      <DomainIcon domain={ruleDomain(group.ruleId)} size={16} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <strong className="truncate text-[13px] font-semibold text-[#1f2328]">
-                          {ruleLabel(group.ruleId, catalogMap)}
-                        </strong>
-                        <SeverityPill severity={group.severity} />
-                        {group.gatekeeper && <GatekeeperPill compact />}
-                        {group.totalFindings > 1 && (
-                          <span className="rounded-full bg-[#ffebe9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#cf222e]">
-                            ×{group.totalFindings}
-                          </span>
-                        )}
-                      </div>
-                      <small className="mt-0.5 block truncate font-mono text-[11px] text-[#59636e]">
-                        {firstFile ?? group.ruleId}
-                        {group.fileCount > 1 ? ` 等 ${group.fileCount} 个文件` : ""} · {group.totalEvidence} 处证据
-                      </small>
-                    </div>
-                    <ArrowUpRight size={15} className="shrink-0 text-[#59636e]" />
-                  </button>
-                );
-              })}
-              {groupedRules.length > 6 && (
-                <div className="bg-[#f6f8fa]/60 px-4 py-2 text-center text-xs text-[#59636e]">
-                  其余 {groupedRules.length - 6} 条命中规则请在「规则三态」中按文件展开查看
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-2 p-8 text-center text-xs text-[#59636e]">
-              <CircleHelp size={20} />
-              <p>{findingAbsenceCopy(report)}</p>
-            </div>
-          )}
-        </section>
-
-        {/* Scope & Unanalyzed Gaps Card */}
-        <section className="overflow-hidden rounded-lg border border-[#d0d7de] bg-white">
-          <div className="flex items-center justify-between border-b border-[#d0d7de] bg-[#f6f8fa] px-4 py-3">
-            <div>
-              <h2 className="text-sm font-semibold text-[#1f2328]">变更范围与分析缺口</h2>
-              <p className="text-xs text-[#59636e]">
-                {report.diff_mode === "three_dot" ? "base...head 三点对比快照" : "冻结 PR 三点快照"}
-              </p>
-            </div>
-            <button type="button" onClick={onShowCode} className="primer-btn text-xs">
-              审查代码 <ChevronRight size={13} />
-            </button>
-          </div>
-
-          <div className="divide-y divide-[#d8dee4] px-4 text-[13px]">
-            <div className="flex items-center justify-between py-2.5">
-              <span className="text-[#59636e]">业务代码文件</span>
-              <strong>{report.summary.business_files}</strong>
-            </div>
-            <div className="flex items-center justify-between py-2.5">
-              <span className="text-[#59636e]">测试代码文件</span>
-              <strong>{report.summary.test_files}</strong>
-            </div>
-            <div className="flex items-center justify-between py-2.5">
-              <span className="text-[#59636e]">配置与其他文件</span>
-              <strong>
-                {Math.max(0, report.summary.files_changed - report.summary.business_files - report.summary.test_files)}
-              </strong>
-            </div>
-            <div className="flex items-center justify-between py-2.5">
-              <span className="text-[#59636e]">AST 解析降级</span>
-              <strong className={report.summary.parse_degraded ? "text-[#9a6700]" : "text-[#1a7f37]"}>
-                {report.summary.parse_degraded ? "存在降级" : "全部正常"}
-              </strong>
-            </div>
-          </div>
-
-          {report.summary.unanalyzed && report.summary.unanalyzed.length > 0 && (
-            <div className="border-t border-[#d0d7de] bg-[#fff8c5]/60 p-3.5 text-xs text-[#6a4c00]">
-              <strong className="mb-1 block font-semibold">
-                分析缺口提醒（{report.summary.unanalyzed.length} 项，不视作代码安全通过）：
-              </strong>
-              <ul className="list-disc space-y-0.5 pl-4">
-                {report.summary.unanalyzed.slice(0, 5).map((item, idx) => (
-                  <li key={idx}>
-                    <code className="font-mono">{item.path || "本次变更"}</code> · {reasonText(item.reason)}
-                  </li>
-                ))}
-                {report.summary.unanalyzed.length > 5 && (
-                  <li>其余 {report.summary.unanalyzed.length - 5} 项请前往「规则三态」视图查看</li>
-                )}
-              </ul>
-            </div>
-          )}
-        </section>
-      </div>
-
-      {/* Zero-Config Framework Base Resolution Diagnostics (Local Branch Reports) */}
-      {report.summary.framework_resolution && (
-        <FrameworkResolutionCard resolution={report.summary.framework_resolution} />
-      )}
+      {/* ④ Collapsible Technical Diagnostics (default collapsed) */}
+      <TechnicalDiagnosticsPanel report={report} baselineScore={baselineScore} />
     </div>
   );
 }

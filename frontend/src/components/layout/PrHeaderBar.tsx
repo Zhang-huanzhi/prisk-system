@@ -7,7 +7,7 @@ import {
   ShieldAlert,
   SlidersHorizontal,
 } from "lucide-react";
-import { rerunTierLabel, shortSha } from "@/lib/formatters";
+import { shortSha } from "@/lib/formatters";
 import type { AnalysisMode, Report, TabId } from "@/types/audit";
 import { GatekeeperPill, RiskPill } from "@/components/shared/Badges";
 
@@ -27,8 +27,10 @@ const TABS: { id: TabId; label: string; icon: typeof FileText }[] = [
 ];
 
 export function PrHeaderBar({ report, mode, activeTab, isDirty, onSelectTab }: Props) {
+  const showCompactVerdict = Boolean(report && activeTab !== "overview");
+
   return (
-    <div className="border-b border-[#d0d7de] bg-white px-6 pt-4">
+    <div className="border-b border-[#d0d7de] bg-white px-4 pt-4 sm:px-6">
       <div className="flex flex-wrap items-center gap-2.5">
         <h1 className="m-0 text-xl font-semibold tracking-tight text-[#1f2328]">
           {report ? (
@@ -49,8 +51,12 @@ export function PrHeaderBar({ report, mode, activeTab, isDirty, onSelectTab }: P
           )}
         </h1>
 
-        {report && <RiskPill level={report.risk_level} score={report.score} />}
-        {report?.score_basis.gatekeeper_lift && <GatekeeperPill />}
+        {showCompactVerdict && report && (
+          <>
+            <RiskPill level={report.risk_level} score={report.score} />
+            {report.score_basis.gatekeeper_lift && <GatekeeperPill compact />}
+          </>
+        )}
       </div>
 
       {report && (
@@ -68,16 +74,16 @@ export function PrHeaderBar({ report, mode, activeTab, isDirty, onSelectTab }: P
             <span className="font-semibold text-[#1a7f37]">+{report.summary.additions}</span> /{" "}
             <span className="font-semibold text-[#cf222e]">−{report.summary.deletions}</span>）
           </span>
-          {report.snapshot_meta && (
-            <span className="rounded-full border border-[#d0d7de] bg-[#f6f8fa] px-2 py-0.5 text-[11px] font-medium text-[#1f2328]">
-              {rerunTierLabel(report.snapshot_meta)}
-            </span>
-          )}
           {report.config_snapshot && (
-            <span className="rounded-full border border-[#d0d7de] bg-[#f6f8fa] px-2 py-0.5 font-mono text-[11px] text-[#59636e]">
-              {report.config_snapshot.preset_name}
-              {report.config_snapshot.customized ? "*" : ""} · #{report.config_snapshot.config_digest.slice(0, 8)}
-            </span>
+            <button
+              type="button"
+              onClick={() => onSelectTab("policy")}
+              className="rounded-full border border-[#d0d7de] bg-[#f6f8fa] px-2 py-0.5 text-[11px] font-medium text-[#1f2328] hover:border-[#0969da] hover:text-[#0969da]"
+              title="当前生效的审查策略，点击可调整权重与阈值"
+            >
+              策略：{report.config_snapshot.preset_name}
+              {report.config_snapshot.customized ? " · 定制" : ""}
+            </button>
           )}
           {mode === "sample" && report.url && (
             <a
@@ -93,7 +99,7 @@ export function PrHeaderBar({ report, mode, activeTab, isDirty, onSelectTab }: P
       )}
 
       {/* GitHub Primer UnderlineNav */}
-      <nav className="mt-3 -mb-px flex items-center gap-1" aria-label="审查视图导航">
+      <nav className="mt-3 -mb-px flex items-center gap-1 overflow-x-auto" aria-label="审查视图导航">
         {TABS.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id;
           return (
@@ -101,7 +107,7 @@ export function PrHeaderBar({ report, mode, activeTab, isDirty, onSelectTab }: P
               key={id}
               type="button"
               onClick={() => onSelectTab(id)}
-              className={`relative inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-[13px] font-medium transition ${
+              className={`relative inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-[13px] font-medium whitespace-nowrap transition ${
                 isActive
                   ? "border-[#fd8c73] font-semibold text-[#1f2328]"
                   : "border-transparent text-[#59636e] hover:border-[#d0d7de] hover:text-[#1f2328]"

@@ -1,10 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search, X } from "lucide-react";
+import { Compass, Search, X } from "lucide-react";
 import { cohortLabel, DOMAIN_LABELS, shortRepoName } from "@/lib/formatters";
+import { buildTypicalCaseGuides, type TypicalCaseTone } from "@/lib/workbench-insights";
 import type { PresetItem, SampleDataset, SamplePRItem } from "@/types/audit";
 import { GatekeeperPill, RiskPill } from "@/components/shared/Badges";
+
+function guideBadgeTone(tone: TypicalCaseTone): string {
+  if (tone === "danger") return "bg-[#ffebe9] text-[#cf222e]";
+  if (tone === "warning") return "bg-[#fff8c5] text-[#6a4c00]";
+  if (tone === "info") return "bg-[#ddf4ff] text-[#0969da]";
+  return "bg-[#eaeef2] text-[#526478]";
+}
 
 type Props = {
   open: boolean;
@@ -54,6 +62,21 @@ export function SampleDrawer({
       }),
     [dataset, riskFilter, repoFilter, domainFilter, search],
   );
+
+  const typicalGuides = useMemo(
+    () =>
+      buildTypicalCaseGuides(
+        dataset,
+        dataset?.config_snapshot?.thresholds?.high ?? 65,
+      ),
+    [dataset],
+  );
+  const showQuickGuides =
+    typicalGuides.length > 0 &&
+    !search.trim() &&
+    riskFilter === "all" &&
+    repoFilter === "all" &&
+    domainFilter === "all";
 
   if (!open) return null;
 
@@ -156,7 +179,56 @@ export function SampleDrawer({
           </div>
         </div>
 
-        <div className="flex-1 divide-y divide-[#d8dee4] overflow-y-auto">
+        <div className="flex-1 overflow-y-auto">
+          {showQuickGuides && (
+            <div className="border-b border-[#d0d7de] bg-[#fbfcfe] p-3.5">
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#1f2328]">
+                <Compass size={13} className="text-[#0969da]" />
+                <span>典型演示案例速达</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {typicalGuides.map((guide) => {
+                  const selected = guide.item.pr_number === activePr;
+                  return (
+                    <button
+                      key={guide.id}
+                      type="button"
+                      onClick={() => onChoosePr(guide.item)}
+                      className={`flex flex-col justify-between rounded-md border p-2.5 text-left transition ${
+                        selected
+                          ? "border-[#0969da] bg-[#ddf4ff]/55"
+                          : "border-[#d8dee4] bg-white hover:border-[#0969da]"
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-1">
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${guideBadgeTone(guide.tone)}`}
+                          >
+                            {guide.badge}
+                          </span>
+                          <span className="font-mono text-[10.5px] font-semibold text-[#0969da]">
+                            #{guide.item.pr_number}
+                          </span>
+                        </div>
+                        <strong className="mt-1.5 block truncate text-xs font-semibold text-[#1f2328]">
+                          {guide.shortTitle}
+                        </strong>
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between text-[10.5px] text-[#59636e]">
+                        <span>{guide.repoLabel}</span>
+                        <span className="font-mono font-semibold text-[#1f2328]">
+                          {guide.item.score} 分{guide.item.gatekeeper_lift ? " · 红线" : ""}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="divide-y divide-[#d8dee4]">
           {filteredPrs.length === 0 ? (
             <div className="p-8 text-center text-xs text-[#59636e]">没有符合条件的 PR 样本。</div>
           ) : (
@@ -212,6 +284,7 @@ export function SampleDrawer({
               );
             })
           )}
+          </div>
         </div>
       </section>
     </div>
