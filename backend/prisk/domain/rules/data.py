@@ -12,10 +12,12 @@ from .base import (
     REASON_DETAILS as _REASON_DETAILS,
     REASON_FRAMEWORK as _REASON_FRAMEWORK,
     base_evidence as _base_evidence,
+    callee_last_segment as _callee_last_segment,
     decorator_name as _decorator_name,
     expr_last_segment as _expr_last_segment,
     has_changed_lines as _changed,
     is_migrations_path as _migrations_path,
+    is_test_file as _is_test_file,
     last_segment as _last_segment,
     make_finding as _finding,
     nodes_by_side as _nodes,
@@ -344,9 +346,15 @@ def _collect_destructive(file_item: dict[str, Any], enabled: set[str]) -> tuple[
         if not _changed(node):
             continue
         details = node.get("details") if isinstance(node.get("details"), dict) else {}
-        segment = _last_segment(details.get("direct_callee_name") if details.get("direct_callee_name") else details.get("callee"))
+        segment = _callee_last_segment(
+            details.get("direct_callee_name")
+            or details.get("attribute_callee_name")
+            or details.get("callee")
+        )
         if segment is None:
-            if details.get("callee") or details.get("direct_callee_name") or node.get("source_segment_truncated"):
+            if in_migrations and (
+                details.get("callee") or details.get("direct_callee_name") or node.get("source_segment_truncated")
+            ):
                 gaps.append({"path": path, "node_id": str(node.get("node_id") or ""), "reason": _REASON_DETAILS})
             continue
         if segment in _RUN_OPS:
@@ -797,7 +805,7 @@ def _collect_field_rename(file_item: dict[str, Any], enabled: set[str]) -> tuple
     findings: list[dict[str, Any]] = []
     gaps: list[dict[str, str]] = []
     examined = 0
-    if _migrations_path(path):
+    if _migrations_path(path) or _is_test_file(file_item, path):
         return [], [], {}
 
     classes: dict[str, dict[str, Any]] = {}

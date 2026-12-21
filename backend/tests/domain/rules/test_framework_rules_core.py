@@ -350,5 +350,102 @@ class NonNullTests(unittest.TestCase):
         self.assertEqual(outcome(result, self.rule_id)["state"], "NotFound")
 
 
+class CoverageBoundaryRefinementTests(unittest.TestCase):
+    def test_format_and_chained_calls_outside_migrations_do_not_leak_destructive_gaps(self) -> None:
+        root, repo = init_repo()
+        self.addCleanup(shutil.rmtree, root, True)
+        path = "dojo/endpoint/utils.py"
+        base = commit(repo, path, "def clean(v):\n    return str(v)\n", "base")
+        head = commit(
+            repo,
+            path,
+            (
+                "def clean(v):\n"
+                '    msg = "last_modified: {} (id={})".format(v, 1)\n'
+                "    raw = (str(v) + '|ok').encode('utf-8')\n"
+                "    return msg, raw\n"
+            ),
+            "format and chained encode calls",
+        )
+        result = evaluate_repo(repo, base, head)
+        self.assertEqual(
+            [g for g in result["summary"]["unanalyzed"] if g.get("reason") == "unsupported_structure_details"],
+            [],
+        )
+        dm_outcome = outcome(result, "data.django_destructive_migration")
+        self.assertEqual(dm_outcome["state"], "Unanalyzed")
+        self.assertEqual({r["reason"] for r in dm_outcome["reasons"]}, {"context_not_established"})
+
+    def test_standard_builtin_decorators_are_not_csrf_framework_gaps(self) -> None:
+        root, repo = init_repo()
+        self.addCleanup(shutil.rmtree, root, True)
+        path = "dojo/models.py"
+        base = commit(repo, path, "class Product:\n    pass\n", "base")
+        head = commit(
+            repo,
+            path,
+            (
+                "class Product:\n"
+                "    @property\n"
+                "    def endpoint_count(self):\n"
+                "        return 0\n\n"
+                "    @classmethod\n"
+                "    def build(cls):\n"
+                "        return cls()\n\n"
+                "    @staticmethod\n"
+                "    def helper():\n"
+                "        return True\n"
+            ),
+            "add standard decorators",
+        )
+        result = evaluate_repo(repo, base, head)
+        self.assertEqual(findings(result, "auth.django_csrf_exempt_added"), [])
+        self.assertEqual(outcome(result, "auth.django_csrf_exempt_added")["state"], "NotFound")
+        self.assertEqual(
+            [g for g in result["summary"]["unanalyzed"] if g.get("reason") == "missing_framework_context"],
+            [],
+        )
+
+    def test_framework_business_rules_skip_test_files_for_framework_gaps(self) -> None:
+        root, repo = init_repo()
+        self.addCleanup(shutil.rmtree, root, True)
+        path = "netbox/dcim/tests/test_api.py"
+        base = commit(
+            repo,
+            path,
+            (
+                "from custom_test_lib import APIViewTestCase\n\n"
+                "class DeviceApiTest(APIViewTestCase):\n"
+                "    brief_fields = ['id', 'name']\n"
+            ),
+            "base",
+        )
+        head = commit(
+            repo,
+            path,
+            (
+                "from custom_test_lib import APIViewTestCase\n\n"
+                "class DeviceApiTest(APIViewTestCase):\n"
+                "    brief_fields = ['id', 'name', 'url']\n"
+            ),
+            "update test fixture",
+        )
+        result = evaluate_repo(repo, base, head)
+        self.assertEqual(
+            [g for g in result["summary"]["unanalyzed"] if g.get("reason") == "missing_framework_context"],
+            [],
+        )
+        for rid in (
+            "api.drf_viewset_action_changed",
+            "api.drf_public_parameter_added",
+            "api.drf_public_parameter_removed",
+            "auth.drf_serializer_readonly_relaxed",
+            "data.django_field_rename_without_db_column",
+        ):
+            st = outcome(result, rid)
+            self.assertEqual(st["state"], "Unanalyzed", rid)
+            self.assertEqual({r["reason"] for r in st["reasons"]}, {"context_not_established"}, rid)
+
+
 if __name__ == "__main__":
     unittest.main()

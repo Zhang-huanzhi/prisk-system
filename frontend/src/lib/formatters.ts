@@ -27,17 +27,28 @@ export const OUTCOME_LABELS: Record<RuleOutcome["state"], string> = {
 };
 
 export const REASON_LABELS: Record<string, string> = {
-  path_classification_unavailable: "路径无法分类",
+  path_classification_unavailable: "非标准路径无法归类",
   diff_stats_unavailable: "差异统计不完整",
-  unsupported_structure_details: "结构细节不足",
-  syntax_error: "语法解析失败",
-  head_parse_failed: "头版本解析失败",
-  git_show_error: "源码无法读取",
-  missing_framework_context: "缺少框架或路径上下文",
-  context_not_established: "没有可完成判断的对象",
-  missing_file_change_channel: "没有文件变更通道",
+  unsupported_structure_details: "动态或复杂语法结构边界",
+  syntax_error: "Python 语法解析降级",
+  head_parse_failed: "目标版本解析降级",
+  git_show_error: "快照源码读取受限",
+  missing_framework_context: "静态框架上下文边界",
+  context_not_established: "本次变更未涉及检查对象",
+  missing_file_change_channel: "缺少文件变更通道",
   prior_stage_unavailable: "前置阶段不可用",
 };
+
+export type UnanalyzedKind = "not_applicable" | "boundary";
+
+export function classifyUnanalyzedOutcome(outcome: RuleOutcome): UnanalyzedKind {
+  const reasons = outcome.reasons ?? [];
+  if (reasons.length === 0) return "not_applicable";
+  const allNotApplicable = reasons.every(
+    (item) => (item.reason || "context_not_established") === "context_not_established",
+  );
+  return allNotApplicable ? "not_applicable" : "boundary";
+}
 
 export function ruleDomain(ruleId: string): string {
   return ruleId.split(".", 1)[0];
@@ -118,7 +129,9 @@ export function outcomeFor(report: Report, ruleId: string): RuleOutcome | undefi
 
 export function outcomeNote(outcome: RuleOutcome): string {
   if (outcome.state !== "Unanalyzed") return "";
-  return (outcome.reasons ?? [])
+  const reasons = outcome.reasons ?? [];
+  if (reasons.length === 0) return REASON_LABELS.context_not_established;
+  return reasons
     .map((item) => {
       const rawObjects = item.objects ?? [];
       const distinctPaths = Array.from(
@@ -134,16 +147,35 @@ export function outcomeNote(outcome: RuleOutcome): string {
 
 export function catalogState(report: Report, ruleId: string) {
   if (!outcomesRecorded(report)) {
-    return { stateKey: "unavailable" as const, label: "终态未记录", note: "无规则终态记录。" };
+    return {
+      stateKey: "unavailable" as const,
+      label: "终态未记录",
+      note: "无规则终态记录。",
+      unanalyzedKind: undefined as UnanalyzedKind | undefined,
+    };
   }
   const outcome = outcomeFor(report, ruleId);
   if (!outcome) {
-    return { stateKey: "disabled" as const, label: "未启用", note: "" };
+    return {
+      stateKey: "disabled" as const,
+      label: "未启用",
+      note: "",
+      unanalyzedKind: undefined as UnanalyzedKind | undefined,
+    };
   }
+  const unanalyzedKind =
+    outcome.state === "Unanalyzed" ? classifyUnanalyzedOutcome(outcome) : undefined;
+  const label =
+    outcome.state === "Unanalyzed"
+      ? unanalyzedKind === "not_applicable"
+        ? "无法分析 · 未涉及"
+        : "无法分析 · 静态边界"
+      : OUTCOME_LABELS[outcome.state];
   return {
     stateKey: outcome.state,
-    label: OUTCOME_LABELS[outcome.state],
+    label,
     note: outcomeNote(outcome),
+    unanalyzedKind,
   };
 }
 
@@ -152,10 +184,17 @@ export function findingAbsenceCopy(report: Report): string {
     return "本次结果没有规则终态记录。无命中不能解释为未发现或代码安全。";
   }
   const outcomes = report.rule_outcomes ?? [];
-  const unanalyzed = outcomes.filter((item) => item.state === "Unanalyzed").length;
+  const unanalyzedOutcomes = outcomes.filter((item) => item.state === "Unanalyzed");
   const notFound = outcomes.filter((item) => item.state === "NotFound").length;
-  if (unanalyzed > 0) {
-    return `本次未命中风险规则。${notFound} 条规则在适用上下文中未发现特征，${unanalyzed} 条无法分析（不代表通过或代码安全）。`;
+  const boundaryCount = unanalyzedOutcomes.filter(
+    (item) => classifyUnanalyzedOutcome(item) === "boundary",
+  ).length;
+  const notApplicableCount = unanalyzedOutcomes.length - boundaryCount;
+  if (boundaryCount > 0) {
+    return `本次未命中风险规则：${notFound} 条适用规则未发现特征（NotFound），${notApplicableCount} 条未涉及对应改动对象，${boundaryCount} 条触及静态分析边界（均按三态原则记为 Unanalyzed，不构成安全证明）。`;
+  }
+  if (notApplicableCount > 0) {
+    return `本次未命中风险规则：${notFound} 条适用规则未发现特征（NotFound），其余 ${notApplicableCount} 条因本次变更未涉及对应模块或语法而记为 Unanalyzed（不构成安全证明）。`;
   }
   return "已启用且上下文适用的规则均未发现风险特征（不构成安全证明）。";
 }

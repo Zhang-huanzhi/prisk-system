@@ -15,6 +15,7 @@ from .base import (
     REASON_FRAMEWORK as _REASON_FRAMEWORK,
     base_evidence as _base_evidence,
     has_changed_lines as _changed,
+    is_test_file as _is_test_file,
     make_finding as _finding,
     nodes_by_side as _nodes,
     parse_statement as _parse_statement,
@@ -61,6 +62,8 @@ def _collect_serializer_fields_all(
     if SERIALIZER_FIELDS_ALL_ID not in enabled:
         return [], [], {}
     path = _path(file_item)
+    if _is_test_file(file_item, path):
+        return [], [], {"examined": 0, "gaps": []}
     findings: list[dict[str, Any]] = []
     gaps: list[dict[str, str]] = []
     examined = 0
@@ -167,6 +170,8 @@ def _collect_pagination_disabled(
     if PAGINATION_DISABLED_ID not in enabled:
         return [], [], {}
     path = _path(file_item)
+    if _is_test_file(file_item, path):
+        return [], [], {"examined": 0, "gaps": []}
     findings: list[dict[str, Any]] = []
     gaps: list[dict[str, str]] = []
     examined = 0

@@ -14,7 +14,7 @@ const TERM_GLOSSARY: Record<TermKey, { term: string; description: string }> = {
   unanalyzed: {
     term: "无法分析（Unanalyzed）",
     description:
-      "因本次变更未涉及适用框架上下文、缺少可判断对象或静态解析降级而跳过该规则；不生成线索，也不代表通过或代码安全。",
+      "三态原则下的保守终态，包含两类正常情形：① 本次变更未涉及该规则检查的模块或语法对象；② 触及第三方基类、动态语法或解析降级等静态分析边界。引擎不靠命名猜测，也不将未分析粉饰为代码安全。",
   },
   not_found: {
     term: "未发现（NotFound）",

@@ -745,12 +745,18 @@ def _resolve_local_pr_commits(local_repo: Path, sample_row: dict[str, Any]) -> t
         target_sha = merge_sha.strip()
         try:
             head_sha = _run_git(local_repo, ["rev-parse", "--verify", f"{target_sha}^{{commit}}"]).strip()
+            base_sha = _run_git(local_repo, ["rev-parse", "--verify", f"{head_sha}^1^{{commit}}"]).strip()
+            return base_sha, head_sha
         except RuntimeError:
-            # Attempt a targeted on-demand fetch if this merge commit is outside default refs.
-            _run_git(local_repo, ["fetch", "--no-tags", "origin", target_sha])
-            head_sha = _run_git(local_repo, ["rev-parse", "--verify", f"{target_sha}^{{commit}}"]).strip()
-        base_sha = _run_git(local_repo, ["rev-parse", "--verify", f"{head_sha}^1^{{commit}}"]).strip()
-        return base_sha, head_sha
+            # Attempt a targeted on-demand fetch if this merge commit is outside default refs;
+            # fall back to raw base_sha/head_sha when upstream history was rewritten or offline.
+            try:
+                _run_git(local_repo, ["fetch", "--no-tags", "origin", target_sha])
+                head_sha = _run_git(local_repo, ["rev-parse", "--verify", f"{target_sha}^{{commit}}"]).strip()
+                base_sha = _run_git(local_repo, ["rev-parse", "--verify", f"{head_sha}^1^{{commit}}"]).strip()
+                return base_sha, head_sha
+            except RuntimeError:
+                pass
 
     raw_base = str(sample_row.get("base_sha") or "").strip()
     raw_head = str(sample_row.get("head_sha") or "").strip()

@@ -26,7 +26,7 @@
 
 ## 2. 新建与维护流程
 
-1. **确认编号**：在下方「当前活动任务表」中确认下一个未使用的三位任务编号（当前为 **053**）。任务编号跨版本全局唯一，不重编、不复用。
+1. **确认编号**：在下方「当前活动任务表」中确认下一个未使用的三位任务编号（当前为 **054**）。任务编号跨版本全局唯一，不重编、不复用。
 2. **复制模板**：复制 [`_task-template.md`](_task-template.md) 为 `docs/tasks/NNN-short-name.md`，并按 [`branching-and-tasks.md`](../standards/branching-and-tasks.md) 创建同名一对一分支 `<type>/NNN-short-name`（`<type>` 限 `feat`、`fix`、`docs`、`refactor`、`exp`、`chore`）。
 3. **填写前言与正文**：
    - YAML 前言必填 `task_id`、`target_version`、`title`、`status`（`Proposed` / `In Progress` / `Accepted`）、`branch`、`date`。
@@ -63,5 +63,6 @@
 | 050 | v2.1.0 | Accepted | `feat/050-rule-knowledge-base` | [独立规则知识库与完整规则卡片查阅](050-rule-knowledge-base.md) |
 | 051 | v2.1.0 | Accepted | `feat/051-scoring-model-and-breakdown` | [评分模型可视化与单次报告算分透明化](051-scoring-model-and-breakdown.md) |
 | 052 | v2.1.0 | Accepted | `feat/052-workbench-clarity-and-cases` | [工作台视觉降噪、精确用词与典型案例导览](052-workbench-clarity-and-cases.md) |
+| 053 | v2.1.0 | Accepted | `feat/053-coverage-boundary-refinement` | [静态覆盖边界口径收紧与三态说明精准化](053-coverage-boundary-refinement.md) |
 
-> 下一个未使用的任务编号为 **053**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
+> 下一个未使用的任务编号为 **054**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。

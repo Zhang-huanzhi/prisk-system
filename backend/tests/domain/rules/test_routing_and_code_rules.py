@@ -535,3 +535,49 @@ class MutableDefaultArgumentTests(unittest.TestCase):
         item = outcome(result, self.rule_id)
         self.assertEqual(item["state"], "Unanalyzed")
         self.assertEqual({r["reason"] for r in item["reasons"]}, {"context_not_established"})
+
+    def test_truncated_long_function_with_ast_defaults_emits_no_structure_gap(self) -> None:
+        root, repo = init_repo()
+        self.addCleanup(shutil.rmtree, root, True)
+        path = "netbox/core/helpers.py"
+        padding = "\n".join(f"    x_{i} = 'padding_value_{i}_' + '{'a' * 40}'" for i in range(60))
+        base = commit(
+            repo,
+            path,
+            f"def long_helper(value=None):\n{padding}\n    return value\n",
+            "base",
+        )
+        head = commit(
+            repo,
+            path,
+            f"def long_helper(value=None):\n{padding}\n    return value or 1\n",
+            "edit body of long function",
+        )
+        result = evaluate_repo(repo, base, head)
+        self.assertEqual(findings(result, self.rule_id), [])
+        item = outcome(result, self.rule_id)
+        self.assertEqual(item["state"], "Unanalyzed")
+        self.assertEqual({r["reason"] for r in item["reasons"]}, {"context_not_established"})
+        self.assertFalse(
+            any(gap.get("reason") == "unsupported_structure_details" for gap in result["summary"]["unanalyzed"])
+        )
+
+    def test_truncated_long_function_mutable_default_still_hits(self) -> None:
+        root, repo = init_repo()
+        self.addCleanup(shutil.rmtree, root, True)
+        path = "netbox/core/helpers.py"
+        padding = "\n".join(f"    x_{i} = 'padding_value_{i}_' + '{'b' * 40}'" for i in range(60))
+        base = commit(repo, path, "# empty\n", "base")
+        head = commit(
+            repo,
+            path,
+            f"def long_collector(items=[]):\n{padding}\n    return items\n",
+            "add long function with mutable default",
+        )
+        result = evaluate_repo(repo, base, head)
+        items = findings(result, self.rule_id)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(outcome(result, self.rule_id)["state"], "Hit")
+        self.assertFalse(
+            any(gap.get("reason") == "unsupported_structure_details" for gap in result["summary"]["unanalyzed"])
+        )

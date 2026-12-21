@@ -195,7 +195,7 @@ test("buildWorkbenchVerdict distinguishes low-score gatekeeper lift from thresho
   assert.match(verdict.rationale, /未达 65 分/);
 });
 
-test("buildWorkbenchVerdict and summarizeCoverageGaps explain uncovered scope on routine 0-finding PRs", () => {
+test("buildWorkbenchVerdict and summarizeCoverageGaps split Unanalyzed into not-applicable and static boundaries", () => {
   const report = makeBaseReport({
     score: 0,
     risk_level: "low",
@@ -203,9 +203,26 @@ test("buildWorkbenchVerdict and summarizeCoverageGaps explain uncovered scope on
     rule_outcomes: [
       { rule_id: "r1", state: "NotFound" },
       { rule_id: "r2", state: "NotFound" },
-      { rule_id: "r3", state: "Unanalyzed" },
-      { rule_id: "r4", state: "Unanalyzed" },
-      { rule_id: "r5", state: "Unanalyzed" },
+      {
+        rule_id: "r3",
+        state: "Unanalyzed",
+        reasons: [{ reason: "context_not_established", objects: [] }],
+      },
+      {
+        rule_id: "r4",
+        state: "Unanalyzed",
+        reasons: [{ reason: "context_not_established", objects: [] }],
+      },
+      {
+        rule_id: "r5",
+        state: "Unanalyzed",
+        reasons: [
+          {
+            reason: "missing_framework_context",
+            objects: [{ path: "netbox/dcim/forms.py" }],
+          },
+        ],
+      },
     ],
     summary: {
       files_changed: 32,
@@ -215,8 +232,8 @@ test("buildWorkbenchVerdict and summarizeCoverageGaps explain uncovered scope on
       deletions: 45,
       domains: [],
       unanalyzed: [
-        { path: "netbox/dcim/tests/test_api.py", reason: "missing_framework_context" },
-        { path: "netbox/circuits/tests/test_api.py", reason: "missing_framework_context" },
+        { path: "netbox/dcim/forms.py", reason: "missing_framework_context" },
+        { path: "netbox/ipam/forms.py", reason: "missing_framework_context" },
         { path: "netbox/dcim/views.py", reason: "unsupported_structure_details" },
       ],
     },
@@ -242,22 +259,31 @@ test("buildWorkbenchVerdict and summarizeCoverageGaps explain uncovered scope on
   const verdict = buildWorkbenchVerdict(report, [], catalogMap);
   assert.equal(verdict.firstTarget, null);
   assert.equal(verdict.primaryCtaLabel, "查看变更代码");
-  assert.match(verdict.rationale, /3 条无法分析/);
+  assert.match(verdict.rationale, /3 条记为无法分析/);
+  assert.match(verdict.rationale, /2 条因本次变更未涉及/);
+  assert.match(verdict.rationale, /1 条触及静态分析边界/);
   assert.match(verdict.nextStepSummary, /32 个变更文件/);
 
   const coverage = summarizeCoverageGaps(report, 36);
   assert.equal(coverage.hitCount, 0);
   assert.equal(coverage.notFoundCount, 2);
   assert.equal(coverage.unanalyzedCount, 3);
+  assert.equal(coverage.unanalyzedNotApplicableCount, 2);
+  assert.equal(coverage.unanalyzedBoundaryCount, 1);
+  assert.equal(coverage.hasParseDegradation, false);
   assert.equal(coverage.disabledCount, 31);
   assert.equal(coverage.gapFileCount, 3);
   assert.equal(coverage.reasonBuckets[0].reason, "missing_framework_context");
+  assert.equal(coverage.reasonBuckets[0].category, "framework");
+  assert.ok(coverage.reasonBuckets[0].description.length > 0);
   assert.equal(coverage.reasonBuckets[0].itemCount, 2);
   assert.deepEqual(coverage.reasonBuckets[0].paths, [
-    "netbox/dcim/tests/test_api.py",
-    "netbox/circuits/tests/test_api.py",
+    "netbox/dcim/forms.py",
+    "netbox/ipam/forms.py",
   ]);
   assert.match(coverage.boundaryNote, /Unanalyzed/);
+  assert.match(coverage.boundaryNote, /2 条因本次变更未涉及/);
+  assert.match(coverage.boundaryNote, /1 条触及静态分析边界/);
 });
 
 test("buildTypicalCaseGuides resolves preferred 4 showcase PRs and supports fallback", () => {

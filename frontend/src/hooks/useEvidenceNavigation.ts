@@ -73,20 +73,36 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
       }
 
       window.requestAnimationFrame(() => {
+        const scrollWithinCodePane = (target: Element, block: "center" | "start") => {
+          const container = target.closest<HTMLElement>("[data-code-scroll-container='true']");
+          if (!container) {
+            target.scrollIntoView({ behavior: "smooth", block });
+            return;
+          }
+          const targetRect = target.getBoundingClientRect();
+          const containerRect = container.getBoundingClientRect();
+          const relativeTop = container.scrollTop + (targetRect.top - containerRect.top);
+          const nextTop =
+            block === "center"
+              ? relativeTop - container.clientHeight / 2 + targetRect.height / 2
+              : relativeTop - 4;
+          container.scrollTo({ top: Math.max(0, nextTop), behavior: "smooth" });
+        };
+
         const targetLine = (evidence.lines ?? [])[0];
         if (targetLine != null) {
           const card = document.getElementById(`diff-file-${encodeURIComponent(targetPath)}`);
           const row = card?.querySelector(`[data-diff-new-line="${targetLine}"]`)
             ?? card?.querySelector(`[data-diff-old-line="${targetLine}"]`);
           if (row) {
-            row.scrollIntoView({ behavior: "smooth", block: "center" });
+            scrollWithinCodePane(row, "center");
             return;
           }
         }
         const card = document.getElementById(`diff-file-${encodeURIComponent(targetPath)}`);
         if (!card) showNotice("文件当前不可见，请检查文件筛选条件。");
         else if (targetLine != null) showNotice("差异中没有对应行，已定位到文件。");
-        card?.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (card) scrollWithinCodePane(card, "start");
       });
     },
     [report, jumpableEvidence, onCloseRuleDrawer, showNotice],

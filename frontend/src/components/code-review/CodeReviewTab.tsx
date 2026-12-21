@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, MessageSquareCode, ShieldAlert } from "lucide-react";
 import { buildFileTree } from "@/lib/file-tree";
 import { ruleLabel } from "@/lib/formatters";
@@ -37,6 +37,7 @@ export function CodeReviewTab({
   const [showInlineComments, setShowInlineComments] = useState(true);
   const [collapsedFiles, setCollapsedFiles] = useState<Record<string, boolean>>({});
   const [viewedFiles, setViewedFiles] = useState<Record<string, boolean>>({});
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Map every file path to its matched (finding, evidence) pairs
   const findingsByFile = useMemo(() => {
@@ -107,7 +108,16 @@ export function CodeReviewTab({
     if (viewMode === "stream") {
       window.setTimeout(() => {
         const target = document.getElementById(`diff-file-${encodeURIComponent(path)}`);
-        target?.scrollIntoView({ behavior: "smooth", block: "start" });
+        const container = scrollContainerRef.current;
+        if (target && container) {
+          const nextTop =
+            container.scrollTop +
+            (target.getBoundingClientRect().top - container.getBoundingClientRect().top) -
+            4;
+          container.scrollTo({ top: Math.max(0, nextTop), behavior: "smooth" });
+        } else {
+          target?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       }, 30);
     }
   };
@@ -118,7 +128,7 @@ export function CodeReviewTab({
       : filteredFiles;
 
   return (
-    <div className="flex items-start gap-4">
+    <div className="flex flex-col gap-4 lg:h-[calc(100vh-216px)] lg:min-h-[500px] lg:flex-row lg:items-stretch">
       <FileTreePanel
         treeNodes={treeNodes}
         filteredCount={filteredFiles.length}
@@ -133,9 +143,12 @@ export function CodeReviewTab({
         onSelectFile={selectAndScroll}
       />
 
-      <section className="min-w-0 flex-1 space-y-3" aria-label="代码差异与行内风险审查">
-        {/* Top Review Toolbar + Finding Stepper */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#d0d7de] bg-white px-3.5 py-2.5 text-xs">
+      <section
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
+        aria-label="代码差异与行内风险审查"
+      >
+        {/* Top Review Toolbar + Finding Stepper (pinned above independent code scroll area) */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-[#d0d7de] bg-white px-3.5 py-2.5 text-xs">
           {/* Finding Stepper (1 / N) */}
           {jumpableEvidence.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -245,34 +258,40 @@ export function CodeReviewTab({
           </div>
         </div>
 
-        {/* File Diff Cards */}
-        {filesToRender.length > 0 ? (
-          filesToRender.map((file, idx) => {
-            const filePath = file.path ?? file.new_path ?? file.old_path ?? `file-${idx}`;
-            return (
-              <DiffFileCard
-                key={filePath}
-                file={file}
-                fileFindings={findingsByFile.get(filePath) ?? []}
-                catalogMap={catalogMap}
-                collapsed={Boolean(collapsedFiles[filePath])}
-                viewed={Boolean(viewedFiles[filePath])}
-                focusLines={focusLines}
-                isSelectedFile={selectedPath === filePath}
-                showInlineComments={showInlineComments}
-                onToggleCollapse={() =>
-                  setCollapsedFiles((prev) => ({ ...prev, [filePath]: !prev[filePath] }))
-                }
-                onToggleViewed={() => toggleViewed(filePath)}
-                onOpenRuleCard={onOpenRuleCard}
-              />
-            );
-          })
-        ) : (
-          <div className="rounded-lg border border-[#d0d7de] bg-white p-10 text-center text-xs text-[#59636e]">
-            没有符合当前过滤条件的变更文件。
-          </div>
-        )}
+        {/* Independent Scrollable Code Diff Pane */}
+        <div
+          ref={scrollContainerRef}
+          data-code-scroll-container="true"
+          className="min-h-0 max-h-[70vh] flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1 lg:max-h-none"
+        >
+          {filesToRender.length > 0 ? (
+            filesToRender.map((file, idx) => {
+              const filePath = file.path ?? file.new_path ?? file.old_path ?? `file-${idx}`;
+              return (
+                <DiffFileCard
+                  key={filePath}
+                  file={file}
+                  fileFindings={findingsByFile.get(filePath) ?? []}
+                  catalogMap={catalogMap}
+                  collapsed={Boolean(collapsedFiles[filePath])}
+                  viewed={Boolean(viewedFiles[filePath])}
+                  focusLines={focusLines}
+                  isSelectedFile={selectedPath === filePath}
+                  showInlineComments={showInlineComments}
+                  onToggleCollapse={() =>
+                    setCollapsedFiles((prev) => ({ ...prev, [filePath]: !prev[filePath] }))
+                  }
+                  onToggleViewed={() => toggleViewed(filePath)}
+                  onOpenRuleCard={onOpenRuleCard}
+                />
+              );
+            })
+          ) : (
+            <div className="rounded-lg border border-[#d0d7de] bg-white p-10 text-center text-xs text-[#59636e]">
+              没有符合当前过滤条件的变更文件。
+            </div>
+          )}
+        </div>
       </section>
     </div>
   );

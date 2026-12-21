@@ -107,7 +107,7 @@ export function FileTreePanel({
     });
 
   return (
-    <aside className="sticky top-[106px] flex max-h-[calc(100vh-120px)] w-[272px] shrink-0 flex-col overflow-hidden rounded-lg border border-[#d0d7de] bg-white">
+    <aside className="flex max-h-[280px] w-full shrink-0 flex-col overflow-hidden rounded-lg border border-[#d0d7de] bg-white lg:h-full lg:max-h-none lg:w-[272px]">
       <div className="flex items-center justify-between border-b border-[#d0d7de] bg-[#f6f8fa] px-3 py-2.5">
         <strong className="text-xs font-semibold text-[#1f2328]">变更文件树</strong>
         <small className="text-[11px] text-[#59636e]">

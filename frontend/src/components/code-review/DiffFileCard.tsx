@@ -84,10 +84,10 @@ export function DiffFileCard({
   return (
     <article
       id={`diff-file-${encodeURIComponent(filePath)}`}
-      className="scroll-mt-[100px] overflow-clip rounded-lg border border-[#d0d7de] bg-white"
+      className="scroll-mt-2 overflow-clip rounded-lg border border-[#d0d7de] bg-white"
     >
       {/* Sticky File Header */}
-      <header className="sticky top-[92px] z-10 flex flex-wrap items-center justify-between gap-2 border-b border-[#d0d7de] bg-[#f6f8fa] px-3 py-2 text-xs">
+      <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-[#d0d7de] bg-[#f6f8fa] px-3 py-2 text-xs">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <button
             type="button"

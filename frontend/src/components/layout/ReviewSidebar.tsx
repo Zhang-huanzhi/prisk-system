@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { ArrowUpRight, Info, ShieldAlert, SlidersHorizontal } from "lucide-react";
 import { groupFindingsByRuleAndFile } from "@/lib/evidence-groups";
-import { outcomesRecorded, ruleDomain, ruleLabel } from "@/lib/formatters";
+import { classifyUnanalyzedOutcome, outcomesRecorded, ruleDomain, ruleLabel } from "@/lib/formatters";
 import type { Evidence, Report, RuleCatalogItem } from "@/types/audit";
 import { DomainIcon } from "@/components/shared/Badges";
 import { TermHint } from "@/components/shared/TermHint";
@@ -34,7 +34,11 @@ export function ReviewSidebar({
   const totalRules = catalog.length || 36;
   const hitCount = outcomes.filter((o) => o.state === "Hit").length;
   const notFoundCount = outcomes.filter((o) => o.state === "NotFound").length;
-  const unanalyzedCount = outcomes.filter((o) => o.state === "Unanalyzed").length;
+  const unanalyzedOutcomes = outcomes.filter((o) => o.state === "Unanalyzed");
+  const unanalyzedBoundaryCount = unanalyzedOutcomes.filter(
+    (o) => classifyUnanalyzedOutcome(o) === "boundary",
+  ).length;
+  const unanalyzedNotApplicableCount = unanalyzedOutcomes.length - unanalyzedBoundaryCount;
   const disabledCount = recorded ? Math.max(0, totalRules - outcomes.length) : 0;
 
   const groupedRules = useMemo(
@@ -115,17 +119,24 @@ export function ReviewSidebar({
               title={`未发现 (NotFound) ${notFoundCount}`}
             />
           )}
-          {unanalyzedCount > 0 && (
+          {unanalyzedBoundaryCount > 0 && (
             <div
-              style={{ width: `${(unanalyzedCount / totalRules) * 100}%` }}
-              className="bg-[#bf8700]"
-              title={`无法分析 (Unanalyzed) ${unanalyzedCount}（不代表安全通过）`}
+              style={{ width: `${(unanalyzedBoundaryCount / totalRules) * 100}%` }}
+              className="bg-[#d4a72c]"
+              title={`无法分析 · 静态分析边界 (Unanalyzed) ${unanalyzedBoundaryCount}（需人工确认）`}
+            />
+          )}
+          {unanalyzedNotApplicableCount > 0 && (
+            <div
+              style={{ width: `${(unanalyzedNotApplicableCount / totalRules) * 100}%` }}
+              className="bg-[#8c959f]"
+              title={`无法分析 · 本次未涉及 (Unanalyzed) ${unanalyzedNotApplicableCount}（未修改对应模块/语法）`}
             />
           )}
           {disabledCount > 0 && (
             <div
               style={{ width: `${(disabledCount / totalRules) * 100}%` }}
-              className="bg-[#afb8c1]"
+              className="bg-[#d0d7de]"
               title={`未启用 ${disabledCount}`}
             />
           )}
@@ -152,22 +163,33 @@ export function ReviewSidebar({
           </button>
           <button
             type="button"
-            onClick={() => onOpenRulesTab("Unanalyzed")}
+            onClick={() => onOpenRulesTab("Unanalyzed:boundary")}
             className="flex items-center gap-1.5 rounded px-1 py-0.5 text-left hover:bg-white"
-            title="无法分析（Unanalyzed）：点击查看未覆盖原因，不代表安全通过"
+            title="无法分析 · 静态分析边界：点击查看受框架/语法边界影响的规则"
           >
-            <span className="h-2 w-2 rounded-full bg-[#bf8700]" /> 无法分析{" "}
-            <strong className="text-[#1f2328]">{unanalyzedCount}</strong>
+            <span className="h-2 w-2 rounded-full bg-[#d4a72c]" /> 静态边界{" "}
+            <strong className="text-[#1f2328]">{unanalyzedBoundaryCount}</strong>
           </button>
           <button
             type="button"
-            onClick={() => onOpenRulesTab("disabled")}
+            onClick={() => onOpenRulesTab("Unanalyzed:not_applicable")}
             className="flex items-center gap-1.5 rounded px-1 py-0.5 text-left hover:bg-white"
-            title="点击筛选当前策略未启用的规则"
+            title="无法分析 · 本次未涉及：点击查看本次 PR 未改动对应对象的规则"
           >
-            <span className="h-2 w-2 rounded-full bg-[#afb8c1]" /> 未启用{" "}
-            <strong className="text-[#1f2328]">{disabledCount}</strong>
+            <span className="h-2 w-2 rounded-full bg-[#8c959f]" /> 未涉及{" "}
+            <strong className="text-[#1f2328]">{unanalyzedNotApplicableCount}</strong>
           </button>
+          {disabledCount > 0 && (
+            <button
+              type="button"
+              onClick={() => onOpenRulesTab("disabled")}
+              className="col-span-2 flex items-center gap-1.5 rounded px-1 py-0.5 text-left hover:bg-white"
+              title="点击筛选当前策略未启用的规则"
+            >
+              <span className="h-2 w-2 rounded-full bg-[#d0d7de]" /> 未启用{" "}
+              <strong className="text-[#1f2328]">{disabledCount}</strong>
+            </button>
+          )}
         </div>
       </div>
 

@@ -34,7 +34,7 @@ class SampleBundleServiceTests(unittest.TestCase):
         self.assertEqual(len(dataset["rules"]), 36)
         self.assertEqual(dataset["counts"]["records"], 36)
         self.assertEqual(dataset["counts"]["analyzable"], 36)
-        self.assertEqual(dataset["counts"]["levels"], {"high": 9, "medium": 12, "low": 15})
+        self.assertEqual(dataset["counts"]["levels"], {"high": 9, "medium": 13, "low": 14})
         self.assertEqual(dataset["counts"]["gatekeeper_lift_prs"], 9)
         self.assertEqual(
             dataset["counts"]["repos"],
@@ -55,11 +55,24 @@ class SampleBundleServiceTests(unittest.TestCase):
         self.assertTrue(any(f["hunks"] for f in report["files"]))
         self.assertTrue(report["score_basis"]["gatekeeper_lift"])
         self.assertIsNotNone(report["summary"].get("framework_resolution"))
+        self.assertLessEqual(len(report["summary"].get("unanalyzed") or []), 5)
+        self.assertFalse(
+            any(
+                g.get("reason") in {"unsupported_structure_details", "path_classification_unavailable"}
+                for g in (report["summary"].get("unanalyzed") or [])
+            )
+        )
 
         # Verify zero-config cross-file resolution telemetry is embedded for NetBox #5992
         nb_report = self.data.analyze(5992)
         self.assertEqual(nb_report["repo"], "netbox-community/netbox")
         self.assertGreaterEqual(nb_report["summary"]["framework_resolution"]["auto_resolved"], 100)
+        self.assertFalse(
+            any(
+                "tests/test_api.py" in str(g.get("path") or "")
+                for g in (nb_report["summary"].get("unanalyzed") or [])
+            )
+        )
 
     def test_tier2_preset_switch_and_toggling_rule_work_live(self) -> None:
         bal = self.data.analyze(4188)
