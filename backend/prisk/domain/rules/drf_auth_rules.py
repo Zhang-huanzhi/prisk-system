@@ -10,13 +10,13 @@ from ..ast.framework_bases import (
     NATIVE_SERIALIZER_BASES,
     classify_class_framework_bases,
 )
-from ..diff.path_classifier import classify_collaboration_path
 from .base import (
     REASON_DETAILS as _REASON_DETAILS,
     REASON_FRAMEWORK as _REASON_FRAMEWORK,
     base_evidence as _base_evidence,
     expr_last_segment as _expr_last_segment,
     has_changed_lines as _changed,
+    is_test_file as _is_test_file,
     last_segment as _last_segment,
     make_finding as _finding,
     nodes_by_side as _nodes,
@@ -41,10 +41,6 @@ _INHERENTLY_READ_ONLY_SERIALIZER_FIELDS: frozenset[str] = frozenset({
     "SerializerMethodField",
     "HiddenField",
 })
-
-
-def _is_test_file(file_item: dict[str, Any], path: str) -> bool:
-    return file_item.get("role") == "test" or classify_collaboration_path(path) == "test"
 
 
 def extract_action_keyword_expr(
@@ -333,6 +329,8 @@ def _collect_serializer_readonly_relaxed(
     if SERIALIZER_READONLY_RELAXED_ID not in enabled:
         return [], [], {}
     path = _path(file_item)
+    if _is_test_file(file_item, path):
+        return [], [], {"examined": 0, "gaps": []}
     findings: list[dict[str, Any]] = []
     gaps: list[dict[str, str]] = []
     examined = 0

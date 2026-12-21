@@ -18,6 +18,7 @@ from .base import (
     decorator_name as _decorator_name,
     expr_last_segment as _expr_last_segment,
     has_changed_lines as _changed,
+    is_test_file as _is_test_file,
     last_segment as _last_segment,
     make_finding as _finding,
     nodes_by_side as _nodes,
@@ -91,6 +92,8 @@ def _collect_viewset(file_item: dict[str, Any], enabled: set[str]) -> tuple[list
     if VIEWSET_RULE_ID not in enabled:
         return [], [], {}
     path = _path(file_item)
+    if _is_test_file(file_item, path):
+        return [], [], {"examined": 0, "gaps": []}
     findings: list[dict[str, Any]] = []
     gaps: list[dict[str, str]] = []
     examined = 0
@@ -283,6 +286,8 @@ def _collect_param_added(file_item: dict[str, Any], enabled: set[str]) -> tuple[
     if PARAM_ADDED_ID not in enabled:
         return [], [], {}
     path = _path(file_item)
+    if _is_test_file(file_item, path):
+        return [], [], {"examined": 0, "gaps": []}
     findings: list[dict[str, Any]] = []
     gaps: list[dict[str, str]] = []
     examined = 0
@@ -403,6 +408,8 @@ def _collect_param_removed(file_item: dict[str, Any], enabled: set[str]) -> tupl
     if PARAM_REMOVED_ID not in enabled:
         return [], [], {}
     path = _path(file_item)
+    if _is_test_file(file_item, path):
+        return [], [], {"examined": 0, "gaps": []}
     findings: list[dict[str, Any]] = []
     gaps: list[dict[str, str]] = []
     examined = 0

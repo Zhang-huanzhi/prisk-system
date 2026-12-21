@@ -7,6 +7,8 @@ import re
 import textwrap
 from typing import Any, Callable
 
+from ..diff.path_classifier import classify_collaboration_path
+
 
 TERMINAL_HIT = "Hit"
 TERMINAL_NOT_FOUND = "NotFound"
@@ -30,6 +32,10 @@ def is_migrations_path(path: str) -> bool:
     return bool(MIGRATIONS_RE.search(path.replace("\\", "/")))
 
 
+def is_test_file(file_item: dict[str, Any], path: str) -> bool:
+    return file_item.get("role") == "test" or classify_collaboration_path(path) == "test"
+
+
 def last_segment(text: str | None) -> str | None:
     if not isinstance(text, str) or not text.strip():
         return None
@@ -38,6 +44,25 @@ def last_segment(text: str | None) -> str | None:
         cleaned = cleaned.split("(", 1)[0].strip()
     segment = cleaned.rsplit(".", 1)[-1].strip()
     return segment if IDENTIFIER_RE.fullmatch(segment) else None
+
+
+def callee_last_segment(text: str | None) -> str | None:
+    """Extract the trailing identifier of a call target expression (e.g. '\"...\".format' -> 'format')."""
+    if not isinstance(text, str) or not text.strip():
+        return None
+    cleaned = text.strip()
+    if IDENTIFIER_RE.fullmatch(cleaned):
+        return cleaned
+    expr = parse_expr(cleaned)
+    if expr is not None:
+        seg = expr_last_segment(expr)
+        if seg and IDENTIFIER_RE.fullmatch(seg):
+            return seg
+        return None
+    if "(" not in cleaned and ")" not in cleaned:
+        tail = cleaned.rsplit(".", 1)[-1].strip()
+        return tail if IDENTIFIER_RE.fullmatch(tail) else None
+    return None
 
 
 def decorator_name(expression: str | None) -> str | None:

@@ -55,7 +55,29 @@ class PathClassTests(unittest.TestCase):
         self.assertEqual(classify_collaboration_path("netbox/dcim/migrations/0001_initial.py"), "non_production")
         self.assertEqual(classify_collaboration_path("netbox/netbox/settings.py"), "non_production")
         self.assertEqual(classify_collaboration_path("backend/prisk/generated/client.py"), "non_production")
+        self.assertEqual(classify_collaboration_path("dojo/templates/dojo/view.html"), "non_production")
+        self.assertEqual(classify_collaboration_path("dojo/fixtures/sample_data.json"), "non_production")
+        self.assertEqual(classify_collaboration_path("InvenTree/locale/de/LC_MESSAGES/django.po"), "non_production")
+        self.assertEqual(classify_collaboration_path(".github/ISSUE_TEMPLATE/feature.yaml"), "non_production")
+        self.assertEqual(classify_collaboration_path("static/css/app.scss"), "non_production")
+        self.assertEqual(classify_collaboration_path("scripts/run.sh"), "non_production")
+        self.assertEqual(classify_collaboration_path("NOTICE"), "non_production")
         self.assertEqual(classify_collaboration_path("pyproject.toml"), "unknown")
+        self.assertEqual(classify_collaboration_path("scripts/deploy"), "unknown")
+
+    def test_template_and_fixture_resources_do_not_blind_workflow_rule(self) -> None:
+        with_tests = evaluate_rules(_record([
+            _file("dojo/models.py", additions=5, deletions=1),
+            _file("dojo/templates/dojo/view.html", additions=3, deletions=0),
+            _file("dojo/fixtures/sample.json", additions=2, deletions=0),
+            _file("dojo/unittests/test_models.py", additions=4, deletions=0),
+        ]))
+        self.assertEqual(_collaboration(with_tests), [])
+        self.assertEqual(with_tests["summary"]["unanalyzed"], [])
+        wf_outcome = next(
+            item for item in with_tests["rule_outcomes"] if item["rule_id"] == COLLABORATION_RULE_ID
+        )
+        self.assertEqual(wf_outcome["state"], "NotFound")
 
 
 class TestCollaborationRuleTests(unittest.TestCase):

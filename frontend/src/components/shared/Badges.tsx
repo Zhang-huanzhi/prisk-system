@@ -52,14 +52,24 @@ export function SeverityPill({ severity }: { severity: string }) {
   );
 }
 
-export function OutcomePill({ stateKey, label }: { stateKey: string; label: string }) {
+export function OutcomePill({
+  stateKey,
+  label,
+  variant,
+}: {
+  stateKey: string;
+  label: string;
+  variant?: "boundary" | "not_applicable";
+}) {
   const tone =
     stateKey === "Hit"
       ? "bg-[#ffebe9] text-[#cf222e] border-[#ff8182]"
       : stateKey === "NotFound"
         ? "bg-[#dafbe1] text-[#1a7f37] border-[#4ac26b]"
         : stateKey === "Unanalyzed"
-          ? "bg-[#fff8c5] text-[#9a6700] border-[#d4a72c]"
+          ? variant === "not_applicable"
+            ? "bg-[#f6f8fa] text-[#526478] border-[#d0d7de]"
+            : "bg-[#fff8c5]/80 text-[#7d5500] border-[#d4a72c]/70"
           : "bg-[#f6f8fa] text-[#59636e] border-[#d0d7de]";
   const tip =
     stateKey === "Hit"
@@ -67,7 +77,9 @@ export function OutcomePill({ stateKey, label }: { stateKey: string; label: stri
       : stateKey === "NotFound"
         ? "未发现（NotFound）：在适用上下文内完整执行且未发现风险特征，不构成全局安全证明"
         : stateKey === "Unanalyzed"
-          ? "无法分析（Unanalyzed）：缺少框架上下文、路径不适用或解析降级而跳过，不代表通过或代码安全"
+          ? variant === "not_applicable"
+            ? "无法分析 · 未涉及（Unanalyzed）：本次变更未涉及该规则检查的模块或语法对象，不生成线索也不视作安全证明"
+            : "无法分析 · 静态边界（Unanalyzed）：触及第三方基类、动态表达式或解析降级等静态分析边界而保守跳过，需人工确认"
           : stateKey === "disabled"
             ? "未启用：当前审查策略未启用该规则"
             : undefined;

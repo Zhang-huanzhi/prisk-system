@@ -16,8 +16,66 @@ _EXCLUDED_SEGMENTS = frozenset({
     "configs",
     "configuration",
     "settings",
+    "template",
+    "templates",
+    "locale",
+    "locales",
+    "fixture",
+    "fixtures",
+    ".github",
 })
-_DOC_SUFFIXES = (".md", ".rst")
+_NON_PRODUCTION_FILENAMES = frozenset({
+    "license",
+    "notice",
+    "readme",
+    "changelog",
+    "authors",
+    "contributing",
+    ".gitignore",
+    ".dockerignore",
+    ".editorconfig",
+})
+_NON_PRODUCTION_SUFFIXES = (
+    ".md",
+    ".rst",
+    ".html",
+    ".htm",
+    ".tpl",
+    ".jinja",
+    ".jinja2",
+    ".css",
+    ".scss",
+    ".sass",
+    ".less",
+    ".map",
+    ".json",
+    ".yaml",
+    ".yml",
+    ".xml",
+    ".csv",
+    ".txt",
+    ".po",
+    ".mo",
+    ".pot",
+    ".svg",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".ico",
+    ".webp",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".eot",
+    ".sh",
+    ".bash",
+    ".service",
+    ".timer",
+    ".conf",
+    ".ini",
+    ".cfg",
+)
 _PRODUCTION_SUFFIXES = (".py", ".pyi", ".js", ".jsx", ".ts", ".tsx")
 
 
@@ -74,11 +132,11 @@ def classify_collaboration_path(path: str | None) -> str:
     directories = lowered[:-1]
     if any(part in _EXCLUDED_SEGMENTS or part.endswith("_migrations") for part in directories):
         return "non_production"
-    if filename in _EXCLUDED_SEGMENTS:
+    if filename in _EXCLUDED_SEGMENTS or filename in _NON_PRODUCTION_FILENAMES:
         return "non_production"
     if filename == "settings.py" or (filename.startswith("configuration") and filename.endswith(".py")):
         return "non_production"
-    if filename.endswith(_DOC_SUFFIXES):
+    if filename.endswith(_NON_PRODUCTION_SUFFIXES):
         return "non_production"
     if filename.endswith(_PRODUCTION_SUFFIXES):
         return "production"

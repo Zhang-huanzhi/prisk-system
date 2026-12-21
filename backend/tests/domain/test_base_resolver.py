@@ -303,6 +303,33 @@ class ChildHelper(PlainHelper):
         self.assertEqual(classes["ExternalVS"]["unlisted_last_segments"], ["CustomExternalViewSet"])
         self.assertEqual(classes["ExternalVS"]["resolved_bases"][0]["status"], "unlisted")
 
+    def test_common_django_ecosystem_non_target_bases_resolve_as_non_framework(self) -> None:
+        files = {
+            "app/filters.py": (
+                "import django_filters\n"
+                "class BaseAppFilter(django_filters.FilterSet): pass\n"
+                "class EndpointFilter(BaseAppFilter): pass\n"
+            ),
+            "app/tables.py": (
+                "import django_tables2 as tables\n"
+                "from import_export import resources\n"
+                "from django_test_migrations.contrib.unittest_case import MigratorTestCase\n"
+                "from drf_yasg.inspectors import SwaggerAutoSchema\n\n"
+                "class DeviceTable(tables.Table): pass\n"
+                "class DeviceResource(resources.ModelResource): pass\n"
+                "class MigrationCheckTest(MigratorTestCase): pass\n"
+                "class CustomSchema(SwaggerAutoSchema): pass\n"
+            ),
+        }
+        filter_classes, _ = _parse_and_resolve(files, "app/filters.py")
+        self.assertEqual(filter_classes["EndpointFilter"]["unlisted_last_segments"], [])
+        self.assertEqual(filter_classes["EndpointFilter"]["resolved_bases"][0]["status"], "non_framework")
+
+        table_classes, _ = _parse_and_resolve(files, "app/tables.py")
+        for cls_name in ("DeviceTable", "DeviceResource", "MigrationCheckTest", "CustomSchema"):
+            self.assertEqual(table_classes[cls_name]["unlisted_last_segments"], [], cls_name)
+            self.assertEqual(table_classes[cls_name]["resolved_bases"][0]["status"], "non_framework", cls_name)
+
 
 if __name__ == "__main__":
     unittest.main()

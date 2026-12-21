@@ -16,7 +16,7 @@
 | **APIView 基类** (`NATIVE_API_VIEW_BASES`) | `APIView` | 作为已知原生基类记录，不触发 ViewSet 或 `get_queryset` 规则 |
 | **Django Model 族** (`NATIVE_MODEL_BASES`) | `Model`、`AbstractBaseUser`、`AbstractUser` | `data.django_field_rename_without_db_column`、`data.django_cascade_delete_introduced`、`data.django_unique_constraint_added` |
 | **非框架内建基类** (`NON_FRAMEWORK_BUILTIN_BASES`) | `object`、`ABC`、`Protocol`、`Generic`、`Enum`、`IntEnum`、`StrEnum`、`Flag`、`IntFlag`、`NamedTuple`、`TypedDict`、`Exception`、`BaseException` 等 | 静态确认为非框架类，不产生 `missing_framework_context` 误报缺口 |
-| **标准非目标生态基类** (`NON_TARGET_STANDARD_BASES`) | 标准 Django / DRF / unittest 非目标基类（如 `Migration`、`TestCase`、`APITestCase`、`Form`、`ModelForm`、`ModelAdmin`、`BaseCommand`、`AppConfig`、经典 HTML `View`、`Manager`、`QuerySet`、`TextChoices`、`BaseFilterBackend`、`BasePermission`、`BaseAuthentication`、`BasePagination` 等） | 当显式来源于标准生态模块或属于无歧义标准名时，静态确认为 `non_framework`（含其仓内子类），防止常规测试/表单/迁移类污染未解析列表与 `missing_framework_context` |
+| **标准非目标生态基类** (`NON_TARGET_STANDARD_BASES`) | 标准 Django / DRF / unittest 及通用 Django 生态非目标基类（如 `Migration`、`TestCase`、`APITestCase`、`Form`、`ModelForm`、`ModelAdmin`、`BaseCommand`、`AppConfig`、经典 HTML `View`、`Manager`、`QuerySet`、`TextChoices`、`BaseFilterBackend`、`BasePermission`、`BaseAuthentication`、`BasePagination`，以及 `django_filters.FilterSet`、`django_tables2.Table`、`import_export.ModelResource`、`django_test_migrations.MigratorTestCase`、`drf_yasg.SwaggerAutoSchema` 等） | 当显式来源于标准生态模块或属于无歧义标准名时，静态确认为 `non_framework`（含其仓内子类），防止常规测试/表单/过滤器/迁移类污染未解析列表与 `missing_framework_context` |
 
 ---
 

@@ -1565,11 +1565,9 @@ def _collect_mutable_default(
         param_defaults = details.get("parameter_defaults")
         node_id = str(node.get("node_id") or "")
 
-        if node.get("source_segment_truncated") and _batch_changed(node):
-            gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
-            continue
-
         if not isinstance(param_defaults, list):
+            if node.get("source_segment_truncated") and _batch_changed(node):
+                gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
             continue
 
         qname = str(node.get("qualified_name") or node.get("name") or "<lambda>")

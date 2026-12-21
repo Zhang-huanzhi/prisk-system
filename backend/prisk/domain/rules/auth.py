@@ -18,6 +18,7 @@ from .base import (
     base_evidence as _base_evidence,
     expr_last_segment as _expr_last_segment,
     has_changed_lines as _changed,
+    is_test_file as _is_test_file,
     last_segment as _last_segment,
     make_finding as _finding,
     nodes_by_side as _nodes,
@@ -60,6 +61,49 @@ _PERM_DECORATORS = frozenset({
 _OBJECTS_ALL_TRAILING = frozenset({
     "select_related", "prefetch_related", "order_by", "only", "defer", "distinct", "using",
 })
+_NON_CSRF_STANDARD_DECORATORS = frozenset({
+    # Python builtins & stdlib decorators
+    "property",
+    "classmethod",
+    "staticmethod",
+    "abstractmethod",
+    "cached_property",
+    "dataclass",
+    "lru_cache",
+    "cache",
+    "contextmanager",
+    "asynccontextmanager",
+    "overload",
+    "override",
+    "final",
+    "total_ordering",
+    "setter",
+    "getter",
+    "deleter",
+    # Known Django / DRF non-csrf-exempt decorators
+    "login_required",
+    "staff_member_required",
+    "permission_required",
+    "user_passes_test",
+    "require_POST",
+    "require_GET",
+    "require_safe",
+    "require_http_methods",
+    "atomic",
+    "never_cache",
+    "sensitive_variables",
+    "sensitive_post_parameters",
+    "simple_tag",
+    "inclusion_tag",
+    "filter",
+    "api_view",
+    "action",
+    "permission_classes",
+    "authentication_classes",
+    "throttle_classes",
+    "renderer_classes",
+    "parser_classes",
+})
 
 
 def _csrf_closed_form(expression: str, *, truncated: bool) -> dict[str, Any]:
@@ -78,8 +122,11 @@ def _csrf_closed_form(expression: str, *, truncated: bool) -> dict[str, Any]:
             return {"status": "framework", "form": "alias"}
         return {"status": "unsupported"}
     if isinstance(tree, (ast.Name, ast.Attribute)):
-        if _expr_last_segment(tree) == "csrf_exempt":
+        seg = _expr_last_segment(tree)
+        if seg == "csrf_exempt":
             return {"status": "hit", "form": "csrf_exempt"}
+        if seg in _NON_CSRF_STANDARD_DECORATORS:
+            return {"status": "examined"}
         return {"status": "framework", "form": "alias"}
     if isinstance(tree, ast.Call) and _expr_last_segment(tree.func) == "method_decorator":
         candidates: list[ast.AST] = list(tree.args)
@@ -101,6 +148,8 @@ def _collect_csrf(file_item: dict[str, Any], enabled: set[str]) -> tuple[list, l
     if CSRF_RULE_ID not in enabled:
         return [], [], {}
     path = _path(file_item)
+    if _is_test_file(file_item, path):
+        return [], [], {"examined": 0, "gaps": []}
     findings: list[dict[str, Any]] = []
     gaps: list[dict[str, str]] = []
     examined = 0
@@ -533,6 +582,8 @@ def _collect_queryset_bypass(file_item: dict[str, Any], enabled: set[str]) -> tu
     if QUERYSET_BYPASS_ID not in enabled:
         return [], [], {}
     path = _path(file_item)
+    if _is_test_file(file_item, path):
+        return [], [], {"examined": 0, "gaps": []}
     findings: list[dict[str, Any]] = []
     gaps: list[dict[str, str]] = []
     examined = 0

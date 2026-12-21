@@ -11,9 +11,11 @@ from .base import (
     REASON_DETAILS as _REASON_DETAILS,
     REASON_FRAMEWORK as _REASON_FRAMEWORK,
     base_evidence as _base_evidence,
+    callee_last_segment as _callee_last_segment,
     expr_last_segment as _expr_last_segment,
     has_changed_lines as _changed,
     is_migrations_path as _migrations_path,
+    is_test_file as _is_test_file,
     last_segment as _last_segment,
     make_finding as _finding,
     nodes_by_side as _nodes,
@@ -103,7 +105,9 @@ def _collect_irreversible_migration(
         if not _changed(node):
             continue
         details = node.get("details") if isinstance(node.get("details"), dict) else {}
-        segment_name = _last_segment(details.get("direct_callee_name") or details.get("callee"))
+        segment_name = _callee_last_segment(
+            details.get("direct_callee_name") or details.get("attribute_callee_name") or details.get("callee")
+        )
         if segment_name not in {"RunPython", "RunSQL"}:
             continue
         node_id = str(node.get("node_id") or "")
@@ -198,7 +202,9 @@ def _collect_unique_constraint_added(
         if not _changed(node):
             continue
         details = node.get("details") if isinstance(node.get("details"), dict) else {}
-        segment_name = _last_segment(details.get("direct_callee_name") or details.get("callee"))
+        segment_name = _callee_last_segment(
+            details.get("direct_callee_name") or details.get("attribute_callee_name") or details.get("callee")
+        )
         node_id = str(node.get("node_id") or "")
 
         if segment_name in {"AddConstraint", "AlterUniqueTogether"}:
@@ -313,7 +319,7 @@ def _collect_unique_constraint_added(
             examined += 1
 
     # 2. Model file: existing model existing field adds unique=True
-    if not in_migrations:
+    if not in_migrations and not _is_test_file(file_item, path):
         base_classes = {
             str(node.get("qualified_name") or node.get("name") or ""): node
             for node in _nodes(file_item, side="base", kind="class")
@@ -413,6 +419,8 @@ def _collect_cascade_delete_introduced(
     in_migrations = _migrations_path(path)
 
     if not in_migrations:
+        if _is_test_file(file_item, path):
+            return findings, gaps, {"examined": examined, "gaps": gaps}
         base_classes = {
             str(node.get("qualified_name") or node.get("name") or ""): node
             for node in _nodes(file_item, side="base", kind="class")
@@ -496,7 +504,9 @@ def _collect_cascade_delete_introduced(
             if not _changed(node):
                 continue
             details = node.get("details") if isinstance(node.get("details"), dict) else {}
-            if _last_segment(details.get("direct_callee_name") or details.get("callee")) != "AlterField":
+            if _callee_last_segment(
+                details.get("direct_callee_name") or details.get("attribute_callee_name") or details.get("callee")
+            ) != "AlterField":
                 continue
             base_node = base_calls.get(str(node.get("match_key") or ""))
             if base_node is None:

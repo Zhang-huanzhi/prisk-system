@@ -175,7 +175,7 @@ export function IntroPage({ catalogMap, presets, dataset, datasetPreset, initial
               </div>
             )}
           </div>
-          <p className="mt-5 text-[13px] leading-relaxed text-[#526478]">本地分析只读，不切换分支。规则会区分命中（Hit）、未发现（NotFound）和无法分析（Unanalyzed）。信息不足的检查仍需人工确认。</p>
+          <p className="mt-5 text-[13px] leading-relaxed text-[#526478]">本地分析只读，不切换分支。规则按三态原则区分命中（Hit）、未发现（NotFound）和无法分析（Unanalyzed，含本次未涉及检查对象与静态分析边界），均不作为全局安全证明。</p>
         </section>
       </div>
     </main>
