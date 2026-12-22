@@ -242,22 +242,93 @@ test("buildWorkbenchVerdict and summarizeCoverageGaps explain uncovered scope on
   const verdict = buildWorkbenchVerdict(report, [], catalogMap);
   assert.equal(verdict.firstTarget, null);
   assert.equal(verdict.primaryCtaLabel, "查看变更代码");
-  assert.match(verdict.rationale, /3 条无法分析/);
+  assert.match(verdict.rationale, /3 条存在静态分析边界/);
   assert.match(verdict.nextStepSummary, /32 个变更文件/);
 
   const coverage = summarizeCoverageGaps(report, 36);
   assert.equal(coverage.hitCount, 0);
   assert.equal(coverage.notFoundCount, 2);
   assert.equal(coverage.unanalyzedCount, 3);
+  assert.equal(coverage.boundaryRuleCount, 3);
+  assert.equal(coverage.notInvolvedRuleCount, 0);
   assert.equal(coverage.disabledCount, 31);
   assert.equal(coverage.gapFileCount, 3);
   assert.equal(coverage.reasonBuckets[0].reason, "missing_framework_context");
+  assert.equal(coverage.reasonBuckets[0].category, "framework_boundary");
   assert.equal(coverage.reasonBuckets[0].itemCount, 2);
   assert.deepEqual(coverage.reasonBuckets[0].paths, [
     "netbox/dcim/tests/test_api.py",
     "netbox/circuits/tests/test_api.py",
   ]);
   assert.match(coverage.boundaryNote, /Unanalyzed/);
+});
+
+test("summarizeCoverageGaps stratifies not-involved rules from real static boundaries", () => {
+  const report = makeBaseReport({
+    score: 0,
+    risk_level: "low",
+    findings: [],
+    rule_outcomes: [
+      { rule_id: "r1", state: "NotFound" },
+      {
+        rule_id: "r2",
+        state: "Unanalyzed",
+        reasons: [{ reason: "context_not_established", objects: [] }],
+      },
+      {
+        rule_id: "r3",
+        state: "Unanalyzed",
+        reasons: [{ reason: "context_not_established", objects: [] }],
+      },
+      {
+        rule_id: "r4",
+        state: "Unanalyzed",
+        reasons: [{ reason: "missing_framework_context", objects: [{ path: "app/forms.py" }] }],
+      },
+    ],
+    summary: {
+      files_changed: 8,
+      business_files: 6,
+      test_files: 2,
+      additions: 50,
+      deletions: 10,
+      domains: [],
+      unanalyzed: [
+        { path: "scripts/deploy", reason: "path_classification_unavailable" },
+        { path: "app/forms.py", reason: "missing_framework_context" },
+      ],
+    },
+    score_basis: {
+      earned_points: 0,
+      maximum_points: 112,
+      saturation_anchor: 12,
+      matched_rule_ids: [],
+      gatekeeper_lift: false,
+      gatekeeper_finding_rule_ids: [],
+      gatekeeper_structural_rule_ids: [],
+      gatekeeper_structural_hits: [],
+      configuration: {
+        preset: "balanced",
+        enabled_rules: ["r1", "r2", "r3", "r4"],
+        rule_weights: {},
+        thresholds: { medium: 30, high: 65 },
+        rule_thresholds: {},
+      },
+    },
+  });
+
+  const verdict = buildWorkbenchVerdict(report, [], catalogMap);
+  assert.match(verdict.rationale, /2 条因本次变更未涉及对应模块而跳过/);
+  assert.match(verdict.rationale, /1 条存在静态分析边界/);
+  assert.match(verdict.nextStepSummary, /1 条存在静态边界/);
+
+  const coverage = summarizeCoverageGaps(report, 36);
+  assert.equal(coverage.notInvolvedRuleCount, 2);
+  assert.equal(coverage.boundaryRuleCount, 1);
+  assert.equal(coverage.reasonBuckets[0].reason, "missing_framework_context");
+  assert.equal(coverage.reasonBuckets[1].reason, "path_classification_unavailable");
+  assert.equal(coverage.reasonBuckets[1].category, "path_boundary");
+  assert.match(coverage.boundaryNote, /2 条因本次变更未涉及对应模块而正常跳过/);
 });
 
 test("buildTypicalCaseGuides resolves preferred 4 showcase PRs and supports fallback", () => {

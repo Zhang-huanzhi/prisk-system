@@ -62,6 +62,54 @@ _OBJECTS_ALL_TRAILING = frozenset({
 })
 
 
+_KNOWN_NON_CSRF_DECORATORS = frozenset({
+    # Python builtins & stdlib decorators
+    "property",
+    "classmethod",
+    "staticmethod",
+    "cached_property",
+    "abstractmethod",
+    "override",
+    "overload",
+    "dataclass",
+    "lru_cache",
+    "cache",
+    "contextmanager",
+    "asynccontextmanager",
+    "unique",
+    "total_ordering",
+    # Standard Django / test non-CSRF-exempt bare decorators
+    "login_required",
+    "staff_member_required",
+    "atomic",
+    "require_GET",
+    "require_POST",
+    "require_safe",
+    "never_cache",
+    "sensitive_post_parameters",
+    "sensitive_variables",
+    "fixture",
+})
+_KNOWN_NON_CSRF_ATTR_DECORATORS = frozenset({
+    ("register", "filter"),
+    ("register", "simple_tag"),
+    ("register", "inclusion_tag"),
+    ("transaction", "atomic"),
+    ("transaction", "non_atomic_requests"),
+    ("functools", "cached_property"),
+    ("functools", "lru_cache"),
+    ("functools", "cache"),
+    ("functools", "total_ordering"),
+    ("dataclasses", "dataclass"),
+    ("contextlib", "contextmanager"),
+    ("contextlib", "asynccontextmanager"),
+    ("abc", "abstractmethod"),
+    ("enum", "unique"),
+    ("typing", "override"),
+    ("typing", "overload"),
+})
+
+
 def _csrf_closed_form(expression: str, *, truncated: bool) -> dict[str, Any]:
     if truncated:
         return {"status": "unsupported"}
@@ -75,11 +123,27 @@ def _csrf_closed_form(expression: str, *, truncated: bool) -> dict[str, Any]:
     if tree is None:
         # alias-like: identifier that is not csrf_exempt
         if last and last != "csrf_exempt" and "(" not in segment:
+            if last in _KNOWN_NON_CSRF_DECORATORS:
+                return {"status": "examined"}
             return {"status": "framework", "form": "alias"}
         return {"status": "unsupported"}
-    if isinstance(tree, (ast.Name, ast.Attribute)):
-        if _expr_last_segment(tree) == "csrf_exempt":
+    if isinstance(tree, ast.Name):
+        if tree.id == "csrf_exempt":
             return {"status": "hit", "form": "csrf_exempt"}
+        if tree.id in _KNOWN_NON_CSRF_DECORATORS:
+            return {"status": "examined"}
+        return {"status": "framework", "form": "alias"}
+    if isinstance(tree, ast.Attribute):
+        attr = tree.attr
+        if attr == "csrf_exempt":
+            return {"status": "hit", "form": "csrf_exempt"}
+        receiver = _expr_last_segment(tree.value)
+        if (
+            attr in {"setter", "deleter", "getter"}
+            or attr in _KNOWN_NON_CSRF_DECORATORS
+            or (receiver, attr) in _KNOWN_NON_CSRF_ATTR_DECORATORS
+        ):
+            return {"status": "examined"}
         return {"status": "framework", "form": "alias"}
     if isinstance(tree, ast.Call) and _expr_last_segment(tree.func) == "method_decorator":
         candidates: list[ast.AST] = list(tree.args)

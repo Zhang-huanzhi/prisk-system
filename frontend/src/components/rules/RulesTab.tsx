@@ -73,16 +73,22 @@ export function RulesTab({
   };
 
   const recorded = outcomesRecorded(report);
-  const outcomes = recorded && report.rule_outcomes ? report.rule_outcomes : [];
   const outcomeSummary = recorded
-    ? `命中 ${outcomes.filter((o) => o.state === "Hit").length} · 未发现 ${outcomes.filter((o) => o.state === "NotFound").length} · 无法分析 ${outcomes.filter((o) => o.state === "Unanalyzed").length}`
+    ? `命中 ${coverageGaps.hitCount} · 未发现 ${coverageGaps.notFoundCount} · 无法分析 ${coverageGaps.unanalyzedCount}（未涉及 ${coverageGaps.notInvolvedRuleCount} / 静态边界 ${coverageGaps.boundaryRuleCount}）`
     : "评估状态未记录";
 
   const filteredCatalog = catalog.filter((rule) => {
     if (domainFilter !== "all" && rule.domain !== domainFilter) return false;
     if (gatekeeperOnly && !rule.gatekeeper) return false;
     if (stateFilter === "all") return true;
-    return catalogState(report, rule.rule_id).stateKey === stateFilter;
+    const st = catalogState(report, rule.rule_id);
+    if (stateFilter === "Unanalyzed:boundary") {
+      return st.stateKey === "Unanalyzed" && st.unanalyzedSubstate === "boundary";
+    }
+    if (stateFilter === "Unanalyzed:not_involved") {
+      return st.stateKey === "Unanalyzed" && st.unanalyzedSubstate === "not_involved";
+    }
+    return st.stateKey === stateFilter;
   });
 
   const isFileExpanded = (ruleId: string, fileGroup: FileEvidenceGroup, fileCount: number): boolean => {
@@ -157,42 +163,51 @@ export function RulesTab({
         </div>
 
         {coverageGaps.gapItemCount > 0 && (
-          <div className="border-b border-[#d4a72c]/70 bg-[#fff8c5]/70 text-xs text-[#6a4c00]">
+          <div className="border-b border-[#d8dee4] bg-[#fbfcfe] text-xs text-[#45576b]">
             <button
               type="button"
               onClick={() => setGapsExpanded((v) => !v)}
               aria-expanded={gapsExpanded}
-              className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-left transition hover:bg-[#fff8c5]"
+              className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-left transition hover:bg-[#f6f8fa]"
             >
               <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 <AlertCircle size={14} className="shrink-0 text-[#9a6700]" />
-                <strong className="font-semibold text-[#6a4c00]">
-                  {coverageGaps.gapItemCount} 项静态分析缺口（涉及 {coverageGaps.gapFileCount} 个文件，不视作代码安全通过）
+                <strong className="font-semibold text-[#1f2328]">
+                  本次静态分析边界（{coverageGaps.gapItemCount} 项 · 涉及 {coverageGaps.gapFileCount} 个文件，不视作安全通过）
                 </strong>
-                <span className="text-[#6a4c00]/90">
+                <span className="text-[#59636e]">
                   {coverageGaps.reasonBuckets.map((b) => `${b.label} ×${b.itemCount}`).join(" · ")}
                 </span>
               </span>
-              <span className="inline-flex shrink-0 items-center gap-1 font-medium text-[#9a6700]">
+              <span className="inline-flex shrink-0 items-center gap-1 font-medium text-[#0969da]">
                 {gapsExpanded ? "收起清单" : "展开按原因分组清单"}
                 {gapsExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
               </span>
             </button>
 
             {gapsExpanded && (
-              <div className="space-y-2.5 border-t border-[#d4a72c]/40 bg-white/85 px-4 py-3 text-[#1f2328]">
+              <div className="space-y-2.5 border-t border-[#d8dee4] bg-white px-4 py-3 text-[#1f2328]">
                 {coverageGaps.reasonBuckets.map((bucket) => {
                   const showAll = Boolean(expandedGapReasons[bucket.reason]);
                   const visiblePaths = showAll ? bucket.paths : bucket.paths.slice(0, 8);
+                  const isSoftPath = bucket.category === "path_boundary";
                   return (
                     <div
                       key={bucket.reason}
-                      className="rounded-md border border-[#e5d59c] bg-[#fffef5] p-2.5"
+                      className={`rounded-md border p-2.5 ${
+                        isSoftPath
+                          ? "border-[#d8dee4] bg-[#f6f8fa]/70"
+                          : "border-[#e5d59c] bg-[#fffef5]"
+                      }`}
                     >
-                      <div className="mb-1.5 flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#6a4c00]">
+                      <div className="mb-1 flex items-center justify-between gap-2">
+                        <span className={`font-semibold ${isSoftPath ? "text-[#1f2328]" : "text-[#6a4c00]"}`}>
                           {bucket.label}
-                          <span className="ml-1.5 rounded-full bg-[#fff3b0] px-1.5 py-0.5 font-mono text-[10.5px]">
+                          <span
+                            className={`ml-1.5 rounded-full px-1.5 py-0.5 font-mono text-[10.5px] ${
+                              isSoftPath ? "bg-[#eaeef2] text-[#45576b]" : "bg-[#fff3b0] text-[#6a4c00]"
+                            }`}
+                          >
                             {bucket.paths.length} 文件 / {bucket.itemCount} 项
                           </span>
                         </span>
@@ -211,11 +226,12 @@ export function RulesTab({
                           </button>
                         )}
                       </div>
+                      <p className="mt-0 mb-2 text-[11px] text-[#59636e]">{bucket.explanation}</p>
                       <div className="flex flex-wrap gap-1.5">
                         {visiblePaths.map((p) => (
                           <code
                             key={p}
-                            className="rounded border border-[#e5d59c]/80 bg-white px-2 py-0.5 font-mono text-[11px] text-[#45576b]"
+                            className="rounded border border-[#d8dee4] bg-white px-2 py-0.5 font-mono text-[11px] text-[#45576b]"
                           >
                             {p}
                           </code>
@@ -407,7 +423,9 @@ export function RulesTab({
               <option value="all">全部评估状态</option>
               <option value="Hit">命中 (Hit)</option>
               <option value="NotFound">未发现 (NotFound)</option>
-              <option value="Unanalyzed">无法分析 (Unanalyzed)</option>
+              <option value="Unanalyzed">无法分析 (全部 Unanalyzed)</option>
+              <option value="Unanalyzed:boundary">无法分析 · 存在静态边界</option>
+              <option value="Unanalyzed:not_involved">无法分析 · 未涉及目标对象</option>
               <option value="disabled">未启用</option>
             </select>
             <select
@@ -434,7 +452,7 @@ export function RulesTab({
             <strong className="text-[#1a7f37]">NotFound（未发现）</strong>：在适用上下文内完整扫描且未命中（非全局安全证明）。
           </div>
           <div>
-            <strong className="text-[#9a6700]">Unanalyzed（无法分析）</strong>：缺少框架上下文、路径不适用或解析降级而跳过，<strong>不视作通过</strong>。
+            <strong className="text-[#9a6700]">Unanalyzed（无法分析）</strong>：区分“本次未涉及目标对象（正常跳过）”与“静态分析边界（框架/动态语法/解析降级）”，均<strong>不视作通过</strong>。
           </div>
         </div>
 
@@ -464,7 +482,15 @@ export function RulesTab({
                         {rule.gatekeeper && <GatekeeperPill compact />}
                       </div>
                       <code className="block font-mono text-[11px] text-[#59636e]">{rule.rule_id}</code>
-                      {st.note && <small className="mt-0.5 block text-[11px] text-[#9a6700]">{st.note}</small>}
+                      {st.note && (
+                        <small
+                          className={`mt-0.5 block text-[11px] ${
+                            st.unanalyzedSubstate === "not_involved" ? "text-[#59636e]" : "text-[#9a6700]"
+                          }`}
+                        >
+                          {st.note}
+                        </small>
+                      )}
                     </td>
                     <td className="px-3 py-2.5 text-xs whitespace-nowrap text-[#59636e]">{rule.domain_label}</td>
                     <td className="px-3 py-2.5">

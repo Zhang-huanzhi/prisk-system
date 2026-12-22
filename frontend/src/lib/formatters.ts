@@ -27,17 +27,47 @@ export const OUTCOME_LABELS: Record<RuleOutcome["state"], string> = {
 };
 
 export const REASON_LABELS: Record<string, string> = {
-  path_classification_unavailable: "路径无法分类",
+  path_classification_unavailable: "非 Python 或未归类路径",
   diff_stats_unavailable: "差异统计不完整",
-  unsupported_structure_details: "结构细节不足",
+  unsupported_structure_details: "动态或复杂语法超出局部 AST 判定范围",
   syntax_error: "语法解析失败",
   head_parse_failed: "头版本解析失败",
   git_show_error: "源码无法读取",
-  missing_framework_context: "缺少框架或路径上下文",
-  context_not_established: "没有可完成判断的对象",
+  missing_framework_context: "存在未解析的框架/基类上下文",
+  context_not_established: "本次变更未涉及该规则目标对象",
   missing_file_change_channel: "没有文件变更通道",
   prior_stage_unavailable: "前置阶段不可用",
 };
+
+export type UnanalyzedCategory =
+  | "not_involved"
+  | "framework_boundary"
+  | "syntax_boundary"
+  | "path_boundary"
+  | "parse_degraded";
+
+export function classifyUnanalyzedReason(reason: string): UnanalyzedCategory {
+  if (reason === "context_not_established") return "not_involved";
+  if (reason === "missing_framework_context") return "framework_boundary";
+  if (reason === "unsupported_structure_details") return "syntax_boundary";
+  if (
+    reason === "path_classification_unavailable" ||
+    reason === "diff_stats_unavailable" ||
+    reason === "missing_file_change_channel"
+  ) {
+    return "path_boundary";
+  }
+  return "parse_degraded";
+}
+
+export function isNotInvolvedOutcome(outcome?: RuleOutcome | null): boolean {
+  if (!outcome || outcome.state !== "Unanalyzed") return false;
+  const reasons = outcome.reasons ?? [];
+  return (
+    reasons.length > 0 &&
+    reasons.every((item) => classifyUnanalyzedReason(item.reason) === "not_involved")
+  );
+}
 
 export function ruleDomain(ruleId: string): string {
   return ruleId.split(".", 1)[0];
@@ -134,14 +164,31 @@ export function outcomeNote(outcome: RuleOutcome): string {
 
 export function catalogState(report: Report, ruleId: string) {
   if (!outcomesRecorded(report)) {
-    return { stateKey: "unavailable" as const, label: "终态未记录", note: "无规则终态记录。" };
+    return {
+      stateKey: "unavailable" as const,
+      unanalyzedSubstate: null as "not_involved" | "boundary" | null,
+      label: "终态未记录",
+      note: "无规则终态记录。",
+    };
   }
   const outcome = outcomeFor(report, ruleId);
   if (!outcome) {
-    return { stateKey: "disabled" as const, label: "未启用", note: "" };
+    return {
+      stateKey: "disabled" as const,
+      unanalyzedSubstate: null as "not_involved" | "boundary" | null,
+      label: "未启用",
+      note: "",
+    };
   }
+  const unanalyzedSubstate =
+    outcome.state === "Unanalyzed"
+      ? isNotInvolvedOutcome(outcome)
+        ? ("not_involved" as const)
+        : ("boundary" as const)
+      : null;
   return {
     stateKey: outcome.state,
+    unanalyzedSubstate,
     label: OUTCOME_LABELS[outcome.state],
     note: outcomeNote(outcome),
   };
@@ -152,10 +199,18 @@ export function findingAbsenceCopy(report: Report): string {
     return "本次结果没有规则终态记录。无命中不能解释为未发现或代码安全。";
   }
   const outcomes = report.rule_outcomes ?? [];
-  const unanalyzed = outcomes.filter((item) => item.state === "Unanalyzed").length;
   const notFound = outcomes.filter((item) => item.state === "NotFound").length;
-  if (unanalyzed > 0) {
-    return `本次未命中风险规则。${notFound} 条规则在适用上下文中未发现特征，${unanalyzed} 条无法分析（不代表通过或代码安全）。`;
+  const unanalyzedList = outcomes.filter((item) => item.state === "Unanalyzed");
+  const notInvolved = unanalyzedList.filter((item) => isNotInvolvedOutcome(item)).length;
+  const boundary = unanalyzedList.length - notInvolved;
+  if (boundary > 0 && notInvolved > 0) {
+    return `本次未命中风险规则：${notFound} 条适用规则未发现风险特征，${notInvolved} 条因本次变更未涉及对应模块而跳过，另有 ${boundary} 条存在静态分析边界（均不构成安全证明）。`;
+  }
+  if (boundary > 0) {
+    return `本次未命中风险规则：${notFound} 条适用规则未发现风险特征，另有 ${boundary} 条存在静态分析边界（不代表通过或代码安全）。`;
+  }
+  if (notInvolved > 0) {
+    return `本次未命中风险规则：${notFound} 条适用规则未发现风险特征，其余 ${notInvolved} 条因本次变更未涉及对应模块或语法结构而跳过（静态检查不构成安全证明）。`;
   }
   return "已启用且上下文适用的规则均未发现风险特征（不构成安全证明）。";
 }

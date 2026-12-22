@@ -481,60 +481,61 @@ def _collect_non_null(file_item: dict[str, Any], enabled: set[str]) -> tuple[lis
     examined = 0
     in_migrations = _migrations_path(path)
 
-    # model field assignments
-    base_fields = {
-        str(node.get("qualified_name") or node.get("name")): node
-        for node in _nodes(file_item, side="base", kind="field")
-        if "." in str(node.get("qualified_name") or "")
-    }
-    for node in _nodes(file_item, side="head", kind="field"):
-        if not _changed(node):
-            continue
-        qname = str(node.get("qualified_name") or node.get("name") or "")
-        if "." not in qname:
-            continue
-        details = node.get("details") if isinstance(node.get("details"), dict) else {}
-        segment = _field_call_segment(node)
-        # only field constructors
-        if "Field" not in segment and "ForeignKey" not in segment and "OneToOne" not in segment and "ManyToMany" not in segment:
-            continue
-        if _MANY_TO_MANY_FIELD.search(segment):
+    # model field assignments (only outside migration files; migrations use AddField/AlterField below)
+    if not in_migrations:
+        base_fields = {
+            str(node.get("qualified_name") or node.get("name")): node
+            for node in _nodes(file_item, side="base", kind="field")
+            if "." in str(node.get("qualified_name") or "")
+        }
+        for node in _nodes(file_item, side="head", kind="field"):
+            if not _changed(node):
+                continue
+            qname = str(node.get("qualified_name") or node.get("name") or "")
+            if "." not in qname:
+                continue
+            details = node.get("details") if isinstance(node.get("details"), dict) else {}
+            segment = _field_call_segment(node)
+            # only field constructors
+            if "Field" not in segment and "ForeignKey" not in segment and "OneToOne" not in segment and "ManyToMany" not in segment:
+                continue
+            if _MANY_TO_MANY_FIELD.search(segment):
+                examined += 1
+                continue
+            head_state = _null_state_from_segment(segment, truncated=bool(node.get("source_segment_truncated")), details=details)
+            node_id = str(node.get("node_id") or "")
+            if head_state["status"] != "ready":
+                gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
+                continue
+            base = base_fields.get(qname)
+            if base is None:
+                # new model field on possibly new model — CreateModel / new class body is NotFound
+                examined += 1
+                continue
+            base_details = base.get("details") if isinstance(base.get("details"), dict) else {}
+            base_state = _null_state_from_segment(
+                str(base.get("source_segment") or ""),
+                truncated=bool(base.get("source_segment_truncated")),
+                details=base_details,
+            )
+            if base_state["status"] != "ready":
+                gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
+                continue
             examined += 1
-            continue
-        head_state = _null_state_from_segment(segment, truncated=bool(node.get("source_segment_truncated")), details=details)
-        node_id = str(node.get("node_id") or "")
-        if head_state["status"] != "ready":
-            gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
-            continue
-        base = base_fields.get(qname)
-        if base is None:
-            # new model field on possibly new model — CreateModel / new class body is NotFound
-            examined += 1
-            continue
-        base_details = base.get("details") if isinstance(base.get("details"), dict) else {}
-        base_state = _null_state_from_segment(
-            str(base.get("source_segment") or ""),
-            truncated=bool(base.get("source_segment_truncated")),
-            details=base_details,
-        )
-        if base_state["status"] != "ready":
-            gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
-            continue
-        examined += 1
-        tightened = base_state["null"] == "true" and head_state["null"] in {"false", "absent"}
-        if tightened and not head_state["has_default"]:
-            findings.append(_finding(
-                NON_NULL_RULE_ID,
-                f"字段 {qname} 的 null 约束收紧且未见 default=。此线索不表示迁移已失败。",
-                _base_evidence(
-                    path, node,
-                    impact_type="external_impact",
-                    field_name=qname,
-                    null_before=base_state["null"],
-                    null_after=head_state["null"],
-                ),
-                "external_impact",
-            ))
+            tightened = base_state["null"] == "true" and head_state["null"] in {"false", "absent"}
+            if tightened and not head_state["has_default"]:
+                findings.append(_finding(
+                    NON_NULL_RULE_ID,
+                    f"字段 {qname} 的 null 约束收紧且未见 default=。此线索不表示迁移已失败。",
+                    _base_evidence(
+                        path, node,
+                        impact_type="external_impact",
+                        field_name=qname,
+                        null_before=base_state["null"],
+                        null_after=head_state["null"],
+                    ),
+                    "external_impact",
+                ))
 
     # migration AlterField / AddField
     is_squashed = in_migrations and _is_squashed_migration(file_item, path)

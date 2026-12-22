@@ -253,10 +253,14 @@ export function OverviewTab({
                   {coverage.unanalyzedCount > 0 && (
                     <button
                       type="button"
-                      onClick={() => onShowRules("Unanalyzed")}
+                      onClick={() =>
+                        onShowRules(coverage.boundaryRuleCount > 0 ? "Unanalyzed:boundary" : "Unanalyzed")
+                      }
                       className="primer-btn text-xs"
                     >
-                      查看未覆盖规则 ({coverage.unanalyzedCount})
+                      {coverage.boundaryRuleCount > 0
+                        ? `查看静态边界规则 (${coverage.boundaryRuleCount})`
+                        : `查看规则评估明细 (${coverage.unanalyzedCount})`}
                     </button>
                   )}
                 </>
@@ -487,10 +491,15 @@ export function OverviewTab({
               {coverage.unanalyzedCount > 0 && (
                 <button
                   type="button"
-                  onClick={() => onShowRules("Unanalyzed")}
+                  onClick={() =>
+                    onShowRules(coverage.boundaryRuleCount > 0 ? "Unanalyzed:boundary" : "Unanalyzed")
+                  }
                   className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#0969da] hover:underline"
                 >
-                  查看 {coverage.unanalyzedCount} 条未覆盖（Unanalyzed）规则 <ArrowRight size={12} />
+                  {coverage.boundaryRuleCount > 0
+                    ? `查看 ${coverage.boundaryRuleCount} 条存在静态边界的规则`
+                    : `查看 ${coverage.unanalyzedCount} 条未涉及目标对象的规则`}{" "}
+                  <ArrowRight size={12} />
                 </button>
               )}
             </div>
@@ -517,45 +526,74 @@ export function OverviewTab({
           <div className="space-y-3 p-4 text-xs">
             {/* Rule outcome summary tiles */}
             {coverage.recorded && (
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <button
-                  type="button"
-                  onClick={() => onShowRules("Hit")}
-                  className="rounded-md border border-[#ff8182]/70 bg-[#ffebe9]/45 px-2 py-2 transition hover:border-[#cf222e]"
-                >
-                  <strong className="block font-mono text-base font-bold text-[#cf222e]">
-                    {coverage.hitCount}
-                  </strong>
-                  <span className="text-[11px] text-[#59636e]">命中 (Hit)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onShowRules("NotFound")}
-                  className="rounded-md border border-[#4ac26b]/70 bg-[#dafbe1]/45 px-2 py-2 transition hover:border-[#1a7f37]"
-                >
-                  <strong className="block font-mono text-base font-bold text-[#1a7f37]">
-                    {coverage.notFoundCount}
-                  </strong>
-                  <span className="text-[11px] text-[#59636e]">未发现 (NotFound)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onShowRules("Unanalyzed")}
-                  className="rounded-md border border-[#d4a72c]/80 bg-[#fff8c5]/60 px-2 py-2 transition hover:border-[#9a6700]"
-                >
-                  <strong className="block font-mono text-base font-bold text-[#9a6700]">
-                    {coverage.unanalyzedCount}
-                  </strong>
-                  <span className="text-[11px] text-[#59636e]">无法分析</span>
-                </button>
+              <div className="space-y-2">
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <button
+                    type="button"
+                    onClick={() => onShowRules("Hit")}
+                    className="rounded-md border border-[#ff8182]/70 bg-[#ffebe9]/45 px-2 py-2 transition hover:border-[#cf222e]"
+                  >
+                    <strong className="block font-mono text-base font-bold text-[#cf222e]">
+                      {coverage.hitCount}
+                    </strong>
+                    <span className="text-[11px] text-[#59636e]">命中 (Hit)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onShowRules("NotFound")}
+                    className="rounded-md border border-[#4ac26b]/70 bg-[#dafbe1]/45 px-2 py-2 transition hover:border-[#1a7f37]"
+                  >
+                    <strong className="block font-mono text-base font-bold text-[#1a7f37]">
+                      {coverage.notFoundCount}
+                    </strong>
+                    <span className="text-[11px] text-[#59636e]">未发现 (NotFound)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onShowRules("Unanalyzed")}
+                    className="rounded-md border border-[#d0d7de] bg-[#f6f8fa] px-2 py-2 transition hover:border-[#0969da]"
+                  >
+                    <strong className="block font-mono text-base font-bold text-[#45576b]">
+                      {coverage.unanalyzedCount}
+                    </strong>
+                    <span className="text-[11px] text-[#59636e]">无法分析</span>
+                  </button>
+                </div>
+
+                {coverage.unanalyzedCount > 0 && (
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => onShowRules("Unanalyzed:not_involved")}
+                      className="flex items-center justify-between rounded-md border border-[#d8dee4] bg-[#f6f8fa] px-2.5 py-1.5 text-left text-[#45576b] transition hover:border-[#0969da]"
+                      title="本次 PR 未修改该规则关注的模块或语法结构，属正常跳过"
+                    >
+                      <span>未涉及目标对象</span>
+                      <strong className="font-mono text-[#1f2328]">{coverage.notInvolvedRuleCount}</strong>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onShowRules("Unanalyzed:boundary")}
+                      className={`flex items-center justify-between rounded-md border px-2.5 py-1.5 text-left transition ${
+                        coverage.boundaryRuleCount > 0
+                          ? "border-[#d4a72c]/70 bg-[#fff8c5]/55 text-[#6a4c00] hover:border-[#9a6700]"
+                          : "border-[#d8dee4] bg-[#f6f8fa] text-[#59636e] hover:border-[#0969da]"
+                      }`}
+                      title="触及第三方框架基类、动态语法或路径/解析边界，不视作通过"
+                    >
+                      <span>静态分析边界</span>
+                      <strong className="font-mono">{coverage.boundaryRuleCount}</strong>
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
             {/* Explicit Coverage Boundary Explanation */}
             <div
               className={`rounded-md border p-3 leading-relaxed ${
-                coverage.hitCount === 0 && coverage.unanalyzedCount > 0
-                  ? "border-[#d4a72c] bg-[#fff8c5]/65 text-[#6a4c00]"
+                coverage.hitCount === 0 && coverage.boundaryRuleCount > 0
+                  ? "border-[#d4a72c]/80 bg-[#fff8c5]/55 text-[#6a4c00]"
                   : "border-[#d8dee4] bg-[#f6f8fa] text-[#45576b]"
               }`}
             >
@@ -591,36 +629,55 @@ export function OverviewTab({
               </div>
             </div>
 
-            {/* Reason-Grouped Unanalyzed Gaps */}
-            {coverage.reasonBuckets.length > 0 && (
-              <div className="rounded-md border border-[#d4a72c]/70 bg-[#fff8c5]/45 p-3 text-[#6a4c00]">
+            {/* Reason-Grouped Unanalyzed Boundaries */}
+            {coverage.reasonBuckets.length > 0 ? (
+              <div className="rounded-md border border-[#d8dee4] bg-[#fbfcfe] p-3 text-[#45576b]">
                 <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <strong className="font-semibold">
-                    静态分析缺口（{coverage.gapItemCount} 项 · 涉及 {coverage.gapFileCount} 文件）
+                  <strong className="font-semibold text-[#1f2328]">
+                    静态分析边界明细（{coverage.gapItemCount} 项 · 涉及 {coverage.gapFileCount} 文件）
                   </strong>
                 </div>
-                <ul className="space-y-1.5">
-                  {coverage.reasonBuckets.slice(0, 4).map((bucket) => (
-                    <li key={bucket.reason} className="text-[11.5px]">
-                      <span className="font-medium text-[#1f2328]">{bucket.label}</span>
-                      <span className="ml-1 font-mono text-[11px]">×{bucket.itemCount}</span>
-                      {bucket.samplePaths.length > 0 && (
-                        <div className="mt-0.5 truncate font-mono text-[10.5px] text-[#6a4c00]/90">
-                          例：{bucket.samplePaths.join("、")}
+                <ul className="space-y-2">
+                  {coverage.reasonBuckets.slice(0, 4).map((bucket) => {
+                    const isSoftPath = bucket.category === "path_boundary";
+                    return (
+                      <li
+                        key={bucket.reason}
+                        className={`rounded border px-2.5 py-1.5 text-[11.5px] ${
+                          isSoftPath
+                            ? "border-[#d8dee4] bg-white text-[#45576b]"
+                            : "border-[#e5d59c] bg-[#fffef5] text-[#6a4c00]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-[#1f2328]">{bucket.label}</span>
+                          <span className="shrink-0 font-mono text-[11px]">
+                            {bucket.paths.length} 文件 / {bucket.itemCount} 项
+                          </span>
                         </div>
-                      )}
-                    </li>
-                  ))}
+                        <p className="mt-0.5 mb-0 text-[10.5px] opacity-85">{bucket.explanation}</p>
+                        {bucket.samplePaths.length > 0 && (
+                          <div className="mt-0.5 truncate font-mono text-[10.5px] text-[#59636e]">
+                            例：{bucket.samplePaths.join("、")}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
-                {coverage.unanalyzedCount > 0 && (
+                {coverage.boundaryRuleCount > 0 && (
                   <button
                     type="button"
-                    onClick={() => onShowRules("Unanalyzed")}
+                    onClick={() => onShowRules("Unanalyzed:boundary")}
                     className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#0969da] hover:underline"
                   >
-                    在「规则评估结果」中按规则查看未覆盖明细 <ArrowRight size={12} />
+                    在「规则评估结果」中筛选静态边界规则 ({coverage.boundaryRuleCount}) <ArrowRight size={12} />
                   </button>
                 )}
+              </div>
+            ) : (
+              <div className="rounded-md border border-[#d8dee4] bg-[#fbfcfe] px-3 py-2 text-[11.5px] text-[#59636e]">
+                本次变更未产生框架上下文、动态语法或路径解析边界缺口。
               </div>
             )}
           </div>

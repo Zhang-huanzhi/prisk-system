@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Compass, Search, X } from "lucide-react";
 import { cohortLabel, DOMAIN_LABELS, shortRepoName } from "@/lib/formatters";
 import { buildTypicalCaseGuides, type TypicalCaseTone } from "@/lib/workbench-insights";
@@ -77,6 +77,15 @@ export function SampleDrawer({
     riskFilter === "all" &&
     repoFilter === "all" &&
     domainFilter === "all";
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 

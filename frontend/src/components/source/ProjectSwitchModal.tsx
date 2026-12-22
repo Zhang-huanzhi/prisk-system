@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { FolderGit2, LoaderCircle, RotateCcw, Search, X } from "lucide-react";
 import type { RecentProject } from "@/types/audit";
 
@@ -22,6 +23,15 @@ export function ProjectSwitchModal({
   onClose,
   onLoadAndAnalyze,
 }: Props) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (

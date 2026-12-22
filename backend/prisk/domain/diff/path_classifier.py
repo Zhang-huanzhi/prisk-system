@@ -12,12 +12,39 @@ _EXCLUDED_SEGMENTS = frozenset({
     "migrations",
     "generated",
     "static",
+    "templates",
+    "fixtures",
+    "locale",
+    "locales",
+    ".github",
+    "media",
+    "assets",
     "config",
     "configs",
     "configuration",
     "settings",
 })
 _DOC_SUFFIXES = (".md", ".rst")
+_NON_PRODUCTION_RESOURCE_SUFFIXES = (
+    ".html",
+    ".htm",
+    ".css",
+    ".scss",
+    ".less",
+    ".svg",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".ico",
+    ".woff",
+    ".woff2",
+    ".po",
+    ".mo",
+    ".pot",
+    ".txt",
+    ".map",
+)
 _PRODUCTION_SUFFIXES = (".py", ".pyi", ".js", ".jsx", ".ts", ".tsx")
 
 
@@ -78,7 +105,7 @@ def classify_collaboration_path(path: str | None) -> str:
         return "non_production"
     if filename == "settings.py" or (filename.startswith("configuration") and filename.endswith(".py")):
         return "non_production"
-    if filename.endswith(_DOC_SUFFIXES):
+    if filename.endswith(_DOC_SUFFIXES) or filename.endswith(_NON_PRODUCTION_RESOURCE_SUFFIXES):
         return "non_production"
     if filename.endswith(_PRODUCTION_SUFFIXES):
         return "production"

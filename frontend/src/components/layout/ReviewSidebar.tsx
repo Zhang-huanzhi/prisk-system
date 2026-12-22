@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { ArrowUpRight, Info, ShieldAlert, SlidersHorizontal } from "lucide-react";
 import { groupFindingsByRuleAndFile } from "@/lib/evidence-groups";
-import { outcomesRecorded, ruleDomain, ruleLabel } from "@/lib/formatters";
+import { isNotInvolvedOutcome, outcomesRecorded, ruleDomain, ruleLabel } from "@/lib/formatters";
 import type { Evidence, Report, RuleCatalogItem } from "@/types/audit";
 import { DomainIcon } from "@/components/shared/Badges";
 import { TermHint } from "@/components/shared/TermHint";
@@ -34,7 +34,10 @@ export function ReviewSidebar({
   const totalRules = catalog.length || 36;
   const hitCount = outcomes.filter((o) => o.state === "Hit").length;
   const notFoundCount = outcomes.filter((o) => o.state === "NotFound").length;
-  const unanalyzedCount = outcomes.filter((o) => o.state === "Unanalyzed").length;
+  const unanalyzedOutcomes = outcomes.filter((o) => o.state === "Unanalyzed");
+  const unanalyzedCount = unanalyzedOutcomes.length;
+  const notInvolvedCount = unanalyzedOutcomes.filter((o) => isNotInvolvedOutcome(o)).length;
+  const boundaryCount = unanalyzedCount - notInvolvedCount;
   const disabledCount = recorded ? Math.max(0, totalRules - outcomes.length) : 0;
 
   const groupedRules = useMemo(
@@ -119,7 +122,7 @@ export function ReviewSidebar({
             <div
               style={{ width: `${(unanalyzedCount / totalRules) * 100}%` }}
               className="bg-[#bf8700]"
-              title={`无法分析 (Unanalyzed) ${unanalyzedCount}（不代表安全通过）`}
+              title={`无法分析 (Unanalyzed) ${unanalyzedCount}（未涉及目标 ${notInvolvedCount} · 静态边界 ${boundaryCount}，不代表通过）`}
             />
           )}
           {disabledCount > 0 && (
@@ -152,9 +155,9 @@ export function ReviewSidebar({
           </button>
           <button
             type="button"
-            onClick={() => onOpenRulesTab("Unanalyzed")}
+            onClick={() => onOpenRulesTab(boundaryCount > 0 ? "Unanalyzed:boundary" : "Unanalyzed")}
             className="flex items-center gap-1.5 rounded px-1 py-0.5 text-left hover:bg-white"
-            title="无法分析（Unanalyzed）：点击查看未覆盖原因，不代表安全通过"
+            title={`无法分析（Unanalyzed）：未涉及目标 ${notInvolvedCount} · 静态边界 ${boundaryCount}，点击查看明细`}
           >
             <span className="h-2 w-2 rounded-full bg-[#bf8700]" /> 无法分析{" "}
             <strong className="text-[#1f2328]">{unanalyzedCount}</strong>

@@ -23,14 +23,14 @@ _OUTCOME_LABELS: dict[str, str] = {
 }
 
 _REASON_LABELS: dict[str, str] = {
-    "path_classification_unavailable": "路径无法分类",
+    "path_classification_unavailable": "非 Python 或未归类路径",
     "diff_stats_unavailable": "差异统计不完整",
-    "unsupported_structure_details": "结构细节不足",
+    "unsupported_structure_details": "动态或复杂语法超出局部 AST 判定范围",
     "syntax_error": "语法解析失败",
     "head_parse_failed": "头版本解析失败",
     "git_show_error": "源码无法读取",
-    "missing_framework_context": "缺少该规则的框架或路径上下文",
-    "context_not_established": "没有可完成判断的对象",
+    "missing_framework_context": "存在未解析的框架/基类上下文",
+    "context_not_established": "本次变更未涉及该规则目标对象",
     "missing_file_change_channel": "没有文件变更通道",
     "prior_stage_unavailable": "前置阶段不可用",
 }
@@ -43,15 +43,16 @@ def _outcome_note(outcome: dict[str, Any]) -> str:
     for item in outcome.get("reasons") or []:
         reason_code = str(item.get("reason") or "")
         reason_text = _REASON_LABELS.get(reason_code, reason_code)
-        objects = [
-            f"{obj.get('path') or '本次变更'}:{obj.get('node_id')}"
-            if obj.get("node_id")
-            else str(obj.get("path") or "本次变更")
-            for obj in (item.get("objects") or [])
-        ]
-        objects = [o for o in objects if o]
-        shown = "、".join(objects[:3])
-        extra = f" 等 {len(objects)} 个对象" if len(objects) > 3 else ""
+        raw_objects = item.get("objects") or []
+        distinct_paths: list[str] = []
+        seen: set[str] = set()
+        for obj in raw_objects:
+            path = str(obj.get("path") or "本次变更")
+            if path and path not in seen:
+                seen.add(path)
+                distinct_paths.append(path)
+        shown = "、".join(distinct_paths[:3])
+        extra = f" 等 {len(distinct_paths)} 个文件" if len(distinct_paths) > 3 else ""
         parts.append(f"{reason_text}{f'（{shown}{extra}）' if shown else ''}")
     return "；".join(parts)
 

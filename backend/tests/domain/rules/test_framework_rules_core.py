@@ -106,6 +106,39 @@ class CsrfExemptTests(unittest.TestCase):
         self.assertEqual(item["state"], "Unanalyzed")
         self.assertEqual(item["reasons"][0]["reason"], "missing_framework_context")
 
+    def test_standard_builtin_and_django_decorators_are_not_found(self) -> None:
+        root, repo = init_repo()
+        self.addCleanup(shutil.rmtree, root, True)
+        path = "dojo/models.py"
+        base = commit(repo, path, "class Product:\n    pass\n", "base")
+        head = commit(
+            repo,
+            path,
+            (
+                "class Product:\n"
+                "    @property\n"
+                "    def count(self):\n"
+                "        return 1\n\n"
+                "    @classmethod\n"
+                "    def make(cls):\n"
+                "        return cls()\n\n"
+                "    @staticmethod\n"
+                "    def check():\n"
+                "        return True\n\n"
+                "@register.filter\n"
+                "def fmt(v):\n"
+                "    return str(v)\n"
+            ),
+            "add standard decorators",
+        )
+        result = evaluate_repo(repo, base, head)
+        self.assertEqual(findings(result, self.rule_id), [])
+        self.assertEqual(outcome(result, self.rule_id)["state"], "NotFound")
+        self.assertEqual(
+            [g for g in result["summary"]["unanalyzed"] if g.get("reason") == "missing_framework_context"],
+            [],
+        )
+
 
 class ViewSetActionTests(unittest.TestCase):
     rule_id = "api.drf_viewset_action_changed"
@@ -184,6 +217,24 @@ class DestructiveMigrationTests(unittest.TestCase):
         result = evaluate_repo(repo, base, head)
         self.assertEqual(findings(result, self.rule_id), [])
         self.assertEqual(outcome(result, self.rule_id)["state"], "Unanalyzed")
+
+    def test_string_format_with_parens_in_non_migration_produces_no_gap(self) -> None:
+        root, repo = init_repo()
+        self.addCleanup(shutil.rmtree, root, True)
+        path = "dojo/endpoint/utils.py"
+        base = commit(repo, path, "def fmt(x):\n    return str(x)\n", "base")
+        head = commit(
+            repo,
+            path,
+            'def fmt(x):\n    return "Endpoint (id={}) invalid".format(x)\n',
+            "add format with parens",
+        )
+        result = evaluate_repo(repo, base, head)
+        self.assertEqual(findings(result, self.rule_id), [])
+        self.assertEqual(
+            [g for g in result["summary"]["unanalyzed"] if g.get("reason") == "unsupported_structure_details"],
+            [],
+        )
 
 
 class PermissionDowngradeTests(unittest.TestCase):
@@ -348,6 +399,33 @@ class NonNullTests(unittest.TestCase):
         result = evaluate_repo(repo, base, head)
         self.assertEqual(findings(result, self.rule_id), [])
         self.assertEqual(outcome(result, self.rule_id)["state"], "NotFound")
+
+    def test_long_migration_operations_list_does_not_produce_field_gap(self) -> None:
+        root, repo = init_repo()
+        self.addCleanup(shutil.rmtree, root, True)
+        path = "netbox/dcim/migrations/0099_bulk_ops.py"
+        base = commit(repo, path, "from django.db import migrations\n", "base")
+        ops = ",\n".join(
+            f"        migrations.AddField(model_name='m{i}', name='f{i}', field=models.CharField(max_length=10, null=True))"
+            for i in range(1, 45)
+        )
+        head = commit(
+            repo,
+            path,
+            (
+                "from django.db import migrations, models\n\n"
+                "class Migration(migrations.Migration):\n"
+                f"    operations = [\n{ops}\n    ]\n"
+            ),
+            "long migration operations",
+        )
+        result = evaluate_repo(repo, base, head)
+        self.assertEqual(findings(result, self.rule_id), [])
+        self.assertEqual(outcome(result, self.rule_id)["state"], "NotFound")
+        self.assertEqual(
+            [g for g in result["summary"]["unanalyzed"] if g.get("reason") == "unsupported_structure_details"],
+            [],
+        )
 
 
 if __name__ == "__main__":

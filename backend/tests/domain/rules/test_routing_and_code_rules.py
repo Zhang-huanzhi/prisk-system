@@ -295,6 +295,29 @@ class DjangoUrlPatternChangedTests(unittest.TestCase):
             {"missing_framework_context"},
         )
 
+    def test_admin_site_register_does_not_produce_routing_gap(self) -> None:
+        root, repo = init_repo()
+        self.addCleanup(shutil.rmtree, root, True)
+        path = "app/admin.py"
+        base = commit(repo, path, "from django.contrib import admin\n", "base")
+        head = commit(
+            repo,
+            path,
+            "from django.contrib import admin\n"
+            "from .models import Item\n\n"
+            "admin.site.register(Item)\n",
+            "register admin model",
+        )
+        result = evaluate_repo(repo, base, head)
+        self.assertEqual(findings(result, self.rule_id), [])
+        item = outcome(result, self.rule_id)
+        self.assertEqual(item["state"], "Unanalyzed")
+        self.assertEqual({r["reason"] for r in item["reasons"]}, {"context_not_established"})
+        self.assertEqual(
+            [g for g in result["summary"]["unanalyzed"] if g.get("reason") == "unsupported_structure_details"],
+            [],
+        )
+
 
 # ==============================================================================
 # 2. code.assert_in_production
@@ -535,3 +558,28 @@ class MutableDefaultArgumentTests(unittest.TestCase):
         item = outcome(result, self.rule_id)
         self.assertEqual(item["state"], "Unanalyzed")
         self.assertEqual({r["reason"] for r in item["reasons"]}, {"context_not_established"})
+
+    def test_long_truncated_function_with_recorded_defaults_produces_no_gap(self) -> None:
+        root, repo = init_repo()
+        self.addCleanup(shutil.rmtree, root, True)
+        path = "netbox/core/helpers.py"
+        body_lines = "\n".join(f"    total += {idx}" for idx in range(1, 90))
+        base = commit(
+            repo,
+            path,
+            f"def compute(limit=10):\n    total = 0\n{body_lines}\n    return total + limit\n",
+            "base",
+        )
+        head = commit(
+            repo,
+            path,
+            f"def compute(limit=20):\n    total = 1\n{body_lines}\n    return total + limit\n",
+            "modify long function",
+        )
+        result = evaluate_repo(repo, base, head)
+        self.assertEqual(findings(result, self.rule_id), [])
+        self.assertEqual(outcome(result, self.rule_id)["state"], "NotFound")
+        self.assertEqual(
+            [g for g in result["summary"]["unanalyzed"] if g.get("reason") == "unsupported_structure_details"],
+            [],
+        )

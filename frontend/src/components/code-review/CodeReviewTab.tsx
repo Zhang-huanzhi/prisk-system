@@ -14,6 +14,7 @@ type Props = {
   selectedPath: string;
   setSelectedPath: (path: string) => void;
   focusLines: number[];
+  locateNonce?: number;
   jumpableEvidence: EvidenceJumpItem[];
   activeEvidenceIdx: number;
   onStepEvidence: (dir: -1 | 1) => void;
@@ -26,6 +27,7 @@ export function CodeReviewTab({
   selectedPath,
   setSelectedPath,
   focusLines,
+  locateNonce = 0,
   jumpableEvidence,
   activeEvidenceIdx,
   onStepEvidence,
@@ -37,6 +39,23 @@ export function CodeReviewTab({
   const [showInlineComments, setShowInlineComments] = useState(true);
   const [collapsedFiles, setCollapsedFiles] = useState<Record<string, boolean>>({});
   const [viewedFiles, setViewedFiles] = useState<Record<string, boolean>>({});
+  const [handledLocateNonce, setHandledLocateNonce] = useState<number>(locateNonce);
+
+  // Ensure a jumped-to file is automatically uncollapsed and visible when locating evidence.
+  if (locateNonce !== handledLocateNonce) {
+    setHandledLocateNonce(locateNonce);
+    if (selectedPath) {
+      if (collapsedFiles[selectedPath]) {
+        setCollapsedFiles((prev) => ({ ...prev, [selectedPath]: false }));
+      }
+      if (fileSearch && !selectedPath.toLowerCase().includes(fileSearch.toLowerCase())) {
+        setFileSearch("");
+      }
+      if (fileFilter !== "all") {
+        setFileFilter("all");
+      }
+    }
+  }
 
   // Map every file path to its matched (finding, evidence) pairs
   const findingsByFile = useMemo(() => {

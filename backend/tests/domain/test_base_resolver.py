@@ -303,6 +303,36 @@ class ChildHelper(PlainHelper):
         self.assertEqual(classes["ExternalVS"]["unlisted_last_segments"], ["CustomExternalViewSet"])
         self.assertEqual(classes["ExternalVS"]["resolved_bases"][0]["status"], "unlisted")
 
+    def test_django_filters_and_tables2_bases_resolve_as_non_framework(self) -> None:
+        files = {
+            "app/base_filters.py": (
+                "import django_filters\n"
+                "class DojoFilter(django_filters.FilterSet):\n"
+                "    pass\n"
+            ),
+            "app/filters.py": (
+                "from django_tables2 import Table\n"
+                "from app.base_filters import DojoFilter\n"
+                "from unknown_pkg import CustomFilterSet\n"
+                "\n"
+                "class EndpointFilter(DojoFilter):\n"
+                "    pass\n"
+                "\n"
+                "class DeviceTable(Table):\n"
+                "    pass\n"
+                "\n"
+                "class UnknownThirdPartyFilter(CustomFilterSet):\n"
+                "    pass\n"
+            ),
+        }
+        classes, _ = _parse_and_resolve(files, "app/filters.py")
+        self.assertEqual(classes["EndpointFilter"]["unlisted_last_segments"], [])
+        self.assertEqual(classes["EndpointFilter"]["resolved_bases"][0]["status"], "non_framework")
+        self.assertEqual(classes["DeviceTable"]["unlisted_last_segments"], [])
+        self.assertEqual(classes["DeviceTable"]["resolved_bases"][0]["status"], "non_framework")
+        self.assertEqual(classes["UnknownThirdPartyFilter"]["unlisted_last_segments"], ["CustomFilterSet"])
+        self.assertEqual(classes["UnknownThirdPartyFilter"]["resolved_bases"][0]["status"], "unlisted")
+
 
 if __name__ == "__main__":
     unittest.main()

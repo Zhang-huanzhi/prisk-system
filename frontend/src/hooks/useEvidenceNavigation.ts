@@ -23,6 +23,7 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
   const [selectedPath, setSelectedPath] = useState("");
   const [focusLines, setFocusLines] = useState<number[]>([]);
   const [activeEvidenceIdx, setActiveEvidenceIdx] = useState<number>(0);
+  const [locateNonce, setLocateNonce] = useState<number>(0);
 
   const jumpableEvidence = useMemo(
     () => (report ? flattenJumpableEvidence(report) : []),
@@ -57,6 +58,7 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
       const targetPath = file.path;
       setSelectedPath(targetPath);
       setFocusLines(evidence.lines ?? []);
+      setLocateNonce((n) => n + 1);
       onCloseRuleDrawer();
 
       if (typeof jumpIndex === "number") {
@@ -72,21 +74,35 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
         if (matchedIdx >= 0) setActiveEvidenceIdx(matchedIdx);
       }
 
-      window.requestAnimationFrame(() => {
+      const scrollToTarget = (attempt = 0) => {
         const targetLine = (evidence.lines ?? [])[0];
-        if (targetLine != null) {
-          const card = document.getElementById(`diff-file-${encodeURIComponent(targetPath)}`);
-          const row = card?.querySelector(`[data-diff-new-line="${targetLine}"]`)
-            ?? card?.querySelector(`[data-diff-old-line="${targetLine}"]`);
+        const card = document.getElementById(`diff-file-${encodeURIComponent(targetPath)}`);
+        if (!card && attempt < 2) {
+          window.setTimeout(() => scrollToTarget(attempt + 1), 60);
+          return;
+        }
+        if (targetLine != null && card) {
+          const row = card.querySelector(`[data-diff-new-line="${targetLine}"]`)
+            ?? card.querySelector(`[data-diff-old-line="${targetLine}"]`);
           if (row) {
             row.scrollIntoView({ behavior: "smooth", block: "center" });
             return;
           }
         }
-        const card = document.getElementById(`diff-file-${encodeURIComponent(targetPath)}`);
-        if (!card) showNotice("文件当前不可见，请检查文件筛选条件。");
-        else if (targetLine != null) showNotice("差异中没有对应行，已定位到文件。");
-        card?.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (!card) {
+          showNotice("文件当前不可见，已尝试重置筛选；如仍不可见请检查文件列表。");
+          return;
+        }
+        if (targetLine != null) {
+          showNotice(`差异片段未包含第 ${targetLine} 行（可能已截断），已定位至对应文件顶部。`);
+        } else {
+          showNotice("该证据为文件级线索，已定位至对应文件顶部。");
+        }
+        card.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => scrollToTarget(0));
       });
     },
     [report, jumpableEvidence, onCloseRuleDrawer, showNotice],
@@ -116,6 +132,7 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
     setSelectedPath,
     focusLines,
     setFocusLines,
+    locateNonce,
     jumpableEvidence,
     activeEvidenceIdx,
     resetForReport,

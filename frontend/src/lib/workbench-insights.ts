@@ -2,6 +2,7 @@ import type {
   Evidence,
   Report,
   RuleCatalogItem,
+  RuleOutcome,
   SampleDataset,
   SamplePRItem,
 } from "@/types/audit";
@@ -17,17 +18,68 @@ const DOMAIN_NAMES: Record<string, string> = {
   workflow: "过程协同",
 };
 
-const REASON_NAMES: Record<string, string> = {
-  path_classification_unavailable: "路径无法分类",
+export const REASON_LABELS: Record<string, string> = {
+  path_classification_unavailable: "非 Python 或未归类路径",
   diff_stats_unavailable: "差异统计不完整",
-  unsupported_structure_details: "结构细节不足",
+  unsupported_structure_details: "动态或复杂语法超出局部 AST 判定范围",
   syntax_error: "语法解析失败",
   head_parse_failed: "头版本解析失败",
   git_show_error: "源码无法读取",
-  missing_framework_context: "缺少框架或路径上下文",
-  context_not_established: "没有可完成判断的对象",
+  missing_framework_context: "存在未解析的框架/基类上下文",
+  context_not_established: "本次变更未涉及该规则目标对象",
   missing_file_change_channel: "没有文件变更通道",
   prior_stage_unavailable: "前置阶段不可用",
+};
+
+export type UnanalyzedCategory =
+  | "not_involved"
+  | "framework_boundary"
+  | "syntax_boundary"
+  | "path_boundary"
+  | "parse_degraded";
+
+export function classifyUnanalyzedReason(reason: string): UnanalyzedCategory {
+  if (reason === "context_not_established") return "not_involved";
+  if (reason === "missing_framework_context") return "framework_boundary";
+  if (reason === "unsupported_structure_details") return "syntax_boundary";
+  if (
+    reason === "path_classification_unavailable" ||
+    reason === "diff_stats_unavailable" ||
+    reason === "missing_file_change_channel"
+  ) {
+    return "path_boundary";
+  }
+  return "parse_degraded";
+}
+
+export function isNotInvolvedOutcome(outcome?: RuleOutcome | null): boolean {
+  if (!outcome || outcome.state !== "Unanalyzed") return false;
+  const reasons = outcome.reasons ?? [];
+  return (
+    reasons.length > 0 &&
+    reasons.every((item) => classifyUnanalyzedReason(item.reason) === "not_involved")
+  );
+}
+
+const REASON_EXPLANATIONS: Record<string, string> = {
+  missing_framework_context: "涉及未映射的第三方/动态基类、旧版路由或未知装饰器别名，静态分析保持诚实退避。",
+  unsupported_structure_details: "涉及动态反射、星号解包或跨多行截断表达式，超出局部 AST 确定性判定闭集。",
+  path_classification_unavailable: "非 Python 源码且未命中默认生产/测试路径约定，不强行归类。",
+  diff_stats_unavailable: "二进制文件或缺少行级增删统计，跳过依赖行数的协同判定。",
+  missing_file_change_channel: "缺少文件级变更状态元数据，跳过协同检查。",
+  syntax_error: "目标 Python 文件存在语法解析错误，已降级跳过该文件 AST 规则。",
+  head_parse_failed: "目标版本 Python AST 解析失败，相关规则已诚实退避。",
+  git_show_error: "未能读取目标提交的完整源码内容。",
+  prior_stage_unavailable: "前置 Diff 或 AST 阶段不可用，跳过本次规则评估。",
+  context_not_established: "本次变更未改动该规则关注的文件类型或语法结构，属正常跳过。",
+};
+
+const CATEGORY_ORDER: Record<UnanalyzedCategory, number> = {
+  parse_degraded: 0,
+  framework_boundary: 1,
+  syntax_boundary: 2,
+  path_boundary: 3,
+  not_involved: 4,
 };
 
 export type PriorityEvidenceTarget = {
@@ -57,6 +109,8 @@ export type WorkbenchVerdict = {
 export type CoverageReasonBucket = {
   reason: string;
   label: string;
+  category: UnanalyzedCategory;
+  explanation: string;
   itemCount: number;
   paths: string[];
   samplePaths: string[];
@@ -68,6 +122,8 @@ export type CoverageSummary = {
   hitCount: number;
   notFoundCount: number;
   unanalyzedCount: number;
+  notInvolvedRuleCount: number;
+  boundaryRuleCount: number;
   disabledCount: number;
   gapItemCount: number;
   gapFileCount: number;
@@ -190,7 +246,10 @@ export function buildWorkbenchVerdict(
   const recorded =
     report.rule_outcome_availability === "recorded" && Array.isArray(report.rule_outcomes);
   const outcomes = recorded && report.rule_outcomes ? report.rule_outcomes : [];
-  const unanalyzedRules = outcomes.filter((o) => o.state === "Unanalyzed").length;
+  const unanalyzedOutcomes = outcomes.filter((o) => o.state === "Unanalyzed");
+  const unanalyzedRules = unanalyzedOutcomes.length;
+  const notInvolvedRules = unanalyzedOutcomes.filter((o) => isNotInvolvedOutcome(o)).length;
+  const boundaryRules = unanalyzedRules - notInvolvedRules;
   const notFoundRules = outcomes.filter((o) => o.state === "NotFound").length;
 
   let headline = "";
@@ -235,16 +294,20 @@ export function buildWorkbenchVerdict(
       nextStepSummary = "先核查红线涉及的迁移或配置结构，再确认测试覆盖情况。";
     } else {
       headline = `当前策略未命中风险规则（${labelForRisk(report.risk_level)}）`;
-      if (recorded && unanalyzedRules > 0) {
-        rationale = `已启用规则中 ${notFoundRules} 条未发现特征（NotFound），但仍有 ${unanalyzedRules} 条无法分析（Unanalyzed），不代表代码安全通过。`;
+      if (recorded && boundaryRules > 0 && notInvolvedRules > 0) {
+        rationale = `已启用规则中 ${notFoundRules} 条未发现特征（NotFound），${notInvolvedRules} 条因本次变更未涉及对应模块而跳过，另有 ${boundaryRules} 条存在静态分析边界（Unanalyzed，不代表代码安全通过）。`;
+      } else if (recorded && boundaryRules > 0) {
+        rationale = `已启用规则中 ${notFoundRules} 条未发现特征（NotFound），但仍有 ${boundaryRules} 条存在静态分析边界（Unanalyzed），不代表代码安全通过。`;
+      } else if (recorded && notInvolvedRules > 0) {
+        rationale = `已启用规则中 ${notFoundRules} 条在适用上下文中未发现风险特征（NotFound），其余 ${notInvolvedRules} 条因本次变更未涉及对应模块或语法结构而跳过（静态检查不构成安全证明）。`;
       } else if (recorded) {
         rationale = `已启用规则中 ${notFoundRules} 条均在适用上下文中未发现风险特征（NotFound），但静态检查不构成安全证明。`;
       } else {
         rationale = "本次结果未记录完整规则评估终态，0 分不能解释为全部规则通过或代码安全。";
       }
       nextStepSummary =
-        unanalyzedRules > 0
-          ? `建议结合业务背景审阅 ${report.summary.files_changed} 个变更文件，并核对 ${unanalyzedRules} 条未覆盖规则的适用边界。`
+        boundaryRules > 0
+          ? `建议结合业务背景审阅 ${report.summary.files_changed} 个变更文件，并核对 ${boundaryRules} 条存在静态边界的未覆盖规则。`
           : `建议按常规流程抽查 ${report.summary.files_changed} 个变更文件并确认测试覆盖。`;
     }
   }
@@ -272,7 +335,10 @@ export function summarizeCoverageGaps(
   const totalRules = Math.max(totalCatalogRules, outcomes.length);
   const hitCount = outcomes.filter((o) => o.state === "Hit").length;
   const notFoundCount = outcomes.filter((o) => o.state === "NotFound").length;
-  const unanalyzedCount = outcomes.filter((o) => o.state === "Unanalyzed").length;
+  const unanalyzedOutcomes = outcomes.filter((o) => o.state === "Unanalyzed");
+  const unanalyzedCount = unanalyzedOutcomes.length;
+  const notInvolvedRuleCount = unanalyzedOutcomes.filter((o) => isNotInvolvedOutcome(o)).length;
+  const boundaryRuleCount = unanalyzedCount - notInvolvedRuleCount;
   const disabledCount = recorded ? Math.max(0, totalRules - outcomes.length) : 0;
 
   const gaps = report.summary.unanalyzed ?? [];
@@ -292,23 +358,39 @@ export function summarizeCoverageGaps(
   const reasonBuckets: CoverageReasonBucket[] = Array.from(bucketMap.entries())
     .map(([reason, info]) => {
       const paths = Array.from(info.paths);
+      const category = classifyUnanalyzedReason(reason);
       return {
         reason,
-        label: REASON_NAMES[reason] ?? reason,
+        label: REASON_LABELS[reason] ?? reason,
+        category,
+        explanation: REASON_EXPLANATIONS[reason] ?? "受限于静态分析上下文，该项保持诚实退避。",
         itemCount: info.itemCount,
         paths,
         samplePaths: paths.slice(0, 3),
       };
     })
-    .sort((a, b) => b.itemCount - a.itemCount || a.reason.localeCompare(b.reason));
+    .sort(
+      (a, b) =>
+        CATEGORY_ORDER[a.category] - CATEGORY_ORDER[b.category] ||
+        b.itemCount - a.itemCount ||
+        a.reason.localeCompare(b.reason),
+    );
 
   let boundaryNote = "";
   if (!recorded) {
     boundaryNote = "本次报告未记录规则评估终态，无法区分“未发现”与“无法分析”。";
-  } else if (hitCount === 0 && unanalyzedCount > 0) {
-    boundaryNote = `0 命中仅说明 ${notFoundCount} 条适用规则未发现特征；另有 ${unanalyzedCount} 条规则因缺少对应文件类型、框架上下文或结构细节而记为无法分析（Unanalyzed），需人工确认未覆盖范围。`;
-  } else if (unanalyzedCount > 0) {
-    boundaryNote = `本次有 ${unanalyzedCount} 条规则处于无法分析（Unanalyzed）状态（通常因 PR 未涉及对应框架对象或存在静态解析边界），不视作已通过检查。`;
+  } else if (boundaryRuleCount > 0 && notInvolvedRuleCount > 0) {
+    boundaryNote =
+      hitCount === 0
+        ? `0 命中表示 ${notFoundCount} 条适用规则未发现特征；${notInvolvedRuleCount} 条因本次变更未涉及对应模块而正常跳过，另有 ${boundaryRuleCount} 条触及静态分析边界（不视作安全通过）。`
+        : `${unanalyzedCount} 条无法分析规则中，${notInvolvedRuleCount} 条属于本次变更未涉及对应模块或语法结构，${boundaryRuleCount} 条触及静态分析边界（不视作已通过检查）。`;
+  } else if (boundaryRuleCount > 0) {
+    boundaryNote =
+      hitCount === 0
+        ? `0 命中仅说明 ${notFoundCount} 条适用规则未发现特征；另有 ${boundaryRuleCount} 条规则触及静态分析边界（Unanalyzed），需人工确认未覆盖范围。`
+        : `本次有 ${boundaryRuleCount} 条规则触及静态分析边界（Unanalyzed），不视作已通过检查。`;
+  } else if (notInvolvedRuleCount > 0) {
+    boundaryNote = `本次无框架或语法解析边界缺口；${notInvolvedRuleCount} 条规则因本次变更未涉及对应模块（如迁移、全局配置或特定语法）而记为 Unanalyzed，静态分析不构成安全证明。`;
   } else {
     boundaryNote = `全部 ${outcomes.length} 条已启用规则均在适用上下文内完成判定，静态分析结果仍需结合业务逻辑复核。`;
   }
@@ -319,6 +401,8 @@ export function summarizeCoverageGaps(
     hitCount,
     notFoundCount,
     unanalyzedCount,
+    notInvolvedRuleCount,
+    boundaryRuleCount,
     disabledCount,
     gapItemCount: gaps.length,
     gapFileCount: distinctPaths.size,

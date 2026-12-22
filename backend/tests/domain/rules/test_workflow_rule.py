@@ -55,7 +55,13 @@ class PathClassTests(unittest.TestCase):
         self.assertEqual(classify_collaboration_path("netbox/dcim/migrations/0001_initial.py"), "non_production")
         self.assertEqual(classify_collaboration_path("netbox/netbox/settings.py"), "non_production")
         self.assertEqual(classify_collaboration_path("backend/prisk/generated/client.py"), "non_production")
+        self.assertEqual(classify_collaboration_path("dojo/templates/base.html"), "non_production")
+        self.assertEqual(classify_collaboration_path("dojo/fixtures/dojo_testdata.json"), "non_production")
+        self.assertEqual(classify_collaboration_path(".github/ISSUE_TEMPLATE/feature_request.yaml"), "non_production")
+        self.assertEqual(classify_collaboration_path("requirements.txt"), "non_production")
+        self.assertEqual(classify_collaboration_path("locale/zh_Hans/LC_MESSAGES/django.po"), "non_production")
         self.assertEqual(classify_collaboration_path("pyproject.toml"), "unknown")
+        self.assertEqual(classify_collaboration_path("scripts/deploy"), "unknown")
 
 
 class TestCollaborationRuleTests(unittest.TestCase):

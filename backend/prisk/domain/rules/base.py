@@ -35,6 +35,18 @@ def last_segment(text: str | None) -> str | None:
         return None
     cleaned = text.strip().lstrip("@")
     if "(" in cleaned:
+        try:
+            expr = ast.parse(cleaned, mode="eval").body
+        except SyntaxError:
+            expr = None
+        if expr is not None:
+            if isinstance(expr, ast.Call):
+                expr = expr.func
+            if isinstance(expr, ast.Name):
+                return expr.id if IDENTIFIER_RE.fullmatch(expr.id) else None
+            if isinstance(expr, ast.Attribute):
+                return expr.attr if IDENTIFIER_RE.fullmatch(expr.attr) else None
+            return None
         cleaned = cleaned.split("(", 1)[0].strip()
     segment = cleaned.rsplit(".", 1)[-1].strip()
     return segment if IDENTIFIER_RE.fullmatch(segment) else None

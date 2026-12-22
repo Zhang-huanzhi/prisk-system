@@ -165,6 +165,26 @@ def _parameter_default_items(source: str, args: ast.arguments) -> list[dict[str,
     return result
 
 
+_NON_ROUTER_REGISTER_RECEIVERS = frozenset({
+    "admin",
+    "atexit",
+    "codecs",
+    "mimetypes",
+    "shutil",
+})
+
+
+def _is_non_router_register_call(callee: str) -> bool:
+    """True when a ``*.register`` call targets Django admin or stdlib registries rather than a DRF router."""
+    if "." not in callee:
+        return False
+    receiver = callee.rsplit(".", 1)[0]
+    parts = [part.strip().casefold() for part in receiver.split(".") if part.strip()]
+    if not parts:
+        return False
+    return any(part in _NON_ROUTER_REGISTER_RECEIVERS or part.endswith("_admin") or part.startswith("admin_") for part in parts)
+
+
 def _routing_call_facts(
     source: str,
     node: ast.Call,
@@ -174,6 +194,8 @@ def _routing_call_facts(
 ) -> dict[str, Any] | None:
     callee_name = attribute_name or direct_name
     if callee_name not in {"path", "re_path", "register", "include", "url"}:
+        return None
+    if callee_name == "register" and _is_non_router_register_call(callee):
         return None
     has_unpacking = any(isinstance(arg, ast.Starred) for arg in node.args) or any(
         kw.arg is None for kw in node.keywords
