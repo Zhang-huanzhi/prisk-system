@@ -14,6 +14,7 @@ type Props = {
   selectedPath: string;
   setSelectedPath: (path: string) => void;
   focusLines: number[];
+  locateNonce?: number;
   jumpableEvidence: EvidenceJumpItem[];
   activeEvidenceIdx: number;
   onStepEvidence: (dir: -1 | 1) => void;
@@ -26,6 +27,7 @@ export function CodeReviewTab({
   selectedPath,
   setSelectedPath,
   focusLines,
+  locateNonce = 0,
   jumpableEvidence,
   activeEvidenceIdx,
   onStepEvidence,
@@ -37,6 +39,7 @@ export function CodeReviewTab({
   const [showInlineComments, setShowInlineComments] = useState(true);
   const [collapsedFiles, setCollapsedFiles] = useState<Record<string, boolean>>({});
   const [viewedFiles, setViewedFiles] = useState<Record<string, boolean>>({});
+  const [handledLocateNonce, setHandledLocateNonce] = useState(locateNonce);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Map every file path to its matched (finding, evidence) pairs
@@ -84,6 +87,23 @@ export function CodeReviewTab({
       }),
     [report.files, fileSearch, fileFilter, findingCountMap, viewedFiles],
   );
+
+  // Auto-uncollapse and clear blocking filters when a cross-tab/sidebar evidence jump fires
+  if (locateNonce !== handledLocateNonce) {
+    setHandledLocateNonce(locateNonce);
+    if (selectedPath) {
+      if (collapsedFiles[selectedPath]) {
+        setCollapsedFiles((prev) => ({ ...prev, [selectedPath]: false }));
+      }
+      const targetVisible = filteredFiles.some(
+        (f) => (f.path ?? f.new_path ?? f.old_path ?? "") === selectedPath,
+      );
+      if (!targetVisible) {
+        if (fileSearch) setFileSearch("");
+        if (fileFilter !== "all") setFileFilter("all");
+      }
+    }
+  }
 
   const treeNodes = useMemo(
     () => buildFileTree(filteredFiles, findingCountMap),

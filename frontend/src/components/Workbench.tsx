@@ -212,6 +212,7 @@ export function Workbench({ wb }: Props) {
                       wb.setFocusLines([]);
                     }}
                     focusLines={wb.focusLines}
+                    locateNonce={wb.locateNonce}
                     jumpableEvidence={wb.jumpableEvidence}
                     activeEvidenceIdx={wb.activeEvidenceIdx}
                     onStepEvidence={wb.stepEvidence}

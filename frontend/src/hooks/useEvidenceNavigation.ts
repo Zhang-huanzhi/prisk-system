@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { flattenJumpableEvidence } from "@/lib/formatters";
 import type { Evidence, Report, TabId } from "@/types/audit";
 
@@ -23,6 +23,8 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
   const [selectedPath, setSelectedPath] = useState("");
   const [focusLines, setFocusLines] = useState<number[]>([]);
   const [activeEvidenceIdx, setActiveEvidenceIdx] = useState<number>(0);
+  const [locateNonce, setLocateNonce] = useState<number>(0);
+  const locateSeqRef = useRef<number>(0);
 
   const jumpableEvidence = useMemo(
     () => (report ? flattenJumpableEvidence(report) : []),
@@ -57,6 +59,7 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
       const targetPath = file.path;
       setSelectedPath(targetPath);
       setFocusLines(evidence.lines ?? []);
+      setLocateNonce((n) => n + 1);
       onCloseRuleDrawer();
 
       if (typeof jumpIndex === "number") {
@@ -72,37 +75,59 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
         if (matchedIdx >= 0) setActiveEvidenceIdx(matchedIdx);
       }
 
-      window.requestAnimationFrame(() => {
-        const scrollWithinCodePane = (target: Element, block: "center" | "start") => {
-          const container = target.closest<HTMLElement>("[data-code-scroll-container='true']");
-          if (!container) {
-            target.scrollIntoView({ behavior: "smooth", block });
+      const seq = ++locateSeqRef.current;
+      const scrollWithinCodePane = (target: Element, block: "center" | "start") => {
+        const container = target.closest<HTMLElement>("[data-code-scroll-container='true']");
+        if (!container) {
+          target.scrollIntoView({ behavior: "smooth", block });
+          return;
+        }
+        const targetRect = target.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        const relativeTop = container.scrollTop + (targetRect.top - containerRect.top);
+        const nextTop =
+          block === "center"
+            ? relativeTop - container.clientHeight / 2 + targetRect.height / 2
+            : relativeTop - 4;
+        container.scrollTo({ top: Math.max(0, nextTop), behavior: "smooth" });
+      };
+
+      const targetLine = (evidence.lines ?? [])[0];
+      const tryLocate = (attempt: number) => {
+        if (seq !== locateSeqRef.current) return;
+        const card = document.getElementById(`diff-file-${encodeURIComponent(targetPath)}`);
+        if (!card) {
+          if (attempt < 2) {
+            window.setTimeout(() => tryLocate(attempt + 1), 60);
             return;
           }
-          const targetRect = target.getBoundingClientRect();
-          const containerRect = container.getBoundingClientRect();
-          const relativeTop = container.scrollTop + (targetRect.top - containerRect.top);
-          const nextTop =
-            block === "center"
-              ? relativeTop - container.clientHeight / 2 + targetRect.height / 2
-              : relativeTop - 4;
-          container.scrollTo({ top: Math.max(0, nextTop), behavior: "smooth" });
-        };
+          showNotice("文件当前不可见，请检查文件筛选条件。");
+          return;
+        }
 
-        const targetLine = (evidence.lines ?? [])[0];
         if (targetLine != null) {
-          const card = document.getElementById(`diff-file-${encodeURIComponent(targetPath)}`);
-          const row = card?.querySelector(`[data-diff-new-line="${targetLine}"]`)
-            ?? card?.querySelector(`[data-diff-old-line="${targetLine}"]`);
+          const row =
+            card.querySelector(`[data-diff-new-line="${targetLine}"]`) ??
+            card.querySelector(`[data-diff-old-line="${targetLine}"]`);
           if (row) {
             scrollWithinCodePane(row, "center");
             return;
           }
+          if (attempt < 2) {
+            window.setTimeout(() => tryLocate(attempt + 1), 60);
+            return;
+          }
+          scrollWithinCodePane(card, "start");
+          showNotice(`差异片段未包含第 ${targetLine} 行（可能已截断），已定位至对应文件顶部。`);
+          return;
         }
-        const card = document.getElementById(`diff-file-${encodeURIComponent(targetPath)}`);
-        if (!card) showNotice("文件当前不可见，请检查文件筛选条件。");
-        else if (targetLine != null) showNotice("差异中没有对应行，已定位到文件。");
-        if (card) scrollWithinCodePane(card, "start");
+
+        scrollWithinCodePane(card, "start");
+        showNotice("该证据为文件级线索，已定位至对应文件顶部。");
+      };
+
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => tryLocate(0));
       });
     },
     [report, jumpableEvidence, onCloseRuleDrawer, showNotice],
@@ -132,6 +157,7 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
     setSelectedPath,
     focusLines,
     setFocusLines,
+    locateNonce,
     jumpableEvidence,
     activeEvidenceIdx,
     resetForReport,
