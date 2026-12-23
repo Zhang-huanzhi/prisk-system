@@ -405,7 +405,7 @@ class PriskServeCliTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as ctx:
                 cli_main.main(["--version"])
         self.assertEqual(ctx.exception.code, 0)
-        self.assertIn("prisk 2.0.0", stdout.getvalue())
+        self.assertIn("prisk 2.1.0", stdout.getvalue())
 
 
 if __name__ == "__main__":

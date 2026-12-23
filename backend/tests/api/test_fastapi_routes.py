@@ -70,7 +70,7 @@ class FastApiContractTests(unittest.TestCase):
         self.assertEqual(r_health.status_code, 200)
         health = r_health.json()
         self.assertEqual(health["status"], "ok")
-        self.assertEqual(health["version"], "2.0.0")
+        self.assertEqual(health["version"], "2.1.0")
         self.assertEqual(health["api_version"], "v1")
         self.assertEqual(health["samples_loaded"], 36)
 
@@ -125,7 +125,7 @@ class FastApiContractTests(unittest.TestCase):
         r_openapi = self.client.get("/openapi.json")
         self.assertEqual(r_openapi.status_code, 200)
         spec = r_openapi.json()
-        self.assertEqual(spec["info"]["version"], "2.0.0")
+        self.assertEqual(spec["info"]["version"], "2.1.0")
         expected_paths = {
             "/api/v1/health",
             "/api/v1/cache/stats",

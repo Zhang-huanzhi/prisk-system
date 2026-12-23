@@ -3,8 +3,8 @@
 | 适用版本 | v2.x |
 | --- | --- |
 | 状态 | Active |
-| 更新时间 | 2026-12-16 |
-| 任务 | [048](../tasks/048-rule-card-metadata-api.md) |
+| 更新时间 | 2026-12-23 |
+| 任务 | [055](../versions/v2.1.0/tasks/055-v21-acceptance-and-archive.md) |
 
 ## 迭代生命周期
 
@@ -29,6 +29,7 @@ backend/.venv/Scripts/python.exe backend/scripts/generate_rules_manual.py --chec
 backend/.venv/Scripts/python.exe backend/scripts/export_openapi.py --check
 backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -t backend
 $env:PYTHONPATH = "backend"; backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli golden-bench
+node --test frontend/tests/rule-browser.test.mjs frontend/tests/scoring-model.test.mjs frontend/tests/workbench-insights.test.mjs
 npm --prefix frontend run check:types
 npm --prefix frontend run lint
 npm --prefix frontend run typecheck
@@ -42,7 +43,7 @@ git diff --check
 
 - `backend/prisk/`、`backend/scripts/`、`backend/tests/`、`frontend/src/`：受版本控制的源码与守卫脚本；
 - `docs/versions/<version>/`：验收后的冻结版本记录；若发现历史事实错误，先记录审查依据，再由维护者修正文档并保留变更记录；
-- `docs/tasks/`：未完成任务、活动阶段蓝图（如 `v2.1-blueprint.md`），以及尚未随版本归档的历史衔接任务；
+- `docs/tasks/`：未完成任务、活动阶段蓝图与标准模板；
 - `docs/standards/`：文档结构、任务与分支、开发流程和推进大纲；
 - `docs/blueprint.md`：目标系统规格原文；
 - `docs/adr/`：长期有效的架构决策；

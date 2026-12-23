@@ -31,7 +31,7 @@ def build_parser() -> argparse.ArgumentParser:
     serve_parser = subparsers.add_parser(
         "serve",
         help="启动本地 FastAPI (/api/v1) 审计服务与可选前端工作台",
-        description="启动 Prisk v2.0 本地 FastAPI (/api/v1) 审计服务与可选 Next.js 审查工作台",
+        description="启动 Prisk v2.1 本地 FastAPI (/api/v1) 审计服务与可选 Next.js 审查工作台",
     )
     serve_cli.configure_parser(serve_parser)
 
