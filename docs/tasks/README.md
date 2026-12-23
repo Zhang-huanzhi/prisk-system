@@ -3,6 +3,7 @@
 本目录保存当前阶段尚未随里程碑冻结归档的活动任务记录与标准任务模板。
 
 - **最新冻结里程碑**：[`v2.1.0` 展示面与自解释体系升级](../versions/v2.1.0/README.md)（含 [v2.1 演进蓝图](../versions/v2.1.0/v2.1-blueprint.md) 与演示截图）
+- **当前活动阶段蓝图**：[`v2.2.0` 演进蓝图（三轴正交规则体系、Rule Pack 插件化与 FastAPI 全栈）](v2.2-blueprint.md)
 - **标准任务模板**：[`_task-template.md`](_task-template.md)（模板文件以 `_` 开头，不占用三位任务编号）
 - **历史归档任务**：
   - `v1.1.0` 阶段的 Task `001`–`018` 已归档至 [`docs/versions/v1.1.0/tasks/`](../versions/v1.1.0/tasks/)
@@ -26,7 +27,7 @@
 
 ## 2. 新建与维护流程
 
-1. **确认编号**：在下方「当前活动任务表」中确认下一个未使用的三位任务编号（当前为 **056**）。任务编号跨版本全局唯一，不重编、不复用。
+1. **确认编号**：在下方「当前活动任务表」中确认下一个未使用的三位任务编号（当前为 **057**）。任务编号跨版本全局唯一，不重编、不复用。
 2. **复制模板**：复制 [`_task-template.md`](_task-template.md) 为 `docs/tasks/NNN-short-name.md`，并按 [`branching-and-tasks.md`](../standards/branching-and-tasks.md) 创建同名一对一分支 `<type>/NNN-short-name`（`<type>` 限 `feat`、`fix`、`docs`、`refactor`、`exp`、`chore`）。
 3. **填写前言与正文**：
    - YAML 前言必填 `task_id`、`target_version`、`title`、`status`（`Proposed` / `In Progress` / `Accepted`）、`branch`、`date`。
@@ -57,6 +58,6 @@
 
 | 任务 | 目标版本 | 状态 | 分支 (`branch`) | 任务记录 |
 | :---: | :---: | :---: | :--- | :--- |
-| — | — | — | — | 暂无活动任务（`Task 047`–`055` 已随 `v2.1.0` 冻结归档至 [`docs/versions/v2.1.0/tasks/`](../versions/v2.1.0/tasks/)） |
+| 056 | v2.2.0 | Accepted | `docs/056-v22-blueprint` | [v2.2.0 演进蓝图制定（三轴正交规则体系、Rule Pack 与 FastAPI 全栈）](056-v22-blueprint.md) |
 
-> 下一个未使用的任务编号为 **056**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
+> 下一个未使用的任务编号为 **057**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
