@@ -1,4 +1,4 @@
-"""Project-local paths for Prisk-System v2.0."""
+"""Project-local paths for Prisk-System v2.1."""
 
 from __future__ import annotations
 

@@ -3,8 +3,8 @@
 | 适用版本 | v2.x |
 | --- | --- |
 | 状态 | Active |
-| 任务 | [048](../tasks/048-rule-card-metadata-api.md) |
-| 分支 | `feat/048-rule-card-metadata-api` |
+| 任务 | [055](../versions/v2.1.0/tasks/055-v21-acceptance-and-archive.md) |
+| 分支 | `docs/055-v21-acceptance-and-archive` |
 
 ## 目录分工
 
@@ -13,14 +13,14 @@
 | `README.md` | 英文对外门面与 3 分钟快速上手指南 |
 | `docs/README.md` | 中文文档总入口与全景索引 |
 | `docs/blueprint.md` | 目标系统规格原文（远期基准规格） |
-| `docs/architecture.md` | 当前 `v2.0.0` 工程实现架构与契约说明 |
-| `docs/operations.md` | 本地环境初始化、`prisk serve`/`prisk check` 与验证指引 |
+| `docs/architecture.md` | 当前 `v2.1.0` 工程实现架构与契约说明 |
+| `docs/operations.md` | 本地环境初始化、`prisk serve` 四模块演示动线/`prisk check` 与验证指引 |
 | `docs/standards/` | 文档结构、任务与分支、开发流程及推进大纲 |
-| `docs/tasks/` | 当前活动任务、活动阶段蓝图（如 `v2.1-blueprint.md`）与标准任务模板 |
+| `docs/tasks/` | 当前活动任务、活动阶段蓝图与标准任务模板 |
 | `docs/evaluation/pilot-v1.1/` | 真实 PR 先导试点协议与 16 条样本摸底（永久排除出正式集） |
 | `docs/evaluation/formal-v1.4/` | `v1.4.0` 正式实证协议、136 条永久排除清单与 152 条跨仓评估报告（随 `v1.4.0` 冻结） |
 | `docs/evaluation/formal-v2.0/` | `v2.0.0` 多 DRF 仓 240 条隔离 PR 实证、A/B 消融、稀缺规则探测与 36 条精选样本清单（随 `v2.0.0` 冻结） |
-| `docs/versions/` | 已冻结归档的阶段与发布版本（`v1.0.0/`, `v1.1.0/`, `v1.2.0/`, `v1.3.0/`, `v1.4.0/`, `v2.0.0/`） |
+| `docs/versions/` | 已冻结归档的阶段与发布版本（`v1.0.0/`, `v1.1.0/`, `v1.2.0/`, `v1.3.0/`, `v1.4.0/`, `v2.0.0/`, `v2.1.0/`） |
 | `docs/rules/` | 基于 `RuleSpec` 自动生成的 DRF 规则参考手册（`README.md`）、规则卡片、基类解析规范与研究参考 |
 | `docs/schemas/` | FastAPI OpenAPI 契约（`openapi-v1.json`）与规则元数据 JSON Schema（`rule-metadata.schema.json`） |
 | `docs/assets/` | 研究资产目录 |
@@ -35,7 +35,8 @@
   - `docs/versions/v1.2.0/`：核心规则实现、三态引擎闭环、任务模板规范及 Task `019`–`024` 归档任务；
   - `docs/versions/v1.3.0/`：动态交互工作台、快照局部重跑、可复现审查报告固化、GitHub Primer 审查视图重构及 Task `025`–`029` 归档任务；
   - `docs/versions/v1.4.0/`：规模型实证打靶、高噪治理、默认权重校准、23 条规则 `validated` 晋升及 Task `030`–`038` 归档任务；
-  - `docs/versions/v2.0.0/`：全栈去历史化与 FastAPI `/api/v1`、开发者 CLI、零配置 DRF 基类解析、36 条活跃规则与 4 套 DRF 预设、240 条多仓实证、36 条精选样本包、自动生成规则手册及 Task `039`–`046` 归档任务。
+  - `docs/versions/v2.0.0/`：全栈去历史化与 FastAPI `/api/v1`、开发者 CLI、零配置 DRF 基类解析、36 条活跃规则与 4 套 DRF 预设、240 条多仓实证、36 条精选样本包、自动生成规则手册及 Task `039`–`046` 归档任务；
+  - `docs/versions/v2.1.0/`：全量规则卡片元数据 API（13 个端点）、统一品牌与四模块顶层导航、规则知识库、评分模型与算分明细、工作台视觉降噪与典型案例导览、静态覆盖边界收紧与 `Unanalyzed` 分层、跨模块可用性回归、版本升至 `2.1.0`、`v2.1-blueprint.md`、`assets/` 演示截图及 Task `047`–`055` 归档任务。
 - 对应阶段收工归档后，已完成的任务记录（自 `v2.1.0` 起包含收工归档任务本身）迁入对应的 `docs/versions/<version>/tasks/`，活动阶段蓝图迁入 `docs/versions/<version>/` 根目录；活动工作区 `docs/tasks/` 仅保留当前活动任务、活动阶段蓝图与标准模板。
 
 ## 冻结文本原则

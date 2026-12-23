@@ -19,7 +19,7 @@
 - `docs/schemas/`：FastAPI OpenAPI 契约（`openapi-v1.json`）与规则元数据 JSON Schema（`rule-metadata.schema.json`）。
 - `docs/evaluation/`：冻结实证资产（`pilot-v1.1`、`formal-v1.4`、`formal-v2.0` 物理隔离）。
 - `docs/tasks/`：当前活动任务与标准任务模板。
-- `docs/versions/`：已冻结的阶段归档记录（`v1.0.0/`、`v1.1.0/`、`v1.2.0/`、`v1.3.0/`、`v1.4.0/`、`v2.0.0/`），冻结后不回写新行为。
+- `docs/versions/`：已冻结的阶段归档记录（`v1.0.0/`、`v1.1.0/`、`v1.2.0/`、`v1.3.0/`、`v1.4.0/`、`v2.0.0/`、`v2.1.0/`），冻结后不回写新行为。
 
 ## 3. 开发与任务工作流
 
@@ -28,7 +28,7 @@
 - 分支与任务一对一绑定，命名形式为 `<type>/<三位任务编号>-<短英文名>`（类型限 `feat`, `fix`, `docs`, `refactor`, `chore`, `exp`）。
 - 规则卡片编写须遵循 `docs/rules/rule-card-template.md` 标准结构，字段及枚举须与 `docs/schemas/rule-metadata.schema.json` 保持一致；修改规则元数据、绑定或预设后同步运行 `backend/scripts/generate_rules_manual.py`。
 - 文档记录以事实陈述为主，避免跨任务嵌套递归的免责语句。
-- 阶段里程碑收工时，已完成任务文档迁入 `docs/versions/<version>/tasks/`。
+- 阶段里程碑收工时，已完成任务文档（自 `v2.1.0` 起含收工归档任务本身）迁入 `docs/versions/<version>/tasks/`，活动阶段蓝图迁入 `docs/versions/<version>/` 根目录。
 
 ## 4. 本地环境与执行命令
 
@@ -41,6 +41,7 @@ backend/.venv/Scripts/python.exe backend/scripts/generate_rules_manual.py --chec
 backend/.venv/Scripts/python.exe backend/scripts/export_openapi.py --check
 backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -t backend
 $env:PYTHONPATH = "backend"; backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli golden-bench
+node --test frontend/tests/rule-browser.test.mjs frontend/tests/scoring-model.test.mjs frontend/tests/workbench-insights.test.mjs
 npm --prefix frontend run check:types
 npm --prefix frontend run lint
 npm --prefix frontend run typecheck

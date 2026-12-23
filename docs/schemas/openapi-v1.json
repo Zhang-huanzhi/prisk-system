@@ -2944,7 +2944,7 @@
   "info": {
     "description": "本地 Git 分支结构化变更审计与风险复核优先级评估 API（/api/v1 标准边界 · 36 条活跃研究规则 · 4 套 DRF 场景预设 · 统一错误契约）",
     "title": "Prisk-System API",
-    "version": "2.0.0"
+    "version": "2.1.0"
   },
   "openapi": "3.1.0",
   "paths": {

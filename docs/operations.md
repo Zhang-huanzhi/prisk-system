@@ -1,6 +1,6 @@
 # Prisk-System 本地运维与使用手册
 
-Prisk-System 是纯本地、只读的 Django / DRF Git 分支静态变更审查工具，不依赖外部数据库、云端服务或账号系统。本手册覆盖 3 分钟环境初始化、`prisk serve` 与 `prisk check` 日常及 CI 用法、可选 `.prisk.toml` 配置以及全量校验命令。
+Prisk-System（**后端代码变更风险分析与审查系统**）是纯本地、只读的 Django / DRF Git 分支静态变更审查工具，不依赖外部数据库、云端服务或账号系统。本手册覆盖 3 分钟环境初始化、`prisk serve` 四模块工作台与演示动线、`prisk check` 日常及 CI 用法、可选 `.prisk.toml` 配置以及全量校验命令。
 
 ---
 
@@ -23,7 +23,7 @@ uv sync --project backend --locked --extra dev
 
 ---
 
-## 2. 启动本地工作台（`prisk serve`）
+## 2. 启动四模块本地工作台（`prisk serve`）
 
 ### 一键联动启动后端与前端工作台（推荐）
 
@@ -33,9 +33,17 @@ uv sync --project backend --locked --extra dev
 uv run --project backend prisk serve --with-frontend --open
 ```
 
-打开 <http://localhost:3000> 即可：
-- 免克隆直接浏览内置的 **36 条多仓精选 DRF 体验样本**（覆盖 NetBox / DefectDojo / InvenTree，含全量 36 规则三态与零配置基类解析快照）；
-- 或输入任意本地 Git 仓库路径，选择 `base` 与 `head` 分支开始审查。
+打开 <http://localhost:3000> 后可按四模块动线体验（内置 **36 条展示用 DRF 样本**，零外部克隆依赖；正式实证评估集 240 条独立冻结于 `docs/evaluation/formal-v2.0/`）：
+
+| 步骤 | 路由 / 案例入口 | 说明 |
+| :---: | :--- | :--- |
+| ① 系统介绍 | `/?view=intro` | 正式品牌名、首屏真实报告预览与四步端到端原理 |
+| ② 规则知识库 | `/?view=kb&rule=data.django_destructive_migration` | 独立查阅 36 条活跃规则卡片、5 维筛选、正反例 Diff 与复核清单 |
+| ③ 评分模型与策略 | `/?view=scoring` | 指数饱和曲线（`k=12`）、`Gatekeeper` 双情形对照、无副作用预设比较与交互试算 |
+| ④ 代码审查工作台 | `/?view=workbench&pr=4188` | DefectDojo `#4188`（`71/100` 优先复核 + 红线，达阈值且命中红线） |
+| ⑤ 对照案例速切 | `#2890` / `#3757` / `#5992` | `#2890`（InvenTree `34/100` 低分红线抬升）、`#3757`（DefectDojo `44/100` 中危）、`#5992`（NetBox `0/100` 常规对照） |
+
+也可随时在工作台中输入任意本地 Git 仓库路径，选择 `base` 与 `head` 分支开始只读审查。
 
 ### 仅启动后端 API 服务
 
@@ -50,7 +58,7 @@ uv run --project backend prisk serve
 - `--open`：不加 `--with-frontend` 时自动打开 OpenAPI 文档（<http://127.0.0.1:8765/docs>）。
 
 服务就绪端点：
-- 健康检查：`http://127.0.0.1:8765/api/v1/health`
+- 健康检查：`http://127.0.0.1:8765/api/v1/health`（返回 `version: "2.1.0"`）
 - OpenAPI 文档：`http://127.0.0.1:8765/docs`（`/redoc`、`/openapi.json`）
 
 ### 独立启动前端或使用 PyCharm
@@ -73,6 +81,9 @@ PyCharm 中可直接运行预置配置 `Prisk Full Stack`（或分别运行 `Pri
 `prisk check` 直接在终端或 CI 中对本地已提交的三点 Diff（`base...head`）执行零配置审计：
 
 ```powershell
+# 查看 CLI 版本号（prisk 2.1.0）
+uv run --project backend prisk --version
+
 # 在目标仓库内检查 main..HEAD（默认 balanced 预设，--fail-on high）
 uv run --project backend prisk check main..HEAD --repo /path/to/drf-repo
 
@@ -135,6 +146,12 @@ npm --prefix frontend run gen:types
 backend/.venv/Scripts/python.exe backend/scripts/generate_rules_manual.py
 ```
 
+- 修改黄金基准正反例并需同步规则知识库中的精简示例 Diff 时，运行：
+
+```powershell
+backend/.venv/Scripts/python.exe frontend/scripts/export_rule_examples.py
+```
+
 ### 全量验证命令
 
 ```powershell
@@ -142,6 +159,7 @@ backend/.venv/Scripts/python.exe backend/scripts/generate_rules_manual.py --chec
 backend/.venv/Scripts/python.exe backend/scripts/export_openapi.py --check
 backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -t backend
 $env:PYTHONPATH = "backend"; backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli golden-bench
+node --test frontend/tests/rule-browser.test.mjs frontend/tests/scoring-model.test.mjs frontend/tests/workbench-insights.test.mjs
 npm --prefix frontend run check:types
 npm --prefix frontend run lint
 npm --prefix frontend run typecheck

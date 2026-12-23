@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from ..dependencies import AppState, get_app_state
 from ..errors import error_responses
@@ -20,10 +20,10 @@ router = APIRouter(tags=["system"])
     response_model=HealthResponse,
     responses=error_responses(500),
 )
-def health(state: AppState = Depends(get_app_state)) -> dict[str, Any]:
+def health(request: Request, state: AppState = Depends(get_app_state)) -> dict[str, Any]:
     return {
         "status": "ok",
-        "version": "2.0.0",
+        "version": request.app.version,
         "api_version": "v1",
         "samples_loaded": len(state.sample_bundle.pr_numbers()) if state.sample_bundle else 0,
     }

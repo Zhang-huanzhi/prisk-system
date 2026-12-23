@@ -22,7 +22,7 @@ from .routers import analysis, config, projects, reports, samples, system
 
 
 API_V1_PREFIX = "/api/v1"
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.1.0"
 
 OPENAPI_TAGS: list[dict[str, str]] = [
     {"name": "system", "description": "服务健康检查与三级快照缓存管理"},

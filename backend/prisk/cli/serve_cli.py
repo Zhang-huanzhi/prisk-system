@@ -68,7 +68,7 @@ def configure_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="prisk serve",
-        description="启动 Prisk v2.0 本地 FastAPI (/api/v1) 审计服务与可选前端工作台",
+        description="启动 Prisk v2.1 本地 FastAPI (/api/v1) 审计服务与可选前端工作台",
     )
     return configure_parser(parser)
 
@@ -202,7 +202,7 @@ def run_serve(args: argparse.Namespace) -> int:
             return EXIT_ERROR
 
     browser_host = "127.0.0.1" if args.host in {"0.0.0.0", "::"} else args.host
-    print(f"Prisk API v2.0 (FastAPI /api/v1): http://{args.host}:{args.port} [{banner}]")
+    print(f"Prisk API v2.1 (FastAPI /api/v1): http://{args.host}:{args.port} [{banner}]")
     print(f"Health Check: http://{browser_host}:{args.port}/api/v1/health")
     print(f"OpenAPI Docs: http://{browser_host}:{args.port}/docs")
     if frontend_proc is not None:
