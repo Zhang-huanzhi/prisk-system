@@ -27,7 +27,7 @@
 
 ## 2. 新建与维护流程
 
-1. **确认编号**：在下方「当前活动任务表」中确认下一个未使用的三位任务编号（当前为 **058**）。任务编号跨版本全局唯一，不重编、不复用。
+1. **确认编号**：在下方「当前活动任务表」中确认下一个未使用的三位任务编号（当前为 **059**）。任务编号跨版本全局唯一，不重编、不复用。
 2. **复制模板**：复制 [`_task-template.md`](_task-template.md) 为 `docs/tasks/NNN-short-name.md`，并按 [`branching-and-tasks.md`](../standards/branching-and-tasks.md) 创建同名一对一分支 `<type>/NNN-short-name`（`<type>` 限 `feat`、`fix`、`docs`、`refactor`、`exp`、`chore`）。
 3. **填写前言与正文**：
    - YAML 前言必填 `task_id`、`target_version`、`title`、`status`（`Proposed` / `In Progress` / `Accepted`）、`branch`、`date`。
@@ -60,5 +60,6 @@
 | :---: | :---: | :---: | :--- | :--- |
 | 056 | v2.2.0 | Accepted | `docs/056-v22-blueprint` | [v2.2.0 演进蓝图制定（三轴正交规则体系、Rule Pack 与 FastAPI 全栈）](056-v22-blueprint.md) |
 | 057 | v2.2.0 | Accepted | `refactor/057-pack-registry-and-core-split` | [PackRegistry、Core/Packs 拆分与 rule-registry.v2 骨架重塑](057-pack-registry-and-core-split.md) |
+| 058 | v2.2.0 | Accepted | `feat/058-stack-detector-and-preset-selectors` | [零配置栈探测器、声明式 PresetSelector 与 config.snapshot.v3 双轨兼容](058-stack-detector-and-preset-selectors.md) |
 
-> 下一个未使用的任务编号为 **058**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
+> 下一个未使用的任务编号为 **059**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。

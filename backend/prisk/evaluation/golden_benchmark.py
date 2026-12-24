@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from ..domain.scoring import PRESET_BALANCED
+from ..domain.scoring import PRESET_BALANCED, V2_1_BASELINE_PACKS
 from ..services.analysis_service import analyze_branches
 
 BENCHMARK_SCHEMA_VERSION = "prisk.golden-benchmark.v1"
@@ -85,6 +85,7 @@ class GoldenCase:
     config_override: dict[str, Any] | None = None
     expected_gatekeeper_lift: bool | None = None
     expected_risk_level: str | None = None
+    packs: tuple[str, ...] | None = None
 
 
 def _low_score_config_for(rule_id: str) -> dict[str, Any]:
@@ -2327,6 +2328,7 @@ def _evaluate_prepared_case(repo: Path, case: GoldenCase, base_sha: str, head_sh
         head_sha,
         project={"name": "golden-benchmark", "path": str(repo)},
         config=config,
+        packs=case.packs or V2_1_BASELINE_PACKS,
         refresh=True,
     )
     outcome_map = {item["rule_id"]: item for item in report.get("rule_outcomes", [])}

@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from ..adapters.git_client import LocalGitProvider, ProjectError, resolve_commit
-from ..adapters.project_config import load_project_framework_config
+from ..adapters.project_config import load_project_config
 from ..domain.ast import extract_changed_structures
 from ..domain.diff import build_change_object, classify_path
-from ..domain.rules import evaluate_rules, rule_domain
+from ..domain.rules import (
+    DEFAULT_PACK_REGISTRY,
+    evaluate_rules,
+    resolve_active_packs,
+    rule_domain,
+)
 from ..domain.scoring import (
     DEFAULT_PRESET,
     build_config_snapshot,
@@ -29,6 +34,7 @@ def analyze_branches(
     *,
     project: dict[str, Any] | None = None,
     config: dict[str, Any] | None = None,
+    packs: Iterable[str] | None = None,
     project_config_path: Path | None = None,
     disable_cross_file_resolution: bool = False,
     refresh: bool = False,
@@ -52,6 +58,7 @@ def analyze_branches(
             git_provider=git_provider,
             project=project,
             config=config,
+            packs=packs,
             project_config_path=project_config_path,
             disable_cross_file_resolution=disable_cross_file_resolution,
             refresh=refresh,
@@ -59,6 +66,17 @@ def analyze_branches(
         )
     finally:
         git_provider.close()
+
+
+def _validate_explicit_packs(raw: Any) -> tuple[str, ...] | None:
+    if raw is None:
+        return None
+    if isinstance(raw, (str, bytes)) or not isinstance(raw, Iterable):
+        raise ValueError("packs 必须是字符串列表")
+    items = list(raw)
+    if not all(isinstance(item, str) for item in items):
+        raise ValueError("packs 必须是字符串列表")
+    return tuple(item.strip() for item in items)
 
 
 def _analyze_branches_with_provider(
@@ -71,20 +89,23 @@ def _analyze_branches_with_provider(
     git_provider: LocalGitProvider,
     project: dict[str, Any] | None,
     config: dict[str, Any] | None,
+    packs: Iterable[str] | None,
     project_config_path: Path | None,
     disable_cross_file_resolution: bool,
     refresh: bool,
     cache: AnalysisSnapshotCache | None,
 ) -> dict[str, Any]:
-    framework_config = load_project_framework_config(
+    project_config = load_project_config(
         repo,
         head_sha=head_sha,
         source_loader=git_provider.read_source,
         explicit_config_path=project_config_path,
     )
+    framework_config = project_config.framework
     fw_fp = framework_config.fingerprint()
 
     active_cache = cache or get_analysis_cache()
+    # Intentionally exclude active_packs from cache_key so switching packs triggers Tier 1 rules_rerun.
     cache_key = (
         f"{repo}:{base_sha}..{head_sha}"
         if fw_fp == "default"
@@ -92,8 +113,9 @@ def _analyze_branches_with_provider(
     )
     if disable_cross_file_resolution:
         cache_key = f"{cache_key}:no_cross_file"
-    config_value = normalize_audit_config(config, default_preset=DEFAULT_PRESET)
-    config_snapshot = build_config_snapshot(config or config_value, default_preset=DEFAULT_PRESET)
+
+    supplied_config = config or {}
+    explicit_packs = _validate_explicit_packs(packs if packs is not None else supplied_config.get("packs"))
 
     cached = None if refresh else active_cache.get(cache_key)
     diff_reused = False
@@ -130,6 +152,38 @@ def _analyze_branches_with_provider(
             "test_changed": counts["test"] > 0,
             "test_cochanged": counts["business"] > 0 and counts["test"] > 0,
         })
+        structure = None
+    else:
+        diff_reused = True
+        ast_reused = True
+        change = cached.change
+        structure = cached.structure
+
+    pack_resolution = resolve_active_packs(
+        DEFAULT_PACK_REGISTRY,
+        explicit_packs=explicit_packs,
+        config_packs=project_config.packs.enabled,
+        head_sha=head_sha,
+        base_sha=base_sha,
+        source_loader=git_provider.read_source,
+        file_lister=git_provider.list_files,
+        changed_files=change["files"],
+    )
+    pack_resolution_dict = pack_resolution.to_dict()
+
+    config_value = normalize_audit_config(
+        supplied_config or None,
+        default_preset=DEFAULT_PRESET,
+        active_packs=pack_resolution.active_packs,
+    )
+    config_snapshot = build_config_snapshot(
+        supplied_config or config_value,
+        default_preset=DEFAULT_PRESET,
+        active_packs=pack_resolution.active_packs,
+        pack_resolution=pack_resolution_dict,
+    )
+
+    if cached is None:
         structure = extract_changed_structures(
             change,
             source_loader=git_provider.read_source,
@@ -139,12 +193,10 @@ def _analyze_branches_with_provider(
         rules = evaluate_rules(structure, config_value)
         active_cache.put(cache_key, change, structure, rules, config_value)
     else:
-        diff_reused = True
-        ast_reused = True
-        change = cached.change
-        structure = cached.structure
+        assert structure is not None
         rules_config_changed = (
-            set(config_value.get("enabled_rules", [])) != set(cached.config.get("enabled_rules", []))
+            set(config_value.get("active_packs", [])) != set(cached.config.get("active_packs", []))
+            or set(config_value.get("enabled_rules", [])) != set(cached.config.get("enabled_rules", []))
             or config_value.get("rule_thresholds") != cached.config.get("rule_thresholds")
         )
         if rules_config_changed:
@@ -239,6 +291,7 @@ def _analyze_branches_with_provider(
             "parse_degraded": structure.get("summary", {}).get("files_degraded", 0) > 0,
             "structures": structure.get("summary", {}),
             "framework_resolution": structure.get("summary", {}).get("framework_resolution"),
+            "pack_resolution": pack_resolution_dict,
         },
         "files": [
             {

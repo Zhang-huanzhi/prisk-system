@@ -165,8 +165,8 @@ class ZeroConfigBranchAnalysisE2ETests(unittest.TestCase):
 
         cache = AnalysisSnapshotCache()
 
-        # 1. Zero-config run: external package base stays honestly Unanalyzed (no suffix guessing)
-        report_zero = analyze_branches(self.repo, "main", "feature/vendor-qs", cache=cache)
+        # 1. Zero-config run with DRF pack active: external package base stays honestly Unanalyzed (no suffix guessing)
+        report_zero = analyze_branches(self.repo, "main", "feature/vendor-qs", packs=("drf",), cache=cache)
         outcomes_zero = self._outcome_map(report_zero)
         self.assertEqual(outcomes_zero["auth.drf_queryset_scope_tighten_bypassed"]["state"], "Unanalyzed")
         reasons = [r["reason"] for r in outcomes_zero["auth.drf_queryset_scope_tighten_bypassed"]["reasons"]]
@@ -179,7 +179,7 @@ class ZeroConfigBranchAnalysisE2ETests(unittest.TestCase):
             '[framework.base_mappings]\nVendorModelViewSet = "ModelViewSet"\n',
             encoding="utf-8",
         )
-        report_cfg = analyze_branches(self.repo, "main", "feature/vendor-qs", cache=cache)
+        report_cfg = analyze_branches(self.repo, "main", "feature/vendor-qs", packs=("drf",), cache=cache)
         self.assertFalse(report_cfg["snapshot_meta"]["cache_hit"])
         outcomes_cfg = self._outcome_map(report_cfg)
         self.assertEqual(outcomes_cfg["auth.drf_queryset_scope_tighten_bypassed"]["state"], "Hit")

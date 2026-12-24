@@ -6,7 +6,7 @@ import shutil
 import unittest
 
 from prisk.adapters.git_client import ProjectError
-from prisk.adapters.project_config import load_project_framework_config
+from prisk.adapters.project_config import load_project_config, load_project_framework_config
 from prisk.domain.ports import SourceAccessError
 from tests.support import make_temp_dir
 
@@ -120,6 +120,36 @@ class ProjectConfigLoaderTests(unittest.TestCase):
         with self.assertRaises(ProjectError) as ctx3:
             load_project_framework_config(self.repo, explicit_config_path=bad_depth)
         self.assertEqual(ctx3.exception.code, "invalid_project_config")
+
+    def test_packs_section_parsing_and_validation(self) -> None:
+        (self.repo / ".prisk.toml").write_text(
+            '[packs]\nenabled = ["drf", "python", "drf"]\n',
+            encoding="utf-8",
+        )
+        cfg = load_project_config(self.repo)
+        self.assertEqual(cfg.packs.enabled, ("drf", "python"))
+        self.assertEqual(cfg.packs.config_source, "workspace:.prisk.toml")
+
+        (self.repo / ".prisk.toml").unlink()
+        (self.repo / "pyproject.toml").write_text(
+            '[project]\nname = "demo"\n\n[tool.prisk.packs]\nenabled = []\n',
+            encoding="utf-8",
+        )
+        empty_cfg = load_project_config(self.repo)
+        self.assertEqual(empty_cfg.packs.enabled, ())
+        self.assertEqual(empty_cfg.packs.config_source, "workspace:pyproject.toml")
+
+        bad_key = self.repo / "bad-packs-key.toml"
+        bad_key.write_text('[packs]\ninclude = ["drf"]\n', encoding="utf-8")
+        with self.assertRaises(ProjectError) as ctx:
+            load_project_config(self.repo, explicit_config_path=bad_key)
+        self.assertEqual(ctx.exception.code, "invalid_project_config")
+
+        bad_id = self.repo / "bad-packs-id.toml"
+        bad_id.write_text('[packs]\nenabled = ["NotValid"]\n', encoding="utf-8")
+        with self.assertRaises(ProjectError) as ctx2:
+            load_project_config(self.repo, explicit_config_path=bad_id)
+        self.assertEqual(ctx2.exception.code, "invalid_project_config")
 
 
 if __name__ == "__main__":

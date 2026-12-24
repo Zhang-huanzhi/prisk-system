@@ -239,6 +239,33 @@ class FastApiContractTests(unittest.TestCase):
         )
         self._assert_unified_error(r_same, expected_status=400, expected_code="same_ref")
 
+        r_inactive = self.client.post(
+            "/api/v1/analysis/branches",
+            json={
+                "project_id": pid,
+                "base_ref": "main",
+                "head_ref": "feature/api",
+                "config": {"packs": [], "enable_rules": ["auth.drf_permission_policy_downgrade"]},
+            },
+        )
+        err_inactive = self._assert_unified_error(r_inactive, expected_status=400, expected_code="invalid_request")
+        self.assertIn("--pack drf", err_inactive["message"])
+
+        r_pack = self.client.post(
+            "/api/v1/analysis/branches",
+            json={
+                "project_id": pid,
+                "base_ref": "main",
+                "head_ref": "feature/api",
+                "config": {"packs": ["drf"]},
+            },
+        )
+        self.assertEqual(r_pack.status_code, 200)
+        pack_snap = r_pack.json()["config_snapshot"]
+        self.assertEqual(pack_snap["schema_version"], "config.snapshot.v3")
+        self.assertEqual(pack_snap["active_packs"], ["python", "workflow", "django", "drf"])
+        self.assertEqual(r_pack.json()["summary"]["pack_resolution"]["source"], "cli_or_api")
+
         r_bad_thresh = self.client.post(
             "/api/v1/analysis/branches",
             json={

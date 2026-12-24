@@ -44,8 +44,14 @@ class BranchAnalysisServiceTests(unittest.TestCase):
         self.assertTrue(report["merge_base_sha"])
         self.assertEqual(report["files"][0]["path"], "netbox/models.py")
         self.assertTrue(report["files"][0]["hunks"])
-        self.assertEqual(len(report["rule_outcomes"]), 36)
+        self.assertEqual(len(report["rule_outcomes"]), 13)
+        self.assertEqual(report["config_snapshot"]["active_packs"], ["python", "workflow"])
+        self.assertEqual(report["config_snapshot"]["excluded_by_stack_count"], 23)
         self.assertEqual(report["config_snapshot"]["preset"], "balanced")
+
+        drf_report = analyze_branches(self.repo, "main", "feature/example", project=self.project, packs=("drf",))
+        self.assertEqual(len(drf_report["rule_outcomes"]), 36)
+        self.assertEqual(drf_report["config_snapshot"]["active_packs"], ["python", "workflow", "django", "drf"])
 
     def test_uncommitted_changes_are_not_included(self) -> None:
         (self.repo / "netbox" / "models.py").write_text("uncommitted\n", encoding="utf-8")

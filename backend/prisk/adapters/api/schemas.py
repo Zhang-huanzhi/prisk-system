@@ -61,7 +61,10 @@ class AuditConfigRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     preset: str | None = Field(default=None, description="预设名称：balanced / security_focus / release_migration / daily_review")
+    packs: list[str] | None = Field(default=None, description="显式激活的规则包 ID 列表（L1 优先级最高，仍合并 always_on 与 requires 闭包）")
     enabled_rules: list[str] | None = Field(default=None, description="启用的规则 ID 列表")
+    enable_rules: list[str] | None = Field(default=None, description="增量启用的规则 ID 列表（L4；若不在 active_packs 内则返回 HTTP 400）")
+    disable_rules: list[str] | None = Field(default=None, description="增量禁用的规则 ID 列表（L4）")
     rule_weights: dict[str, int] | None = Field(default=None, description="规则权重覆盖（每条规则 0..5）")
     thresholds: ThresholdsModel | None = Field(default=None, description="复核优先级分段阈值覆盖")
     rule_thresholds: dict[str, dict[str, Any]] | None = Field(default=None, description="规则内部参数阈值覆盖")
@@ -401,13 +404,36 @@ class ConfigSnapshotModel(BaseModel):
     preset_name: str
     customized: bool
     config_digest: str
+    legacy_v2_digest: str | None = None
+    active_packs: list[str] = Field(default_factory=list)
+    active_pack_rule_count: int | None = None
     enabled_rule_count: int
     disabled_rule_count: int
     enabled_rules: list[str]
     disabled_rules: list[str]
+    excluded_by_preset: list[str] = Field(default_factory=list)
+    disabled_by_user: list[str] = Field(default_factory=list)
     rule_weights: dict[str, int]
     thresholds: ThresholdsModel
     rule_thresholds: RuleThresholdsModel = Field(default_factory=RuleThresholdsModel)
+    pack_resolution_source: str | None = None
+    skipped_packs: list[str] = Field(default_factory=list)
+    excluded_by_stack: list[str] = Field(default_factory=list)
+    excluded_by_stack_count: int = 0
+    detected_unsupported_deps: list[str] = Field(default_factory=list)
+
+
+class PackResolutionModel(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    active_packs: list[str] = Field(default_factory=list)
+    skipped_packs: list[str] = Field(default_factory=list)
+    excluded_by_stack: list[str] = Field(default_factory=list)
+    excluded_by_stack_count: int = 0
+    source: str = "always_on_only"
+    manifest_files: list[str] = Field(default_factory=list)
+    detected_packages: list[str] = Field(default_factory=list)
+    detected_unsupported_deps: list[str] = Field(default_factory=list)
 
 
 class GatekeeperHitModel(BaseModel):
@@ -573,6 +599,7 @@ class ReportSummaryModel(BaseModel):
     parse_degraded: bool = False
     unanalyzed: list[UnanalyzedItemModel] = Field(default_factory=list)
     framework_resolution: FrameworkResolutionSummaryModel | None = None
+    pack_resolution: PackResolutionModel | None = None
 
 
 class BranchReportResponse(BaseModel):

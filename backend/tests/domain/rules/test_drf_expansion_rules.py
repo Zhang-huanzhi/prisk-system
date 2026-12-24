@@ -31,8 +31,15 @@ def _commit_files(repo: Path, files: dict[str, str], message: str) -> str:
     return git(repo, "rev-parse", "HEAD")
 
 
-def _analyze(repo: Path, base: str, head: str, *, config: dict | None = None) -> dict:
-    return analyze_branches(repo, base, head, config=config, refresh=True)
+def _analyze(
+    repo: Path,
+    base: str,
+    head: str,
+    *,
+    config: dict | None = None,
+    packs: tuple[str, ...] | None = None,
+) -> dict:
+    return analyze_branches(repo, base, head, config=config, packs=packs, refresh=True)
 
 
 def _rule_findings(report: dict, rule_id: str) -> list[dict]:
@@ -89,7 +96,7 @@ class DRFSerializerAndViewExpansionTests(unittest.TestCase):
             },
             "head",
         )
-        report = _analyze(repo, base, head)
+        report = _analyze(repo, base, head, packs=("drf",))
         hits = _rule_findings(report, "api.drf_serializer_fields_all_exposed")
         self.assertEqual(len(hits), 2)
         forms = {h["evidence"][0]["exposure_form"] for h in hits}
@@ -128,7 +135,7 @@ class DRFSerializerAndViewExpansionTests(unittest.TestCase):
             },
             "head",
         )
-        report = _analyze(repo, base, head)
+        report = _analyze(repo, base, head, packs=("drf",))
         hits = _rule_findings(report, "auth.drf_serializer_readonly_relaxed")
         surfaces = {h["evidence"][0]["relaxation_surface"] for h in hits}
         self.assertEqual(surfaces, {"field_kwarg", "meta_read_only_fields", "meta_extra_kwargs"})
@@ -164,7 +171,7 @@ class DRFSerializerAndViewExpansionTests(unittest.TestCase):
             },
             "head",
         )
-        report = _analyze(repo, base, head)
+        report = _analyze(repo, base, head, packs=("drf",))
         self.assertEqual(len(_rule_findings(report, "auth.drf_authentication_bypassed")), 2)
         self.assertEqual(len(_rule_findings(report, "auth.drf_throttle_bypassed")), 2)
 
@@ -202,7 +209,7 @@ class DRFSerializerAndViewExpansionTests(unittest.TestCase):
             },
             "head",
         )
-        report = _analyze(repo, base, head)
+        report = _analyze(repo, base, head, packs=("drf",))
         self.assertEqual(_rule_findings(report, "auth.drf_serializer_readonly_relaxed"), [])
         self.assertEqual(_rule_outcome(report, "auth.drf_serializer_readonly_relaxed")["state"], "NotFound")
         self.assertEqual(_rule_findings(report, "auth.drf_authentication_bypassed"), [])
@@ -237,7 +244,7 @@ class DRFSerializerAndViewExpansionTests(unittest.TestCase):
             },
             "head",
         )
-        report = _analyze(repo, base, head)
+        report = _analyze(repo, base, head, packs=("drf",))
         hits = _rule_findings(report, "api.drf_pagination_disabled")
         self.assertEqual(len(hits), 1)
         self.assertEqual(hits[0]["evidence"][0]["class_name"], "OrderListView")
@@ -285,7 +292,7 @@ class DRFGlobalConfigAndMigrationTests(unittest.TestCase):
             "rule_weights": {"config.drf_global_settings_weakened": 1, "code.bare_exception": 5},
             "thresholds": {"medium": 30, "high": 65},
         }
-        report = _analyze(repo, base, head, config=low_cfg)
+        report = _analyze(repo, base, head, config=low_cfg, packs=("django",))
         hits = _rule_findings(report, "config.drf_global_settings_weakened")
         self.assertEqual(len(hits), 4)
         self.assertFalse(report["score_basis"]["gatekeeper_lift"])
@@ -322,7 +329,7 @@ class DRFGlobalConfigAndMigrationTests(unittest.TestCase):
             },
             "head",
         )
-        report = _analyze(repo, base, head)
+        report = _analyze(repo, base, head, packs=("drf",))
         hits = _rule_findings(report, "data.django_irreversible_migration")
         self.assertEqual(len(hits), 1)
         self.assertEqual(hits[0]["evidence"][0]["missing_parameter"], "reverse_sql")
@@ -360,7 +367,7 @@ class DRFGlobalConfigAndMigrationTests(unittest.TestCase):
             },
             "head",
         )
-        report = _analyze(repo, base, head)
+        report = _analyze(repo, base, head, packs=("drf",))
         hits = _rule_findings(report, "data.django_unique_constraint_added")
         self.assertEqual(len(hits), 2)
 
@@ -390,7 +397,7 @@ class DRFGlobalConfigAndMigrationTests(unittest.TestCase):
             },
             "head",
         )
-        report = _analyze(repo, base, head)
+        report = _analyze(repo, base, head, packs=("drf",))
         hits = _rule_findings(report, "data.django_cascade_delete_introduced")
         self.assertEqual(len(hits), 1)
         self.assertEqual(hits[0]["evidence"][0]["field_name"], "Invoice.account")
@@ -423,7 +430,7 @@ class CodeSecurityExpansionTests(unittest.TestCase):
             },
             "head",
         )
-        report = _analyze(repo, base, head)
+        report = _analyze(repo, base, head, packs=("drf",))
         hits = _rule_findings(report, "code.http_request_without_timeout")
         self.assertEqual(len(hits), 4)
 
@@ -454,7 +461,7 @@ class CodeSecurityExpansionTests(unittest.TestCase):
             },
             "head",
         )
-        report = _analyze(repo, base, head)
+        report = _analyze(repo, base, head, packs=("drf",))
         hits = _rule_findings(report, "code.tls_verification_disabled")
         forms = {h["evidence"][0]["tls_form"] for h in hits}
         self.assertEqual(forms, {"verify_false", "unverified_context", "check_hostname_false", "cert_none"})
@@ -478,7 +485,7 @@ class CodeSecurityExpansionTests(unittest.TestCase):
             },
             "head",
         )
-        report = _analyze(repo, base, head)
+        report = _analyze(repo, base, head, packs=("drf",))
         hits = _rule_findings(report, "code.unsafe_subprocess_or_deserialization")
         self.assertEqual(len(hits), 4)
         self.assertEqual(_rule_outcome(report, "code.unsafe_subprocess_or_deserialization")["state"], "Hit")

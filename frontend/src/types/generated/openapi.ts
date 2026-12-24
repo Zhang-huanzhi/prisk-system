@@ -302,10 +302,25 @@ export interface components {
          */
         AuditConfigRequest: {
             /**
+             * Disable Rules
+             * @description 增量禁用的规则 ID 列表（L4）
+             */
+            disable_rules?: string[] | null;
+            /**
+             * Enable Rules
+             * @description 增量启用的规则 ID 列表（L4；若不在 active_packs 内则返回 HTTP 400）
+             */
+            enable_rules?: string[] | null;
+            /**
              * Enabled Rules
              * @description 启用的规则 ID 列表
              */
             enabled_rules?: string[] | null;
+            /**
+             * Packs
+             * @description 显式激活的规则包 ID 列表（L1 优先级最高，仍合并 always_on 与 requires 闭包）
+             */
+            packs?: string[] | null;
             /**
              * Preset
              * @description 预设名称：balanced / security_focus / release_migration / daily_review
@@ -458,10 +473,18 @@ export interface components {
         };
         /** ConfigSnapshotModel */
         ConfigSnapshotModel: {
+            /** Active Pack Rule Count */
+            active_pack_rule_count?: number | null;
+            /** Active Packs */
+            active_packs?: string[];
             /** Config Digest */
             config_digest: string;
             /** Customized */
             customized: boolean;
+            /** Detected Unsupported Deps */
+            detected_unsupported_deps?: string[];
+            /** Disabled By User */
+            disabled_by_user?: string[];
             /** Disabled Rule Count */
             disabled_rule_count: number;
             /** Disabled Rules */
@@ -470,6 +493,19 @@ export interface components {
             enabled_rule_count: number;
             /** Enabled Rules */
             enabled_rules: string[];
+            /** Excluded By Preset */
+            excluded_by_preset?: string[];
+            /** Excluded By Stack */
+            excluded_by_stack?: string[];
+            /**
+             * Excluded By Stack Count
+             * @default 0
+             */
+            excluded_by_stack_count: number;
+            /** Legacy V2 Digest */
+            legacy_v2_digest?: string | null;
+            /** Pack Resolution Source */
+            pack_resolution_source?: string | null;
             /** Preset */
             preset: string;
             /** Preset Name */
@@ -481,6 +517,8 @@ export interface components {
             };
             /** Schema Version */
             schema_version: string;
+            /** Skipped Packs */
+            skipped_packs?: string[];
             thresholds: components["schemas"]["ThresholdsModel"];
         };
         /**
@@ -738,6 +776,33 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** PackResolutionModel */
+        PackResolutionModel: {
+            /** Active Packs */
+            active_packs?: string[];
+            /** Detected Packages */
+            detected_packages?: string[];
+            /** Detected Unsupported Deps */
+            detected_unsupported_deps?: string[];
+            /** Excluded By Stack */
+            excluded_by_stack?: string[];
+            /**
+             * Excluded By Stack Count
+             * @default 0
+             */
+            excluded_by_stack_count: number;
+            /** Manifest Files */
+            manifest_files?: string[];
+            /** Skipped Packs */
+            skipped_packs?: string[];
+            /**
+             * Source
+             * @default always_on_only
+             */
+            source: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** ParseErrorModel */
         ParseErrorModel: {
             /** Column */
@@ -911,6 +976,7 @@ export interface components {
             /** Finding Count */
             finding_count: number;
             framework_resolution?: components["schemas"]["FrameworkResolutionSummaryModel"] | null;
+            pack_resolution?: components["schemas"]["PackResolutionModel"] | null;
             /**
              * Parse Degraded
              * @default false

@@ -125,6 +125,36 @@
       "AuditConfigRequest": {
         "description": "Runtime audit configuration override payload.",
         "properties": {
+          "disable_rules": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "增量禁用的规则 ID 列表（L4）",
+            "title": "Disable Rules"
+          },
+          "enable_rules": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "增量启用的规则 ID 列表（L4；若不在 active_packs 内则返回 HTTP 400）",
+            "title": "Enable Rules"
+          },
           "enabled_rules": {
             "anyOf": [
               {
@@ -139,6 +169,21 @@
             ],
             "description": "启用的规则 ID 列表",
             "title": "Enabled Rules"
+          },
+          "packs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "显式激活的规则包 ID 列表（L1 优先级最高，仍合并 always_on 与 requires 闭包）",
+            "title": "Packs"
           },
           "preset": {
             "anyOf": [
@@ -541,6 +586,24 @@
       },
       "ConfigSnapshotModel": {
         "properties": {
+          "active_pack_rule_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Pack Rule Count"
+          },
+          "active_packs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Active Packs",
+            "type": "array"
+          },
           "config_digest": {
             "title": "Config Digest",
             "type": "string"
@@ -548,6 +611,20 @@
           "customized": {
             "title": "Customized",
             "type": "boolean"
+          },
+          "detected_unsupported_deps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Detected Unsupported Deps",
+            "type": "array"
+          },
+          "disabled_by_user": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Disabled By User",
+            "type": "array"
           },
           "disabled_rule_count": {
             "title": "Disabled Rule Count",
@@ -571,6 +648,47 @@
             "title": "Enabled Rules",
             "type": "array"
           },
+          "excluded_by_preset": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Excluded By Preset",
+            "type": "array"
+          },
+          "excluded_by_stack": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Excluded By Stack",
+            "type": "array"
+          },
+          "excluded_by_stack_count": {
+            "default": 0,
+            "title": "Excluded By Stack Count",
+            "type": "integer"
+          },
+          "legacy_v2_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legacy V2 Digest"
+          },
+          "pack_resolution_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack Resolution Source"
+          },
           "preset": {
             "title": "Preset",
             "type": "string"
@@ -592,6 +710,13 @@
           "schema_version": {
             "title": "Schema Version",
             "type": "string"
+          },
+          "skipped_packs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped Packs",
+            "type": "array"
           },
           "thresholds": {
             "$ref": "#/components/schemas/ThresholdsModel"
@@ -1192,6 +1317,65 @@
         "title": "OutcomeObjectModel",
         "type": "object"
       },
+      "PackResolutionModel": {
+        "additionalProperties": true,
+        "properties": {
+          "active_packs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Active Packs",
+            "type": "array"
+          },
+          "detected_packages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Detected Packages",
+            "type": "array"
+          },
+          "detected_unsupported_deps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Detected Unsupported Deps",
+            "type": "array"
+          },
+          "excluded_by_stack": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Excluded By Stack",
+            "type": "array"
+          },
+          "excluded_by_stack_count": {
+            "default": 0,
+            "title": "Excluded By Stack Count",
+            "type": "integer"
+          },
+          "manifest_files": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Manifest Files",
+            "type": "array"
+          },
+          "skipped_packs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped Packs",
+            "type": "array"
+          },
+          "source": {
+            "default": "always_on_only",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "title": "PackResolutionModel",
+        "type": "object"
+      },
       "ParseErrorModel": {
         "additionalProperties": true,
         "properties": {
@@ -1568,6 +1752,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/FrameworkResolutionSummaryModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pack_resolution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PackResolutionModel"
               },
               {
                 "type": "null"
