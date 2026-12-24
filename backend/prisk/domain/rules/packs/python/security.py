@@ -1,23 +1,31 @@
-"""Backend security & reliability rules: HTTP timeout, TLS verification, and unsafe subprocess/deserialization."""
+"""Python pack security & reliability rules (assert in production, HTTP timeout, TLS, subprocess/deser)."""
 
 from __future__ import annotations
 
 import ast
 from typing import Any
 
-from ..diff.path_classifier import classify_collaboration_path
-from .base import (
+from ....diff.path_classifier import classify_collaboration_path
+from ...core.base import (
     REASON_DETAILS as _REASON_DETAILS,
+    REASON_PATH as _REASON_PATH,
+    base_evidence as _batch_evidence,
     base_evidence as _base_evidence,
     expr_last_segment as _expr_last_segment,
+    has_changed_lines as _batch_changed,
     has_changed_lines as _changed,
+    make_finding as _batch_finding,
     make_finding as _finding,
+    nodes_by_side as _batch_nodes,
     nodes_by_side as _nodes,
     parse_expr as _parse_expr,
     parse_statement as _parse_statement,
+    record_path as _batch_path,
     record_path as _path,
 )
 
+
+ASSERT_PROD_ID = "code.assert_in_production"
 
 HTTP_TIMEOUT_ID = "code.http_request_without_timeout"
 TLS_VERIFY_DISABLED_ID = "code.tls_verification_disabled"
@@ -460,4 +468,63 @@ CODE_SECURITY_COLLECTORS = {
     HTTP_TIMEOUT_ID: _collect_http_without_timeout,
     TLS_VERIFY_DISABLED_ID: _collect_tls_verification_disabled,
     UNSAFE_SUBPROCESS_DESER_ID: _collect_unsafe_subprocess_or_deserialization,
+}
+
+
+def _collect_assert_in_production(
+    file_item: dict[str, Any],
+    enabled: set[str],
+) -> tuple[list[dict[str, Any]], list[dict[str, str]], dict[str, Any]]:
+    if ASSERT_PROD_ID not in enabled:
+        return [], [], {"examined": 0, "gaps": []}
+
+    path = _batch_path(file_item)
+    findings: list[dict[str, Any]] = []
+    gaps: list[dict[str, str]] = []
+    examined = 0
+
+    assert_nodes = _batch_nodes(file_item, side="head", kind="assert_statement")
+    if not assert_nodes:
+        return [], [], {"examined": 0, "gaps": []}
+
+    path_class = classify_collaboration_path(path)
+
+    for node in assert_nodes:
+        if not _batch_changed(node):
+            examined += 1
+            continue
+
+        if path_class == "unknown":
+            gaps.append({"path": path, "node_id": str(node.get("node_id") or ""), "reason": _REASON_PATH})
+            continue
+
+        if path_class != "production":
+            # Test or non_production paths (migrations, settings, docs) do not trigger
+            examined += 1
+            continue
+
+        examined += 1
+        details = node.get("details") if isinstance(node.get("details"), dict) else {}
+        test_expr = details.get("test_expression")
+        msg_expr = details.get("msg_expression")
+        findings.append(_batch_finding(
+            ASSERT_PROD_ID,
+            f"生产代码路径 {path} 中新增 assert 语句。在 python -O 优化模式下将被跳过。此线索不表示优化已开启。",
+            _batch_evidence(
+                path, node,
+                impact_type="pr_intrinsic_risk",
+                path_class="production",
+                test_expression=test_expr,
+                msg_expression=msg_expr,
+            ),
+            "pr_intrinsic_risk",
+        ))
+
+    return findings, gaps, {"examined": examined, "gaps": gaps}
+
+PYTHON_SECURITY_RULE_IDS: frozenset[str] = CODE_SECURITY_RULE_IDS | frozenset({ASSERT_PROD_ID})
+
+PYTHON_SECURITY_COLLECTORS = {
+    ASSERT_PROD_ID: _collect_assert_in_production,
+    **CODE_SECURITY_COLLECTORS,
 }

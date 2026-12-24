@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from ..rules.catalog import RULE_IDS, rule_name
+from ..rules import RULE_IDS, rule_name
 from .config import CONFIG_SNAPSHOT_SCHEMA_VERSION, DEFAULT_PRESET, build_config_snapshot
 from .scorer import SATURATION_ANCHOR, SCORING_MODEL
 

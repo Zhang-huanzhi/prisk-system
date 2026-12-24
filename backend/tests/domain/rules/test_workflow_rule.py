@@ -4,7 +4,7 @@ import json
 import unittest
 
 from prisk.domain.rules import evaluate_rules
-from prisk.domain.rules.workflow import COLLABORATION_RULE_ID, classify_collaboration_path
+from prisk.domain.rules.packs.workflow.test_collaboration import COLLABORATION_RULE_ID, classify_collaboration_path
 
 
 def _file(

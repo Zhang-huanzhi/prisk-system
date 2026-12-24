@@ -1,13 +1,14 @@
-"""Config domain rule: Django sensitive deployment settings relaxation."""
+"""Django pack settings rules and global default-permission GatekeeperHook."""
 
 from __future__ import annotations
 
 import ast
+import re
 import textwrap
 from typing import Any
 
-from ..ast.framework_bases import DRF_GLOBAL_SETTING_NAMES, SENSITIVE_SETTING_NAMES
-from .base import (
+from ....ast.framework_bases import DRF_GLOBAL_SETTING_NAMES, SENSITIVE_SETTING_NAMES
+from ...core.base import (
     REASON_DETAILS,
     base_evidence as _base_evidence,
     expr_last_segment as _expr_last_segment,
@@ -16,9 +17,7 @@ from .base import (
     nodes_by_side as _nodes,
     parse_statement as _parse_statement,
     record_path as _path,
-    run_file_collectors,
 )
-from .catalog import RULES_BY_ID as _RULES_BY_ID
 
 
 SENSITIVE_RULE_ID = "config.django_sensitive_settings_changed"
@@ -38,8 +37,13 @@ _DRF_CONTROLLED_KEYS: frozenset[str] = frozenset({
     "DEFAULT_THROTTLE_CLASSES",
     "DEFAULT_PAGINATION_CLASS",
 })
-
 _REASON_DETAILS = REASON_DETAILS
+_GLOBAL_PERM_EMPTY = re.compile(
+    r"""["']DEFAULT_PERMISSION_CLASSES["']\s*[:\]]\s*(?:=\s*)?(?:\[\s*\]|\(\s*\))"""
+)
+_GLOBAL_PERM_ALLOW_ANY = re.compile(
+    r"""["']DEFAULT_PERMISSION_CLASSES["']\s*[:\]]\s*(?:=\s*)?[\[\(][^\]\)]*\bAllowAny\b"""
+)
 
 
 def _parse_assignment(segment: str) -> tuple[str | None, ast.AST | None]:
@@ -584,14 +588,36 @@ def _collect_drf_global_settings(file_item: dict[str, Any], enabled: set[str]) -
     return findings, gaps, {"examined": examined, "gaps": gaps}
 
 
-_COLLECTORS = {
+class DrfGlobalPermissionHook:
+    """Structural GatekeeperHook for DEFAULT_PERMISSION_CLASSES emptied or containing AllowAny."""
+
+    rule_id = DRF_GLOBAL_SETTINGS_RULE_ID
+
+    def detect(self, structure_or_report: dict[str, Any]) -> list[dict[str, str]]:
+        hits: list[dict[str, str]] = []
+        for file_item in structure_or_report.get("files") or []:
+            if not isinstance(file_item, dict):
+                continue
+            path = str(file_item.get("path") or file_item.get("new_path") or file_item.get("old_path") or "")
+            for node in file_item.get("nodes") or []:
+                if not isinstance(node, dict) or node.get("side") not in {None, "head"}:
+                    continue
+                if not node.get("changed_lines"):
+                    continue
+                segment_text = node.get("source_segment")
+                if isinstance(segment_text, str) and "DEFAULT_PERMISSION_CLASSES" in segment_text and (
+                    _GLOBAL_PERM_EMPTY.search(segment_text) or _GLOBAL_PERM_ALLOW_ANY.search(segment_text)
+                ):
+                    hits.append({
+                        "rule_id": self.rule_id,
+                        "path": path,
+                        "node_id": str(node.get("node_id") or ""),
+                        "operation": "global_permission_AllowAny_or_empty",
+                    })
+        return hits
+
+
+DJANGO_SETTINGS_COLLECTORS = {
     SENSITIVE_RULE_ID: _collect_sensitive,
     DRF_GLOBAL_SETTINGS_RULE_ID: _collect_drf_global_settings,
 }
-
-
-def collect_config_findings(
-    structure_record: dict[str, Any],
-    enabled: set[str],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, dict[str, Any]]]:
-    return run_file_collectors(structure_record, enabled, _COLLECTORS)

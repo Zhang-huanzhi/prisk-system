@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://prisk.local/schemas/rule-metadata.v1.json",
+  "$id": "https://prisk.local/schemas/rule-metadata.v2.json",
   "title": "Prisk rule metadata",
   "type": "object",
   "required": ["schema_version", "rules"],
   "properties": {
-    "schema_version": {"const": "rule-registry.v1"},
+    "schema_version": {"const": "rule-registry.v2"},
     "rules": {
       "type": "array",
       "items": {"$ref": "#/$defs/rule"}
@@ -23,12 +23,20 @@
         "rule_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]+$"},
         "name": {"type": "string", "minLength": 1},
         "version": {"type": "string", "pattern": "^v[0-9]+$"},
-        "rule_family": {"enum": ["code_smell", "backend_contract", "breaking_impact"]},
+        "rule_family": {
+          "enum": ["code_smell", "backend_contract", "breaking_impact"],
+          "deprecated": true,
+          "description": "Deprecated legacy taxonomy retained for v2.1 catalog/API compatibility; use domain, quality_attr, breaking_impact, and pack."
+        },
         "lifecycle": {"enum": ["draft", "registered", "implemented", "validated", "deprecated"]},
         "owner": {"type": "string", "minLength": 1},
         "classification": {
           "type": "object",
-          "required": ["risk_nature", "dependency_level", "applicability", "target_layer", "evidence_type", "severity", "gatekeeper", "gatekeeper_condition"],
+          "required": [
+            "risk_nature", "dependency_level", "applicability", "target_layer", "evidence_type",
+            "severity", "gatekeeper", "gatekeeper_condition",
+            "quality_attr", "breaking_impact", "language", "pack", "requires"
+          ],
           "properties": {
             "risk_nature": {"enum": ["pr_intrinsic", "external_impact"]},
             "dependency_level": {"enum": ["language", "framework", "database", "process"]},
@@ -37,7 +45,16 @@
             "evidence_type": {"type": "array", "items": {"enum": ["code_slice", "symbol_pair", "metric_value"]}},
             "severity": {"enum": ["Critical", "High", "Medium", "Low"]},
             "gatekeeper": {"type": "boolean"},
-            "gatekeeper_condition": {"type": ["string", "null"]}
+            "gatekeeper_condition": {"type": ["string", "null"]},
+            "quality_attr": {"enum": ["security", "compatibility", "reliability", "maintainability", "process"]},
+            "breaking_impact": {"enum": ["none", "contract_change", "breaking"]},
+            "language": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            "pack": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            "requires": {
+              "type": "array",
+              "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+              "uniqueItems": true
+            }
           },
           "additionalProperties": false
         },

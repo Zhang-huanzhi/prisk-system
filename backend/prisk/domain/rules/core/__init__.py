@@ -1,0 +1,61 @@
+"""Framework-agnostic rules core kernel."""
+
+from .contracts import (
+    BREAKING_IMPACTS,
+    DOMAIN_LABELS,
+    DOMAIN_ORDER,
+    PACK_ID_PATTERN,
+    QUALITY_ATTRS,
+    RULE_DOMAINS,
+    RULE_ID_PATTERN,
+    CollectorBatchResult,
+    GatekeeperHook,
+    PackCollectorFn,
+    PackCollectorSpec,
+    PackManifest,
+    RuleParamSpec,
+    RuntimeRuleBinding,
+    rule_domain,
+)
+from .engine import RULE_EVALUATION_SCHEMA_VERSION, RULE_SCHEMA_VERSION, evaluate_rules
+from .pack_registry import PackRegistry
+from .registry import (
+    RuleBasisSpec,
+    RuleDefinitionSpec,
+    RuleLimitationsSpec,
+    RuleRationaleSpec,
+    RuleRegistry,
+    RuleSpec,
+    RuleTriggerFeatureSpec,
+    RuleValidationObligationSpec,
+)
+
+__all__ = [
+    "BREAKING_IMPACTS",
+    "DOMAIN_LABELS",
+    "DOMAIN_ORDER",
+    "PACK_ID_PATTERN",
+    "QUALITY_ATTRS",
+    "RULE_DOMAINS",
+    "RULE_EVALUATION_SCHEMA_VERSION",
+    "RULE_ID_PATTERN",
+    "RULE_SCHEMA_VERSION",
+    "CollectorBatchResult",
+    "GatekeeperHook",
+    "PackCollectorFn",
+    "PackCollectorSpec",
+    "PackManifest",
+    "PackRegistry",
+    "RuleBasisSpec",
+    "RuleDefinitionSpec",
+    "RuleLimitationsSpec",
+    "RuleParamSpec",
+    "RuleRationaleSpec",
+    "RuleRegistry",
+    "RuleSpec",
+    "RuleTriggerFeatureSpec",
+    "RuleValidationObligationSpec",
+    "RuntimeRuleBinding",
+    "evaluate_rules",
+    "rule_domain",
+]

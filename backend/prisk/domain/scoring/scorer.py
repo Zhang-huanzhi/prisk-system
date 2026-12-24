@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any, Iterable
 
-from ..rules.workflow import COLLABORATION_RULE_ID
+from ..rules import COLLABORATION_RULE_ID
 from .gatekeeper import apply_gatekeeper_lift
 
 

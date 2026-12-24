@@ -4,7 +4,7 @@ import unittest
 
 from prisk.domain.ast.framework_bases import resolve_class_bases, resolve_framework_base
 from prisk.domain.scoring import apply_gatekeeper_lift, gatekeeper_rules, structural_gatekeeper_hits
-from prisk.domain.rules.config import classify_sensitive_direction
+from prisk.domain.rules.packs.django.settings import classify_sensitive_direction
 from prisk.domain.ast import parse_python_source
 
 

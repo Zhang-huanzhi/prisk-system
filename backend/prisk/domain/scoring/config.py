@@ -8,8 +8,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ..rules.registry import DEFAULT_RULE_REGISTRY
-from ..rules.workflow import COLLABORATION_RULE_ID
+from ..rules import COLLABORATION_RULE_ID, DEFAULT_RULE_REGISTRY
 
 
 CONFIG_SCHEMA_VERSION = "config.v2"

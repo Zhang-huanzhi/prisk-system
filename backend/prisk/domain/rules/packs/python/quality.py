@@ -1,4 +1,4 @@
-"""Code quality & smell domain rules (all 9 Python language rules)."""
+"""Python pack quality & maintainability rules (7 smell-trace rules + mutable default argument)."""
 
 from __future__ import annotations
 
@@ -7,40 +7,30 @@ import re
 import textwrap
 from typing import Any
 
-from ..ast.extractor import (
+from ....ast.extractor import (
     container_kind as _container_kind,
     exception_type_names as _exception_type_names,
     expr_text as _expr_text,
     literal_facts as _literal_facts,
 )
-from ..ast.framework_bases import (
+from ....ast.framework_bases import (
     DJANGO_DECLARATIVE_CLASS_ATTRS,
     MIGRATION_DECLARATIVE_ATTRS,
     MODULE_DECLARATIVE_CONTAINER_NAMES,
 )
-from ..diff.path_classifier import classify_collaboration_path
-from .base import (
+from ....diff.path_classifier import classify_collaboration_path
+from ...core.base import (
     REASON_DETAILS as _REASON_DETAILS,
-    REASON_PATH as _REASON_PATH,
     base_evidence as _batch_evidence,
     has_changed_lines as _batch_changed,
     is_migrations_path as _is_migrations_path,
+    lookup_rule_meta as _lookup_rule_meta,
     make_finding as _batch_finding,
     nodes_by_side as _batch_nodes,
     record_path as _batch_path,
-    run_file_collectors,
-)
-from .catalog import RULES_BY_ID as _RULES_BY_ID
-from .code_security import (
-    CODE_SECURITY_COLLECTORS,
-    CODE_SECURITY_RULE_IDS,
-    HTTP_TIMEOUT_ID,
-    TLS_VERIFY_DISABLED_ID,
-    UNSAFE_SUBPROCESS_DESER_ID,
 )
 
 
-ASSERT_PROD_ID = "code.assert_in_production"
 MUTABLE_DEFAULT_ID = "code.mutable_default_argument"
 
 SMELL_TRACE_RULE_IDS: frozenset[str] = frozenset({
@@ -53,10 +43,6 @@ SMELL_TRACE_RULE_IDS: frozenset[str] = frozenset({
     "code.global_mutable_state",
 })
 
-CODE_RULE_IDS: frozenset[str] = SMELL_TRACE_RULE_IDS | frozenset({
-    ASSERT_PROD_ID,
-    MUTABLE_DEFAULT_ID,
-}) | CODE_SECURITY_RULE_IDS
 
 BROAD_HANDLER_NAMES = ("bare", "BaseException")
 DYNAMIC_CALLEES = ("eval", "exec")
@@ -546,7 +532,7 @@ def _evidence(
 
 
 def _finding(rule_id: str, message: str, evidence: dict[str, Any]) -> dict[str, Any]:
-    rule = _RULES_BY_ID[rule_id]
+    rule = _lookup_rule_meta(rule_id)
     return {
         "rule_id": rule_id,
         "severity": rule["severity"],
@@ -1365,7 +1351,7 @@ def collect_code_smell_findings(
     records, per enabled smell rule, how many in-context nodes finished and
     which nodes could not. A suppressed finding is a gap, not a completed miss.
     """
-    if not enabled.intersection(_RULES_BY_ID):
+    if not enabled.intersection(SMELL_TRACE_RULE_IDS):
         return [], [], {}
     thresholds = rule_thresholds or {}
     max_depth = thresholds.get("code.deep_control_flow", {}).get("max_depth", CONTROL_FLOW_DEPTH_THRESHOLD)
@@ -1374,7 +1360,7 @@ def collect_code_smell_findings(
     gaps: dict[str, list[tuple[str, str] | str]] = {}
     trace: dict[str, dict[str, Any]] = {
         rule_id: {"examined": 0, "gaps": []}
-        for rule_id in _RULES_BY_ID
+        for rule_id in SMELL_TRACE_RULE_IDS
         if rule_id in enabled
     }
 
@@ -1482,58 +1468,6 @@ def collect_code_smell_findings(
     return findings, unanalyzed, trace
 
 
-def _collect_assert_in_production(
-    file_item: dict[str, Any],
-    enabled: set[str],
-) -> tuple[list[dict[str, Any]], list[dict[str, str]], dict[str, Any]]:
-    if ASSERT_PROD_ID not in enabled:
-        return [], [], {"examined": 0, "gaps": []}
-
-    path = _batch_path(file_item)
-    findings: list[dict[str, Any]] = []
-    gaps: list[dict[str, str]] = []
-    examined = 0
-
-    assert_nodes = _batch_nodes(file_item, side="head", kind="assert_statement")
-    if not assert_nodes:
-        return [], [], {"examined": 0, "gaps": []}
-
-    path_class = classify_collaboration_path(path)
-
-    for node in assert_nodes:
-        if not _batch_changed(node):
-            examined += 1
-            continue
-
-        if path_class == "unknown":
-            gaps.append({"path": path, "node_id": str(node.get("node_id") or ""), "reason": _REASON_PATH})
-            continue
-
-        if path_class != "production":
-            # Test or non_production paths (migrations, settings, docs) do not trigger
-            examined += 1
-            continue
-
-        examined += 1
-        details = node.get("details") if isinstance(node.get("details"), dict) else {}
-        test_expr = details.get("test_expression")
-        msg_expr = details.get("msg_expression")
-        findings.append(_batch_finding(
-            ASSERT_PROD_ID,
-            f"生产代码路径 {path} 中新增 assert 语句。在 python -O 优化模式下将被跳过。此线索不表示优化已开启。",
-            _batch_evidence(
-                path, node,
-                impact_type="pr_intrinsic_risk",
-                path_class="production",
-                test_expression=test_expr,
-                msg_expression=msg_expr,
-            ),
-            "pr_intrinsic_risk",
-        ))
-
-    return findings, gaps, {"examined": examined, "gaps": gaps}
-
-
 def _collect_mutable_default(
     file_item: dict[str, Any],
     enabled: set[str],
@@ -1615,28 +1549,6 @@ def _collect_mutable_default(
 
     return findings, gaps, {"examined": examined, "gaps": gaps}
 
-
-_EXTRA_CODE_COLLECTORS = {
-    ASSERT_PROD_ID: _collect_assert_in_production,
+PYTHON_QUALITY_COLLECTORS = {
     MUTABLE_DEFAULT_ID: _collect_mutable_default,
-    **CODE_SECURITY_COLLECTORS,
 }
-
-
-def collect_code_findings(
-    structure_record: dict[str, Any],
-    enabled: set[str],
-    *,
-    rule_thresholds: dict[str, Any] | None = None,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, dict[str, Any]]]:
-    smell_findings, smell_gaps, smell_trace = collect_code_smell_findings(
-        structure_record,
-        enabled,
-        rule_thresholds=rule_thresholds,
-    )
-    extra_findings, extra_gaps, extra_trace = run_file_collectors(
-        structure_record,
-        enabled,
-        _EXTRA_CODE_COLLECTORS,
-    )
-    return [*smell_findings, *extra_findings], [*smell_gaps, *extra_gaps], {**smell_trace, **extra_trace}

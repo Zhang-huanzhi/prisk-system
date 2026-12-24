@@ -1,4 +1,4 @@
-"""API domain rules: DRF ViewSet actions, DRF public parameters, and Django URL patterns."""
+"""DRF pack API rules: ViewSet actions, public parameters, and pagination disablement."""
 
 from __future__ import annotations
 
@@ -6,12 +6,13 @@ import ast
 import re
 from typing import Any
 
-from ..ast.framework_bases import (
+from ....ast.framework_bases import (
+    NATIVE_LIST_VIEW_BASES,
     NATIVE_SERIALIZER_BASES,
     NATIVE_VIEWSET_BASES,
     classify_class_framework_bases,
 )
-from .base import (
+from ...core.base import (
     REASON_DETAILS as _REASON_DETAILS,
     REASON_FRAMEWORK as _REASON_FRAMEWORK,
     base_evidence as _base_evidence,
@@ -19,37 +20,20 @@ from .base import (
     expr_last_segment as _expr_last_segment,
     has_changed_lines as _changed,
     is_test_file as _is_test_file,
-    last_segment as _last_segment,
     make_finding as _finding,
     nodes_by_side as _nodes,
     parse_expr as _parse_expr,
-    parse_module as _parse_module,
     record_path as _path,
-    run_file_collectors,
 )
-from .catalog import RULES_BY_ID as _RULES_BY_ID
-from .drf_api_rules import (
-    DRF_API_EXTRA_COLLECTORS,
-    DRF_API_EXTRA_RULE_IDS,
-    PAGINATION_DISABLED_ID,
-    SERIALIZER_FIELDS_ALL_ID,
-)
+from .serializers import _extract_assign_value
 
 
 VIEWSET_RULE_ID = "api.drf_viewset_action_changed"
 PARAM_ADDED_ID = "api.drf_public_parameter_added"
 PARAM_REMOVED_ID = "api.drf_public_parameter_removed"
-URL_PATTERN_ID = "api.django_url_pattern_changed"
-
-API_RULE_IDS: frozenset[str] = frozenset({
-    VIEWSET_RULE_ID,
-    PARAM_ADDED_ID,
-    PARAM_REMOVED_ID,
-    URL_PATTERN_ID,
-}) | DRF_API_EXTRA_RULE_IDS
+PAGINATION_DISABLED_ID = "api.drf_pagination_disabled"
 
 _STANDARD_ACTIONS = frozenset({"list", "create", "retrieve", "update", "partial_update", "destroy"})
-_SUPPORTED_ROUTING_CALLEES = frozenset({"path", "re_path", "register"})
 
 
 def _class_header_untouched(klass: dict[str, Any]) -> bool:
@@ -594,250 +578,107 @@ def _collect_param_removed(file_item: dict[str, Any], enabled: set[str]) -> tupl
     return findings, gaps, {"examined": examined, "gaps": gaps}
 
 
-def _collect_url_pattern(
+def _classify_pagination_value(value: ast.AST) -> str:
+    if isinstance(value, ast.Constant) and value.value is None:
+        return "none"
+    if isinstance(value, (ast.Name, ast.Attribute)):
+        return "configured"
+    return "unsupported"
+
+
+
+def _collect_pagination_disabled(
     file_item: dict[str, Any],
     enabled: set[str],
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]], dict[str, Any]]:
-    if URL_PATTERN_ID not in enabled:
-        return [], [], {"examined": 0, "gaps": []}
-
+    if PAGINATION_DISABLED_ID not in enabled:
+        return [], [], {}
     path = _path(file_item)
+    if _is_test_file(file_item, path):
+        return [], [], {"examined": 0, "gaps": []}
     findings: list[dict[str, Any]] = []
     gaps: list[dict[str, str]] = []
     examined = 0
 
-    base_call_nodes = [
-        node for node in _nodes(file_item, side="base", kind="call")
-        if (node.get("details") or {}).get("routing_call") is not None
-    ]
-    head_call_nodes = [
-        node for node in _nodes(file_item, side="head", kind="call")
-        if (node.get("details") or {}).get("routing_call") is not None
-    ]
+    head_classes = {
+        str(node.get("qualified_name") or node.get("name") or ""): node
+        for node in _nodes(file_item, side="head", kind="class")
+    }
+    base_fields = {
+        str(node.get("qualified_name") or ""): node
+        for node in _nodes(file_item, side="base", kind="field")
+    }
 
-    all_routing_nodes = base_call_nodes + head_call_nodes
-    if not all_routing_nodes:
-        return [], [], {"examined": 0, "gaps": []}
-
-    # Inspect all changed calls for unsupported callees (url, include) or unreadable expressions
-    for node in all_routing_nodes:
+    for node in _nodes(file_item, side="head", kind="field"):
         if not _changed(node):
             continue
-        r_info = (node.get("details") or {}).get("routing_call") or {}
-        callee = r_info.get("callee_name")
+        if str(node.get("name") or "") != "pagination_class":
+            continue
+        qname = str(node.get("qualified_name") or "")
+        if "." not in qname:
+            continue
+        owner = qname.rsplit(".", 1)[0]
+        klass = head_classes.get(owner)
+        if klass is None:
+            continue
+        status = classify_class_framework_bases(klass, NATIVE_LIST_VIEW_BASES)
         node_id = str(node.get("node_id") or "")
-        if callee in {"url", "include"}:
+        if status["status"] == "framework":
             gaps.append({"path": path, "node_id": node_id, "reason": _REASON_FRAMEWORK})
             continue
-        if r_info.get("has_unpacking") or r_info.get("route_status") == "unreadable" or r_info.get("view_status") == "unreadable" or r_info.get("name_status") == "unreadable":
+        if status["status"] != "applicable":
+            continue
+
+        parsed = _extract_assign_value(
+            str(node.get("source_segment") or ""),
+            "pagination_class",
+            truncated=bool(node.get("source_segment_truncated")),
+        )
+        if parsed["status"] != "ready":
+            gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
+            continue
+        head_kind = _classify_pagination_value(parsed["value"])
+        if head_kind == "unsupported":
             gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
             continue
 
-    if gaps:
-        return [], gaps, {"examined": examined, "gaps": gaps}
-
-    # Filter to supported routing calls: path, re_path, register
-    base_supported = [
-        n for n in base_call_nodes
-        if ((n.get("details") or {}).get("routing_call") or {}).get("callee_name") in _SUPPORTED_ROUTING_CALLEES
-    ]
-    head_supported = [
-        n for n in head_call_nodes
-        if ((n.get("details") or {}).get("routing_call") or {}).get("callee_name") in _SUPPORTED_ROUTING_CALLEES
-    ]
-
-    if not base_supported and not head_supported:
-        return [], [], {"examined": 0, "gaps": []}
-
-    # Check for unchanged include() views: if view is include_call and unchanged, that's fine;
-    # but if an include() call view is changed without route text change, we cannot inspect target cross-file.
-    for n in head_supported:
-        if not _changed(n):
-            continue
-        r_info = (n.get("details") or {}).get("routing_call") or {}
-        if r_info.get("view_status") == "include_call":
-            # If the route text itself didn't change relative to a paired base node, we report missing_framework_context
-            matched_base = None
-            for b in base_supported:
-                b_info = (b.get("details") or {}).get("routing_call") or {}
-                if b_info.get("route_text") == r_info.get("route_text"):
-                    matched_base = b
-                    break
-            if matched_base is not None:
-                # route didn't change, but view is include() target
-                gaps.append({"path": path, "node_id": str(n.get("node_id") or ""), "reason": _REASON_FRAMEWORK})
-
-    if gaps:
-        return [], gaps, {"examined": examined, "gaps": gaps}
-
-    # Match base and head routing calls:
-    # 1. Match by (name_text) if name_text is present on both
-    # 2. Match by (route_text) if route_text is present on both
-    # 3. Match by (view_text) if view_text is present on both
-    # 4. If lengths match, match by index
-    matched_pairs: list[tuple[dict[str, Any] | None, dict[str, Any] | None]] = []
-    unmatched_base = list(base_supported)
-    unmatched_head = list(head_supported)
-
-    def extract_routing(n: dict[str, Any] | None) -> dict[str, Any]:
-        if n is None:
-            return {}
-        return (n.get("details") or {}).get("routing_call") or {}
-
-    # Pass 1: match by non-empty name_text
-    b_idx = 0
-    while b_idx < len(unmatched_base):
-        b = unmatched_base[b_idx]
-        b_name = extract_routing(b).get("name_text")
-        if b_name:
-            h_match = next((h for h in unmatched_head if extract_routing(h).get("name_text") == b_name), None)
-            if h_match is not None:
-                matched_pairs.append((b, h_match))
-                unmatched_base.pop(b_idx)
-                unmatched_head.remove(h_match)
+        base_node = base_fields.get(qname)
+        base_kind = "absent"
+        if base_node is not None:
+            base_parsed = _extract_assign_value(
+                str(base_node.get("source_segment") or ""),
+                "pagination_class",
+                truncated=bool(base_node.get("source_segment_truncated")),
+            )
+            if base_parsed["status"] != "ready":
+                gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
                 continue
-        b_idx += 1
-
-    # Pass 2: match by non-empty route_text
-    b_idx = 0
-    while b_idx < len(unmatched_base):
-        b = unmatched_base[b_idx]
-        b_route = extract_routing(b).get("route_text")
-        if b_route is not None:
-            h_match = next((h for h in unmatched_head if extract_routing(h).get("route_text") == b_route), None)
-            if h_match is not None:
-                matched_pairs.append((b, h_match))
-                unmatched_base.pop(b_idx)
-                unmatched_head.remove(h_match)
+            base_kind = _classify_pagination_value(base_parsed["value"])
+            if base_kind == "unsupported":
+                gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
                 continue
-        b_idx += 1
 
-    # Pass 3: match by non-empty view_text
-    b_idx = 0
-    while b_idx < len(unmatched_base):
-        b = unmatched_base[b_idx]
-        b_view = extract_routing(b).get("view_text")
-        if b_view:
-            h_match = next((h for h in unmatched_head if extract_routing(h).get("view_text") == b_view), None)
-            if h_match is not None:
-                matched_pairs.append((b, h_match))
-                unmatched_base.pop(b_idx)
-                unmatched_head.remove(h_match)
-                continue
-        b_idx += 1
-
-    # Pass 4: if single pair remains and same callee, pair them (in-place modification of both route & view)
-    if len(unmatched_base) == 1 and len(unmatched_head) == 1:
-        if extract_routing(unmatched_base[0]).get("callee_name") == extract_routing(unmatched_head[0]).get("callee_name"):
-            matched_pairs.append((unmatched_base.pop(0), unmatched_head.pop(0)))
-
-    # Remaining unmatched are deletions / additions
-    for b in unmatched_base:
-        matched_pairs.append((b, None))
-    for h in unmatched_head:
-        matched_pairs.append((None, h))
-
-    for base_node, head_node in matched_pairs:
-        # Check if either side changed
-        is_changed = (base_node is not None and _changed(base_node)) or (head_node is not None and _changed(head_node))
-        if not is_changed:
-            examined += 1
-            continue
-
-        b_info = extract_routing(base_node)
-        h_info = extract_routing(head_node)
-
-        # Deletion
-        if head_node is None and base_node is not None:
-            examined += 1
-            b_route = b_info.get("route_text")
-            b_name = b_info.get("name_text")
-            ident = b_route or b_name or "pattern"
-            findings.append(_finding(
-                URL_PATTERN_ID,
-                f"删除路由声明 '{ident}'。此线索不表示线上路由已 404。",
-                _base_evidence(
-                    path, base_node,
-                    impact_type="pr_intrinsic_risk",
-                    callee=b_info.get("callee_name"),
-                    old_route=b_route,
-                    new_route=None,
-                    old_view=b_info.get("view_text"),
-                    new_view=None,
-                    old_name=b_name,
-                    new_name=None,
-                    change_kind="route_removed",
-                ),
-                "pr_intrinsic_risk",
-            ))
-            continue
-
-        # Pure route addition is backward-compatible and converged to NotFound (Task 044 noise governance).
-        if base_node is None and head_node is not None:
-            examined += 1
-            continue
-
-        # Paired modification
-        assert base_node is not None and head_node is not None
         examined += 1
-        b_route = b_info.get("route_text")
-        h_route = h_info.get("route_text")
-        b_view = b_info.get("view_text")
-        h_view = h_info.get("view_text")
-        b_name = b_info.get("name_text")
-        h_name = h_info.get("name_text")
-
-        route_diff = b_route != h_route
-        view_diff = b_view != h_view
-        name_diff = b_name != h_name
-
-        if not (route_diff or view_diff or name_diff):
-            # Only formatting/whitespace changed
+        if head_kind != "none" or base_kind == "none":
             continue
-
-        ident = h_route or h_name or b_route or b_name or "pattern"
-        if route_diff:
-            msg = f"路由声明 '{ident}' 路径变更 ('{b_route}' → '{h_route}')。此线索不表示线上路由已 404。"
-            change_kind = "route_changed"
-        elif view_diff:
-            msg = f"路由声明 '{ident}' 视图变更 ('{b_view}' → '{h_view}')。此线索不表示线上路由已 404。"
-            change_kind = "view_changed"
-        else:
-            msg = f"路由声明 '{ident}' 名称变更 ('{b_name}' → '{h_name}')。此线索不表示线上路由已 404。"
-            change_kind = "name_changed"
-
         findings.append(_finding(
-            URL_PATTERN_ID,
-            msg,
+            PAGINATION_DISABLED_ID,
+            f"DRF 列表视图 {owner} 显式设置 pagination_class = None，全量返回存在资源耗尽与 OOM 风险。此线索不表示线上数据量已超限。",
             _base_evidence(
-                path, head_node,
+                path,
+                node,
                 impact_type="pr_intrinsic_risk",
-                callee=h_info.get("callee_name"),
-                old_route=b_route,
-                new_route=h_route,
-                old_view=b_view,
-                new_view=h_view,
-                old_name=b_name,
-                new_name=h_name,
-                change_kind=change_kind,
+                class_name=owner,
+                base_pagination=base_kind,
+                head_pagination="none",
             ),
             "pr_intrinsic_risk",
         ))
-
     return findings, gaps, {"examined": examined, "gaps": gaps}
 
-
-_COLLECTORS = {
+DRF_API_COLLECTORS = {
     VIEWSET_RULE_ID: _collect_viewset,
     PARAM_ADDED_ID: _collect_param_added,
     PARAM_REMOVED_ID: _collect_param_removed,
-    URL_PATTERN_ID: _collect_url_pattern,
-    **DRF_API_EXTRA_COLLECTORS,
+    PAGINATION_DISABLED_ID: _collect_pagination_disabled,
 }
-
-
-def collect_api_findings(
-    structure_record: dict[str, Any],
-    enabled: set[str],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, dict[str, Any]]]:
-    return run_file_collectors(structure_record, enabled, _COLLECTORS)

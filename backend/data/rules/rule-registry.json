@@ -1,5 +1,5 @@
 {
-  "schema_version": "rule-registry.v1",
+  "schema_version": "rule-registry.v2",
   "rules": [
     {
       "rule_id": "code.swallowed_exception",
@@ -24,7 +24,12 @@
         ],
         "severity": "Medium",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "python",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "except: pass 可能在变更中引入，需要显式记录为可复核信号。",
@@ -120,7 +125,12 @@
         ],
         "severity": "Medium",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "python",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "裸 except 或 except BaseException 可能在变更中引入。except Exception 不是同一种捕获。",
@@ -220,7 +230,12 @@
         ],
         "severity": "Medium",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "python",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "eval 或 exec 的直接调用可能在变更中引入，需要显式记录为可复核信号。compile 只编译源码，不在本规则内。",
@@ -319,7 +334,12 @@
         ],
         "severity": "Medium",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "python",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "口令、令牌或密钥样的名字被绑定到较长的字符串字面量，需要人工确认它是示例还是仓库中的秘密。",
@@ -435,7 +455,12 @@
         ],
         "severity": "Medium",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "python",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "直接名称 open，或 Path(...).open，没有作为 with 或 async with 的上下文表达式。",
@@ -543,7 +568,12 @@
         ],
         "severity": "Medium",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "maintainability",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "python",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "return/raise 后的不可达语句 可能在变更中引入，需要显式记录为可复核信号。",
@@ -630,7 +660,12 @@
         ],
         "severity": "Medium",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "maintainability",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "python",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "if、for、while、with 或 try 在当前函数、类或模块内的嵌套深度大于固定阈值 4。",
@@ -725,7 +760,12 @@
         ],
         "severity": "Medium",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "python",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "模块或类体新增可变容器绑定，或函数体内新增 global 语句。",
@@ -826,7 +866,12 @@
         ],
         "severity": "Medium",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "process",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "workflow",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "生产代码发生变化时，同一变更里可能没有测试路径变化，审查时需要一条可复核的过程提示。",
@@ -933,7 +978,14 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "compatibility",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "drf",
+        "requires": [
+          "django"
+        ]
       },
       "rationale": {
         "observed_problem": "同一文件里符合 011 表面的序列化器字段或视图参数，可能新增没有默认值的输入。",
@@ -1046,7 +1098,14 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "compatibility",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "drf",
+        "requires": [
+          "django"
+        ]
       },
       "rationale": {
         "observed_problem": "同一文件里已经声明的序列化器字段或已装饰视图参数在 head 中消失。",
@@ -1150,7 +1209,12 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "compatibility",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "django",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "同一文件的 path、re_path 或 router.register 调用中，路由文本或视图表达式发生变化。",
@@ -1261,7 +1325,14 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "compatibility",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "drf",
+        "requires": [
+          "django"
+        ]
       },
       "rationale": {
         "observed_problem": "ViewSet 类体上的标准动作或 @action 发生增减，或 detail/methods 文本变化。",
@@ -1377,7 +1448,14 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "drf",
+        "requires": [
+          "django"
+        ]
       },
       "rationale": {
         "observed_problem": "视图上的权限或认证装饰器在 diff 中消失。",
@@ -1484,7 +1562,14 @@
         ],
         "severity": "High",
         "gatekeeper": true,
-        "gatekeeper_condition": "同一类或同一函数上的 permission_classes 赋值或 @permission_classes 装饰器，head 侧直接名称或属性最后一段是 AllowAny，或该绑定是空列表或空元组，并且 base 侧不是这两种形态。空列表和空元组是 DRF 文档写明的 AllowAny 同等形态，已经在本卡片的触发面内，不是本任务新扩大的范围。"
+        "gatekeeper_condition": "同一类或同一函数上的 permission_classes 赋值或 @permission_classes 装饰器，head 侧直接名称或属性最后一段是 AllowAny，或该绑定是空列表或空元组，并且 base 侧不是这两种形态。空列表和空元组是 DRF 文档写明的 AllowAny 同等形态，已经在本卡片的触发面内，不是本任务新扩大的范围。",
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "drf",
+        "requires": [
+          "django"
+        ]
       },
       "rationale": {
         "observed_problem": "permission_classes 被写成 AllowAny，或写成空列表、空元组。",
@@ -1595,7 +1680,14 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "drf",
+        "requires": [
+          "django"
+        ]
       },
       "rationale": {
         "observed_problem": "get_queryset 权限过滤逻辑变动 可能在变更中引入，需要显式记录为可复核信号。",
@@ -1683,7 +1775,12 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "django",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "permissions.py 内部逻辑自主变更 可能在变更中引入，需要显式记录为可复核信号。",
@@ -1773,7 +1870,12 @@
         ],
         "severity": "Critical",
         "gatekeeper": true,
-        "gatekeeper_condition": "路径段含有 migrations 的文件中，与新增行相交的调用，其最后一段是 DeleteModel 或 RemoveField。RemoveField 已在本规则删除字段的范围内；Django 迁移操作名是 RemoveField，不是 DeleteField。RunSQL 与 RunPython 不满足本条件。"
+        "gatekeeper_condition": "路径段含有 migrations 的文件中，与新增行相交的调用，其最后一段是 DeleteModel 或 RemoveField。RemoveField 已在本规则删除字段的范围内；Django 迁移操作名是 RemoveField，不是 DeleteField。RunSQL 与 RunPython 不满足本条件。",
+        "quality_attr": "reliability",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "django",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "迁移文件新增 DeleteModel 或 RemoveField。",
@@ -1886,7 +1988,12 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "compatibility",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "django",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "已有字段在没有 default= 的情况下去掉 null=True 或写成 null=False，或 AddField 在没有 null=True 且没有 default= 时向已有模型加列。",
@@ -1997,7 +2104,12 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "django",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "Django 代码中出现 cursor.execute、Manager.raw、RawSQL 或类似的原生 SQL 调用形态。",
@@ -2107,7 +2219,12 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "django",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "写入或加锁语句相对于 atomic 块的位置可能变化。",
@@ -2197,7 +2314,12 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "django",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "部署检查清单中的七个设置名在模块级赋值里向不安全或更宽的方向变化。",
@@ -2303,7 +2425,12 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "process",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "workflow",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "修改行数、文件数、模块数、Hunk 数或依赖层跨度超过规则阈值 可能在变更中引入，需要显式记录为可复核信号。",
@@ -2432,7 +2559,12 @@
         ],
         "severity": "Medium",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "python",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "函数、异步函数或 lambda 的默认值是列表、字典、集合，或无参的 list/dict/set 调用。",
@@ -2546,7 +2678,12 @@
         ],
         "severity": "Medium",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "python",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "路径分类为生产代码的 Python 文件新增 assert 语句。",
@@ -2655,7 +2792,12 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "django",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "函数、方法或类上新出现 csrf_exempt，或 method_decorator 的参数是 csrf_exempt。",
@@ -2766,7 +2908,14 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "drf",
+        "requires": [
+          "django"
+        ]
       },
       "rationale": {
         "observed_problem": "闭集 DRF ViewSet 的 get_queryset 改为返回未过滤的 Model.objects.all()。",
@@ -2899,7 +3048,12 @@
         ],
         "severity": "Medium",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "django",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "闭集模型信号或管理信号上新增 connect 或 receiver，关键字里没有 dispatch_uid。",
@@ -3031,7 +3185,12 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "compatibility",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "django",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "直接基类为 Model 的类里，恰好一个字段名被另一个字段名替换，新构造没有 db_column。",
@@ -3166,7 +3325,14 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "drf",
+        "requires": [
+          "django"
+        ]
       },
       "rationale": {
         "observed_problem": "ModelSerializer 或 HyperlinkedModelSerializer 在 Meta 中声明 fields = '__all__' 或空 exclude = []/()，使模型全部字段隐式暴露于读写接口。",
@@ -3275,7 +3441,14 @@
         ],
         "severity": "Medium",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "drf",
+        "requires": [
+          "django"
+        ]
       },
       "rationale": {
         "observed_problem": "在支持列表查询的 DRF 视图或 ViewSet 中显式设置 pagination_class = None，绕过全局分页保护。",
@@ -3373,7 +3546,14 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "drf",
+        "requires": [
+          "django"
+        ]
       },
       "rationale": {
         "observed_problem": "在 DRF 视图类、函数视图装饰器或 @action 装饰器中将 authentication_classes 显式设为空列表或空元组。",
@@ -3475,7 +3655,14 @@
         ],
         "severity": "Medium",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "drf",
+        "requires": [
+          "django"
+        ]
       },
       "rationale": {
         "observed_problem": "在 DRF 视图类、函数视图装饰器或 @action 装饰器中将 throttle_classes 显式设为空列表或空元组。",
@@ -3577,7 +3764,14 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "drf",
+        "requires": [
+          "django"
+        ]
       },
       "rationale": {
         "observed_problem": "已有 DRF Serializer 从 Meta.read_only_fields 移除字段、撤销显式字段上的 read_only=True，或从 Meta.extra_kwargs 去掉 read_only: True。",
@@ -3680,7 +3874,12 @@
         ],
         "severity": "Critical",
         "gatekeeper": true,
-        "gatekeeper_condition": "REST_FRAMEWORK 中 DEFAULT_PERMISSION_CLASSES 改为包含 AllowAny、空列表/空元组或从已有配置中被移除（证据 gatekeeper_eligible=true）"
+        "gatekeeper_condition": "REST_FRAMEWORK 中 DEFAULT_PERMISSION_CLASSES 改为包含 AllowAny、空列表/空元组或从已有配置中被移除（证据 gatekeeper_eligible=true）",
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "django",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "在 settings 模块中放宽 DRF 全局字典 REST_FRAMEWORK 的默认权限/认证/限流/分页配置，或将 CORS_ALLOW_ALL_ORIGINS / CORS_ORIGIN_ALLOW_ALL 设为 True。",
@@ -3785,7 +3984,12 @@
         ],
         "severity": "Medium",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "django",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "Django 迁移文件中的 migrations.RunPython 未提供 reverse_code（或显式为 None），或 migrations.RunSQL 未提供 reverse_sql（或显式为 None）。",
@@ -3886,7 +4090,12 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "compatibility",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "django",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "对已有数据库表通过迁移（AddField/AlterField unique=True、AddConstraint(UniqueConstraint)、AlterUniqueTogether）或已有模型字段变更追加唯一约束。",
@@ -3989,7 +4198,12 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "django",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "已有 Django Model 字段（ForeignKey / OneToOneField）或迁移 AlterField 将原本受保护的删除策略（PROTECT/RESTRICT/SET_NULL/SET_DEFAULT/DO_NOTHING）改为 CASCADE。",
@@ -4088,7 +4302,12 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "python",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "在生产代码中调用 requests.* 或 urllib.request.urlopen 未传 timeout 参数（或显式 timeout=None），或 httpx.* 显式传入 timeout=None。",
@@ -4193,7 +4412,12 @@
         ],
         "severity": "High",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "python",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "在生产代码中显式关闭 HTTPS / TLS 证书校验（requests/httpx verify=False、ssl._create_unverified_context()、check_hostname=False 或 verify_mode=CERT_NONE）。",
@@ -4296,7 +4520,12 @@
         ],
         "severity": "Critical",
         "gatekeeper": false,
-        "gatekeeper_condition": null
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "python",
+        "requires": []
       },
       "rationale": {
         "observed_problem": "在生产代码中调用 subprocess.*(..., shell=True)、os.system/os.popen、pickle/marshal/shelve 反序列化，或未指定安全 Loader 的 yaml.load。",

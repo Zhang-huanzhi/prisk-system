@@ -1,40 +1,31 @@
-"""DRF Auth expansion rules: authentication bypass, throttle bypass, and serializer read-only relaxation."""
+"""DRF pack serializer rules: Meta.fields="__all__" exposure and read-only relaxation."""
 
 from __future__ import annotations
 
 import ast
-import textwrap
 from typing import Any
 
-from ..ast.framework_bases import (
+from ....ast.framework_bases import (
+    NATIVE_MODEL_SERIALIZER_BASES,
     NATIVE_SERIALIZER_BASES,
     classify_class_framework_bases,
 )
-from .base import (
+from ...core.base import (
     REASON_DETAILS as _REASON_DETAILS,
     REASON_FRAMEWORK as _REASON_FRAMEWORK,
     base_evidence as _base_evidence,
     expr_last_segment as _expr_last_segment,
     has_changed_lines as _changed,
     is_test_file as _is_test_file,
-    last_segment as _last_segment,
     make_finding as _finding,
     nodes_by_side as _nodes,
-    parse_expr as _parse_expr,
     parse_statement as _parse_statement,
     record_path as _path,
 )
 
 
-AUTH_BYPASSED_ID = "auth.drf_authentication_bypassed"
-THROTTLE_BYPASSED_ID = "auth.drf_throttle_bypassed"
+SERIALIZER_FIELDS_ALL_ID = "api.drf_serializer_fields_all_exposed"
 SERIALIZER_READONLY_RELAXED_ID = "auth.drf_serializer_readonly_relaxed"
-
-DRF_AUTH_EXTRA_RULE_IDS: frozenset[str] = frozenset({
-    AUTH_BYPASSED_ID,
-    THROTTLE_BYPASSED_ID,
-    SERIALIZER_READONLY_RELAXED_ID,
-})
 
 _INHERENTLY_READ_ONLY_SERIALIZER_FIELDS: frozenset[str] = frozenset({
     "ReadOnlyField",
@@ -43,93 +34,27 @@ _INHERENTLY_READ_ONLY_SERIALIZER_FIELDS: frozenset[str] = frozenset({
 })
 
 
-def extract_action_keyword_expr(
-    expression: str,
-    keyword_name: str,
-    *,
-    truncated: bool,
-) -> dict[str, Any]:
-    """Inspect a ``@action(...)`` decorator expression for a specific keyword argument."""
+def _extract_assign_value(segment: str, expected_name: str, *, truncated: bool) -> dict[str, Any]:
     if truncated:
         return {"status": "unsupported"}
-    tree = _parse_expr(expression)
-    if tree is None:
-        return {"status": "unsupported"}
-    if not isinstance(tree, ast.Call) or _expr_last_segment(tree.func) != "action":
-        return {"status": "other"}
-    if any(kw.arg is None for kw in tree.keywords):
-        return {"status": "unsupported"}
-    for kw in tree.keywords:
-        if kw.arg == keyword_name:
-            try:
-                text = ast.unparse(kw.value)
-            except Exception:
-                return {"status": "unsupported"}
-            return {"status": "found", "value_ast": kw.value, "value_text": text}
-    return {"status": "absent"}
-
-
-def _classify_policy_list_ast(value: ast.AST | None) -> dict[str, Any]:
-    if value is None:
-        return {"status": "unsupported"}
-    if isinstance(value, (ast.List, ast.Tuple)):
-        if not value.elts:
-            return {"status": "empty"}
-        names: list[str] = []
-        for element in value.elts:
-            if isinstance(element, ast.Starred):
-                return {"status": "unsupported"}
-            name = _expr_last_segment(element)
-            if name is None:
-                return {"status": "unsupported"}
-            names.append(name)
-        return {"status": "non_empty", "names": names}
-    return {"status": "unsupported"}
-
-
-def _parse_policy_attr_or_decorator(
-    segment: str,
-    attr_name: str,
-    *,
-    truncated: bool,
-) -> dict[str, Any]:
-    if truncated:
-        return {"status": "unsupported"}
-    prepared = textwrap.dedent(segment).strip()
-    if not prepared:
-        return {"status": "unsupported"}
-    expr = prepared[1:] if prepared.startswith("@") else prepared
-    stmt = _parse_statement(expr)
+    stmt = _parse_statement(segment)
     if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1:
         target = stmt.targets[0]
-        if isinstance(target, ast.Name) and target.id == attr_name:
-            return _classify_policy_list_ast(stmt.value)
-        return {"status": "other"}
-    if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
-        if stmt.target.id == attr_name:
-            return _classify_policy_list_ast(stmt.value)
-        return {"status": "other"}
-    tree = _parse_expr(expr)
-    if isinstance(tree, ast.Call) and _expr_last_segment(tree.func) == attr_name:
-        if any(isinstance(arg, ast.Starred) for arg in tree.args) or any(kw.arg is None for kw in tree.keywords):
+        if isinstance(target, ast.Name) and target.id == expected_name:
+            return {"status": "ready", "value": stmt.value}
+    elif isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name) and stmt.target.id == expected_name:
+        if stmt.value is None:
             return {"status": "unsupported"}
-        if not tree.args:
-            return {"status": "unsupported"}
-        return _classify_policy_list_ast(tree.args[0])
-    if isinstance(tree, (ast.List, ast.Tuple)):
-        return _classify_policy_list_ast(tree)
+        return {"status": "ready", "value": stmt.value}
     return {"status": "unsupported"}
 
 
-def _collect_empty_policy(
+
+def _collect_serializer_fields_all(
     file_item: dict[str, Any],
     enabled: set[str],
-    *,
-    rule_id: str,
-    attr_name: str,
-    label: str,
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]], dict[str, Any]]:
-    if rule_id not in enabled:
+    if SERIALIZER_FIELDS_ALL_ID not in enabled:
         return [], [], {}
     path = _path(file_item)
     if _is_test_file(file_item, path):
@@ -138,134 +63,99 @@ def _collect_empty_policy(
     gaps: list[dict[str, str]] = []
     examined = 0
 
-    def collect_forms(side: str) -> dict[str, dict[str, Any]]:
-        found: dict[str, dict[str, Any]] = {}
-        for node in _nodes(file_item, side=side, kind="field"):
-            if str(node.get("name") or "") != attr_name:
-                continue
-            qname = str(node.get("qualified_name") or attr_name)
-            found[f"field:{qname}"] = {
-                "node": node,
-                "surface": "class_attribute",
-                "segment": str(node.get("source_segment") or ""),
-            }
-        for node in _nodes(file_item, side=side, kind="decorator"):
-            details = node.get("details") if isinstance(node.get("details"), dict) else {}
-            expression = str(details.get("expression") or node.get("source_segment") or "")
-            dec_head = _last_segment(expression.split("(", 1)[0])
-            owner = str(details.get("owner") or node.get("qualified_name") or "")
-            if dec_head == attr_name:
-                found[f"decorator:{owner}"] = {
-                    "node": node,
-                    "surface": "decorator",
-                    "segment": expression,
-                }
-            elif dec_head == "action":
-                extracted = extract_action_keyword_expr(
-                    expression,
-                    attr_name,
-                    truncated=bool(node.get("source_segment_truncated")),
-                )
-                if extracted["status"] == "found":
-                    found[f"action:{owner}"] = {
-                        "node": node,
-                        "surface": "action_decorator",
-                        "segment": extracted["value_text"],
-                    }
-                elif extracted["status"] == "unsupported" and f"{attr_name}" in expression:
-                    found[f"action:{owner}"] = {
-                        "node": node,
-                        "surface": "action_decorator",
-                        "segment": expression,
-                        "force_unsupported": True,
-                    }
-        return found
+    head_classes = {
+        str(node.get("qualified_name") or node.get("name") or ""): node
+        for node in _nodes(file_item, side="head", kind="class")
+    }
+    base_fields = {
+        str(node.get("qualified_name") or ""): node
+        for node in _nodes(file_item, side="base", kind="field")
+    }
 
-    base_forms = collect_forms("base")
-    head_forms = collect_forms("head")
-
-    for key, head in head_forms.items():
-        node = head["node"]
+    for node in _nodes(file_item, side="head", kind="field"):
         if not _changed(node):
             continue
+        details = node.get("details") if isinstance(node.get("details"), dict) else {}
+        meta_option = details.get("meta_option")
+        if meta_option not in {"fields", "exclude"}:
+            continue
+        qname = str(node.get("qualified_name") or "")
+        if ".Meta." not in qname:
+            continue
+        meta_owner = qname.rsplit(".", 1)[0]
+        parent_name = meta_owner.rsplit(".", 1)[0]
+        parent_klass = head_classes.get(parent_name)
+        if parent_klass is None:
+            continue
+        status = classify_class_framework_bases(parent_klass, NATIVE_MODEL_SERIALIZER_BASES)
         node_id = str(node.get("node_id") or "")
-        if head.get("force_unsupported"):
-            gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
+        if status["status"] == "framework":
+            gaps.append({"path": path, "node_id": node_id, "reason": _REASON_FRAMEWORK})
             continue
-        head_classified = _parse_policy_attr_or_decorator(
-            head["segment"],
-            attr_name,
-            truncated=bool(node.get("source_segment_truncated")),
-        )
-        if head_classified["status"] == "unsupported":
-            gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
-            continue
-        if head_classified["status"] == "other":
+        if status["status"] != "applicable":
             continue
 
-        base = base_forms.get(key)
-        base_status = "absent"
-        if base is not None:
-            if base.get("force_unsupported"):
-                gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
-                continue
-            base_classified = _parse_policy_attr_or_decorator(
-                base["segment"],
-                attr_name,
-                truncated=bool(base["node"].get("source_segment_truncated")),
-            )
-            if base_classified["status"] == "unsupported":
-                gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
-                continue
-            base_status = str(base_classified.get("status"))
-            if base_classified["status"] == "empty" and head_classified["status"] == "empty":
-                examined += 1
-                continue
-
-        examined += 1
-        if head_classified["status"] != "empty":
+        meta_klass = head_classes.get(meta_owner)
+        meta_details = (meta_klass or {}).get("details") if isinstance((meta_klass or {}).get("details"), dict) else {}
+        if meta_details.get("meta_read_only_all") is True:
+            examined += 1
             continue
-        findings.append(_finding(
-            rule_id,
-            f"{attr_name} 被显式设为空列表/元组（{head['surface']}，base={base_status}），将跳过 DRF {label}管线。此线索不表示接口已被滥用。",
-            _base_evidence(
-                path,
-                node,
-                impact_type="external_impact",
-                surface=head["surface"],
-                attribute_name=attr_name,
-                base_form=base_status,
-                head_form="empty",
-            ),
-            "external_impact",
-        ))
+
+        if bool(node.get("source_segment_truncated")) or details.get("meta_list_readable") is False:
+            gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
+            continue
+
+        list_kind = details.get("meta_list_kind")
+        members = details.get("meta_list_members")
+        base_node = base_fields.get(qname)
+        base_details = (base_node or {}).get("details") if isinstance((base_node or {}).get("details"), dict) else {}
+
+        if meta_option == "fields":
+            examined += 1
+            if list_kind != "all":
+                continue
+            if base_node is not None and base_details.get("meta_list_kind") == "all":
+                continue
+            findings.append(_finding(
+                SERIALIZER_FIELDS_ALL_ID,
+                f"序列化器 {parent_name} 的 Meta.fields 使用 '__all__' 全字段暴露。后续模型新增敏感字段将自动暴露，建议改为显式字段白名单。",
+                _base_evidence(
+                    path,
+                    node,
+                    impact_type="pr_intrinsic_risk",
+                    class_name=parent_name,
+                    meta_option="fields",
+                    exposure_form="fields_all",
+                ),
+                "pr_intrinsic_risk",
+            ))
+            continue
+
+        if meta_option == "exclude":
+            examined += 1
+            if list_kind != "list" or not isinstance(members, list) or len(members) > 0:
+                continue
+            if (
+                base_node is not None
+                and base_details.get("meta_list_kind") == "list"
+                and isinstance(base_details.get("meta_list_members"), list)
+                and len(base_details["meta_list_members"]) == 0
+            ):
+                continue
+            findings.append(_finding(
+                SERIALIZER_FIELDS_ALL_ID,
+                f"序列化器 {parent_name} 的 Meta.exclude 为空列表/元组，等价于暴露模型全部字段，建议改为显式 Meta.fields 白名单。",
+                _base_evidence(
+                    path,
+                    node,
+                    impact_type="pr_intrinsic_risk",
+                    class_name=parent_name,
+                    meta_option="exclude",
+                    exposure_form="empty_exclude",
+                ),
+                "pr_intrinsic_risk",
+            ))
     return findings, gaps, {"examined": examined, "gaps": gaps}
-
-
-def _collect_auth_bypassed(
-    file_item: dict[str, Any],
-    enabled: set[str],
-) -> tuple[list[dict[str, Any]], list[dict[str, str]], dict[str, Any]]:
-    return _collect_empty_policy(
-        file_item,
-        enabled,
-        rule_id=AUTH_BYPASSED_ID,
-        attr_name="authentication_classes",
-        label="认证",
-    )
-
-
-def _collect_throttle_bypassed(
-    file_item: dict[str, Any],
-    enabled: set[str],
-) -> tuple[list[dict[str, Any]], list[dict[str, str]], dict[str, Any]]:
-    return _collect_empty_policy(
-        file_item,
-        enabled,
-        rule_id=THROTTLE_BYPASSED_ID,
-        attr_name="throttle_classes",
-        label="限流",
-    )
 
 
 def _field_read_only_state(segment: str, *, truncated: bool) -> dict[str, Any]:
@@ -530,9 +420,7 @@ def _collect_serializer_readonly_relaxed(
 
     return findings, gaps, {"examined": examined, "gaps": gaps}
 
-
-DRF_AUTH_EXTRA_COLLECTORS = {
-    AUTH_BYPASSED_ID: _collect_auth_bypassed,
-    THROTTLE_BYPASSED_ID: _collect_throttle_bypassed,
+DRF_SERIALIZER_COLLECTORS = {
+    SERIALIZER_FIELDS_ALL_ID: _collect_serializer_fields_all,
     SERIALIZER_READONLY_RELAXED_ID: _collect_serializer_readonly_relaxed,
 }
