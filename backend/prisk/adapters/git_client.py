@@ -284,6 +284,25 @@ def read_source_at_commit(repo: Path, sha: str, path: str) -> str:
     return bytes(raw).decode("utf-8", errors="replace")
 
 
+def list_files(repo: Path, sha: str, *, max_depth: int = 2) -> list[str]:
+    """Return sorted POSIX relative file paths at ``sha`` within ``max_depth`` subdirectories."""
+    if not SHA_RE.fullmatch(sha):
+        raise GitError(f"提交 SHA 格式无效: {sha!r}")
+    if max_depth < 0:
+        return []
+    raw = run_git(repo, ["-c", "core.quotepath=false", "ls-tree", "-r", "--name-only", "-z", sha], text=False)
+    seen: set[str] = set()
+    for token in bytes(raw).split(b"\0"):
+        if not token:
+            continue
+        rel = _decode_path(token).strip("/")
+        if not rel:
+            continue
+        if rel.count("/") <= max_depth:
+            seen.add(rel)
+    return sorted(seen)
+
+
 class LocalGitProvider:
     """Adapter binding a local Git repository path to domain DiffProvider and SourceLoader ports.
 
@@ -403,3 +422,6 @@ class LocalGitProvider:
         if "\n" in rel_path or "\r" in rel_path:
             return read_source_at_commit(self.repo_path, sha, rel_path)
         return self._read_source_batch(sha, rel_path)
+
+    def list_files(self, sha: str, *, max_depth: int = 2) -> list[str]:
+        return list_files(self.repo_path, sha, max_depth=max_depth)

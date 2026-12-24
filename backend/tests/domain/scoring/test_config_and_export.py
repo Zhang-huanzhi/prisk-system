@@ -97,6 +97,18 @@ class ScoringConfigAndSnapshotTests(unittest.TestCase):
             normalize_audit_config({"thresholds": {"medium": 50, "high": 50}})
         with self.assertRaises(ValueError):
             normalize_audit_config({"rule_thresholds": {"code.deep_control_flow": {"max_depth": 99}}})
+        with self.assertRaises(ValueError) as ctx:
+            normalize_audit_config(
+                {"enabled_rules": ["auth.drf_permission_policy_downgrade"]},
+                active_packs=("python", "workflow"),
+            )
+        self.assertIn("--pack drf", str(ctx.exception))
+        with self.assertRaises(ValueError) as ctx2:
+            normalize_audit_config(
+                {"enable_rules": ["data.django_destructive_migration"]},
+                active_packs=("python", "workflow"),
+            )
+        self.assertIn("--pack django", str(ctx2.exception))
 
     def test_saturation_score_scale_is_monotonic_distinct_and_denominator_invariant(self) -> None:
         self.assertEqual(compute_saturation_score(0, 120), 0)
@@ -210,6 +222,7 @@ class ReportExportReproducibilityTests(unittest.TestCase):
             "feature/audit",
             project=self.project,
             config=branch_cfg,
+            packs=("python", "workflow", "django", "drf"),
         )
         snap = report["config_snapshot"]
         self.assertEqual(snap["schema_version"], CONFIG_SNAPSHOT_SCHEMA_VERSION)
@@ -229,6 +242,7 @@ class ReportExportReproducibilityTests(unittest.TestCase):
             "feature/audit",
             project=self.project,
             config=extracted_cfg,
+            packs=("python", "workflow", "django", "drf"),
         )
         self.assertEqual(repro["score"], report["score"])
         self.assertEqual(repro["config_snapshot"]["config_digest"], snap["config_digest"])

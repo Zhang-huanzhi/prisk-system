@@ -239,6 +239,58 @@ class PriskCheckCliTests(unittest.TestCase):
         self.assertEqual(code_same, check_cli.EXIT_ERROR)
         self.assertIn("同一个提交", err_same)
 
+    def test_check_pack_override_and_inactive_enable_rule_error(self) -> None:
+        # Pure safe branch has no django import in changed file -> always_on only (13 rules).
+        code_ok, out_ok, err_ok = self._run_cli([
+            "check",
+            "main..feature/safe",
+            "--repo",
+            str(self.repo),
+            "--disable-rule",
+            "data.django_destructive_migration",
+            "--format",
+            "json",
+            "--fail-on",
+            "none",
+        ])
+        self.assertEqual(code_ok, check_cli.EXIT_OK, msg=err_ok)
+        safe_report = json.loads(out_ok)
+        self.assertEqual(safe_report["config_snapshot"]["active_packs"], ["python", "workflow"])
+        self.assertEqual(safe_report["config_snapshot"]["excluded_by_stack_count"], 23)
+        self.assertEqual(len(safe_report["rule_outcomes"]), 13)
+
+        # Force-enabling a drf rule without --pack drf exits 2 with guidance.
+        code_err, _, err_msg = self._run_cli([
+            "check",
+            "main..feature/safe",
+            "--repo",
+            str(self.repo),
+            "--enable-rule",
+            "auth.drf_permission_policy_downgrade",
+        ])
+        self.assertEqual(code_err, check_cli.EXIT_ERROR)
+        self.assertIn("--pack drf", err_msg)
+
+        # Passing --pack drf expands requires=[django] and succeeds.
+        code_pack, out_pack, err_pack = self._run_cli([
+            "check",
+            "main..feature/safe",
+            "--repo",
+            str(self.repo),
+            "--pack",
+            "drf",
+            "--enable-rule",
+            "auth.drf_permission_policy_downgrade",
+            "--format",
+            "json",
+            "--fail-on",
+            "none",
+        ])
+        self.assertEqual(code_pack, check_cli.EXIT_OK, msg=err_pack)
+        pack_report = json.loads(out_pack)
+        self.assertEqual(pack_report["config_snapshot"]["active_packs"], ["python", "workflow", "django", "drf"])
+        self.assertEqual(pack_report["config_snapshot"]["pack_resolution_source"], "cli_or_api")
+
         code_bad_rule, _, err_rule = self._run_cli([
             "check",
             "main..feature/safe",

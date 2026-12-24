@@ -16,7 +16,6 @@ from ..domain.scoring import (
     PRESETS,
     SATURATION_ANCHOR,
     load_config_payload,
-    normalize_audit_config,
     render_json_report,
     render_markdown_report,
 )
@@ -77,6 +76,7 @@ def _resolve_cli_config(
     *,
     preset: str | None,
     config_path: Path | None,
+    packs: list[str] | None,
     enable_rules: list[str] | None,
     disable_rules: list[str] | None,
 ) -> dict[str, Any] | None:
@@ -103,16 +103,15 @@ def _resolve_cli_config(
         if rule_id not in RULE_ID_SET:
             raise ValueError(f"未知规则 ID: {rule_id}")
 
-    if enable_list or disable_list:
-        normalized = normalize_audit_config(payload or None, default_preset=DEFAULT_PRESET)
-        enabled = list(normalized["enabled_rules"])
-        for rule_id in enable_list:
-            if rule_id not in enabled:
-                enabled.append(rule_id)
-        disable_set = set(disable_list)
-        enabled = [rule_id for rule_id in enabled if rule_id not in disable_set]
-        normalized["enabled_rules"] = enabled
-        return normalized
+    if packs:
+        payload["packs"] = list(dict.fromkeys(p.strip() for p in packs if p.strip()))
+    # Defer L1-L5 normalization into analyze_branches so active_packs is resolved first.
+    if enable_list:
+        existing_enable = list(payload.get("enable_rules") or [])
+        payload["enable_rules"] = list(dict.fromkeys([*existing_enable, *enable_list]))
+    if disable_list:
+        existing_disable = list(payload.get("disable_rules") or [])
+        payload["disable_rules"] = list(dict.fromkeys([*existing_disable, *disable_list]))
 
     return payload or None
 
@@ -219,6 +218,18 @@ def render_terminal_report(
             f"Rules: {hit_count} Hit / {not_found_count} NotFound / {len(unanalyzed_items)} Unanalyzed"
         ),
     ]
+
+    active_packs = snapshot.get("active_packs") or []
+    if active_packs:
+        pack_src = str(snapshot.get("pack_resolution_source") or "auto")
+        excl_count = int(snapshot.get("excluded_by_stack_count") or 0)
+        unsupported = snapshot.get("detected_unsupported_deps") or []
+        pack_line = f"Packs:      {', '.join(active_packs)}  [source={pack_src}, excluded_by_stack={excl_count}]"
+        if unsupported:
+            shown = ", ".join(unsupported[:6])
+            suffix = f" (+{len(unsupported) - 6})" if len(unsupported) > 6 else ""
+            pack_line += f"  unsupported_deps={shown}{suffix}"
+        lines.append(pack_line)
 
     fw_res = summary.get("framework_resolution")
     if isinstance(fw_res, dict) and (
@@ -329,6 +340,13 @@ def configure_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser
         help="可选项目框架配置文件（.prisk.toml 或含 [tool.prisk] 的 pyproject.toml；默认自动发现，零配置可用）",
     )
     parser.add_argument(
+        "--pack",
+        action="append",
+        default=[],
+        metavar="PACK_ID",
+        help="显式指定激活的规则包 ID（覆盖自动探测，仍合并 always_on 与 requires 闭包，可重复）",
+    )
+    parser.add_argument(
         "--enable-rule",
         action="append",
         default=[],
@@ -393,6 +411,7 @@ def run_check(args: argparse.Namespace) -> int:
         config_payload = _resolve_cli_config(
             preset=args.preset,
             config_path=args.config,
+            packs=args.pack,
             enable_rules=args.enable_rule,
             disable_rules=args.disable_rule,
         )

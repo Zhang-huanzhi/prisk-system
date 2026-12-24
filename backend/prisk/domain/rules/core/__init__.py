@@ -29,9 +29,21 @@ from .registry import (
     RuleTriggerFeatureSpec,
     RuleValidationObligationSpec,
 )
+from .stack_detector import (
+    DEFAULT_MANIFEST_MAX_DEPTH,
+    SOURCE_ALWAYS_ON_ONLY,
+    SOURCE_CLI_OR_API,
+    SOURCE_IMPORT_FALLBACK,
+    SOURCE_MANIFEST,
+    SOURCE_PROJECT_CONFIG,
+    PackResolution,
+    normalize_package_name,
+    resolve_active_packs,
+)
 
 __all__ = [
     "BREAKING_IMPACTS",
+    "DEFAULT_MANIFEST_MAX_DEPTH",
     "DOMAIN_LABELS",
     "DOMAIN_ORDER",
     "PACK_ID_PATTERN",
@@ -40,12 +52,18 @@ __all__ = [
     "RULE_EVALUATION_SCHEMA_VERSION",
     "RULE_ID_PATTERN",
     "RULE_SCHEMA_VERSION",
+    "SOURCE_ALWAYS_ON_ONLY",
+    "SOURCE_CLI_OR_API",
+    "SOURCE_IMPORT_FALLBACK",
+    "SOURCE_MANIFEST",
+    "SOURCE_PROJECT_CONFIG",
     "CollectorBatchResult",
     "GatekeeperHook",
     "PackCollectorFn",
     "PackCollectorSpec",
     "PackManifest",
     "PackRegistry",
+    "PackResolution",
     "RuleBasisSpec",
     "RuleDefinitionSpec",
     "RuleLimitationsSpec",
@@ -57,5 +75,7 @@ __all__ = [
     "RuleValidationObligationSpec",
     "RuntimeRuleBinding",
     "evaluate_rules",
+    "normalize_package_name",
+    "resolve_active_packs",
     "rule_domain",
 ]

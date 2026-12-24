@@ -299,6 +299,7 @@ class EvalCliTests(unittest.TestCase):
                 return {
                     "encoding": "base64",
                     "content": _encode_b64(
+                        "from rest_framework.permissions import AllowAny\n"
                         "class FindingViewSet:\n"
                         "    permission_classes = [AllowAny]\n"
                         "    def run(self):\n"
@@ -312,6 +313,7 @@ class EvalCliTests(unittest.TestCase):
                 return {
                     "encoding": "base64",
                     "content": _encode_b64(
+                        "from rest_framework.permissions import IsAuthenticated\n"
                         "class FindingViewSet:\n"
                         "    permission_classes = [IsAuthenticated]\n"
                     ),

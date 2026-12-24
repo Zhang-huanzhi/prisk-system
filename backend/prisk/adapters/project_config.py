@@ -13,6 +13,7 @@ Discovery order (completely optional; zero-config by default):
 from __future__ import annotations
 
 import tomllib
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -27,12 +28,33 @@ from ..domain.ast import (
 )
 from ..domain.ast.framework_bases import dotted_parts
 from ..domain.ports import SourceAccessError, SourceLoader
+from ..domain.rules.core.contracts import PACK_ID_PATTERN
 from .git_client import ProjectError
 
 
 PRISK_TOML_FILENAME = ".prisk.toml"
 PYPROJECT_TOML_FILENAME = "pyproject.toml"
 MAX_FILES_PER_SIDE_LIMIT = 256
+
+
+@dataclass(frozen=True)
+class ProjectPacksConfig:
+    """Optional ``[packs]`` / ``[tool.prisk.packs]`` override configuration."""
+
+    enabled: tuple[str, ...] | None = None
+    config_source: str = "none"
+
+
+@dataclass(frozen=True)
+class ProjectConfig:
+    """Unified optional project configuration combining framework and Rule Pack settings."""
+
+    framework: FrameworkConfig = DEFAULT_FRAMEWORK_CONFIG
+    packs: ProjectPacksConfig = ProjectPacksConfig()
+
+
+DEFAULT_PROJECT_PACKS_CONFIG = ProjectPacksConfig()
+DEFAULT_PROJECT_CONFIG = ProjectConfig()
 
 
 def _validate_source_roots(raw: Any, *, source_label: str) -> tuple[str, ...]:
@@ -112,13 +134,50 @@ def _validate_int_range(
     return raw
 
 
-def parse_project_framework_toml(
+def _validate_packs_section(raw: Any, *, source_label: str) -> ProjectPacksConfig:
+    if raw is None:
+        return DEFAULT_PROJECT_PACKS_CONFIG
+    if not isinstance(raw, dict):
+        raise ProjectError(
+            "invalid_project_config",
+            f"项目配置 {source_label} 中的 packs 必须是表对象",
+        )
+    unknown_keys = sorted(set(raw) - {"enabled"})
+    if unknown_keys:
+        raise ProjectError(
+            "invalid_project_config",
+            f"项目配置 {source_label} 中的 packs 包含不支持的字段: {unknown_keys}（仅支持 enabled）",
+        )
+    if "enabled" not in raw:
+        return DEFAULT_PROJECT_PACKS_CONFIG
+    enabled_raw = raw["enabled"]
+    if not isinstance(enabled_raw, list) or not all(isinstance(item, str) for item in enabled_raw):
+        raise ProjectError(
+            "invalid_project_config",
+            f"项目配置 {source_label} 中的 packs.enabled 必须是字符串列表",
+        )
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for entry in enabled_raw:
+        pid = entry.strip()
+        if not PACK_ID_PATTERN.fullmatch(pid):
+            raise ProjectError(
+                "invalid_project_config",
+                f"项目配置 {source_label} 中的 packs.enabled 包含非法 pack_id: {entry!r}（需匹配 ^[a-z][a-z0-9_]*$）",
+            )
+        if pid not in seen:
+            seen.add(pid)
+            cleaned.append(pid)
+    return ProjectPacksConfig(enabled=tuple(cleaned), config_source=source_label)
+
+
+def parse_project_toml(
     raw_text: str,
     *,
     is_pyproject: bool,
     config_source: str,
-) -> FrameworkConfig | None:
-    """Parse TOML text into ``FrameworkConfig``.
+) -> ProjectConfig | None:
+    """Parse TOML text into ``ProjectConfig`` (framework + optional packs section).
 
     Returns ``None`` for ``pyproject.toml`` files that do not define a ``[tool.prisk]`` section.
     """
@@ -143,9 +202,14 @@ def parse_project_framework_toml(
     else:
         prisk_section = parsed
 
+    packs_cfg = _validate_packs_section(prisk_section.get("packs"), source_label=config_source)
+
     fw_section = prisk_section.get("framework")
     if fw_section is None:
-        return FrameworkConfig(config_source=config_source)
+        return ProjectConfig(
+            framework=FrameworkConfig(config_source=config_source),
+            packs=packs_cfg,
+        )
     if not isinstance(fw_section, dict):
         raise ProjectError(
             "invalid_project_config",
@@ -170,13 +234,30 @@ def parse_project_framework_toml(
         max_value=MAX_FILES_PER_SIDE_LIMIT,
         source_label=config_source,
     )
-    return FrameworkConfig(
-        base_mappings=base_mappings,
-        source_roots=source_roots,
-        max_depth=max_depth,
-        max_files_per_side=max_files,
-        config_source=config_source,
+    return ProjectConfig(
+        framework=FrameworkConfig(
+            base_mappings=base_mappings,
+            source_roots=source_roots,
+            max_depth=max_depth,
+            max_files_per_side=max_files,
+            config_source=config_source,
+        ),
+        packs=packs_cfg,
     )
+
+
+def parse_project_framework_toml(
+    raw_text: str,
+    *,
+    is_pyproject: bool,
+    config_source: str,
+) -> FrameworkConfig | None:
+    """Parse TOML text into ``FrameworkConfig``.
+
+    Returns ``None`` for ``pyproject.toml`` files that do not define a ``[tool.prisk]`` section.
+    """
+    parsed = parse_project_toml(raw_text, is_pyproject=is_pyproject, config_source=config_source)
+    return parsed.framework if parsed is not None else None
 
 
 def _read_workspace_text(path: Path) -> str | None:
@@ -201,14 +282,14 @@ def _read_commit_text(
         return None
 
 
-def load_project_framework_config(
+def load_project_config(
     repo_path: Path,
     *,
     head_sha: str | None = None,
     source_loader: SourceLoader | None = None,
     explicit_config_path: Path | None = None,
-) -> FrameworkConfig:
-    """Discover and parse optional project framework config with zero-config fallback."""
+) -> ProjectConfig:
+    """Discover and parse optional project config (framework + packs) with zero-config fallback."""
     if explicit_config_path is not None:
         resolved = explicit_config_path.expanduser().resolve()
         if not resolved.is_file():
@@ -218,7 +299,7 @@ def load_project_framework_config(
             raise ProjectError("invalid_project_config", f"无法读取项目配置文件: {explicit_config_path}")
         is_pyproject = resolved.name.lower() == PYPROJECT_TOML_FILENAME
         source_label = f"cli:{resolved.name}"
-        cfg = parse_project_framework_toml(text, is_pyproject=is_pyproject, config_source=source_label)
+        cfg = parse_project_toml(text, is_pyproject=is_pyproject, config_source=source_label)
         if cfg is None:
             raise ProjectError(
                 "invalid_project_config",
@@ -231,7 +312,7 @@ def load_project_framework_config(
     # 1. Local workspace .prisk.toml
     ws_prisk = _read_workspace_text(repo / PRISK_TOML_FILENAME)
     if ws_prisk is not None:
-        parsed = parse_project_framework_toml(
+        parsed = parse_project_toml(
             ws_prisk,
             is_pyproject=False,
             config_source=f"workspace:{PRISK_TOML_FILENAME}",
@@ -242,7 +323,7 @@ def load_project_framework_config(
     # 2. Local workspace pyproject.toml [tool.prisk]
     ws_pyproject = _read_workspace_text(repo / PYPROJECT_TOML_FILENAME)
     if ws_pyproject is not None:
-        parsed = parse_project_framework_toml(
+        parsed = parse_project_toml(
             ws_pyproject,
             is_pyproject=True,
             config_source=f"workspace:{PYPROJECT_TOML_FILENAME}",
@@ -253,7 +334,7 @@ def load_project_framework_config(
     # 3. Fallback: target commit snapshot .prisk.toml
     commit_prisk = _read_commit_text(source_loader, head_sha, PRISK_TOML_FILENAME)
     if commit_prisk is not None:
-        parsed = parse_project_framework_toml(
+        parsed = parse_project_toml(
             commit_prisk,
             is_pyproject=False,
             config_source=f"commit:{PRISK_TOML_FILENAME}",
@@ -264,7 +345,7 @@ def load_project_framework_config(
     # 4. Fallback: target commit snapshot pyproject.toml [tool.prisk]
     commit_pyproject = _read_commit_text(source_loader, head_sha, PYPROJECT_TOML_FILENAME)
     if commit_pyproject is not None:
-        parsed = parse_project_framework_toml(
+        parsed = parse_project_toml(
             commit_pyproject,
             is_pyproject=True,
             config_source=f"commit:{PYPROJECT_TOML_FILENAME}",
@@ -272,4 +353,20 @@ def load_project_framework_config(
         if parsed is not None:
             return parsed
 
-    return DEFAULT_FRAMEWORK_CONFIG
+    return DEFAULT_PROJECT_CONFIG
+
+
+def load_project_framework_config(
+    repo_path: Path,
+    *,
+    head_sha: str | None = None,
+    source_loader: SourceLoader | None = None,
+    explicit_config_path: Path | None = None,
+) -> FrameworkConfig:
+    """Discover and parse optional project framework config with zero-config fallback."""
+    return load_project_config(
+        repo_path,
+        head_sha=head_sha,
+        source_loader=source_loader,
+        explicit_config_path=explicit_config_path,
+    ).framework

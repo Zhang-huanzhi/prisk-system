@@ -141,27 +141,59 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     rule_thresholds = snapshot.get("rule_thresholds") or {}
     deep_depth = (rule_thresholds.get("code.deep_control_flow") or {}).get("max_depth", 4)
     secret_len = (rule_thresholds.get("code.hardcoded_secret") or {}).get("min_length", 8)
+    enabled_rules = snapshot.get("enabled_rules") or []
     disabled_rules = snapshot.get("disabled_rules") or []
+    active_packs = snapshot.get("active_packs") or []
+    skipped_packs = snapshot.get("skipped_packs") or []
+    excluded_by_stack = snapshot.get("excluded_by_stack") or []
+    unsupported_deps = snapshot.get("detected_unsupported_deps") or []
+    active_pack_total = int(
+        snapshot.get("active_pack_rule_count")
+        or (len(enabled_rules) + len(disabled_rules))
+        or total_rules
+    )
+    legacy_digest = snapshot.get("legacy_v2_digest")
 
-    lines.extend([
+    snapshot_lines = [
         "",
         "## 运行配置快照（可复现封存）",
         "",
         f"- 配置 Schema：`{snapshot.get('schema_version', CONFIG_SNAPSHOT_SCHEMA_VERSION)}`",
         f"- 配置指纹（SHA-256）：`{snapshot.get('config_digest', '')}`",
+    ]
+    if legacy_digest:
+        snapshot_lines.append(f"- v2.1.0 兼容指纹（`legacy_v2_digest`）：`{legacy_digest}`")
+    if active_packs:
+        source_label = str(snapshot.get("pack_resolution_source") or "auto")
+        skipped_text = ", ".join(f"`{p}`" for p in skipped_packs) if skipped_packs else "无"
+        snapshot_lines.append(
+            f"- 激活规则包：{', '.join(f'`{p}`' for p in active_packs)}（来源：`{source_label}`；未激活包：{skipped_text}）"
+        )
+    if excluded_by_stack:
+        snapshot_lines.append(
+            f"- 因技术栈未激活排除：{len(excluded_by_stack)} 条（不进入 `rule_outcomes`，不计入 `Unanalyzed`）"
+        )
+    if unsupported_deps:
+        shown_deps = ", ".join(f"`{d}`" for d in unsupported_deps[:12])
+        extra_deps = f" 等 {len(unsupported_deps)} 项" if len(unsupported_deps) > 12 else ""
+        snapshot_lines.append(
+            f"- 未覆盖运行时依赖：{shown_deps}{extra_deps}（仅应用已激活规则包）"
+        )
+    snapshot_lines.extend([
         f"- 场景预设：`{snapshot.get('preset', DEFAULT_PRESET)}`（{snapshot.get('preset_name', '均衡全量基线')}，自定义覆盖：`{bool(snapshot.get('customized'))}`）",
         f"- 等级分段阈值：建议复核 `medium >= {thresholds.get('medium', 30)}`，优先复核 `high >= {thresholds.get('high', 65)}`",
         f"- 规则内部判定阈值：`code.deep_control_flow.max_depth = {deep_depth}`，`code.hardcoded_secret.min_length = {secret_len}`",
-        f"- 启用规则数：{snapshot.get('enabled_rule_count', len(snapshot.get('enabled_rules', [])))} / {total_rules}",
-        f"- 已禁用规则：{', '.join(f'`{r}`' for r in disabled_rules) if disabled_rules else f'无（全部 {total_rules} 条规则均已启用）'}",
+        f"- 启用规则数：{snapshot.get('enabled_rule_count', len(enabled_rules))} / {active_pack_total}",
+        f"- 已禁用规则（激活包内）：{', '.join(f'`{r}`' for r in disabled_rules) if disabled_rules else f'无（激活包内全部 {active_pack_total} 条规则均已启用）'}",
         "",
         "### 启用规则与权重明细",
         "",
         "| 规则 ID | 规则名称 | 启发式权重 | 本次终态 |",
         "| :--- | :--- | :---: | :--- |",
     ])
+    lines.extend(snapshot_lines)
     rule_weights = snapshot.get("rule_weights") or {}
-    for rule_id in snapshot.get("enabled_rules") or []:
+    for rule_id in enabled_rules:
         weight = rule_weights.get(rule_id, 0)
         if outcomes_recorded and rule_id in outcome_by_rule:
             state_str = _OUTCOME_LABELS.get(str(outcome_by_rule[rule_id].get("state")), "未知")
@@ -172,7 +204,8 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     repro_payload = {
         "preset": snapshot.get("preset", DEFAULT_PRESET),
         "config_digest": snapshot.get("config_digest", ""),
-        "enabled_rules": snapshot.get("enabled_rules", []),
+        "active_packs": active_packs,
+        "enabled_rules": enabled_rules,
         "rule_weights": rule_weights,
         "thresholds": thresholds,
         "rule_thresholds": rule_thresholds,

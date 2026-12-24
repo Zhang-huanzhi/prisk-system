@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from typing import Any
 
+from prisk.domain.ports import SourceAccessError
 from prisk.domain.rules import (
     DEFAULT_PACK_REGISTRY,
     DEFAULT_RULE_REGISTRY,
@@ -17,14 +18,18 @@ from prisk.domain.rules import (
     PackRegistry,
     RuleRegistry,
     RuntimeRuleBinding,
+    resolve_active_packs,
 )
 from prisk.domain.rules.core.engine import evaluate_rules as core_evaluate_rules
 from prisk.domain.scoring.config import (
+    CONFIG_SNAPSHOT_SCHEMA_VERSION,
     PRESET_BALANCED,
     PRESET_DAILY_REVIEW,
     PRESET_RELEASE_MIGRATION,
     PRESET_SECURITY_FOCUS,
     build_config_snapshot,
+    legacy_v2_config_digest,
+    select_preset_config,
 )
 from prisk.domain.scoring.gatekeeper import apply_gatekeeper_lift
 
@@ -311,19 +316,109 @@ class PackPluginContractTests(unittest.TestCase):
             self.assertEqual(level_off, "low")
             self.assertFalse(basis_off["gatekeeper_lift"])
 
+    def test_pyproject_auto_detection_and_preset_selector_with_dummy_pack(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pack_reg, rule_reg = self._build_dummy_registries(tmp)
+
+            def make_loader(mapping: dict[str, str]):
+                def loader(sha: str, rel_path: str) -> str:
+                    _ = sha
+                    if rel_path in mapping:
+                        return mapping[rel_path]
+                    raise SourceAccessError(rel_path)
+
+                return loader
+
+            # Root and backend/ pyproject.toml both auto-activate dummy_pack and transitively dummy_base.
+            for manifest_path in ("pyproject.toml", "backend/pyproject.toml"):
+                res = resolve_active_packs(
+                    pack_reg,
+                    head_sha="h",
+                    source_loader=make_loader({manifest_path: '[project]\ndependencies = ["dummy-pkg>=1.0"]\n'}),
+                    file_lister=lambda sha, max_depth=2, p=manifest_path: [p] if p.count("/") <= max_depth else [],
+                )
+                self.assertEqual(res.source, "manifest")
+                self.assertEqual(res.active_packs, ("dummy_base", "dummy_pack"))
+                self.assertEqual(res.excluded_by_stack, ())
+
+                sec = select_preset_config(
+                    PRESET_SECURITY_FOCUS,
+                    active_packs=res.active_packs,
+                    rule_registry=rule_reg,
+                )
+                self.assertIn("api.dummy_redline", sec["enabled_rules"])
+                self.assertNotIn("code.dummy_base_check", sec["enabled_rules"])
+
+            # When dummy_pack is NOT activated, its rules enter excluded_by_stack (not rule_outcomes/Unanalyzed).
+            res_off = resolve_active_packs(
+                pack_reg,
+                explicit_packs=[],
+                head_sha="h",
+            )
+            self.assertEqual(res_off.active_packs, ())
+            self.assertEqual(set(res_off.excluded_by_stack), {"code.dummy_base_check", "api.dummy_redline"})
+            snap_off = build_config_snapshot(
+                {"preset": PRESET_BALANCED},
+                active_packs=res_off.active_packs,
+                pack_resolution=res_off.to_dict(),
+                rule_registry=rule_reg,
+            )
+            self.assertEqual(snap_off["enabled_rules"], [])
+            self.assertEqual(snap_off["excluded_by_stack_count"], 2)
+            out_off = core_evaluate_rules(
+                {"status": "ok", "files": []},
+                {"enabled_rules": snap_off["enabled_rules"]},
+                registry=rule_reg,
+            )
+            self.assertEqual(out_off["rule_outcomes"], [])
+
     def test_drf_preset_digests_unchanged_with_default_and_isolated_dummy_pack(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            self._build_dummy_registries(tmp)
+            _, dummy_rule_reg = self._build_dummy_registries(tmp)
             self.assertEqual(DEFAULT_PACK_REGISTRY.pack_ids(), ("python", "workflow", "django", "drf"))
             self.assertEqual(len(DEFAULT_RULE_REGISTRY.specs()), 36)
-            expected = {
+            expected_legacy = {
                 PRESET_BALANCED: "fbac90834798a647",
                 PRESET_SECURITY_FOCUS: "1b07a11a578cd126",
                 PRESET_RELEASE_MIGRATION: "7fa145da8c573a60",
                 PRESET_DAILY_REVIEW: "91adc855f7f30d9e",
             }
-            for preset_id, digest in expected.items():
-                self.assertEqual(build_config_snapshot({"preset": preset_id})["config_digest"], digest, preset_id)
+            for preset_id, legacy_digest in expected_legacy.items():
+                snap = build_config_snapshot({"preset": preset_id})
+                self.assertEqual(snap["schema_version"], CONFIG_SNAPSHOT_SCHEMA_VERSION)
+                self.assertEqual(snap["legacy_v2_digest"], legacy_digest, preset_id)
+                self.assertEqual(legacy_v2_config_digest(snap), legacy_digest, preset_id)
+
+            # Adding an unactivated pack to a combined registry must NOT drift v3 config_digest either.
+            combined_pack_reg = PackRegistry([
+                *DEFAULT_PACK_REGISTRY.manifests(),
+                *dummy_rule_reg.pack_registry().manifests(),
+            ])
+            combined_reg_path = Path(tmp) / "combined-registry.json"
+            base_raw = json.loads(
+                (Path(__file__).resolve().parents[3] / "backend" / "data" / "rules" / "rule-registry.json").read_text(
+                    encoding="utf-8-sig"
+                )
+            )
+            combined_raw = {
+                "schema_version": "rule-registry.v2",
+                "rules": [*base_raw["rules"], *_dummy_registry_payload()["rules"]],
+            }
+            combined_reg_path.write_text(json.dumps(combined_raw), encoding="utf-8")
+            combined_rule_reg = RuleRegistry(registry_path=combined_reg_path, pack_registry=combined_pack_reg)
+
+            for preset_id, legacy_digest in expected_legacy.items():
+                base_snap = build_config_snapshot(
+                    {"preset": preset_id},
+                    active_packs=("python", "workflow", "django", "drf"),
+                )
+                ext_snap = build_config_snapshot(
+                    {"preset": preset_id},
+                    active_packs=("python", "workflow", "django", "drf"),
+                    rule_registry=combined_rule_reg,
+                )
+                self.assertEqual(ext_snap["config_digest"], base_snap["config_digest"], preset_id)
+                self.assertEqual(ext_snap["legacy_v2_digest"], legacy_digest, preset_id)
 
 
 if __name__ == "__main__":

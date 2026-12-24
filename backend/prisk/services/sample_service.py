@@ -11,6 +11,7 @@ from ..domain.rules import RULE_ID_SET, enriched_rule_catalog, evaluate_rules, r
 from ..domain.scoring import (
     DEFAULT_PRESET,
     PRESETS,
+    V2_1_BASELINE_PACKS,
     build_config_snapshot,
     normalize_audit_config,
     score_rule_results,
@@ -53,8 +54,16 @@ class SampleBundleData:
 
     def _resolve_config(self, config: dict[str, Any] | None) -> tuple[dict[str, Any], dict[str, Any]]:
         effective_input = config if config is not None else {"preset": self.default_preset}
-        config_value = normalize_audit_config(effective_input, default_preset=self.default_preset)
-        config_snapshot = build_config_snapshot(effective_input, default_preset=self.default_preset)
+        config_value = normalize_audit_config(
+            effective_input,
+            default_preset=self.default_preset,
+            active_packs=V2_1_BASELINE_PACKS,
+        )
+        config_snapshot = build_config_snapshot(
+            effective_input,
+            default_preset=self.default_preset,
+            active_packs=V2_1_BASELINE_PACKS,
+        )
         return config_value, config_snapshot
 
     def _needs_threshold_rerun(self, config_value: dict[str, Any]) -> bool:

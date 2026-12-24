@@ -129,20 +129,27 @@ class ArchitectureBoundaryTests(unittest.TestCase):
         self.assertEqual(violations, [], "\n".join(violations))
 
     def test_core_engine_and_gatekeeper_have_zero_framework_or_rule_literals(self) -> None:
-        targets = [
+        strict_targets = [
             self.prisk_root / "domain" / "rules" / "core" / "engine.py",
             self.prisk_root / "domain" / "scoring" / "gatekeeper.py",
         ]
+        detector_targets = [
+            self.prisk_root / "domain" / "rules" / "core" / "stack_detector.py",
+        ]
         active_rule_ids = set(DEFAULT_RULE_REGISTRY.rule_id_set())
         known_packs = set(DEFAULT_PACK_REGISTRY.pack_ids())
+        framework_packs = {
+            m.pack_id for m in DEFAULT_PACK_REGISTRY.manifests() if not m.always_on
+        }
         violations: list[str] = []
-        for path in targets:
+        for path in (*strict_targets, *detector_targets):
+            banned_packs = known_packs if path in strict_targets else framework_packs
             text = path.read_text(encoding="utf-8")
             tree = ast.parse(text, filename=str(path))
             for node in ast.walk(tree):
                 if isinstance(node, ast.Constant) and isinstance(node.value, str):
                     val = node.value
-                    if val in active_rule_ids or val in known_packs:
+                    if val in active_rule_ids or val in banned_packs:
                         violations.append(f"{path.relative_to(self.root)}:{node.lineno}: literal {val!r}")
                     if _FORBIDDEN_FRAMEWORK_LITERALS_RE.search(val):
                         violations.append(f"{path.relative_to(self.root)}:{node.lineno}: framework literal {val!r}")

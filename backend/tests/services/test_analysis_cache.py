@@ -145,6 +145,20 @@ class BranchAnalysisCacheIntegrationTests(unittest.TestCase):
         self.assertTrue(meta3["ast_reused"])
         self.assertFalse(meta3["rules_reused"])
 
+        # 3b. Active packs change: Tier 1 (rules_rerun, reusing Diff & AST)
+        report3b = analyze_branches(
+            self.repo, "main", "feature/cache-demo",
+            project=self.project,
+            packs=["django"],
+        )
+        meta3b = report3b.get("snapshot_meta", {})
+        self.assertTrue(meta3b["cache_hit"])
+        self.assertEqual(meta3b["rerun_tier"], "rules_rerun")
+        self.assertTrue(meta3b["diff_reused"])
+        self.assertTrue(meta3b["ast_reused"])
+        self.assertFalse(meta3b["rules_reused"])
+        self.assertEqual(meta1["cache_key"], meta3b["cache_key"])
+
         # 4. Explicit refresh=True: Tier 0
         report4 = analyze_branches(
             self.repo, "main", "feature/cache-demo",
