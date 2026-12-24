@@ -3,14 +3,14 @@
 | 适用版本 | v2.x |
 | --- | --- |
 | 状态 | Active |
-| 更新时间 | 2026-12-23 |
-| 任务 | [055](../versions/v2.1.0/tasks/055-v21-acceptance-and-archive.md) |
+| 更新时间 | 2026-12-24 |
+| 任务 | [059](../tasks/059-streamline-task-and-adr-workflow.md) |
 
 ## 迭代生命周期
 
 每个变更，不论规模，都使用一条任务记录：`docs/tasks/NNN-short-name.md`。不存在可以不建任务的小改动例外。任务编号、状态、YAML 前言和分支形式以 [任务与分支](branching-and-tasks.md) 为准。
 
-状态只使用 `Proposed`、`In Progress`、`Accepted`。任务不使用 `Archived`。任务文档基于标准模板 [`docs/tasks/_task-template.md`](../tasks/_task-template.md) 编写，按六节结构记录：背景与目标、范围与边界、技术方案与契约设计（含兼容性）、交付物与改动清单（含可选的规则生命周期变更）、验证与验收、已知限制与残余风险。
+状态只使用 `Proposed`、`In Progress`、`Accepted`。任务不使用 `Archived`。任务文档基于标准模板 [`docs/tasks/_task-template.md`](../tasks/_task-template.md) 编写，采用**四节两段式结构**：开工前仅写第 1–2 节（目标与边界、关键设计与取舍）并等待人工确认后再改代码（已通过 `/plan` 批准或明确跳过的除外）；完工后补齐第 3–4 节（验证与关键变更、遗留与已知边界），仅列关键模块入口、既有测试改动理由与按范围执行的验证结果，不罗列全量改动文件清单。
 
 同一目标的后续提交和评审修复继续使用同一条任务和同一条分支。
 
@@ -23,6 +23,8 @@
 从最新 `main` 创建一条与任务一对一的短期分支。类型和形式见 [任务与分支](branching-and-tasks.md)。代码、测试和受影响文档在同一分支完成。允许查看 status、diff 和 log；提交、推送、PR、合并和 tag 需要用户明确授权。
 
 ## 检查门槛
+
+按实际改动范围执行对应检查（纯文档与规范任务仅需 `git diff --check` 及链接/边界核查，不机械执行无关的代码测试或构建）：
 
 ```powershell
 backend/.venv/Scripts/python.exe backend/scripts/generate_rules_manual.py --check
@@ -37,7 +39,7 @@ npm --prefix frontend run build
 git diff --check
 ```
 
-公开 API、CLI、数据 Schema、分析输出或模块边界发生变化时，必须在任务文档中记录兼容性；影响多个模块或长期演进的选择另建 ADR。
+公开 API、CLI、数据 Schema、分析输出或模块边界发生变化时，须在任务文档第 2 节记录兼容性；仅对易被后续会话推翻的跨模块/长期契约拍板另建 20–40 行轻量 ADR（参见 [`docs/adr/README.md`](../adr/README.md)）。
 
 ## 文件生命周期
 
