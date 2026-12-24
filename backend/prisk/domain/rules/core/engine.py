@@ -1,11 +1,10 @@
-"""Three-state rule evaluation engine driven exclusively by RuleRegistry."""
+"""Framework-agnostic three-state rule evaluation engine driven solely by RuleRegistry."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from .base import (
-    REASON_CONTEXT,
     REASON_PRIOR,
     TERMINAL_HIT,
     TERMINAL_UNANALYZED,
@@ -13,8 +12,8 @@ from .base import (
     merge_unanalyzed,
     trace_terminal,
 )
-from .registry import DEFAULT_RULE_REGISTRY, RuleRegistry, rule_domain
-from .workflow import collaboration_terminal
+from .contracts import rule_domain
+from .registry import RuleRegistry
 
 
 RULE_EVALUATION_SCHEMA_VERSION = "prisk.rules.v2"
@@ -48,12 +47,10 @@ def _unavailable_outcomes(registry: RuleRegistry, enabled: set[str]) -> list[dic
 
 def _rule_outcomes(
     registry: RuleRegistry,
-    structure_record: dict[str, Any],
     enabled: set[str],
     findings: list[dict[str, Any]],
     traces: dict[str, dict[str, Any]],
-    collaboration_finding: dict[str, Any] | None,
-    collaboration_gaps: list[dict[str, str]],
+    workflow_terminals: dict[str, tuple[str, list[dict[str, Any]]]],
     parse_failures: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
     """Produce exactly one terminal state (Hit / NotFound / Unanalyzed) per enabled rule."""
@@ -67,21 +64,11 @@ def _rule_outcomes(
         if rule_id in finding_ids:
             outcomes.append(make_terminal(rule_id, TERMINAL_HIT))
             continue
-        if spec.evaluation_mode == "workflow":
-            state, reasons = collaboration_terminal(structure_record, collaboration_finding, collaboration_gaps)
+        if rule_id in workflow_terminals:
+            state, reasons = workflow_terminals[rule_id]
             outcomes.append(make_terminal(rule_id, state, reasons))
             continue
-        if spec.evaluation_mode in {"ast_trace", "smell_trace"}:
-            outcomes.append(
-                trace_terminal(
-                    rule_id,
-                    traces,
-                    parse_failures,
-                    force_details_reason=spec.evaluation_mode == "smell_trace",
-                )
-            )
-            continue
-        outcomes.append(make_terminal(rule_id, TERMINAL_UNANALYZED, [{"reason": REASON_CONTEXT, "objects": []}]))
+        outcomes.append(trace_terminal(rule_id, traces, parse_failures))
     return outcomes
 
 
@@ -89,13 +76,12 @@ def evaluate_rules(
     structure_record: dict[str, Any],
     rule_config: dict[str, Any] | None = None,
     *,
-    registry: RuleRegistry | None = None,
+    registry: RuleRegistry,
 ) -> dict[str, Any]:
     """Run all enabled rules registered in ``registry`` and record explicit three-state outcomes."""
-    active_registry = registry or DEFAULT_RULE_REGISTRY
     status = structure_record.get("status")
     config_dict = rule_config or {}
-    enabled = set(config_dict.get("enabled_rules", active_registry.rule_ids()))
+    enabled = set(config_dict.get("enabled_rules", registry.rule_ids()))
     rule_thresholds = config_dict.get("rule_thresholds", {})
 
     if status == "excluded":
@@ -105,7 +91,7 @@ def evaluate_rules(
             "repo": structure_record.get("repo"),
             "pr_number": structure_record.get("pr_number"),
             "findings": [],
-            "rule_outcomes": _unavailable_outcomes(active_registry, enabled),
+            "rule_outcomes": _unavailable_outcomes(registry, enabled),
             "summary": {
                 "finding_count": 0,
                 "domains": [],
@@ -123,7 +109,7 @@ def evaluate_rules(
             "repo": structure_record.get("repo"),
             "pr_number": structure_record.get("pr_number"),
             "findings": [],
-            "rule_outcomes": _unavailable_outcomes(active_registry, enabled),
+            "rule_outcomes": _unavailable_outcomes(registry, enabled),
             "summary": {
                 "finding_count": 0,
                 "domains": [],
@@ -136,28 +122,22 @@ def evaluate_rules(
 
     findings: list[dict[str, Any]] = []
     traces: dict[str, dict[str, Any]] = {}
-    gap_entries: list[dict[str, str]] = []
-    collaboration_finding: dict[str, Any] | None = None
-    collaboration_gaps: list[dict[str, str]] = []
+    gap_entries: list[dict[str, Any]] = []
+    workflow_terminals: dict[str, tuple[str, list[dict[str, Any]]]] = {}
+    summary_flags: dict[str, bool] = {}
 
-    for group in active_registry.collector_groups():
-        if group.kind == "code_domain":
-            group_findings, group_gaps, group_trace = group.collector(
-                structure_record, enabled, rule_thresholds=rule_thresholds
-            )
-            findings.extend(group_findings)
-            gap_entries.extend(group_gaps)
-            traces.update(group_trace)
-        elif group.kind == "ast_domain":
-            group_findings, group_gaps, group_trace = group.collector(structure_record, enabled)
-            findings.extend(group_findings)
-            gap_entries.extend(group_gaps)
-            traces.update(group_trace)
-        elif group.kind == "workflow_domain":
-            collaboration_finding, collaboration_gaps = group.collector(structure_record, enabled)
-            if collaboration_finding is not None:
-                findings.append(collaboration_finding)
-            gap_entries.extend(collaboration_gaps)
+    for collector_spec in registry.collector_specs():
+        batch = collector_spec.collector(
+            structure_record,
+            enabled,
+            rule_thresholds=rule_thresholds,
+        )
+        findings.extend(batch.findings)
+        gap_entries.extend(batch.gaps)
+        traces.update(batch.traces)
+        workflow_terminals.update(batch.workflow_terminals)
+        for key, flag in batch.summary_flags.items():
+            summary_flags[key] = bool(summary_flags.get(key, False) or flag)
 
     degraded = any(
         "failed" in file_item.get("parse_status", {}).values()
@@ -176,19 +156,17 @@ def evaluate_rules(
         "head_sha": structure_record.get("head_sha"),
         "findings": findings,
         "rule_outcomes": _rule_outcomes(
-            active_registry,
-            structure_record,
+            registry,
             enabled,
             findings,
             traces,
-            collaboration_finding,
-            collaboration_gaps,
+            workflow_terminals,
             parse_failures,
         ),
         "summary": {
             "finding_count": len(findings),
             "domains": domains,
-            "test_collaboration": collaboration_finding is not None,
+            "test_collaboration": bool(summary_flags.get("test_collaboration", False)),
             "parse_degraded": degraded,
             "unanalyzed": all_gaps,
         },

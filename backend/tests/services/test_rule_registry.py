@@ -18,7 +18,7 @@ class RuleRegistryTests(unittest.TestCase):
         self.schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8-sig"))
 
     def test_registry_has_expected_families(self) -> None:
-        self.assertEqual(self.registry["schema_version"], "rule-registry.v1")
+        self.assertEqual(self.registry["schema_version"], "rule-registry.v2")
         rules = self.registry["rules"]
         self.assertEqual(len(rules), 41)
         self.assertEqual(
@@ -29,6 +29,24 @@ class RuleRegistryTests(unittest.TestCase):
         self.assertEqual(sum(rule["rule_family"] == "backend_contract" for rule in rules), 19)
         self.assertEqual(sum(rule["rule_family"] == "breaking_impact" for rule in rules), 9)
 
+        active = [rule for rule in rules if rule["lifecycle"] in {"implemented", "validated"}]
+        self.assertEqual(len(active), 36)
+        self.assertEqual(
+            {p: sum(r["classification"]["pack"] == p for r in active) for p in ("python", "workflow", "django", "drf")},
+            {"python": 12, "workflow": 1, "django": 12, "drf": 11},
+        )
+        self.assertEqual(
+            {
+                q: sum(r["classification"]["quality_attr"] == q for r in active)
+                for q in ("security", "reliability", "compatibility", "maintainability", "process")
+            },
+            {"security": 16, "reliability": 11, "compatibility": 7, "maintainability": 1, "process": 1},
+        )
+        self.assertEqual(
+            {b: sum(r["classification"]["breaking_impact"] == b for r in active) for b in ("breaking", "none")},
+            {"breaking": 10, "none": 26},
+        )
+
     def test_every_rule_contains_paper_ready_sections(self) -> None:
         required = {
             "rule_id", "name", "version", "rule_family", "lifecycle", "owner",
@@ -38,6 +56,7 @@ class RuleRegistryTests(unittest.TestCase):
         classification = {
             "risk_nature", "dependency_level", "applicability", "target_layer",
             "evidence_type", "severity", "gatekeeper",
+            "quality_attr", "breaking_impact", "language", "pack", "requires",
         }
         for rule in self.registry["rules"]:
             self.assertRegex(rule["rule_id"], r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
@@ -55,7 +74,7 @@ class RuleRegistryTests(unittest.TestCase):
             )
 
     def test_schema_declares_the_same_top_level_contract(self) -> None:
-        self.assertEqual(self.schema["properties"]["schema_version"]["const"], "rule-registry.v1")
+        self.assertEqual(self.schema["properties"]["schema_version"]["const"], "rule-registry.v2")
         self.assertEqual(self.schema["properties"]["rules"]["type"], "array")
         rule_required = set(self.schema["$defs"]["rule"]["required"])
         self.assertIn("validation_obligation", rule_required)
@@ -65,6 +84,17 @@ class RuleRegistryTests(unittest.TestCase):
             self.schema["$defs"]["rule"]["properties"]["rule_family"]["enum"],
             ["code_smell", "backend_contract", "breaking_impact"],
         )
+        self.assertTrue(self.schema["$defs"]["rule"]["properties"]["rule_family"].get("deprecated"))
+        cls_props = self.schema["$defs"]["rule"]["properties"]["classification"]["properties"]
+        self.assertEqual(
+            cls_props["quality_attr"]["enum"],
+            ["security", "compatibility", "reliability", "maintainability", "process"],
+        )
+        self.assertEqual(
+            cls_props["breaking_impact"]["enum"],
+            ["none", "contract_change", "breaking"],
+        )
+        self.assertEqual(cls_props["pack"]["pattern"], "^[a-z][a-z0-9_]*$")
 
     def test_registered_and_implemented_rules_have_linked_matching_cards(self) -> None:
         index = (KNOWLEDGE_BASE / "README.md").read_text(encoding="utf-8")

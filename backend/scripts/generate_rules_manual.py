@@ -18,7 +18,7 @@ BACKEND_ROOT = REPO_ROOT / "backend"
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-from prisk.domain.rules.registry import (  # noqa: E402
+from prisk.domain.rules import (  # noqa: E402
     DEFAULT_RULE_REGISTRY,
     DOMAIN_LABELS,
     DOMAIN_ORDER,
@@ -257,7 +257,7 @@ def render_rules_manual() -> str:
         "",
         "## 5. 单一数据源同步与漂移校验",
         "",
-        "修改规则元数据（`backend/data/rules/rule-registry.json`）、运行时绑定（`backend/prisk/domain/rules/registry.py`）或场景预设（`backend/prisk/domain/scoring/config.py`）后，运行以下命令刷新并校验本手册：",
+        "修改规则元数据（`backend/data/rules/rule-registry.json`）、运行时绑定（`backend/prisk/domain/rules/packs/*/manifest.py`）或场景预设（`backend/prisk/domain/scoring/config.py`）后，运行以下命令刷新并校验本手册：",
         "",
         "```powershell",
         "backend/.venv/Scripts/python.exe backend/scripts/generate_rules_manual.py",

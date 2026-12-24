@@ -6,7 +6,7 @@
 
 - **活跃规则规模**：**36 条**（`34 validated` / `2 implemented`，覆盖 `api` / `auth` / `data` / `config` / `code` / `workflow` 六大关注域）。
 - **三态终态契约**：每次分析为全部已启用规则显式记录 `Hit`（产出可定位证据）、`NotFound`（上下文成立且完整扫描未发现问题）或 `Unanalyzed`（上下文缺失或静态不可判定，不计分也不代表安全通过）。
-- **Gatekeeper 一票抬升**：`auth.drf_permission_policy_downgrade`、`data.django_destructive_migration`、`config.drf_global_settings_weakened` 共 3 条规则启用 Gatekeeper 门控；当对应规则已启用且满足抬升条件时，强制将复核等级抬升至 `high`。
+- **Gatekeeper 一票抬升**：`data.django_destructive_migration`、`config.drf_global_settings_weakened`、`auth.drf_permission_policy_downgrade` 共 3 条规则启用 Gatekeeper 门控；当对应规则已启用且满足抬升条件时，强制将复核等级抬升至 `high`。
 - **相关规范**：[规则索引与卡片框架](index.md) · [Django / DRF 基类零配置解析规范](known-framework-bases.md) · [规则卡片模板](rule-card-template.md) · [元数据 Schema](../schemas/rule-metadata.schema.json)
 
 ---
@@ -32,10 +32,10 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 | 规则 ID · 生命周期 | 规则名称 | 严重度 | Gatekeeper | 预设权重 (`B / S / R / D`) | 可调参数 |
 | :--- | :--- | :---: | :---: | :---: | :--- |
+| [`api.django_url_pattern_changed`](catalog/backend_contract/api.django_url_pattern_changed.md) · `validated` | 路由映射变化 | `High` | — | `3 / — / 4 / —` | — |
 | [`api.drf_viewset_action_changed`](catalog/backend_contract/api.drf_viewset_action_changed.md) · `validated` | ViewSet 暴露动作变化 | `High` | — | `3 / — / 4 / —` | — |
 | [`api.drf_public_parameter_added`](catalog/backend_contract/api.drf_public_parameter_added.md) · `validated` | 公有接口新增必填参数 | `High` | — | `2 / — / 3 / —` | — |
 | [`api.drf_public_parameter_removed`](catalog/backend_contract/api.drf_public_parameter_removed.md) · `validated` | 公有接口删除既有参数 | `High` | — | `3 / — / 5 / —` | — |
-| [`api.django_url_pattern_changed`](catalog/backend_contract/api.django_url_pattern_changed.md) · `validated` | 路由映射变化 | `High` | — | `3 / — / 4 / —` | — |
 | [`api.drf_serializer_fields_all_exposed`](catalog/backend_contract/api.drf_serializer_fields_all_exposed.md) · `validated` | Serializer 全字段暴露 | `High` | — | `4 / 5 / 4 / 3` | — |
 | [`api.drf_pagination_disabled`](catalog/backend_contract/api.drf_pagination_disabled.md) · `validated` | DRF 列表视图显式关闭分页 | `Medium` | — | `3 / 3 / 4 / 3` | — |
 
@@ -44,8 +44,8 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 | 规则 ID · 生命周期 | 规则名称 | 严重度 | Gatekeeper | 预设权重 (`B / S / R / D`) | 可调参数 |
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | [`auth.django_csrf_exempt_added`](catalog/backend_contract/auth.django_csrf_exempt_added.md) · `validated` | 新增的 Django CSRF 豁免 | `High` | — | `4 / 5 / — / —` | — |
-| [`auth.drf_permission_policy_downgrade`](catalog/backend_contract/auth.drf_permission_policy_downgrade.md) · `validated` | DRF 权限策略显式降级 | `High` | 是 | `5 / 5 / — / 4` | — |
 | [`auth.drf_permission_decorator_removed`](catalog/backend_contract/auth.drf_permission_decorator_removed.md) · `validated` | 权限装饰器被移除 | `High` | — | `4 / 5 / — / —` | — |
+| [`auth.drf_permission_policy_downgrade`](catalog/backend_contract/auth.drf_permission_policy_downgrade.md) · `validated` | DRF 权限策略显式降级 | `High` | 是 | `5 / 5 / — / 4` | — |
 | [`auth.drf_queryset_scope_tighten_bypassed`](catalog/backend_contract/auth.drf_queryset_scope_tighten_bypassed.md) · `validated` | DRF 查询集收紧被绕过 | `High` | — | `4 / 5 / — / —` | — |
 | [`auth.drf_authentication_bypassed`](catalog/backend_contract/auth.drf_authentication_bypassed.md) · `validated` | DRF 视图显式禁用认证 | `High` | — | `4 / 5 / — / 3` | — |
 | [`auth.drf_throttle_bypassed`](catalog/backend_contract/auth.drf_throttle_bypassed.md) · `implemented` | DRF 视图显式禁用限流 | `Medium` | — | `3 / 4 / — / —` | — |
@@ -100,6 +100,14 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 ### 接口行为 (`api`)
 
+#### `api.django_url_pattern_changed` — 路由映射变化
+
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `3 / — / 4 / —` · [完整设计卡片](catalog/backend_contract/api.django_url_pattern_changed.md)
+- **适用范围**：同一文件中属性名最后一段为 path、re_path 或 register 的调用。
+- **触发条件**：已存在的路由调用被删除，或同一调用的 route、view、name/basename 可读文本发生变化时触发 Hit；Task 044 起纯新增独立路由（route_added）收敛为 NotFound。
+- **复核建议**：复核路由删除或路径/视图/名称变更是否影响外部 API 契约，确认是否需要重定向或发布说明。纯新增路由不触发本规则。
+- **边界与局限**：引号或原始字符串前缀变化可能在规范化前看起来不同。 项目自己的路由包装函数和循环拼接看不到。 urlpatterns += something() 的右侧不展开。 不证明反向解析失败或客户端缓存了旧 URL。 需要看 include() 链、app_name 和发布说明。
+
 #### `api.drf_viewset_action_changed` — ViewSet 暴露动作变化
 
 - **属性**：生命周期 `validated` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `3 / — / 4 / —` · [完整设计卡片](catalog/backend_contract/api.drf_viewset_action_changed.md)
@@ -123,14 +131,6 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 - **触发条件**：适用表面在 head 仍在。类体字段名或参数名在 base 有、head 没有；或 Meta.fields 去掉一个可读字符串，或 Meta.exclude 新增一个可读字符串。Meta 列表读不出时 Unanalyzed，不记 NotFound。整个类或函数消失不是本规则。
 - **复核建议**：复核发布说明与继承链。命中不表示客户端已失败。
 - **边界与局限**：改名没有自动配对，或名字被挪进动态 get_fields，可能看起来像删除。可读的 Meta.fields / Meta.exclude 成员变化是设计 Hit，不再当成误报。 父类字段、extra_kwargs 和运行时拼接的字段看不到。读不出的 Meta 列表记 Unanalyzed，不算已经检查过。 循环或 locals() 生成的字段没有稳定赋值名。 不证明已有客户端已经失败。 需要看发布说明、继承，以及字段是请求还是响应。
-
-#### `api.django_url_pattern_changed` — 路由映射变化
-
-- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `3 / — / 4 / —` · [完整设计卡片](catalog/backend_contract/api.django_url_pattern_changed.md)
-- **适用范围**：同一文件中属性名最后一段为 path、re_path 或 register 的调用。
-- **触发条件**：已存在的路由调用被删除，或同一调用的 route、view、name/basename 可读文本发生变化时触发 Hit；Task 044 起纯新增独立路由（route_added）收敛为 NotFound。
-- **复核建议**：复核路由删除或路径/视图/名称变更是否影响外部 API 契约，确认是否需要重定向或发布说明。纯新增路由不触发本规则。
-- **边界与局限**：引号或原始字符串前缀变化可能在规范化前看起来不同。 项目自己的路由包装函数和循环拼接看不到。 urlpatterns += something() 的右侧不展开。 不证明反向解析失败或客户端缓存了旧 URL。 需要看 include() 链、app_name 和发布说明。
 
 #### `api.drf_serializer_fields_all_exposed` — Serializer 全字段暴露
 
@@ -158,6 +158,14 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 - **复核建议**：复核豁免是否有意、方法是否改状态，以及是否还有其他来源校验。命中不表示跨站请求已发生。
 - **边界与局限**：有意的回调或测试视图豁免仍会命中。测试路径不排除。 豁免写在中间件子类或运行时包装里。 别名和工厂函数返回的装饰器看不出 csrf_exempt。 不判断中间件是否启用，也不发送请求。 需要看豁免的方法是否改状态，以及是否还有别的来源校验。
 
+#### `auth.drf_permission_decorator_removed` — 权限装饰器被移除
+
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 5 / — / —` · [完整设计卡片](catalog/backend_contract/auth.drf_permission_decorator_removed.md)
+- **适用范围**：同一函数或类上的装饰器。设计闭集的最后一段是 permission_classes、authentication_classes、login_required、permission_required、user_passes_test。仍不是运行配置。
+- **触发条件**：设计：闭集装饰器在 base 有、head 没有，且与删除行相交。同一文件的 head 出现 permission_classes 赋值时不记 Hit，也不记 NotFound，包括赋在无关类上。收窄到同一所有者仍是未决提议。详见规则卡片。 Task 044 通过 head module 节点全文件元数据 has_permission_classes_assign 判断同文件是否存在 permission_classes 赋值，消除局部修改文件的虚假退避。
+- **复核建议**：复核装饰器是否改成类属性、全局默认权限，以及该视图是否挂在 URL 上。命中不表示请求已越权。
+- **边界与局限**：装饰器换成等价的 permission_classes 类属性，或全局默认权限仍在，都会看起来像删除。 别名、装饰器工厂和未列入冻结名单的 NetBox 封装会漏报。 运行时 setattr 的权限类不在装饰器 AST 中。 不证明请求已经越权，也不比较两个权限类的强弱。 需要看类属性、DEFAULT_PERMISSION_CLASSES 和 URL 登记。
+
 #### `auth.drf_permission_policy_downgrade` — DRF 权限策略显式降级
 
 - **属性**：生命周期 `validated` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · **Gatekeeper** · 预设权重 (`B / S / R / D`) `5 / 5 / — / 4` · [完整设计卡片](catalog/backend_contract/auth.drf_permission_policy_downgrade.md)
@@ -166,14 +174,6 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 - **Gatekeeper 抬升条件**：同一类或同一函数上的 permission_classes 赋值或 @permission_classes 装饰器，head 侧直接名称或属性最后一段是 AllowAny，或该绑定是空列表或空元组，并且 base 侧不是这两种形态。空列表和空元组是 DRF 文档写明的 AllowAny 同等形态，已经在本卡片的触发面内，不是本任务新扩大的范围。
 - **复核建议**：复核全局默认与继承来的权限，以及该视图或 @action 是否对外公开。命中不表示请求已匿名可写。
 - **边界与局限**：base 没有本地声明时，全局默认可能本来就是 AllowAny。证据需标明 absent。 降级写在 get_permissions 或其他文件的混入里。 权限类由工厂或别名给出。 不给自定义权限类排序，也不发请求。 需要看全局默认、继承来的列表，以及视图是否挂在 URL 上。
-
-#### `auth.drf_permission_decorator_removed` — 权限装饰器被移除
-
-- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 5 / — / —` · [完整设计卡片](catalog/backend_contract/auth.drf_permission_decorator_removed.md)
-- **适用范围**：同一函数或类上的装饰器。设计闭集的最后一段是 permission_classes、authentication_classes、login_required、permission_required、user_passes_test。仍不是运行配置。
-- **触发条件**：设计：闭集装饰器在 base 有、head 没有，且与删除行相交。同一文件的 head 出现 permission_classes 赋值时不记 Hit，也不记 NotFound，包括赋在无关类上。收窄到同一所有者仍是未决提议。详见规则卡片。 Task 044 通过 head module 节点全文件元数据 has_permission_classes_assign 判断同文件是否存在 permission_classes 赋值，消除局部修改文件的虚假退避。
-- **复核建议**：复核装饰器是否改成类属性、全局默认权限，以及该视图是否挂在 URL 上。命中不表示请求已越权。
-- **边界与局限**：装饰器换成等价的 permission_classes 类属性，或全局默认权限仍在，都会看起来像删除。 别名、装饰器工厂和未列入冻结名单的 NetBox 封装会漏报。 运行时 setattr 的权限类不在装饰器 AST 中。 不证明请求已经越权，也不比较两个权限类的强弱。 需要看类属性、DEFAULT_PERMISSION_CLASSES 和 URL 登记。
 
 #### `auth.drf_queryset_scope_tighten_bypassed` — DRF 查询集收紧被绕过
 
@@ -421,7 +421,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 ## 5. 单一数据源同步与漂移校验
 
-修改规则元数据（`backend/data/rules/rule-registry.json`）、运行时绑定（`backend/prisk/domain/rules/registry.py`）或场景预设（`backend/prisk/domain/scoring/config.py`）后，运行以下命令刷新并校验本手册：
+修改规则元数据（`backend/data/rules/rule-registry.json`）、运行时绑定（`backend/prisk/domain/rules/packs/*/manifest.py`）或场景预设（`backend/prisk/domain/scoring/config.py`）后，运行以下命令刷新并校验本手册：
 
 ```powershell
 backend/.venv/Scripts/python.exe backend/scripts/generate_rules_manual.py

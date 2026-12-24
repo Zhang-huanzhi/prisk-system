@@ -8,7 +8,7 @@ from pathlib import Path
 
 import re
 
-from prisk.domain.rules import data as sbd
+from prisk.domain.rules.packs.django import signals as sbd
 from prisk.adapters.git_client import LocalGitProvider, read_diff_text, read_name_status
 from prisk.domain.diff import parse_unified_diff
 from prisk.domain.rules import evaluate_rules

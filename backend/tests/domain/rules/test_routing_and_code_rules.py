@@ -10,7 +10,9 @@ import shutil
 import unittest
 from pathlib import Path
 
-from prisk.domain.rules import api as _api_mod, code as _code_mod
+from prisk.domain.rules.packs.django import urls as _api_mod
+from prisk.domain.rules.packs.python.quality import MUTABLE_DEFAULT_ID as _MUTABLE_DEFAULT_ID
+from prisk.domain.rules.packs.python.security import ASSERT_PROD_ID as _ASSERT_PROD_ID
 from prisk.adapters.git_client import LocalGitProvider, read_diff_text, read_name_status
 from prisk.domain.diff import parse_unified_diff
 from prisk.domain.rules import evaluate_rules
@@ -301,7 +303,7 @@ class DjangoUrlPatternChangedTests(unittest.TestCase):
 # ==============================================================================
 
 class AssertInProductionTests(unittest.TestCase):
-    rule_id = _code_mod.ASSERT_PROD_ID
+    rule_id = _ASSERT_PROD_ID
 
     def test_assert_in_production_hits(self) -> None:
         root, repo = init_repo()
@@ -411,7 +413,7 @@ class AssertInProductionTests(unittest.TestCase):
 # ==============================================================================
 
 class MutableDefaultArgumentTests(unittest.TestCase):
-    rule_id = _code_mod.MUTABLE_DEFAULT_ID
+    rule_id = _MUTABLE_DEFAULT_ID
 
     def test_mutable_default_function_displays_hit(self) -> None:
         root, repo = init_repo()

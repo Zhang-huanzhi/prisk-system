@@ -40,7 +40,7 @@ from prisk.evaluation.metrics import (
 )
 from prisk.domain.rules import RULE_CATALOG, evaluate_rules
 from prisk.domain.ast import extract_changed_structures, parse_python_source
-from prisk.domain.rules.workflow import classify_collaboration_path
+from prisk.domain.diff.path_classifier import classify_collaboration_path
 from prisk.evaluation.runner import (
     default_exclusion_list_path,
     default_pilot_manifest_path,

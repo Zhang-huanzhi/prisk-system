@@ -1,4 +1,4 @@
-"""Django migration & model integrity rules: irreversible data migrations, unique constraints, and CASCADE downgrades."""
+"""Django pack migration rules and destructive-migration GatekeeperHook."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ import ast
 import re
 from typing import Any
 
-from ..ast.framework_bases import NATIVE_MODEL_BASES, classify_class_framework_bases
-from .base import (
+from ....ast.framework_bases import NATIVE_MODEL_BASES, classify_class_framework_bases
+from ...core.base import (
     REASON_DETAILS as _REASON_DETAILS,
     REASON_FRAMEWORK as _REASON_FRAMEWORK,
     base_evidence as _base_evidence,
@@ -23,6 +23,18 @@ from .base import (
     parse_statement as _parse_statement,
     record_path as _path,
 )
+
+
+DESTRUCTIVE_RULE_ID = "data.django_destructive_migration"
+NON_NULL_RULE_ID = "data.django_non_null_constraint_tightened"
+
+_AUTO_PK_FIELDS = frozenset({"AutoField", "BigAutoField", "SmallAutoField"})
+_SQUASHED_MIGRATION = re.compile(r"\breplaces\s*=\s*\[")
+_MANY_TO_MANY_FIELD = re.compile(r"\bManyToManyField\b")
+_DESTRUCTIVE = frozenset({"DeleteModel", "RemoveField"})
+_RUN_OPS = frozenset({"RunSQL", "RunPython"})
+_FIELD_SUFFIX = re.compile(r"Field$")
+_MIGRATIONS_SEGMENT = re.compile(r"(?:^|/)migrations(?:/|$)", re.I)
 
 
 IRREVERSIBLE_MIGRATION_ID = "data.django_irreversible_migration"
@@ -561,4 +573,333 @@ DJANGO_MIGRATION_EXTRA_COLLECTORS = {
     IRREVERSIBLE_MIGRATION_ID: _collect_irreversible_migration,
     UNIQUE_CONSTRAINT_ADDED_ID: _collect_unique_constraint_added,
     CASCADE_DELETE_INTRODUCED_ID: _collect_cascade_delete_introduced,
+}
+
+
+def _is_squashed_migration(file_item: dict[str, Any], path: str) -> bool:
+    return is_squashed_migration_file(file_item, path)
+
+
+def _collect_destructive(file_item: dict[str, Any], enabled: set[str]) -> tuple[list, list, dict]:
+    if DESTRUCTIVE_RULE_ID not in enabled:
+        return [], [], {}
+    path = _path(file_item)
+    findings: list[dict[str, Any]] = []
+    gaps: list[dict[str, str]] = []
+    examined = 0
+    in_migrations = _migrations_path(path)
+    for node in _nodes(file_item, side="head", kind="call"):
+        if not _changed(node):
+            continue
+        details = node.get("details") if isinstance(node.get("details"), dict) else {}
+        segment = _callee_last_segment(
+            details.get("direct_callee_name")
+            or details.get("attribute_callee_name")
+            or details.get("callee")
+        )
+        if segment is None:
+            if in_migrations and (
+                details.get("callee") or details.get("direct_callee_name") or node.get("source_segment_truncated")
+            ):
+                gaps.append({"path": path, "node_id": str(node.get("node_id") or ""), "reason": _REASON_DETAILS})
+            continue
+        if segment in _RUN_OPS:
+            gaps.append({"path": path, "node_id": str(node.get("node_id") or ""), "reason": _REASON_FRAMEWORK})
+            continue
+        if segment in _DESTRUCTIVE:
+            if not in_migrations:
+                gaps.append({"path": path, "node_id": str(node.get("node_id") or ""), "reason": _REASON_FRAMEWORK})
+                continue
+            examined += 1
+            findings.append(_finding(
+                DESTRUCTIVE_RULE_ID,
+                f"迁移调用 {segment}。此线索只标记破坏性迁移操作类名，不表示生产库已丢数据。",
+                _base_evidence(
+                    path, node,
+                    impact_type="external_impact",
+                    operation_name=segment,
+                    callee=details.get("callee"),
+                ),
+                "external_impact",
+            ))
+        else:
+            if in_migrations:
+                examined += 1
+    return findings, gaps, {"examined": examined, "gaps": gaps}
+
+
+def _null_from_details(details: dict[str, Any]) -> Any:
+    if "null_literal" in details:
+        return details.get("null_literal")
+    return None
+
+
+def _has_default(details: dict[str, Any]) -> bool | None:
+    if "has_default_keyword" in details:
+        return bool(details.get("has_default_keyword"))
+    return None
+
+
+def _field_call_segment(node: dict[str, Any]) -> str:
+    return str(node.get("source_segment") or "")
+
+
+def _is_field_ctor(callee: str | None) -> bool:
+    segment = _last_segment(callee)
+    if segment is None:
+        return False
+    return bool(_FIELD_SUFFIX.search(segment)) or segment in {"ForeignKey", "OneToOneField", "ManyToManyField"}
+
+
+def _null_state_from_segment(segment: str, *, truncated: bool, details: dict[str, Any]) -> dict[str, Any]:
+    if truncated:
+        return {"status": "unsupported"}
+    has_default = _has_default(details)
+    null_literal = _null_from_details(details)
+    # Prefer structured fields when present; still require readable default presence.
+    if has_default is None:
+        # fall back to source text
+        if "default=" in segment:
+            has_default = True
+        elif "**" in segment:
+            return {"status": "unsupported"}
+        else:
+            has_default = False
+    if null_literal == "unreadable":
+        return {"status": "unsupported"}
+    if null_literal is True:
+        null_state = "true"
+    elif null_literal is False:
+        null_state = "false"
+    elif "null=" not in segment:
+        null_state = "absent"
+    else:
+        # present in text but structured value missing
+        if re.search(r"null\s*=\s*True", segment):
+            null_state = "true"
+        elif re.search(r"null\s*=\s*False", segment):
+            null_state = "false"
+        else:
+            return {"status": "unsupported"}
+    return {"status": "ready", "null": null_state, "has_default": has_default}
+
+
+def _migration_field_call_facts(segment: str) -> dict[str, Any]:
+    """Parse migration AddField/AlterField call AST to inspect its ``field=`` constructor."""
+    tree = _parse_expr(segment)
+    if not isinstance(tree, ast.Call):
+        return {"status": "fallback"}
+    if any(kw.arg is None for kw in tree.keywords):
+        return {"status": "unsupported"}
+    field_expr: ast.AST | None = None
+    for kw in tree.keywords:
+        if kw.arg == "field":
+            field_expr = kw.value
+            break
+    if field_expr is None and len(tree.args) >= 3:
+        field_expr = tree.args[2]
+    if not isinstance(field_expr, ast.Call):
+        return {"status": "fallback"}
+    if any(kw.arg is None for kw in field_expr.keywords):
+        return {"status": "unsupported"}
+    ctor_name = _expr_last_segment(field_expr.func)
+    has_default = False
+    null_state = "absent"
+    auto_populated = ctor_name in _AUTO_PK_FIELDS
+    for kw in field_expr.keywords:
+        if kw.arg == "default":
+            has_default = True
+        elif kw.arg == "null":
+            if isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, bool):
+                null_state = "true" if kw.value.value else "false"
+            else:
+                return {"status": "unsupported"}
+        elif kw.arg in {"auto_now", "auto_now_add"}:
+            if isinstance(kw.value, ast.Constant) and kw.value.value is True:
+                auto_populated = True
+    return {
+        "status": "ready",
+        "ctor_name": ctor_name,
+        "has_default": has_default,
+        "null_state": null_state,
+        "auto_populated": auto_populated,
+    }
+
+
+def _collect_non_null(file_item: dict[str, Any], enabled: set[str]) -> tuple[list, list, dict]:
+    if NON_NULL_RULE_ID not in enabled:
+        return [], [], {}
+    path = _path(file_item)
+    findings: list[dict[str, Any]] = []
+    gaps: list[dict[str, str]] = []
+    examined = 0
+    in_migrations = _migrations_path(path)
+
+    # model field assignments
+    base_fields = {
+        str(node.get("qualified_name") or node.get("name")): node
+        for node in _nodes(file_item, side="base", kind="field")
+        if "." in str(node.get("qualified_name") or "")
+    }
+    for node in _nodes(file_item, side="head", kind="field"):
+        if not _changed(node):
+            continue
+        qname = str(node.get("qualified_name") or node.get("name") or "")
+        if "." not in qname:
+            continue
+        details = node.get("details") if isinstance(node.get("details"), dict) else {}
+        segment = _field_call_segment(node)
+        # only field constructors
+        if "Field" not in segment and "ForeignKey" not in segment and "OneToOne" not in segment and "ManyToMany" not in segment:
+            continue
+        if _MANY_TO_MANY_FIELD.search(segment):
+            examined += 1
+            continue
+        head_state = _null_state_from_segment(segment, truncated=bool(node.get("source_segment_truncated")), details=details)
+        node_id = str(node.get("node_id") or "")
+        if head_state["status"] != "ready":
+            gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
+            continue
+        base = base_fields.get(qname)
+        if base is None:
+            # new model field on possibly new model — CreateModel / new class body is NotFound
+            examined += 1
+            continue
+        base_details = base.get("details") if isinstance(base.get("details"), dict) else {}
+        base_state = _null_state_from_segment(
+            str(base.get("source_segment") or ""),
+            truncated=bool(base.get("source_segment_truncated")),
+            details=base_details,
+        )
+        if base_state["status"] != "ready":
+            gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
+            continue
+        examined += 1
+        tightened = base_state["null"] == "true" and head_state["null"] in {"false", "absent"}
+        if tightened and not head_state["has_default"]:
+            findings.append(_finding(
+                NON_NULL_RULE_ID,
+                f"字段 {qname} 的 null 约束收紧且未见 default=。此线索不表示迁移已失败。",
+                _base_evidence(
+                    path, node,
+                    impact_type="external_impact",
+                    field_name=qname,
+                    null_before=base_state["null"],
+                    null_after=head_state["null"],
+                ),
+                "external_impact",
+            ))
+
+    # migration AlterField / AddField
+    is_squashed = in_migrations and _is_squashed_migration(file_item, path)
+    for node in _nodes(file_item, side="head", kind="call"):
+        if not _changed(node):
+            continue
+        details = node.get("details") if isinstance(node.get("details"), dict) else {}
+        segment_name = _last_segment(details.get("callee") or details.get("direct_callee_name"))
+        if segment_name not in {"AlterField", "AddField"}:
+            continue
+        if not in_migrations:
+            gaps.append({"path": path, "node_id": str(node.get("node_id") or ""), "reason": _REASON_FRAMEWORK})
+            continue
+        segment = str(node.get("source_segment") or "")
+        truncated = bool(node.get("source_segment_truncated"))
+        if truncated:
+            gaps.append({"path": path, "node_id": str(node.get("node_id") or ""), "reason": _REASON_DETAILS})
+            continue
+        if _MANY_TO_MANY_FIELD.search(segment):
+            examined += 1
+            continue
+
+        parsed_field = _migration_field_call_facts(segment)
+        if parsed_field["status"] == "unsupported":
+            gaps.append({"path": path, "node_id": str(node.get("node_id") or ""), "reason": _REASON_DETAILS})
+            continue
+        if parsed_field["status"] == "ready":
+            if parsed_field["ctor_name"] == "ManyToManyField":
+                examined += 1
+                continue
+            has_default = bool(parsed_field["has_default"])
+            null_true = parsed_field["null_state"] == "true"
+            null_false = parsed_field["null_state"] == "false"
+            auto_populated = bool(parsed_field["auto_populated"])
+        else:
+            has_default = "default=" in segment
+            null_true = bool(re.search(r"null\s*=\s*True", segment))
+            null_false = bool(re.search(r"null\s*=\s*False", segment))
+            auto_populated = False
+
+        examined += 1
+        if segment_name == "AddField":
+            if is_squashed or auto_populated:
+                continue
+            if not null_true and not has_default:
+                findings.append(_finding(
+                    NON_NULL_RULE_ID,
+                    "迁移 AddField 未见 null=True 且未见 default=。此线索不表示迁移已失败。",
+                    _base_evidence(path, node, impact_type="external_impact", operation_name="AddField"),
+                    "external_impact",
+                ))
+            continue
+        # AlterField: explicit null=False without default
+        if null_false and not has_default and not auto_populated:
+            findings.append(_finding(
+                NON_NULL_RULE_ID,
+                "迁移 AlterField 呈现 null 收紧且未见 default=。此线索不表示迁移已失败。",
+                _base_evidence(path, node, impact_type="external_impact", operation_name="AlterField"),
+                "external_impact",
+            ))
+    return findings, gaps, {"examined": examined, "gaps": gaps}
+
+
+def _gk_callee_last_segment(details: dict[str, Any]) -> str | None:
+    direct = details.get("direct_callee_name")
+    if isinstance(direct, str) and direct.isidentifier():
+        return direct
+    callee = details.get("callee")
+    if not isinstance(callee, str) or not callee.strip():
+        return None
+    text = callee.strip()
+    if "(" in text:
+        text = text.split("(", 1)[0].strip()
+    segment = text.replace("\\", "/").rsplit(".", 1)[-1].strip()
+    return segment if segment.isidentifier() else None
+
+
+class DjangoDestructiveMigrationHook:
+    """Structural GatekeeperHook for Django DeleteModel / RemoveField operations."""
+
+    rule_id = DESTRUCTIVE_RULE_ID
+
+    def detect(self, structure_or_report: dict[str, Any]) -> list[dict[str, str]]:
+        hits: list[dict[str, str]] = []
+        for file_item in structure_or_report.get("files") or []:
+            if not isinstance(file_item, dict):
+                continue
+            path = str(file_item.get("path") or file_item.get("new_path") or file_item.get("old_path") or "")
+            if not _MIGRATIONS_SEGMENT.search(path.replace("\\", "/")):
+                continue
+            for node in file_item.get("nodes") or []:
+                if not isinstance(node, dict) or node.get("side") not in {None, "head"}:
+                    continue
+                if not node.get("changed_lines"):
+                    continue
+                if node.get("kind") != "call":
+                    continue
+                details = node.get("details") or {}
+                segment = _gk_callee_last_segment(details if isinstance(details, dict) else {})
+                if segment in _DESTRUCTIVE:
+                    hits.append({
+                        "rule_id": self.rule_id,
+                        "path": path,
+                        "node_id": str(node.get("node_id") or ""),
+                        "operation": segment,
+                    })
+        return hits
+
+
+DJANGO_MIGRATION_COLLECTORS = {
+    DESTRUCTIVE_RULE_ID: _collect_destructive,
+    NON_NULL_RULE_ID: _collect_non_null,
+    **DJANGO_MIGRATION_EXTRA_COLLECTORS,
 }

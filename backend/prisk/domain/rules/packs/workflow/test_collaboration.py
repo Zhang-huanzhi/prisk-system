@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..diff.path_classifier import classify_collaboration_path
+from ....diff.path_classifier import classify_collaboration_path
 
 
 COLLABORATION_RULE_ID = "workflow.test_collaboration_gap"

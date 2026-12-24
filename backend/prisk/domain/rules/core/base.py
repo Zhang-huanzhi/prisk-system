@@ -7,7 +7,7 @@ import re
 import textwrap
 from typing import Any, Callable
 
-from ..diff.path_classifier import classify_collaboration_path
+from ...diff.path_classifier import classify_collaboration_path
 
 
 TERMINAL_HIT = "Hit"
@@ -22,6 +22,21 @@ REASON_PATH = "path_classification_unavailable"
 
 MIGRATIONS_RE = re.compile(r"(?:^|/)(?:[a-z0-9_]+_)?migrations(?:/|$)", re.I)
 IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+_rule_meta_lookup: Callable[[str], dict[str, Any]] | None = None
+
+
+def set_default_rule_lookup(lookup: Callable[[str], dict[str, Any]]) -> None:
+    """Bind the facade's rule metadata lookup used by ``make_finding``."""
+    global _rule_meta_lookup
+    _rule_meta_lookup = lookup
+
+
+def lookup_rule_meta(rule_id: str) -> dict[str, Any]:
+    """Return minimal catalog metadata (``severity``, ``suggested_action``) for ``rule_id``."""
+    if _rule_meta_lookup is None:
+        raise RuntimeError("Rule metadata lookup has not been bound on core.base")
+    return _rule_meta_lookup(rule_id)
 
 
 def record_path(file_item: dict[str, Any]) -> str:
@@ -150,9 +165,7 @@ def make_finding(
     evidence: dict[str, Any],
     impact_type: str = "pr_intrinsic_risk",
 ) -> dict[str, Any]:
-    from .catalog import RULES_BY_ID
-
-    rule = RULES_BY_ID[rule_id]
+    rule = lookup_rule_meta(rule_id)
     return {
         "rule_id": rule_id,
         "severity": rule["severity"],
