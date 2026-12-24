@@ -9,81 +9,40 @@ date: "YYYY-MM-DD"
 
 # NNN：任务标题
 
-## 1. 背景与目标
+> **写法原则**：按任务大小伸缩（小任务 20–40 行即可），不凑字数、不罗列全量改动文件清单（以 Git 历史为准）。开工前只写第 1–2 节并经确认再改代码；完工后补齐第 3–4 节。
 
-说明本任务承接的阶段入口（如 `v2.2-blueprint.md`）、前序任务遗留项或待解决的具体问题，明确本任务完成后要达成的核心工程或研究目标。
+<!-- ===== 开工前填写（确认后再改代码） ===== -->
 
-## 2. 范围与边界
+## 1. 目标与边界
 
-### 纳入范围
+<!-- 用 2–3 句人话写清：之前有什么痛点 → 做完后系统行为有什么变化（少堆代码符号名）。 -->
 
-- 列出本任务实际落地的事项（如具体规则 ID、Rule Pack、功能模块、实验协议或文档资产）。
+- **做什么**：
+  - 列出本次落地的核心能力或产物。
+- **不做什么（技术边界）**：
+  - 列出明确排除的相邻改动，防范围蔓延（不写“不合并 PR / 不打 Tag”等流程套话）。
 
-### 不做事项（技术边界）
+## 2. 关键设计与取舍
 
-- 列出与本任务相邻但明确排除的**技术或业务边界**（如不做跨文件调用图/污点追踪、不扫描第三方已安装包、不改变既有预设阈值等）。
+- **核心契约与不变量**：说明必须守住的架构边界、Schema/API/预设兼容性或三态判定规则（不涉及则一句带过）。
+- **关键取舍（Why）**：记录选 A 不选 B 的理由，防止后续会话推翻（无明显分叉可省略；若属跨版本长期拍板，另抽半页纸 ADR 放至 `docs/adr/`）。
 
-## 3. 技术方案与契约设计
+<!-- ===== 完工后补齐 ===== -->
 
-### 核心方案
+## 3. 验证与关键变更
 
-按任务类型侧重说明关键设计与实现机制：
+- **关键入口**：列出 2–5 个核心模块/文件入口链接，方便后续定位（不写全量文件流水账）。
+- **既有测试改动（有才写）**：若修改了已有测试，逐条说明改了什么及原因；未改动则删去本行。
+- **验证结果**（仅运行并记录与本次改动相关的检查；标准命令写明命令与结果，一次性核查直接写结论，不粘贴冗长脚本）：
+  - `<检查项>`：`<命令或核查方式>` → 通过（关键指标）
 
-- **规则与 Rule Pack 任务**：说明 AST/Diff 比较单位、触发与排除闭集，以及三态引擎（`Hit` / `NotFound` / `Unanalyzed` 及其原因码：`context_not_established`、`missing_framework_context`、`unsupported_structure_details`、`path_classification_unavailable`、`prior_stage_unavailable`）的判定边界；若涉及栈激活，区分 `excluded_by_stack` 与 `Unanalyzed`。
-- **系统架构与工作台任务**：说明模块分层职责、数据流转链路、状态管理或接口/类型契约设计。
-- **实验评估与文档规范任务**：说明抽样与物理隔离协议（区分公开开源仓实证与展示样本/dogfooding）、文档重构逻辑或规范对齐原则。
+<!-- 仅当本任务新增运行时规则、调整 Pack 归属或变更生命周期/权重时保留下表，否则直接删除。 -->
 
-### 契约与兼容性
+| 规则 ID | `pack` / `domain` | 语义标签 | 状态 / 权重 | 备注 |
+| :--- | :---: | :---: | :---: | :--- |
+| `<domain.rule_name>` | `<pack>` / `<domain>` | `<quality_attr>` · `<impact>` | `implemented` · `0–5` | 补充说明 |
 
-说明对系统既有稳定契约的影响（纯文档任务简述“仅涉及文档与规范，不改变运行时代码、契约与样本”即可）：
+## 4. 遗留与已知边界
 
-- **Schema、API 与契约**：`prisk.*.v2`（及 `v2.2` 演进项如 `rule-registry.v2` / `config.snapshot.v3` / `pack_resolution`）、CLI 参数、FastAPI `/api/v1`、OpenAPI 与前端生成类型是否变更；
-- **评分、预设与指纹**：`exp_saturation_v1`（`k=12`）标尺、权重（`0–5`）、Gatekeeper 条件及预设 `config_digest`（`legacy_v2_digest`）是否零漂移；
-- **历史与样本兼容**：内置展示样本（`backend/data/samples/drf-samples.jsonl.gz`）及已冻结的 `docs/versions/`、`docs/evaluation/` 是否保持不变。
-
-## 4. 交付物与改动清单
-
-### 改动文件
-
-- **源码实现**：按 `backend/prisk/{domain,services,adapters,evaluation,cli}/` 与 `frontend/src/` 分类列出新增或修改路径及职责（无则删去此项）；
-- **规则与数据资产**：列出 `backend/data/rules/rule-registry.json`、`docs/rules/catalog/`、自动生成的 `docs/rules/README.md`、`docs/schemas/` 或样本包更新（无则删去此项）；
-- **测试与文档**：列出新增或更新的测试模块与工程文档路径。
-
-### 规则生命周期变更（可选）
-
-> 若本任务新增运行时规则、调整归属 Pack 或变更 `lifecycle` / 默认权重，保留下表；否则直接删除本小节。（`rule-registry.v2` 落地前可暂附旧 `rule_family` 说明。）
-
-| 规则 ID (`rule_id`) | `pack` | `domain` | `quality_attr` / `breaking_impact` | 生命周期 (`before → after`) | 默认权重 | 备注（如 Gatekeeper / 参数） |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| `<domain.rule_name>` | `python` / `django` / `drf` / `fastapi` / ... | `<domain>` | `security` / `none` 等 | `draft → implemented` | `0–5` | 补充说明 |
-
-## 5. 验证与验收
-
-### 验收要点
-
-- 列出本任务达成目标的核心验收断言（如正反例与边界用例、三态输出与 `Unanalyzed` 原因码准确性、登记册/卡片/手册一致性、预设指纹零漂移；新增 Rule Pack 时核验核心引擎文件 0 行 diff 门禁）。
-
-### 执行检查
-
-按实际涉及范围填写执行结果；未涉及的检查项注明跳过原因：
-
-| 验证项 | 执行命令 | 结果 |
-| :--- | :--- | :--- |
-| DRF 规则手册零漂移 | `backend/.venv/Scripts/python.exe backend/scripts/generate_rules_manual.py --check` | |
-| OpenAPI 契约零漂移 | `backend/.venv/Scripts/python.exe backend/scripts/export_openapi.py --check` | |
-| 后端全量单元测试 | `backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -t backend` | |
-| 闭集黄金基准 | `$env:PYTHONPATH = "backend"; backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli golden-bench` | |
-| 前端 Node 单元测试 | `node --test frontend/tests/rule-browser.test.mjs frontend/tests/scoring-model.test.mjs frontend/tests/workbench-insights.test.mjs` | |
-| 前端 OpenAPI 类型校验 | `npm --prefix frontend run check:types` | |
-| 前端 ESLint | `npm --prefix frontend run lint` | |
-| 前端 TypeScript 检查 | `npm --prefix frontend run typecheck` | |
-| 前端生产构建 | `npm --prefix frontend run build` | |
-| 空白与格式检查 | `git diff --check` | |
-
-## 6. 已知限制与残余风险
-
-客观记录本任务完成后仍存在的边界或待演进事项，供后续任务衔接与论文有效性威胁分析（Threats to Validity）参考：
-
-- **静态分析边界**：如跨文件继承/调用图、动态属性、别名传递等按三态诚实记为 `Unanalyzed` 或已知漏报的场景；
-- **工程管线限制**：如仅分析已提交本地 Git 三点 Diff、依赖扫描深度限制或特定自动化验证尚未纳入 CI；
-- **后续演进事项**：如已覆盖闭集黄金基准，但公开开源仓实证（`validated`）或误报收敛留待后续任务。
+- **待后续承接（按主题，不绑死编号；无则删）**：说明本次留给后续相关模块/主题的衔接前提，不写死具体下一任务编号。
+- **已知边界**：当前客观存在的静态分析边界或工程限制（供后续演进与论文威胁分析参考）。
