@@ -19,10 +19,10 @@ from prisk.domain.rules import (
 
 
 class RuleCatalogAndEngineTests(unittest.TestCase):
-    def test_catalog_contains_exactly_36_active_research_rules(self) -> None:
+    def test_catalog_contains_exactly_48_active_research_rules(self) -> None:
         validate_rule_catalog()
-        self.assertEqual(len(RULE_CATALOG), 36)
-        self.assertEqual(len(RULE_ID_SET), 36)
+        self.assertEqual(len(RULE_CATALOG), 48)
+        self.assertEqual(len(RULE_ID_SET), 48)
         for rule in RULE_CATALOG:
             self.assertIn(rule_domain(rule["rule_id"]), RULE_DOMAINS)
             self.assertTrue(rule["name"])
@@ -30,7 +30,7 @@ class RuleCatalogAndEngineTests(unittest.TestCase):
             self.assertIn(rule["domain"], DOMAIN_LABELS)
 
         enriched = enriched_rule_catalog()
-        self.assertEqual(len(enriched), 36)
+        self.assertEqual(len(enriched), 48)
         gatekeepers = {r["rule_id"] for r in enriched if r["gatekeeper"]}
         self.assertEqual(
             gatekeepers,
@@ -38,6 +38,7 @@ class RuleCatalogAndEngineTests(unittest.TestCase):
                 "data.django_destructive_migration",
                 "auth.drf_permission_policy_downgrade",
                 "config.drf_global_settings_weakened",
+                "auth.fastapi_auth_dependency_removed",
             },
         )
 
@@ -47,7 +48,7 @@ class RuleCatalogAndEngineTests(unittest.TestCase):
             self.assertEqual(res["schema_version"], RULE_SCHEMA_VERSION)
             self.assertEqual(res["status"], status)
             self.assertEqual(res["findings"], [])
-            self.assertEqual(len(res["rule_outcomes"]), 36)
+            self.assertEqual(len(res["rule_outcomes"]), 48)
             for outcome in res["rule_outcomes"]:
                 self.assertEqual(outcome["state"], "Unanalyzed")
                 self.assertEqual(outcome["reasons"][0]["reason"], "prior_stage_unavailable")
@@ -63,7 +64,7 @@ class RuleCatalogAndEngineTests(unittest.TestCase):
         })
         self.assertEqual(res["status"], "ok")
         self.assertEqual(res["findings"], [])
-        self.assertEqual(len(res["rule_outcomes"]), 36)
+        self.assertEqual(len(res["rule_outcomes"]), 48)
         for outcome in res["rule_outcomes"]:
             self.assertEqual(outcome["state"], "Unanalyzed", outcome)
 

@@ -17,6 +17,7 @@ from prisk.domain.scoring import (
     PRESETS,
     SATURATION_ANCHOR,
     SCORING_MODEL,
+    V2_1_BASELINE_PACKS,
     build_config_snapshot,
     compute_saturation_score,
     list_presets,
@@ -35,15 +36,23 @@ class ScoringConfigAndSnapshotTests(unittest.TestCase):
     def test_default_preset_is_balanced_with_all_36_active_rules(self) -> None:
         self.assertEqual(DEFAULT_PRESET, PRESET_BALANCED)
         self.assertEqual(len(PRESETS), 4)
-        snap = build_config_snapshot(None)
-        self.assertEqual(snap["schema_version"], CONFIG_SNAPSHOT_SCHEMA_VERSION)
-        self.assertEqual(snap["preset"], PRESET_BALANCED)
-        self.assertFalse(snap["customized"])
-        self.assertRegex(snap["config_digest"], r"^[0-9a-f]{16}$")
-        self.assertEqual(snap["enabled_rule_count"], 36)
-        self.assertEqual(snap["disabled_rule_count"], 0)
-        self.assertEqual(snap["disabled_rules"], [])
-        self.assertEqual(snap["thresholds"], {"medium": 30, "high": 65})
+        drf_snap = build_config_snapshot(None, active_packs=V2_1_BASELINE_PACKS)
+        self.assertEqual(drf_snap["schema_version"], CONFIG_SNAPSHOT_SCHEMA_VERSION)
+        self.assertEqual(drf_snap["preset"], PRESET_BALANCED)
+        self.assertFalse(drf_snap["customized"])
+        self.assertRegex(drf_snap["config_digest"], r"^[0-9a-f]{16}$")
+        self.assertEqual(drf_snap["enabled_rule_count"], 36)
+        self.assertEqual(drf_snap["disabled_rule_count"], 0)
+        self.assertEqual(drf_snap["disabled_rules"], [])
+        self.assertEqual(drf_snap["thresholds"], {"medium": 30, "high": 65})
+
+        full_snap = build_config_snapshot(None)
+        self.assertEqual(full_snap["enabled_rule_count"], 48)
+        self.assertEqual(full_snap["disabled_rule_count"], 0)
+
+        fa_snap = build_config_snapshot(None, active_packs=("python", "workflow", "fastapi", "pydantic"))
+        self.assertEqual(fa_snap["enabled_rule_count"], 25)
+        self.assertEqual(fa_snap["excluded_by_stack_count"], 23)
 
     def test_all_four_presets_have_distinct_rule_subsets_and_digests(self) -> None:
         expected_counts = {
@@ -55,8 +64,8 @@ class ScoringConfigAndSnapshotTests(unittest.TestCase):
         digests: set[str] = set()
         subsets: set[frozenset[str]] = set()
         for preset_name, expected_count in expected_counts.items():
-            s1 = build_config_snapshot({"preset": preset_name})
-            s2 = build_config_snapshot({"preset": preset_name})
+            s1 = build_config_snapshot({"preset": preset_name}, active_packs=V2_1_BASELINE_PACKS)
+            s2 = build_config_snapshot({"preset": preset_name}, active_packs=V2_1_BASELINE_PACKS)
             self.assertEqual(s1["config_digest"], s2["config_digest"])
             self.assertFalse(s1["customized"])
             self.assertEqual(s1["enabled_rule_count"], expected_count)
@@ -71,7 +80,7 @@ class ScoringConfigAndSnapshotTests(unittest.TestCase):
         self.assertEqual(len(subsets), 4)
 
     def test_list_presets_returns_4_distinct_drf_presets(self) -> None:
-        items = list_presets()
+        items = list_presets(active_packs=V2_1_BASELINE_PACKS)
         self.assertEqual(len(items), 4)
         by_name = {item["preset"]: item for item in items}
         self.assertEqual(
@@ -83,6 +92,10 @@ class ScoringConfigAndSnapshotTests(unittest.TestCase):
             self.assertEqual(len(item["rule_weights"]), 36)
             self.assertIn("thresholds", item)
             self.assertIn("rule_thresholds", item)
+
+        full_items = list_presets()
+        for item in full_items:
+            self.assertEqual(len(item["rule_weights"]), 48)
 
     def test_validation_rejects_invalid_preset_weight_threshold_and_rule_params(self) -> None:
         with self.assertRaises(ValueError):

@@ -4606,6 +4606,1254 @@
           "是否将本规则进一步纳入 Gatekeeper 留待真实仓命中统计后复评。"
         ]
       }
+    },
+    {
+      "rule_id": "auth.fastapi_auth_dependency_removed",
+      "name": "FastAPI 路由鉴权依赖移除或降级",
+      "version": "v1",
+      "rule_family": "backend_contract",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "FastAPI"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": true,
+        "gatekeeper_condition": "既有 FastAPI 路由端点（同步 def 或异步 async def）在 base→head 差分中移除鉴权/权限/CSRF 类 Depends(...) 或 Security(...) 依赖，或将其降级为 optional 鉴权依赖",
+        "quality_attr": "security",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "fastapi",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "既有 FastAPI 路由在参数默认值、Annotated 元数据或装饰器 dependencies=[...] 中移除了鉴权/权限/CSRF 依赖，或将必选鉴权依赖替换为 optional 依赖。",
+        "why_worth_detecting": "FastAPI 依靠显式依赖注入执行端点级认证与授权，意外删去或降级鉴权依赖会导致原本受保护接口对外裸奔。",
+        "expected_consequence": "未授权用户可能直接访问受保护接口或触发越权状态变更，并触发 Gatekeeper 一票抬升复核。",
+        "coverage_gap": "既有 DRF 权限规则仅覆盖 permission_classes 与 Django 装饰器，无法识别 FastAPI 的 Depends/Security 依赖注入模式。",
+        "value": "在 FastAPI 生态补齐与 DRF auth.drf_permission_policy_downgrade 对偶的端点级鉴权防线与 Gatekeeper 门控。"
+      },
+      "definition": {
+        "target": "FastAPI 路由函数（def / async def）的参数级与装饰器级 Depends / Security 鉴权依赖",
+        "trigger": "既有路由在 base→head 差分中减少必选鉴权依赖数量（含降级为 optional 命名依赖）且未以等价必选鉴权依赖替代时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "route_decorator_present",
+            "source": "base/head 端点存在 FastAPI 路由装饰器",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "strict_auth_dependency_reduced",
+            "source": "head 必选鉴权类 Depends/Security 数量小于 base",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "仅变更非鉴权依赖（如 get_db / get_db_session）、替换为另一等价必选鉴权依赖、纯新增端点或仅修改测试文件。",
+        "inputs": [
+          "base/head Python AST",
+          "三点 Diff"
+        ],
+        "finding": "auth.fastapi_auth_dependency_removed Finding，包含端点名、移除/降级类型、base/head 鉴权依赖清单、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "function or decorator node",
+          "changed lines"
+        ],
+        "context_slice": "展示路由装饰器与函数签名切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs_and_owasp",
+        "references": [
+          "OWASP API Security Top 10:2023 API1/API2/API5 (Broken Authentication & Broken Function Level Authorization)",
+          "FastAPI Documentation: Security & Dependencies in Path Operation Decorators",
+          "MITRE CWE-306: Missing Authentication for Critical Function"
+        ]
+      },
+      "limitations": {
+        "false_positive": "将端点级鉴权重构上移至父级 APIRouter(dependencies=...) 或全局中间件，以及有意对外公开端点时会产生复核线索。",
+        "false_negative": "在函数体内部手动调用鉴权逻辑，或使用不带任何鉴权词元闭集的抽象依赖名（如 Depends(check_x)）不会被识别。",
+        "dynamic_language": "路由装饰器或 Depends/Security 使用 *args/**kwargs 动态解包时记为 Unanalyzed。",
+        "does_not_decide": "不跨文件追踪父级 APIRouter 或网关层的替代鉴权策略，不直接判定已构成越权漏洞。",
+        "manual_review": "需确认鉴权依赖是否已上移至路由组或中间件，或该接口是否确实应改为匿名/可选访问。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避/Gatekeeper 专项），后续经公开 FastAPI 开源仓实证体检。",
+        "dataset": "Task 060 闭集黄金基准测试套件与 FastAPI 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率",
+          "Gatekeeper 抬升准确率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed/Gatekeeper 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实开源 FastAPI 仓库中自定义鉴权依赖命名长尾分布待实证观察。"
+        ]
+      }
+    },
+    {
+      "rule_id": "auth.fastapi_router_dependencies_weakened",
+      "name": "FastAPI 路由组依赖列表缩减或清空",
+      "version": "v1",
+      "rule_family": "backend_contract",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "FastAPI"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "fastapi",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "APIRouter(..., dependencies=[...]) 或 app.include_router(..., dependencies=[...]) 在变更中缩减或清空了路由组级共享依赖列表。",
+        "why_worth_detecting": "路由组级 dependencies 会统一作用于下挂全部端点，单行删减可能一次性解除整组 API 的认证、权限、限流或 CSRF 守卫。",
+        "expected_consequence": "下挂多个接口同时失去统一前置校验，安全影响面远大于单个端点改动。",
+        "coverage_gap": "auth.fastapi_auth_dependency_removed 仅检测单个端点签名与路由装饰器，不覆盖 APIRouter 与 include_router 挂载点。",
+        "value": "与端点级鉴权依赖规则形成“路由组 + 单端点”双层 FastAPI 依赖守卫覆盖。"
+      },
+      "definition": {
+        "target": "APIRouter(...) 构造调用与 include_router(...) 挂载调用中的 dependencies=[...] 参数",
+        "trigger": "既有调用在 base→head 差分中移除 dependencies 参数、置空列表/元组，或删减原有 Depends/Security 项且未以新项替换时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "router_dependency_surface",
+            "source": "调用目标末段属于 APIRouter 或 include_router",
+            "value_type": "enum",
+            "operator": "contains",
+            "threshold": [
+              "APIRouter",
+              "include_router"
+            ],
+            "required": true
+          },
+          {
+            "name": "dependencies_reduced",
+            "source": "head dependencies 列表元素少于 base 或移除既有项",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "新增路由级依赖、保持依赖列表不变、纯新增 APIRouter/include_router 调用或仅变更测试文件。",
+        "inputs": [
+          "base/head Python AST",
+          "三点 Diff"
+        ],
+        "finding": "auth.fastapi_router_dependencies_weakened Finding，包含调用名、base/head 依赖列表、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "call node",
+          "changed lines"
+        ],
+        "context_slice": "展示 APIRouter 或 include_router 调用切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs_and_owasp",
+        "references": [
+          "FastAPI Documentation: Bigger Applications - APIRouter & include_router dependencies",
+          "OWASP API Security Top 10:2023 API5 Broken Function Level Authorization",
+          "MITRE CWE-862: Missing Authorization"
+        ]
+      },
+      "limitations": {
+        "false_positive": "将非安全类路由级依赖（如统一日志或指标依赖）移除，或已将守卫下沉至每个子端点时仍会产出复核线索。",
+        "false_negative": "通过自定义工厂函数包装 APIRouter 或运行期动态修改 router.dependencies.clear() 不会被静态捕获。",
+        "dynamic_language": "dependencies 参数传入变量名、列表推导或 **kwargs 展开时记为 Unanalyzed。",
+        "does_not_decide": "不跨文件核对下挂每个子端点是否各自补齐了替代依赖。",
+        "manual_review": "需核对被移除的路由组依赖性质及下挂全部端点是否具备等效保护。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 060 闭集黄金基准测试套件与 FastAPI 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实 FastAPI 仓库中非安全路由级依赖移除的噪声比例待实证观察。"
+        ]
+      }
+    },
+    {
+      "rule_id": "api.fastapi_route_contract_changed",
+      "name": "FastAPI 路由路径、方法或参数契约破坏",
+      "version": "v1",
+      "rule_family": "breaking_impact",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "FastAPI"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "compatibility",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "fastapi",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "既有 FastAPI 路由端点的路径字面量、HTTP 方法、既有外部请求参数被删除/修改，或新增无默认值必填请求参数。",
+        "why_worth_detecting": "FastAPI 的路由装饰器与函数参数签名直接构成 OpenAPI 对外接口契约，此类改动在无版本迁移时会直接破坏既有客户端调用。",
+        "expected_consequence": "线上前端或第三方调用方出现 404/405/422 接口失败。",
+        "coverage_gap": "既有 DRF 路由与参数规则仅覆盖 Django urls.py 与 DRF Serializer/ViewSet，无法解析 FastAPI 装饰器路由与函数参数绑定。",
+        "value": "同等覆盖 FastAPI 同步 def 与异步 async def 端点的对外契约破坏性变更。"
+      },
+      "definition": {
+        "target": "既有 FastAPI 路由端点（def / async def）的路由装饰器路径/HTTP 方法及外部请求参数",
+        "trigger": "既有路由被删除、路径或 HTTP 方法丢失、删除既有外部参数、新增无默认必填参数（含 Query(...)/Path(...) 等必填标记）或可选参数收紧为必填时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "route_endpoint_matched",
+            "source": "base 存在 FastAPI 路由端点（按 qualified_name 跨 def/async def 配对）",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "contract_breaking_delta",
+            "source": "路由移除、路径/方法丢失、删参或新增必填外部参数",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "纯新增路由端点、仅新增带默认值可选参数、仅调整 Depends/Security/Request/Response/BackgroundTasks 等框架注入参数或仅修改函数体。",
+        "inputs": [
+          "base/head Python AST",
+          "三点 Diff"
+        ],
+        "finding": "api.fastapi_route_contract_changed Finding，包含端点名、丢失路由/删除参数/新增必填参数清单、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "function or decorator node",
+          "changed lines"
+        ],
+        "context_slice": "展示路由装饰器与端点函数签名切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs_and_api_evolution",
+        "references": [
+          "FastAPI Documentation: Path Parameters, Query Parameters and OpenAPI Schema Generation",
+          "OpenAPI Specification 3.1.0: Path Item & Operation Compatibility",
+          "Koc et al. / API Breaking Change Taxonomy for RESTful Web Services"
+        ]
+      },
+      "limitations": {
+        "false_positive": "内部未公开接口重命名、已下线接口清理或与前端同步发布的破坏性改版仍会触发复核提示。",
+        "false_negative": "通过 Pydantic Body 模型内部字段变更引起的契约破坏由 pydantic 规则包承接，不在本规则重复检测。",
+        "dynamic_language": "路由路径或 api_route(methods=...) 使用动态变量/f-string 拼接或 **kwargs 展开时记为 Unanalyzed。",
+        "does_not_decide": "不判断路由所属 APIRouter 是否已实际挂载到主应用或存在网关重写规则。",
+        "manual_review": "需核对是否影响外部客户端、是否需要保留兼容别名路由或提供参数默认值。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 060 闭集黄金基准测试套件与 FastAPI 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "同步/异步路由重构及 Query/Body 复杂 Annotated 组合在真实仓库中的边角情况待实证检验。"
+        ]
+      }
+    },
+    {
+      "rule_id": "api.fastapi_response_model_removed",
+      "name": "FastAPI 路由移除 response_model 出参裁剪",
+      "version": "v1",
+      "rule_family": "backend_contract",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "FastAPI"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "fastapi",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "既有 FastAPI 路由装饰器移除了 response_model=... 参数（且未以强类型返回注解替代），或显式将 response_model 设为 None。",
+        "why_worth_detecting": "FastAPI 使用 response_model 对返回对象执行白名单字段裁剪与校验，撤除后直接返回 ORM 模型或字典可能将密码哈希、内部标志或敏感扩展字段泄露出接口。",
+        "expected_consequence": "引发过度数据暴露（Excessive Data Exposure / OWASP API3）并破坏 OpenAPI 响应契约。",
+        "coverage_gap": "既有 DRF 规则仅检测 Serializer Meta.fields='__all__'，不覆盖 FastAPI 装饰器级的 response_model 声明。",
+        "value": "完整支持泛型下标语法（如 Page[PostResponse]、list[ItemOut]），精准识别响应模型保护撤销。"
+      },
+      "definition": {
+        "target": "FastAPI 路由装饰器中的 response_model 关键字参数",
+        "trigger": "既有路由将 response_model 显式改为 None，或移除有效 response_model（含泛型 Subscript）且端点函数未同步提供强类型返回模型注解时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "response_model_removed_or_none",
+            "source": "head 路由装饰器移除 response_model 或显式设为 None",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "no_equivalent_return_annotation",
+            "source": "response_model 显式设为 None，或移除后函数缺少强类型返回模型注解",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "保留有效 response_model（含泛型替换如 list[A] → Page[A]）、以等价强类型返回注解（-> UserOut）替代 response_model 参数，或原本即无 response_model。",
+        "inputs": [
+          "base/head Python AST",
+          "三点 Diff"
+        ],
+        "finding": "api.fastapi_response_model_removed Finding，包含端点名、移除/置空方式、base/head 模型名、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "function or decorator node",
+          "changed lines"
+        ],
+        "context_slice": "展示路由装饰器及其签名切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs_and_owasp",
+        "references": [
+          "FastAPI Documentation: Response Model - Return Type & Filtering Output Data",
+          "OWASP API Security Top 10:2023 API3 Broken Object Property Level Authorization",
+          "MITRE CWE-200: Exposure of Sensitive Information to an Unauthorized Actor"
+        ]
+      },
+      "limitations": {
+        "false_positive": "返回文件流（StreamingResponse / FileResponse）或 204 No Content 重构时故意移除 response_model 仍会提示复核。",
+        "false_negative": "若端点原本就未设置 response_model，仅修改内部返回 ORM 对象不会触发本规则。",
+        "dynamic_language": "路由装饰器通过 **kwargs 解包传参或 response_model 为动态函数调用返回值时记为 Unanalyzed。",
+        "does_not_decide": "不静态追踪端点返回值字典的实际键值是否含敏感数据。",
+        "manual_review": "需确认接口返回值是否经过手工白名单过滤，或确实改用了流式/空响应类型。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 060 闭集黄金基准测试套件与 FastAPI 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "FastAPI 0.89+ 迁移至返回类型注解风格时，自定义 Response 子类的误报率待实证观察。"
+        ]
+      }
+    },
+    {
+      "rule_id": "code.fastapi_blocking_call_in_async_route",
+      "name": "FastAPI 异步路由内同步阻塞调用",
+      "version": "v1",
+      "rule_family": "code_smell",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "pr_intrinsic",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "FastAPI"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "fastapi",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "在 FastAPI 的 async def 路由端点直接函数体中调用了同步阻塞 I/O 或休眠函数（requests.*、time.sleep、urllib.request.urlopen、同步 open）。",
+        "why_worth_detecting": "FastAPI 会在主 asyncio 事件循环直接运行 async def 端点，任何同步阻塞调用都会冻结整个工作进程的事件循环，拖垮所有并发请求。",
+        "expected_consequence": "高并发下接口延迟雪崩、健康检查超时或进程假死。",
+        "coverage_gap": "通用 Python 规则不区分同步函数与 FastAPI 异步事件循环路由上下文，无法精准捕捉此类框架并发陷阱。",
+        "value": "严格限定在 async def 路由直接体内触发，自动放行 FastAPI 会放入线程池执行的同步 def 路由与嵌套同步辅助函数。"
+      },
+      "definition": {
+        "target": "FastAPI async def 路由端点直接函数体内的新增或变更调用节点",
+        "trigger": "带 FastAPI 路由装饰器的 async def 函数直接体内（enclosing_function_kind == 'async_function'）出现同步阻塞调用闭集且与变更行相交时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "async_route_enclosing",
+            "source": "调用直接位于 async def FastAPI 路由函数体",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "blocking_call_in_closed_set",
+            "source": "调用属于 requests.*/time.sleep/urllib.request.urlopen/open/Path.open 闭集",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "同步 def 路由端点（由线程池运行）、使用 httpx.AsyncClient/asyncio.sleep/aiofiles.open、位于嵌套同步 def 辅助函数内或仅变更测试文件。",
+        "inputs": [
+          "head Python AST",
+          "三点 Diff 新增行"
+        ],
+        "finding": "code.fastapi_blocking_call_in_async_route Finding，包含端点名、阻塞调用类型、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "call node",
+          "changed lines"
+        ],
+        "context_slice": "展示异步路由内阻塞调用切片。",
+        "impact_type": "pr_intrinsic_risk"
+      },
+      "basis": {
+        "kind": "framework_docs_and_reliability",
+        "references": [
+          "FastAPI Documentation: Concurrency and async / await - Technical Details (def vs async def)",
+          "Python asyncio Documentation: Running Blocking Code",
+          "Ruff ASYNC210/ASYNC221/ASYNC230/ASYNC251 (blocking-http-call / blocking-open-call / blocking-sleep-in-async-function)"
+        ]
+      },
+      "limitations": {
+        "false_positive": "读取极小本地只读静态文件或经由 run_in_threadpool 间接包裹但字面展开的调用可能被标记为复核线索。",
+        "false_negative": "跨函数调用的同步阻塞辅助函数、同步数据库驱动调用（如未包装的同步 ORM 查询）不在本单文件直接调用闭集内。",
+        "dynamic_language": "通过别名重命名模块（如 import requests as r）或间接 getattr 调用不会命中当前闭集。",
+        "does_not_decide": "不评估单次阻塞 I/O 的实际耗时与线上并发 QPS。",
+        "manual_review": "需确认是否应改为异步客户端/asyncio.sleep/anyio.to_thread，或直接将路由改为同步 def。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 060 闭集黄金基准测试套件与 FastAPI 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "是否扩展同步 httpx.get/post 等阻塞调用留待真实仓评估后决定。"
+        ]
+      }
+    },
+    {
+      "rule_id": "config.fastapi_cors_wildcard_credentials",
+      "name": "FastAPI CORS 通配符源与凭据同时开启",
+      "version": "v1",
+      "rule_family": "backend_contract",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "FastAPI",
+          "Starlette"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice"
+        ],
+        "severity": "Critical",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "fastapi",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "在 app.add_middleware(CORSMiddleware, ...) 或 CORSMiddleware(...) 中同时配置 allow_origins=['*'] 与 allow_credentials=True。",
+        "why_worth_detecting": "Starlette/FastAPI 的 CORSMiddleware 在通配符加 allow_credentials=True 组合下会动态回显任意请求 Origin 头并放行 Cookie/Authorization 凭据，等效于允许任意第三方站点代表已登录用户发起跨站认证请求。",
+        "expected_consequence": "恶意外部页面可携带受害者会话凭据跨域读取敏感接口数据或执行状态变更。",
+        "coverage_gap": "既有 DRF CORS 规则仅检测 Django settings 中的 CORS_ALLOW_ALL_ORIGINS 变量，不覆盖 FastAPI/Starlette 中间件调用。",
+        "value": "直接捕获高危跨域凭证泄露配置，对动态变量传入诚实退避为 Unanalyzed。"
+      },
+      "definition": {
+        "target": "add_middleware(CORSMiddleware, ...) 与 CORSMiddleware(...) 调用的 allow_origins 与 allow_credentials 关键字参数",
+        "trigger": "新增或修改的 CORSMiddleware 配置同时满足 allow_origins 含字面量 '*' 且 allow_credentials 为字面量 True 时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "cors_wildcard_origin",
+            "source": "allow_origins 为 '*' 或含 '*' 字面量的静态容器",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "cors_allow_credentials_true",
+            "source": "allow_credentials 为字面量 True",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "明确域名白名单搭配 allow_credentials=True，或 allow_origins=['*'] 搭配 allow_credentials=False/省略。",
+        "inputs": [
+          "head Python AST",
+          "三点 Diff 新增行"
+        ],
+        "finding": "config.fastapi_cors_wildcard_credentials Finding，包含严重度 Critical 与中间件配置证据切片。",
+        "evidence_location": [
+          "file path",
+          "call node",
+          "changed lines"
+        ],
+        "context_slice": "展示 CORSMiddleware 注册调用切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs_and_owasp",
+        "references": [
+          "FastAPI Documentation: CORS (Cross-Origin Resource Sharing) - Wildcards & allow_credentials Warning",
+          "MITRE CWE-942: Permissive Cross-domain Policy with Untrusted Domains",
+          "OWASP API Security Top 10:2023 API8 Security Misconfiguration"
+        ]
+      },
+      "limitations": {
+        "false_positive": "仅限本地开发启动脚本且不会部署到生产的 CORS 配置若未区分路径仍会触发复核线索。",
+        "false_negative": "通过 allow_origin_regex='.*' 搭配 allow_credentials=True 或通过环境变量在运行期注入 ['*'] 不会被静态字面量闭集命中。",
+        "dynamic_language": "allow_origins 或 allow_credentials 为外部变量/配置属性表达式时记为 Unanalyzed。",
+        "does_not_decide": "不判断网关/反向代理是否已覆盖响应头或该应用是否使用 Cookie/Bearer 认证。",
+        "manual_review": "需确认 allow_origins 是否应收紧为受控域名白名单，或在公开无鉴权接口中关闭 allow_credentials。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 060 闭集黄金基准测试套件与 FastAPI 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "是否补充 allow_origin_regex='.*' 检测留待真实仓评估后决定。"
+        ]
+      }
+    },
+    {
+      "rule_id": "api.fastapi_router_or_middleware_removed",
+      "name": "FastAPI 路由挂载或中间件移除及前缀变更",
+      "version": "v1",
+      "rule_family": "breaking_impact",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "FastAPI"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "compatibility",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "fastapi",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "在 FastAPI 应用装配文件中移除了 include_router(...)、add_middleware(...) 或 @app.middleware(...) 挂载，或修改了 include_router 的 prefix 前缀。",
+        "why_worth_detecting": "单条路由组或中间件挂载变动会批量影响整组 API 的可达路径，或撤除全站安全/鉴权/限流/审计中间件。",
+        "expected_consequence": "整批接口返回 404 或全局中间件防护静默失效。",
+        "coverage_gap": "api.fastapi_route_contract_changed 仅检测单端点函数，无法捕获应用入口的路由树装配与中间件移除。",
+        "value": "在 FastAPI 应用装配层补齐与 Django url_pattern_changed 对偶的宏观路由与中间件防线。"
+      },
+      "definition": {
+        "target": "include_router(...)、add_middleware(...) 调用与 @app.middleware(...) 装饰器",
+        "trigger": "base→head 差分中移除既有 include_router/add_middleware/@app.middleware 挂载，或变更既有 include_router 的 prefix 字面量时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "mount_surface",
+            "source": "挂载面属于 include_router / add_middleware / middleware_decorator",
+            "value_type": "enum",
+            "operator": "contains",
+            "threshold": [
+              "include_router",
+              "add_middleware",
+              "middleware_decorator"
+            ],
+            "required": true
+          },
+          {
+            "name": "mount_removed_or_prefix_changed",
+            "source": "既有挂载被移除或 include_router 的 prefix 字面量发生变化",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "纯新增 include_router/add_middleware/@app.middleware、仅变更 tags 等非路径元数据，或仅变更测试文件。",
+        "inputs": [
+          "base/head Python AST",
+          "三点 Diff"
+        ],
+        "finding": "api.fastapi_router_or_middleware_removed Finding，包含挂载类型、目标名、变更类型/前缀对比、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "call or decorator node",
+          "changed lines"
+        ],
+        "context_slice": "展示路由挂载或中间件注册代码切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs_and_architecture",
+        "references": [
+          "FastAPI Documentation: Bigger Applications - Multiple Files (include_router & prefix)",
+          "FastAPI Documentation: Middleware (app.middleware & add_middleware)",
+          "OWASP API Security Top 10:2023 API8/API9 (Security Misconfiguration & Improper Inventory Management)"
+        ]
+      },
+      "limitations": {
+        "false_positive": "将路由装配拆迁至子模块（本文件删除、另一文件新增）时在本文件会产生复核线索。",
+        "false_negative": "循环动态遍历列表批量 include_router 或运行期动态拼接 prefix 表达式不在静态精确比对范围内。",
+        "dynamic_language": "调用存在 *args/**kwargs 解包或 prefix 为非常量表达式时记为 Unanalyzed。",
+        "does_not_decide": "不跨文件求值整棵路由挂载树，也不判断被移除的中间件是否由外部反向代理替代。",
+        "manual_review": "需核对是否已迁移挂载位置、版本前缀变更是否有兼容重定向，以及中间件撤除是否有意。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 060 闭集黄金基准测试套件与 FastAPI 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "跨文件路由重构导致的拆迁型误报占比待实证统计。"
+        ]
+      }
+    },
+    {
+      "rule_id": "api.pydantic_required_field_added",
+      "name": "Pydantic 模型新增必填字段或收紧为必填",
+      "version": "v1",
+      "rule_family": "breaking_impact",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "Pydantic"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "compatibility",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "pydantic",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "既有 Pydantic BaseModel 子类新增无默认值必填字段（含 Field(...)），或将原有带默认值可选字段收紧为必填字段。",
+        "why_worth_detecting": "Pydantic 模型广泛用作 API 请求体、消息载荷与跨服务 Schema，新增无默认值必填字段会直接导致旧版客户端请求触发 422 ValidationError。",
+        "expected_consequence": "既有调用方因未提交新字段而批量校验失败。",
+        "coverage_gap": "既有 DRF 规则仅覆盖 DRF Serializer 字段，不覆盖 Pydantic BaseModel 注解声明与 Field(...) 必填语义。",
+        "value": "复用零配置跨文件 BaseModel 继承解析，准确区分新增必填与兼容可选字段。"
+      },
+      "definition": {
+        "target": "既有 Pydantic BaseModel 子类的注解字段与 Field(...) 默认值声明",
+        "trigger": "既有 BaseModel 新增无默认值/Field(...) 必填字段，或将原有可选字段改为必填时触发 Hit（自动排除 ClassVar、model_config 与下划线私有属性）。",
+        "trigger_features": [
+          {
+            "name": "pydantic_base_model_resolved",
+            "source": "变更类直接或跨文件继承自 pydantic.BaseModel",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "required_field_added_or_tightened",
+            "source": "head 新增必填字段或将 base 可选字段收紧为必填",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "全新创建的 BaseModel 类、新增带默认值或 default_factory 的可选字段、将必填放宽为可选或仅变更测试文件。",
+        "inputs": [
+          "base/head Python AST",
+          "跨文件基类解析",
+          "三点 Diff"
+        ],
+        "finding": "api.pydantic_required_field_added Finding，包含模型名、新增/收紧必填字段清单、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "class node",
+          "changed lines"
+        ],
+        "context_slice": "展示 Pydantic BaseModel 类定义切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs_and_schema_evolution",
+        "references": [
+          "Pydantic V2 Documentation: Models & Fields (Required vs Optional Fields)",
+          "OpenAPI Specification 3.1.0: Schema Object Required Properties Compatibility",
+          "Martin Kleppmann, Designing Data-Intensive Applications (Schema Evolution & Backward Compatibility)"
+        ]
+      },
+      "limitations": {
+        "false_positive": "纯出参响应模型（如 *Response）新增必填字段通常对消费方兼容，但若同时用于反序列化仍值得人工复核。",
+        "false_negative": "通过 create_model(...) 动态生成的模型或仅在父类新增必填字段而子类未改动的文件不在本单类变更范围内。",
+        "dynamic_language": "变更类继承了无法静态追踪的第三方自定义基类时记为 Unanalyzed（missing_framework_context）；类切片截断时记 unsupported_structure_details。",
+        "does_not_decide": "不区分该 BaseModel 是对外请求体还是内部 DTO。",
+        "manual_review": "需确认该模型是否承载外部入参契约，若是则应补充向后兼容默认值或协调客户端升级。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 060 闭集黄金基准测试套件与 Pydantic 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "纯响应模型新增必填字段在真实仓中的误报占比待实证观察。"
+        ]
+      }
+    },
+    {
+      "rule_id": "api.pydantic_field_removed_or_type_changed",
+      "name": "Pydantic 模型删除字段或变更字段类型",
+      "version": "v1",
+      "rule_family": "breaking_impact",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "Pydantic"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "compatibility",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "pydantic",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "既有 Pydantic BaseModel 子类删除了原有字段，或对既有字段执行了非兼容类型替换（如 int → str、Optional[str] → str）。",
+        "why_worth_detecting": "删除字段会导致响应消费方读取缺失（KeyError/undefined），类型不兼容变更会导致请求反序列化失败或前端类型断言崩溃。",
+        "expected_consequence": "破坏既有 API 请求/响应 Schema 契约，引发线上序列化或解析异常。",
+        "coverage_gap": "既有 DRF 规则仅覆盖 DRF Serializer，无法解析 Pydantic 注解类型替换与可空扩宽语义。",
+        "value": "支持规范化类型对比并自动放行纯向后兼容的可空扩宽（T → T | None / Optional[T]）。"
+      },
+      "definition": {
+        "target": "既有 Pydantic BaseModel 子类的字段名称与类型注解",
+        "trigger": "既有 BaseModel 删除字段，或修改既有字段类型注解（排除纯 T → Optional[T] / T | None 可空扩宽）时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "pydantic_base_model_resolved",
+            "source": "变更类直接或跨文件继承自 pydantic.BaseModel",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "field_removed_or_incompatible_type",
+            "source": "删除既有字段或发生非可空扩宽的类型注解变更",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "全新模型、仅新增字段、仅将 T 扩宽为 T | None 或 Optional[T]、仅调整注释或 Field description。",
+        "inputs": [
+          "base/head Python AST",
+          "跨文件基类解析",
+          "三点 Diff"
+        ],
+        "finding": "api.pydantic_field_removed_or_type_changed Finding，包含模型名、删除字段与类型变更明细、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "class node",
+          "changed lines"
+        ],
+        "context_slice": "展示 Pydantic BaseModel 类定义切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs_and_schema_evolution",
+        "references": [
+          "Pydantic V2 Documentation: Models, Type Adapters & JSON Schema",
+          "OpenAPI Specification 3.1.0: Response & Request Schema Compatibility",
+          "Martin Kleppmann, Designing Data-Intensive Applications (Backward & Forward Compatibility)"
+        ]
+      },
+      "limitations": {
+        "false_positive": "类型别名重构（如 str → EmailStr 或 int → UserId 等价别名）在纯语法层会被视为类型注解文本变化。",
+        "false_negative": "通过 Field(alias=...) 变更外部 JSON 键名而未改 Python 字段名暂不在当前检测闭集内。",
+        "dynamic_language": "未解析第三方自定义基类记为 Unanalyzed（missing_framework_context）；截断类定义记 unsupported_structure_details。",
+        "does_not_decide": "不判断两类型间是否存在运行时隐式强转兼容（如 int 与 str 的宽松模式）。",
+        "manual_review": "需核对是否存在外部调用方依赖该字段及其类型，评估是否需要弃用过渡期或兼容别名。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 060 闭集黄金基准测试套件与 Pydantic 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "Field(alias=...) 外部键名变更检测可按实证反馈补充。"
+        ]
+      }
+    },
+    {
+      "rule_id": "auth.pydantic_sensitive_field_exposed",
+      "name": "Pydantic 响应模型暴露敏感字段",
+      "version": "v1",
+      "rule_family": "backend_contract",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "Pydantic"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "pydantic",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "被路由 response_model 引用或具有响应语义命名（*Response/*Out/*Public/*Read 等）的 Pydantic BaseModel 新增暴露了密码、哈希、密钥或 Token 等敏感字段，且未配置 Field(exclude=True)。",
+        "why_worth_detecting": "响应模型直接决定接口序列化输出内容，在出参模型中误加 hashed_password、secret_key 或 refresh_token 会将核心凭据直接下发给前端客户端。",
+        "expected_consequence": "敏感凭据或内部密钥通过 HTTP 响应体泄露（OWASP API3）。",
+        "coverage_gap": "既有硬编码密钥规则仅检测字面量赋值，无法识别响应模型 Schema 层面暴露敏感字段名的风险。",
+        "value": "结合同文件 response_model 泛型引用（含 Page[UserOut]）与响应语义命名，同时自动放行请求入参模型（*Create/*Request）与 Field(exclude=True)。"
+      },
+      "definition": {
+        "target": "响应语义 Pydantic BaseModel 子类中新增或取消排除的字段声明",
+        "trigger": "响应语义 BaseModel 新增位于敏感字段名闭集（password/hashed_password/secret/private_key/token/salt/ssn 等）的字段，且未声明 Field(..., exclude=True) 时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "response_semantic_model",
+            "source": "类被同文件 response_model 引用或类名以 Response/Out/Output/DTO/Read/Public/View 结尾",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "sensitive_field_not_excluded",
+            "source": "新增敏感字段闭集字段且无 Field(exclude=True)",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "请求入参模型（如 UserCreate/LoginRequest 且未被 response_model 引用）、已配置 Field(exclude=True)、状态标志/计数类安全字段（如 has_password/token_type/token_expires_at）。",
+        "inputs": [
+          "base/head Python AST",
+          "模块装饰器引用清单",
+          "三点 Diff"
+        ],
+        "finding": "auth.pydantic_sensitive_field_exposed Finding，包含模型名、暴露敏感字段清单、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "class node",
+          "changed lines"
+        ],
+        "context_slice": "展示响应 Pydantic 模型定义切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs_and_owasp",
+        "references": [
+          "OWASP API Security Top 10:2023 API3 Broken Object Property Level Authorization",
+          "Pydantic V2 Documentation: Serialization - Field(exclude=True)",
+          "MITRE CWE-200: Exposure of Sensitive Information to an Unauthorized Actor"
+        ]
+      },
+      "limitations": {
+        "false_positive": "专门的 OAuth 登录换票接口响应模型（如 TokenResponse 返回 access_token）属于预期行为，需人工确认接口用途。",
+        "false_negative": "跨文件被 response_model 引用但类名不含响应后缀的模型（如 UserSchema 在另一文件被挂载为 response_model）不会被本单文件规则识别。",
+        "dynamic_language": "未解析第三方自定义基类记为 Unanalyzed（missing_framework_context）；类切片截断记 unsupported_structure_details。",
+        "does_not_decide": "不判断该接口是否为合法的登录颁证端点。",
+        "manual_review": "需确认敏感字段是否应从响应模型删除或通过 Field(exclude=True) 屏蔽序列化。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 060 闭集黄金基准测试套件与 Pydantic 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "登录颁票类 TokenResponse 在真实仓中的提示频次待实证统计。"
+        ]
+      }
+    },
+    {
+      "rule_id": "api.pydantic_validator_removed_or_weakened",
+      "name": "Pydantic 校验器或 Field 约束移除/放宽",
+      "version": "v1",
+      "rule_family": "backend_contract",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "pr_intrinsic",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "Pydantic"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "Medium",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "contract_change",
+        "language": "python",
+        "pack": "pydantic",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "既有 Pydantic BaseModel / BaseSettings 移除了 @field_validator/@model_validator/@validator/@root_validator 方法（或删减其覆盖字段），或移除/放宽了 Field(min_length/max_length/ge/gt/le/lt/pattern) 输入边界约束。",
+        "why_worth_detecting": "输入校验边界是防止超长载荷、负数金额、越界分页或畸形格式数据进入业务逻辑与数据库的第一道防线，静默放宽或删除校验器会引入数据完整性与资源耗尽风险。",
+        "expected_consequence": "异常或恶意输入穿透入口校验层，引发业务逻辑错误、数据库约束异常或 DoS 风险。",
+        "coverage_gap": "既有规则不覆盖 Pydantic 声明式 Field 边界约束和自定义 validator 装饰器。",
+        "value": "精准比较数值上下界变化方向（放宽命中、收紧放行）与 validator 覆盖字段集合。"
+      },
+      "definition": {
+        "target": "既有 Pydantic 模型的 validator 装饰方法与字段 Field(...) 约束参数",
+        "trigger": "移除 validator 方法/删减目标字段、移除 Field 边界/正则约束、下界（min_length/ge/gt/min_items）减小、上界（max_length/le/lt/max_items）增大，或 pattern 退化为通配（.* / .+）时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "pydantic_class_resolved",
+            "source": "变更类继承自 BaseModel 或 BaseSettings",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "validator_or_field_constraint_weakened",
+            "source": "validator 移除/减字段或 Field 数值/正则约束移除/放宽",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "新增 validator、收紧 Field 约束（如 max_length 从 255 降至 100 或 min_length 从 1 升至 8）、仅修改 description/title。",
+        "inputs": [
+          "base/head Python AST",
+          "跨文件基类解析",
+          "三点 Diff"
+        ],
+        "finding": "api.pydantic_validator_removed_or_weakened Finding，包含模型名、被放宽约束明细、严重度 Medium 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "class node",
+          "changed lines"
+        ],
+        "context_slice": "展示 Pydantic 模型与约束变更切片。",
+        "impact_type": "pr_intrinsic_risk"
+      },
+      "basis": {
+        "kind": "framework_docs_and_cwe",
+        "references": [
+          "Pydantic V2 Documentation: Validators (field_validator / model_validator) & Field Constraints",
+          "MITRE CWE-20: Improper Input Validation",
+          "OWASP API Security Top 10:2023 API4 Unrestricted Resource Consumption"
+        ]
+      },
+      "limitations": {
+        "false_positive": "业务需求合理放宽输入上限（如简介长度从 200 增至 500）时仍会给出复核提示。",
+        "false_negative": "仅修改 validator 函数体内部逻辑使其变宽松（而方法与装饰器签名不变）或使用自定义 Annotated 类型（如 constr/PositiveInt）替换不会被本静态约束比对捕获。",
+        "dynamic_language": "Field 约束值为非常量变量/表达式或 @field_validator 使用 *args 解包时记为 Unanalyzed。",
+        "does_not_decide": "不判定放宽后的业务边界是否合理或数据库列宽是否足够。",
+        "manual_review": "需核对放宽后的上下界是否与数据库字段长度及下游处理能力匹配，以及被移除的 validator 是否已有替代校验。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 060 闭集黄金基准测试套件与 Pydantic 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实仓中 max_length 正常业务扩容的噪声比例待实证评估。"
+        ]
+      }
+    },
+    {
+      "rule_id": "config.pydantic_settings_weakened",
+      "name": "Pydantic BaseSettings 安全配置默认值放宽",
+      "version": "v1",
+      "rule_family": "backend_contract",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "framework",
+        "applicability": [
+          "Python",
+          "Pydantic",
+          "pydantic-settings"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "pydantic",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "在 Pydantic BaseSettings 子类中放宽安全敏感配置项的默认值（如开启 debug=True、关闭 cookie_secure=False、app_env 由 prod 回退为 dev、CORS 允许 '*' 或为 secret_key 添加硬编码默认值）。",
+        "why_worth_detecting": "FastAPI 项目普遍通过 pydantic-settings 的 BaseSettings 定义全局运行时配置，不安全的类级默认值会在生产环境漏配环境变量时直接生效。",
+        "expected_consequence": "生产环境意外以调试态、明文 Cookie、通配跨域或固定弱密钥运行。",
+        "coverage_gap": "既有 Django 敏感配置规则仅扫描模块顶层大写常量，不解析 BaseSettings 类的类型注解与 Field(default=...) 字段。",
+        "value": "在 pydantic-settings 配置体系补齐方向敏感（仅放宽触发、收紧放行）的安全默认值审查。"
+      },
+      "definition": {
+        "target": "Pydantic BaseSettings 子类中的安全敏感字段默认值",
+        "trigger": "BaseSettings 新增或变更安全敏感配置默认值为不安全态（debug/skip_auth=True、cookie_secure/verify_ssl=False、env 从生产态回退开发态、origins 含 '*'、secret_key 新增硬编码默认字符串）时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "pydantic_settings_resolved",
+            "source": "变更类直接或跨文件继承自 BaseSettings",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "security_default_weakened",
+            "source": "敏感配置项默认值朝不安全方向放宽",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "收紧方向（如 debug: True → False、cookie_secure: False → True）、保持必填无默认值、普通非安全配置项或测试文件。",
+        "inputs": [
+          "base/head Python AST",
+          "跨文件基类解析",
+          "三点 Diff"
+        ],
+        "finding": "config.pydantic_settings_weakened Finding，包含配置类名、被放宽配置明细、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "class node",
+          "changed lines"
+        ],
+        "context_slice": "展示 BaseSettings 类定义切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs_and_owasp",
+        "references": [
+          "Pydantic Settings Documentation: BaseSettings & Environment Variable Precedence",
+          "OWASP API Security Top 10:2023 API8 Security Misconfiguration",
+          "MITRE CWE-1188: Initialization of a Resource with an Insecure Default"
+        ]
+      },
+      "limitations": {
+        "false_positive": "专用于本地开发环境的 DevSettings 子类若未通过测试路径隔离仍会触发复核线索。",
+        "false_negative": "在 .env 部署文件、Docker Compose 或运行期覆盖环境变量导致的配置弱化不在 Python 源码 AST 范围内。",
+        "dynamic_language": "安全配置默认值使用动态函数调用或外部表达式无法静态求值时记为 Unanalyzed。",
+        "does_not_decide": "不读取生产部署环境的实际环境变量覆盖情况。",
+        "manual_review": "需确认生产部署是否强制注入安全环境变量，以及默认值是否应保持 Fail-Closed（安全收紧或必填无默认）。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 060 闭集黄金基准测试套件与 Pydantic 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实 FastAPI 仓库中 BaseSettings 本地默认值的合理区分策略待实证评估。"
+        ]
+      }
     }
   ]
 }

@@ -46,7 +46,7 @@ class BranchAnalysisServiceTests(unittest.TestCase):
         self.assertTrue(report["files"][0]["hunks"])
         self.assertEqual(len(report["rule_outcomes"]), 13)
         self.assertEqual(report["config_snapshot"]["active_packs"], ["python", "workflow"])
-        self.assertEqual(report["config_snapshot"]["excluded_by_stack_count"], 23)
+        self.assertEqual(report["config_snapshot"]["excluded_by_stack_count"], 35)
         self.assertEqual(report["config_snapshot"]["preset"], "balanced")
 
         drf_report = analyze_branches(self.repo, "main", "feature/example", project=self.project, packs=("drf",))

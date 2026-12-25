@@ -67,12 +67,22 @@ NATIVE_MODEL_BASES: frozenset[str] = frozenset({
     "AbstractUser",
 })
 
+NATIVE_PYDANTIC_MODEL_BASES: frozenset[str] = frozenset({
+    "BaseModel",
+})
+
+NATIVE_PYDANTIC_SETTINGS_BASES: frozenset[str] = frozenset({
+    "BaseSettings",
+})
+
 NATIVE_FRAMEWORK_BASES: frozenset[str] = (
     NATIVE_SERIALIZER_BASES
     | NATIVE_VIEWSET_BASES
     | NATIVE_GENERIC_VIEW_BASES
     | NATIVE_API_VIEW_BASES
     | NATIVE_MODEL_BASES
+    | NATIVE_PYDANTIC_MODEL_BASES
+    | NATIVE_PYDANTIC_SETTINGS_BASES
 )
 
 NON_FRAMEWORK_BUILTIN_BASES: frozenset[str] = frozenset({
@@ -260,6 +270,8 @@ NATIVE_FRAMEWORK_MODULE_PREFIXES: tuple[str, ...] = (
     "django.db.models",
     "django.contrib.auth.models",
     "django.contrib.gis.db.models",
+    "pydantic",
+    "pydantic_settings",
 )
 
 NON_TARGET_STANDARD_MODULE_PREFIXES: tuple[str, ...] = (

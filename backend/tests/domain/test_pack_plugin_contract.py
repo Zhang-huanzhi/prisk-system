@@ -375,8 +375,11 @@ class PackPluginContractTests(unittest.TestCase):
     def test_drf_preset_digests_unchanged_with_default_and_isolated_dummy_pack(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             _, dummy_rule_reg = self._build_dummy_registries(tmp)
-            self.assertEqual(DEFAULT_PACK_REGISTRY.pack_ids(), ("python", "workflow", "django", "drf"))
-            self.assertEqual(len(DEFAULT_RULE_REGISTRY.specs()), 36)
+            self.assertEqual(
+                DEFAULT_PACK_REGISTRY.pack_ids(),
+                ("python", "workflow", "django", "drf", "fastapi", "pydantic"),
+            )
+            self.assertEqual(len(DEFAULT_RULE_REGISTRY.specs()), 48)
             expected_legacy = {
                 PRESET_BALANCED: "fbac90834798a647",
                 PRESET_SECURITY_FOCUS: "1b07a11a578cd126",
@@ -384,7 +387,10 @@ class PackPluginContractTests(unittest.TestCase):
                 PRESET_DAILY_REVIEW: "91adc855f7f30d9e",
             }
             for preset_id, legacy_digest in expected_legacy.items():
-                snap = build_config_snapshot({"preset": preset_id})
+                snap = build_config_snapshot(
+                    {"preset": preset_id},
+                    active_packs=("python", "workflow", "django", "drf"),
+                )
                 self.assertEqual(snap["schema_version"], CONFIG_SNAPSHOT_SCHEMA_VERSION)
                 self.assertEqual(snap["legacy_v2_digest"], legacy_digest, preset_id)
                 self.assertEqual(legacy_v2_config_digest(snap), legacy_digest, preset_id)
