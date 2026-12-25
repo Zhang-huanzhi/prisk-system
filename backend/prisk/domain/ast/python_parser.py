@@ -317,33 +317,129 @@ def _annotation(source: str, node: ast.arg | ast.AnnAssign | None) -> str | None
     return None
 
 
+def _expr_last_segment_node(node: ast.AST | None) -> str | None:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    return None
+
+
+def _call_summary(source: str, node: ast.Call, *, limit: int = 300) -> dict[str, Any]:
+    callee = _expr_text(source, node.func) or ""
+    args: list[str | None] = []
+    for arg in node.args:
+        text, _ = _short_source_segment(source, arg, limit=limit)
+        args.append(text)
+    keywords: dict[str, str | None] = {}
+    for kw in node.keywords:
+        if kw.arg is not None:
+            text, _ = _short_source_segment(source, kw.value, limit=limit)
+            keywords[kw.arg] = text
+    return {
+        "callee": callee,
+        "callee_last": _expr_last_segment_node(node.func),
+        "args": args,
+        "keywords": keywords,
+        "has_star_args": any(isinstance(arg, ast.Starred) for arg in node.args),
+        "has_star_kwargs": any(kw.arg is None for kw in node.keywords),
+    }
+
+
+def _annotated_summary(
+    source: str,
+    annotation: ast.expr | None,
+    *,
+    limit: int = 300,
+) -> tuple[str | None, list[dict[str, Any]]]:
+    if not isinstance(annotation, ast.Subscript):
+        return None, []
+    if _expr_last_segment_node(annotation.value) != "Annotated":
+        return None, []
+    elts = list(annotation.slice.elts) if isinstance(annotation.slice, ast.Tuple) else [annotation.slice]
+    if len(elts) < 2:
+        return None, []
+    base_expr, _ = _short_source_segment(source, elts[0], limit=limit)
+    metadata: list[dict[str, Any]] = []
+    for item in elts[1:]:
+        expr, _ = _short_source_segment(source, item, limit=limit)
+        metadata.append({
+            "expr": expr,
+            "call": _call_summary(source, item, limit=limit) if isinstance(item, ast.Call) else None,
+        })
+    return base_expr, metadata
+
+
+def _decorator_summary(source: str, decorator: ast.expr, index: int) -> dict[str, Any]:
+    expression = _expr_text(source, decorator) or ""
+    is_call = isinstance(decorator, ast.Call)
+    call_info = _call_summary(source, decorator) if is_call else None
+    name = call_info["callee_last"] if call_info is not None else _expr_last_segment_node(decorator)
+    return {
+        "expression": expression,
+        "index": index,
+        "name": name,
+        "is_call": is_call,
+        "call": call_info,
+    }
+
+
 def _function_signature(source: str, node: ast.FunctionDef | ast.AsyncFunctionDef) -> dict[str, Any]:
     args = node.args
     positional = list(getattr(args, "posonlyargs", [])) + list(args.args)
     defaults_start = len(positional) - len(args.defaults)
     parameters: list[dict[str, Any]] = []
     for index, item in enumerate(positional):
+        default_node = args.defaults[index - defaults_start] if index >= defaults_start else None
+        default_expr = _short_source_segment(source, default_node, limit=300)[0] if default_node is not None else None
+        default_call = _call_summary(source, default_node) if isinstance(default_node, ast.Call) else None
+        ann_base, ann_meta = _annotated_summary(source, item.annotation)
         parameters.append(
             {
                 "name": item.arg,
                 "kind": "positional_only" if index < len(getattr(args, "posonlyargs", [])) else "positional",
                 "annotation": _annotation(source, item),
-                "has_default": index >= defaults_start,
+                "has_default": default_node is not None,
+                "default_expr": default_expr,
+                "default_call": default_call,
+                "annotated_base": ann_base,
+                "annotated_metadata": ann_meta,
             }
         )
     if args.vararg is not None:
-        parameters.append({"name": args.vararg.arg, "kind": "vararg", "annotation": _annotation(source, args.vararg)})
+        ann_base, ann_meta = _annotated_summary(source, args.vararg.annotation)
+        parameters.append({
+            "name": args.vararg.arg,
+            "kind": "vararg",
+            "annotation": _annotation(source, args.vararg),
+            "annotated_base": ann_base,
+            "annotated_metadata": ann_meta,
+        })
     for item, default in zip(args.kwonlyargs, args.kw_defaults):
+        default_expr = _short_source_segment(source, default, limit=300)[0] if default is not None else None
+        default_call = _call_summary(source, default) if isinstance(default, ast.Call) else None
+        ann_base, ann_meta = _annotated_summary(source, item.annotation)
         parameters.append(
             {
                 "name": item.arg,
                 "kind": "keyword_only",
                 "annotation": _annotation(source, item),
                 "has_default": default is not None,
+                "default_expr": default_expr,
+                "default_call": default_call,
+                "annotated_base": ann_base,
+                "annotated_metadata": ann_meta,
             }
         )
     if args.kwarg is not None:
-        parameters.append({"name": args.kwarg.arg, "kind": "kwarg", "annotation": _annotation(source, args.kwarg)})
+        ann_base, ann_meta = _annotated_summary(source, args.kwarg.annotation)
+        parameters.append({
+            "name": args.kwarg.arg,
+            "kind": "kwarg",
+            "annotation": _annotation(source, args.kwarg),
+            "annotated_base": ann_base,
+            "annotated_metadata": ann_meta,
+        })
     return {
         "parameters": parameters,
         "returns": _expr_text(source, node.returns),
@@ -360,6 +456,9 @@ class _StructureVisitor(ast.NodeVisitor):
         self.scope: list[str] = []
         self.scope_kinds: list[str] = []
         self.class_stack: list[str] = []
+        self.function_kind_stack: list[str] = []
+        self.imports: list[str] = []
+        self.file_decorators: list[dict[str, Any]] = []
         self.function_depth = 0
         self.control_depth = 0
         self.in_exception_group = False
@@ -414,25 +513,49 @@ class _StructureVisitor(ast.NodeVisitor):
         self.nodes.append(result)
         return result
 
-    def _decorators(self, node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef, owner: str) -> list[str]:
+    def visit_Import(self, node: ast.Import) -> None:
+        for alias in node.names:
+            if alias.name:
+                self.imports.append(alias.name)
+        self.generic_visit(node)
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+        if node.module:
+            self.imports.append(node.module)
+        self.generic_visit(node)
+
+    def _decorators(
+        self,
+        node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef,
+        owner: str,
+    ) -> tuple[list[str], list[dict[str, Any]]]:
         values: list[str] = []
+        summaries: list[dict[str, Any]] = []
         for index, decorator in enumerate(node.decorator_list):
-            expression = _expr_text(self.source, decorator) or ""
+            summary = _decorator_summary(self.source, decorator, index)
+            expression = str(summary["expression"])
             values.append(expression)
+            summaries.append(summary)
+            self.file_decorators.append({"owner": owner, **summary})
             self._add_node(
                 "decorator",
                 decorator,
                 expression,
                 f"{owner}.@{index}",
                 f"decorator:{owner}:{index}",
-                {"owner": owner, "expression": expression, "index": index},
+                {
+                    "owner": owner,
+                    "expression": expression,
+                    "index": index,
+                    "decorator_summary": summary,
+                },
                 decorator,
             )
-        return values
+        return values, summaries
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
         qualified_name = self._qualified_name(node.name)
-        decorators = self._decorators(node, qualified_name)
+        decorators, decorator_summaries = self._decorators(node, qualified_name)
         for decorator in node.decorator_list:
             self.visit(decorator)
         base_expressions = [_expr_text(self.source, base) for base in node.bases]
@@ -440,6 +563,7 @@ class _StructureVisitor(ast.NodeVisitor):
         class_details: dict[str, Any] = {
             "bases": base_expressions,
             "decorators": decorators,
+            "decorator_summaries": decorator_summaries,
             **base_resolution,
         }
         if node.name == "Meta":
@@ -478,11 +602,13 @@ class _StructureVisitor(ast.NodeVisitor):
     def _visit_function(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
         kind = "async_function" if isinstance(node, ast.AsyncFunctionDef) else "function"
         qualified_name = self._qualified_name(node.name)
-        decorators = self._decorators(node, qualified_name)
+        decorators, decorator_summaries = self._decorators(node, qualified_name)
         param_defaults = _parameter_default_items(self.source, node.args)
         details = {
             "signature": _function_signature(self.source, node),
             "decorators": decorators,
+            "decorator_summaries": decorator_summaries,
+            "is_async": kind == "async_function",
             # 006 records literal bindings and function-body global statements as
             # their own nodes. These flags tell old-snapshot fallback not to
             # scan this function again.
@@ -516,6 +642,7 @@ class _StructureVisitor(ast.NodeVisitor):
             self.visit(node.returns)
         self.scope.append(node.name)
         self.scope_kinds.append("function")
+        self.function_kind_stack.append(kind)
         self._global_counts.append(0)
         self.function_depth += 1
         saved_depth = self.control_depth
@@ -525,6 +652,7 @@ class _StructureVisitor(ast.NodeVisitor):
         self.control_depth = saved_depth
         self.function_depth -= 1
         global_count = self._global_counts.pop()
+        self.function_kind_stack.pop()
         self.scope_kinds.pop()
         self.scope.pop()
         details["contains_global_statement"] = global_count > 0
@@ -602,9 +730,19 @@ class _StructureVisitor(ast.NodeVisitor):
                 if target.id == "replaces" and self.class_stack and self.class_stack[-1] == "Migration":
                     self.is_squashed_migration = True
                 qualified_name = f"{scope}.{target.id}"
+                ann_node = node.annotation if isinstance(node, ast.AnnAssign) else None
+                ann_base, ann_meta = _annotated_summary(self.source, ann_node)
+                value_expr = _short_source_segment(self.source, value, limit=500)[0] if value is not None else None
+                value_call = _call_summary(self.source, value) if isinstance(value, ast.Call) else None
                 details = {
                     "scope": scope,
                     "annotation": _annotation(self.source, node if isinstance(node, ast.AnnAssign) else None),
+                    "is_annotated": isinstance(node, ast.AnnAssign),
+                    "has_value": value is not None,
+                    "value_expr": value_expr,
+                    "value_call": value_call,
+                    "annotated_base": ann_base,
+                    "annotated_metadata": ann_meta,
                     "value_fingerprint": _fingerprint(value) if value is not None else None,
                     "value_form": value_form,
                 }
@@ -816,6 +954,8 @@ class _StructureVisitor(ast.NodeVisitor):
                 "default_literal": default_literal,
                 "null_literal": null_literal,
                 "used_as_with_context": id(node) in self._with_context_call_ids,
+                "enclosing_function_kind": self.function_kind_stack[-1] if self.function_kind_stack else None,
+                "call_summary": _call_summary(self.source, node),
                 "routing_call": _routing_call_facts(self.source, node, callee, direct_name, attribute_name),
             },
         )
@@ -1014,6 +1154,8 @@ def parse_python_source(
     module_node["details"] = {
         "has_permission_classes_assign": visitor.has_permission_classes_assign,
         "is_squashed_migration": visitor.is_squashed_migration,
+        "imports": list(dict.fromkeys(visitor.imports)),
+        "file_decorators": visitor.file_decorators,
     }
     if base_resolver is not None:
         base_resolver.resolve_file_classes(path, tree, visitor.nodes)

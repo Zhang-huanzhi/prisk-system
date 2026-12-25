@@ -31,7 +31,7 @@ class SampleBundleServiceTests(unittest.TestCase):
         self.assertEqual(dataset["schema_version"], SAMPLE_DATASET_SCHEMA_VERSION)
         self.assertEqual(dataset["sample_source"], "drf-multi-repo-v2")
         self.assertEqual(dataset["default_preset"], PRESET_BALANCED)
-        self.assertEqual(len(dataset["rules"]), 36)
+        self.assertEqual(len(dataset["rules"]), 48)
         self.assertEqual(dataset["counts"]["records"], 36)
         self.assertEqual(dataset["counts"]["analyzable"], 36)
         self.assertEqual(dataset["counts"]["levels"], {"high": 9, "medium": 13, "low": 14})

@@ -4,9 +4,9 @@
 
 本手册由运行时唯一数据源 `RuleRegistry`（`RuleSpec`）与 `PRESETS` 自动生成，与代码检测器、`/api/v1/rules/catalog` 和 `backend/data/rules/rule-registry.json` 保持 1:1 严格同步。
 
-- **活跃规则规模**：**36 条**（`34 validated` / `2 implemented`，覆盖 `api` / `auth` / `data` / `config` / `code` / `workflow` 六大关注域）。
+- **活跃规则规模**：**48 条**（`34 validated` / `14 implemented`，覆盖 `api` / `auth` / `data` / `config` / `code` / `workflow` 六大关注域）。
 - **三态终态契约**：每次分析为全部已启用规则显式记录 `Hit`（产出可定位证据）、`NotFound`（上下文成立且完整扫描未发现问题）或 `Unanalyzed`（上下文缺失或静态不可判定，不计分也不代表安全通过）。
-- **Gatekeeper 一票抬升**：`data.django_destructive_migration`、`config.drf_global_settings_weakened`、`auth.drf_permission_policy_downgrade` 共 3 条规则启用 Gatekeeper 门控；当对应规则已启用且满足抬升条件时，强制将复核等级抬升至 `high`。
+- **Gatekeeper 一票抬升**：`data.django_destructive_migration`、`config.drf_global_settings_weakened`、`auth.drf_permission_policy_downgrade`、`auth.fastapi_auth_dependency_removed` 共 4 条规则启用 Gatekeeper 门控；当对应规则已启用且满足抬升条件时，强制将复核等级抬升至 `high`。
 - **相关规范**：[规则索引与卡片框架](index.md) · [Django / DRF 基类零配置解析规范](known-framework-bases.md) · [规则卡片模板](rule-card-template.md) · [元数据 Schema](../schemas/rule-metadata.schema.json)
 
 ---
@@ -17,18 +17,18 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 | 预设 ID | 名称 | 启用规则 | 阈值 (`med/high`) | 可调参数覆盖 | 配置指纹 (`config_digest`) | 适用场景 |
 | :--- | :--- | :---: | :---: | :--- | :---: | :--- |
-| `balanced`（默认） | 均衡全量基线 | `36 / 36` | `30 / 65` | `max_depth=4`, `min_length=8` | `a009894310afb40c` | 启用当前激活规则包内的全部活跃规则，兼顾接口契约、鉴权防线、数据迁移与代码健康度，适合综合审查与默认 CI 门禁 |
-| `security_focus` | 安全与鉴权专项 | `18 / 36` | `25 / 55` | `max_depth=4`, `min_length=6` | `842bd56ba9108e37` | 筛选安全质量属性及认证/配置域规则（DRF 基线为 18 条），关闭迁移与常规代码风格噪音，收紧硬编码凭据长度阈值 |
-| `release_migration` | 发布兼容与迁移护航 | `16 / 36` | `30 / 60` | `max_depth=4`, `min_length=8` | `22e8de7f400786bb` | 筛选数据/配置域与破坏性影响规则（DRF 基线为 16 条），关闭零散代码异味，聚焦上线破坏性变更 |
-| `daily_review` | 日常研发与代码健康 | `20 / 36` | `35 / 65` | `max_depth=3`, `min_length=8` | `999b5a93e0f71549` | 筛选代码结构与过程协同规则及既有高频研发陷阱（DRF 基线为 20 条），收紧控制流嵌套深度至 3 |
+| `balanced`（默认） | 均衡全量基线 | `48 / 48` | `30 / 65` | `max_depth=4`, `min_length=8` | `9ddc87a94ddc0d3f` | 启用当前激活规则包内的全部活跃规则，兼顾接口契约、鉴权防线、数据迁移与代码健康度，适合综合审查与默认 CI 门禁 |
+| `security_focus` | 安全与鉴权专项 | `24 / 48` | `25 / 55` | `max_depth=4`, `min_length=6` | `5c8a813d3fea5760` | 筛选安全质量属性及认证/配置域规则（DRF 基线为 18 条），关闭迁移与常规代码风格噪音，收紧硬编码凭据长度阈值 |
+| `release_migration` | 发布兼容与迁移护航 | `23 / 48` | `30 / 60` | `max_depth=4`, `min_length=8` | `b4b9fff2dcad81ea` | 筛选数据/配置域与破坏性影响规则（DRF 基线为 16 条），关闭零散代码异味，聚焦上线破坏性变更 |
+| `daily_review` | 日常研发与代码健康 | `21 / 48` | `35 / 65` | `max_depth=3`, `min_length=8` | `cbf474e6081de514` | 筛选代码结构与过程协同规则及既有高频研发陷阱（DRF 基线为 20 条），收紧控制流嵌套深度至 3 |
 
 > 下文表格中「预设权重 (`B / S / R / D`)」依次对应 `balanced` / `security_focus` / `release_migration` / `daily_review`；`—` 表示该预设默认不启用该规则。
 
 ---
 
-## 2. 活跃规则总览（36 条）
+## 2. 活跃规则总览（48 条）
 
-### 接口行为 (`api` · 6 条)
+### 接口行为 (`api` · 12 条)
 
 | 规则 ID · 生命周期 | 规则名称 | 严重度 | Gatekeeper | 预设权重 (`B / S / R / D`) | 可调参数 |
 | :--- | :--- | :---: | :---: | :---: | :--- |
@@ -38,8 +38,14 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 | [`api.drf_public_parameter_removed`](catalog/backend_contract/api.drf_public_parameter_removed.md) · `validated` | 公有接口删除既有参数 | `High` | — | `3 / — / 5 / —` | — |
 | [`api.drf_serializer_fields_all_exposed`](catalog/backend_contract/api.drf_serializer_fields_all_exposed.md) · `validated` | Serializer 全字段暴露 | `High` | — | `4 / 5 / 4 / 3` | — |
 | [`api.drf_pagination_disabled`](catalog/backend_contract/api.drf_pagination_disabled.md) · `validated` | DRF 列表视图显式关闭分页 | `Medium` | — | `3 / 3 / 4 / 3` | — |
+| [`api.fastapi_route_contract_changed`](catalog/breaking_impact/api.fastapi_route_contract_changed.md) · `implemented` | FastAPI 路由路径、方法或参数契约破坏 | `High` | — | `4 / — / 4 / —` | — |
+| [`api.fastapi_response_model_removed`](catalog/backend_contract/api.fastapi_response_model_removed.md) · `implemented` | FastAPI 路由移除 response_model 出参裁剪 | `High` | — | `4 / 4 / — / —` | — |
+| [`api.fastapi_router_or_middleware_removed`](catalog/breaking_impact/api.fastapi_router_or_middleware_removed.md) · `implemented` | FastAPI 路由挂载或中间件移除及前缀变更 | `High` | — | `4 / — / 4 / —` | — |
+| [`api.pydantic_required_field_added`](catalog/breaking_impact/api.pydantic_required_field_added.md) · `implemented` | Pydantic 模型新增必填字段或收紧为必填 | `High` | — | `4 / — / 4 / —` | — |
+| [`api.pydantic_field_removed_or_type_changed`](catalog/breaking_impact/api.pydantic_field_removed_or_type_changed.md) · `implemented` | Pydantic 模型删除字段或变更字段类型 | `High` | — | `4 / — / 4 / —` | — |
+| [`api.pydantic_validator_removed_or_weakened`](catalog/backend_contract/api.pydantic_validator_removed_or_weakened.md) · `implemented` | Pydantic 校验器或 Field 约束移除/放宽 | `Medium` | — | `3 / — / — / —` | — |
 
-### 认证与权限 (`auth` · 7 条)
+### 认证与权限 (`auth` · 10 条)
 
 | 规则 ID · 生命周期 | 规则名称 | 严重度 | Gatekeeper | 预设权重 (`B / S / R / D`) | 可调参数 |
 | :--- | :--- | :---: | :---: | :---: | :--- |
@@ -50,6 +56,9 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 | [`auth.drf_authentication_bypassed`](catalog/backend_contract/auth.drf_authentication_bypassed.md) · `validated` | DRF 视图显式禁用认证 | `High` | — | `4 / 5 / — / 3` | — |
 | [`auth.drf_throttle_bypassed`](catalog/backend_contract/auth.drf_throttle_bypassed.md) · `implemented` | DRF 视图显式禁用限流 | `Medium` | — | `3 / 4 / — / —` | — |
 | [`auth.drf_serializer_readonly_relaxed`](catalog/backend_contract/auth.drf_serializer_readonly_relaxed.md) · `validated` | Serializer 只读保护撤销 | `High` | — | `4 / 5 / — / 3` | — |
+| [`auth.fastapi_auth_dependency_removed`](catalog/backend_contract/auth.fastapi_auth_dependency_removed.md) · `implemented` | FastAPI 路由鉴权依赖移除或降级 | `High` | 是 | `4 / 4 / 4 / —` | — |
+| [`auth.fastapi_router_dependencies_weakened`](catalog/backend_contract/auth.fastapi_router_dependencies_weakened.md) · `implemented` | FastAPI 路由组依赖列表缩减或清空 | `High` | — | `4 / 4 / — / —` | — |
+| [`auth.pydantic_sensitive_field_exposed`](catalog/backend_contract/auth.pydantic_sensitive_field_exposed.md) · `implemented` | Pydantic 响应模型暴露敏感字段 | `High` | — | `4 / 4 / — / —` | — |
 
 ### 数据与持久化 (`data` · 8 条)
 
@@ -64,14 +73,16 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 | [`data.django_unique_constraint_added`](catalog/breaking_impact/data.django_unique_constraint_added.md) · `validated` | 已有表新增唯一约束 | `High` | — | `4 / — / 5 / —` | — |
 | [`data.django_cascade_delete_introduced`](catalog/breaking_impact/data.django_cascade_delete_introduced.md) · `validated` | 已有外键保护策略降级为级联删除 | `High` | — | `4 / — / 5 / —` | — |
 
-### 应用配置 (`config` · 2 条)
+### 应用配置 (`config` · 4 条)
 
 | 规则 ID · 生命周期 | 规则名称 | 严重度 | Gatekeeper | 预设权重 (`B / S / R / D`) | 可调参数 |
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | [`config.django_sensitive_settings_changed`](catalog/backend_contract/config.django_sensitive_settings_changed.md) · `validated` | 敏感配置变化 | `High` | — | `4 / 5 / 3 / —` | — |
 | [`config.drf_global_settings_weakened`](catalog/backend_contract/config.drf_global_settings_weakened.md) · `validated` | DRF 全局与跨域安全配置放宽 | `Critical` | 是 | `5 / 5 / 4 / —` | — |
+| [`config.fastapi_cors_wildcard_credentials`](catalog/backend_contract/config.fastapi_cors_wildcard_credentials.md) · `implemented` | FastAPI CORS 通配符源与凭据同时开启 | `Critical` | — | `5 / 5 / 5 / —` | — |
+| [`config.pydantic_settings_weakened`](catalog/backend_contract/config.pydantic_settings_weakened.md) · `implemented` | Pydantic BaseSettings 安全配置默认值放宽 | `High` | — | `4 / 4 / 4 / —` | — |
 
-### 代码结构 (`code` · 12 条)
+### 代码结构 (`code` · 13 条)
 
 | 规则 ID · 生命周期 | 规则名称 | 严重度 | Gatekeeper | 预设权重 (`B / S / R / D`) | 可调参数 |
 | :--- | :--- | :---: | :---: | :---: | :--- |
@@ -87,6 +98,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 | [`code.http_request_without_timeout`](catalog/code_smell/code.http_request_without_timeout.md) · `validated` | 外部 HTTP 请求缺少超时配置 | `High` | — | `4 / 3 / — / 4` | — |
 | [`code.tls_verification_disabled`](catalog/code_smell/code.tls_verification_disabled.md) · `implemented` | 显式禁用 TLS 证书校验 | `High` | — | `4 / 5 / — / 3` | — |
 | [`code.unsafe_subprocess_or_deserialization`](catalog/code_smell/code.unsafe_subprocess_or_deserialization.md) · `validated` | 危险命令执行或不安全反序列化 | `Critical` | — | `5 / 5 / — / 4` | — |
+| [`code.fastapi_blocking_call_in_async_route`](catalog/code_smell/code.fastapi_blocking_call_in_async_route.md) · `implemented` | FastAPI 异步路由内同步阻塞调用 | `High` | — | `4 / — / — / 4` | — |
 
 ### 过程协同 (`workflow` · 1 条)
 
@@ -148,6 +160,54 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 - **复核建议**：复核该列表视图结果集规模是否有硬性上限，建议保留全局分页或配置受控分页类以防大表全量拉取导致 OOM。
 - **边界与局限**：数据量天然受限的静态枚举或小配置表视图可能有合理理由禁用分页。 通过重写 paginate_queryset() 返回 None 或覆盖 list() 不调用分页逻辑不会命中。 pagination_class 指向函数调用或条件表达式时记为 Unanalyzed。 不估算生产表行数，也不判定接口必然发生 OOM。 需结合目标表数据规模、过滤条件与调用频率确认是否需要恢复分页或限制返回上限。
 
+#### `api.fastapi_route_contract_changed` — FastAPI 路由路径、方法或参数契约破坏
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/api.fastapi_route_contract_changed.md)
+- **适用范围**：既有 FastAPI 路由端点（def / async def）的路由装饰器路径/HTTP 方法及外部请求参数
+- **触发条件**：既有路由被删除、路径或 HTTP 方法丢失、删除既有外部参数、新增无默认必填参数（含 Query(...)/Path(...) 等必填标记）或可选参数收紧为必填时触发 Hit。
+- **复核建议**：复核路由路径、HTTP 方法或请求参数变化是否影响外部客户端，确认是否需要版本兼容、默认值或发布说明。
+- **边界与局限**：内部未公开接口重命名、已下线接口清理或与前端同步发布的破坏性改版仍会触发复核提示。 通过 Pydantic Body 模型内部字段变更引起的契约破坏由 pydantic 规则包承接，不在本规则重复检测。 路由路径或 api_route(methods=...) 使用动态变量/f-string 拼接或 **kwargs 展开时记为 Unanalyzed。 不判断路由所属 APIRouter 是否已实际挂载到主应用或存在网关重写规则。 需核对是否影响外部客户端、是否需要保留兼容别名路由或提供参数默认值。
+
+#### `api.fastapi_response_model_removed` — FastAPI 路由移除 response_model 出参裁剪
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 4 / — / —` · [完整设计卡片](catalog/backend_contract/api.fastapi_response_model_removed.md)
+- **适用范围**：FastAPI 路由装饰器中的 response_model 关键字参数
+- **触发条件**：既有路由将 response_model 显式改为 None，或移除有效 response_model（含泛型 Subscript）且端点函数未同步提供强类型返回模型注解时触发 Hit。
+- **复核建议**：保留显式 response_model（含泛型响应模型）或强类型出参模型注解，防止底层 ORM/内部敏感字段意外序列化暴露。
+- **边界与局限**：返回文件流（StreamingResponse / FileResponse）或 204 No Content 重构时故意移除 response_model 仍会提示复核。 若端点原本就未设置 response_model，仅修改内部返回 ORM 对象不会触发本规则。 路由装饰器通过 **kwargs 解包传参或 response_model 为动态函数调用返回值时记为 Unanalyzed。 不静态追踪端点返回值字典的实际键值是否含敏感数据。 需确认接口返回值是否经过手工白名单过滤，或确实改用了流式/空响应类型。
+
+#### `api.fastapi_router_or_middleware_removed` — FastAPI 路由挂载或中间件移除及前缀变更
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/api.fastapi_router_or_middleware_removed.md)
+- **适用范围**：include_router(...)、add_middleware(...) 调用与 @app.middleware(...) 装饰器
+- **触发条件**：base→head 差分中移除既有 include_router/add_middleware/@app.middleware 挂载，或变更既有 include_router 的 prefix 字面量时触发 Hit。
+- **复核建议**：复核被移除的 include_router / 中间件或变更后的 prefix 是否有意，确认不影响对外接口路径与全局安全/观测中间件。
+- **边界与局限**：将路由装配拆迁至子模块（本文件删除、另一文件新增）时在本文件会产生复核线索。 循环动态遍历列表批量 include_router 或运行期动态拼接 prefix 表达式不在静态精确比对范围内。 调用存在 *args/**kwargs 解包或 prefix 为非常量表达式时记为 Unanalyzed。 不跨文件求值整棵路由挂载树，也不判断被移除的中间件是否由外部反向代理替代。 需核对是否已迁移挂载位置、版本前缀变更是否有兼容重定向，以及中间件撤除是否有意。
+
+#### `api.pydantic_required_field_added` — Pydantic 模型新增必填字段或收紧为必填
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/api.pydantic_required_field_added.md)
+- **适用范围**：既有 Pydantic BaseModel 子类的注解字段与 Field(...) 默认值声明
+- **触发条件**：既有 BaseModel 新增无默认值/Field(...) 必填字段，或将原有可选字段改为必填时触发 Hit（自动排除 ClassVar、model_config 与下划线私有属性）。
+- **复核建议**：为新增请求模型字段提供向后兼容默认值或 default_factory，并在确需必填时同步通知调用方与 API 文档。
+- **边界与局限**：纯出参响应模型（如 *Response）新增必填字段通常对消费方兼容，但若同时用于反序列化仍值得人工复核。 通过 create_model(...) 动态生成的模型或仅在父类新增必填字段而子类未改动的文件不在本单类变更范围内。 变更类继承了无法静态追踪的第三方自定义基类时记为 Unanalyzed（missing_framework_context）；类切片截断时记 unsupported_structure_details。 不区分该 BaseModel 是对外请求体还是内部 DTO。 需确认该模型是否承载外部入参契约，若是则应补充向后兼容默认值或协调客户端升级。
+
+#### `api.pydantic_field_removed_or_type_changed` — Pydantic 模型删除字段或变更字段类型
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/api.pydantic_field_removed_or_type_changed.md)
+- **适用范围**：既有 Pydantic BaseModel 子类的字段名称与类型注解
+- **触发条件**：既有 BaseModel 删除字段，或修改既有字段类型注解（排除纯 T → Optional[T] / T | None 可空扩宽）时触发 Hit。
+- **复核建议**：复核该 BaseModel 是否作为外部请求/响应契约使用，确认删除字段或变更类型是否需要兼容过渡期。
+- **边界与局限**：类型别名重构（如 str → EmailStr 或 int → UserId 等价别名）在纯语法层会被视为类型注解文本变化。 通过 Field(alias=...) 变更外部 JSON 键名而未改 Python 字段名暂不在当前检测闭集内。 未解析第三方自定义基类记为 Unanalyzed（missing_framework_context）；截断类定义记 unsupported_structure_details。 不判断两类型间是否存在运行时隐式强转兼容（如 int 与 str 的宽松模式）。 需核对是否存在外部调用方依赖该字段及其类型，评估是否需要弃用过渡期或兼容别名。
+
+#### `api.pydantic_validator_removed_or_weakened` — Pydantic 校验器或 Field 约束移除/放宽
+
+- **属性**：生命周期 `implemented` · 严重度 `Medium` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `3 / — / — / —` · [完整设计卡片](catalog/backend_contract/api.pydantic_validator_removed_or_weakened.md)
+- **适用范围**：既有 Pydantic 模型的 validator 装饰方法与字段 Field(...) 约束参数
+- **触发条件**：移除 validator 方法/删减目标字段、移除 Field 边界/正则约束、下界（min_length/ge/gt/min_items）减小、上界（max_length/le/lt/max_items）增大，或 pattern 退化为通配（.* / .+）时触发 Hit。
+- **复核建议**：复核被移除的 validator 或放宽的 Field 边界约束是否有下游替代校验，防止非法/超长输入穿透业务层。
+- **边界与局限**：业务需求合理放宽输入上限（如简介长度从 200 增至 500）时仍会给出复核提示。 仅修改 validator 函数体内部逻辑使其变宽松（而方法与装饰器签名不变）或使用自定义 Annotated 类型（如 constr/PositiveInt）替换不会被本静态约束比对捕获。 Field 约束值为非常量变量/表达式或 @field_validator 使用 *args 解包时记为 Unanalyzed。 不判定放宽后的业务边界是否合理或数据库列宽是否足够。 需核对放宽后的上下界是否与数据库字段长度及下游处理能力匹配，以及被移除的 validator 是否已有替代校验。
+
 ### 认证与权限 (`auth`)
 
 #### `auth.django_csrf_exempt_added` — 新增的 Django CSRF 豁免
@@ -206,6 +266,31 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 - **触发条件**：满足以下任一条件时触发 Hit：① Meta.read_only_fields 删除字面量成员或从 '__all__' 放宽；② 已有显式字段由 read_only=True 改为 read_only=False 或移除 read_only=True；③ Meta.extra_kwargs 中已有字段撤销 read_only: True。
 - **复核建议**：复核被撤销只读保护的字段是否允许客户端通过 POST/PUT/PATCH 直接写入，防止对象属性级越权（BOPLA/Mass Assignment）。
 - **边界与局限**：业务迭代有意将某字段从只读改为允许用户编辑时会命中，需人工确认产品意图。 在 update()/create() 中手工赋值、或通过动态覆盖 get_fields() 改写 read_only 不会被捕获。 read_only_fields、extra_kwargs 或 read_only= 含动态变量或解包时记为 Unanalyzed。 不判断视图是否仅允许 GET 或在 validate()/perform_update() 中另做权限拦截。 需结合接口写入权限与业务模型确认开放该字段写入是否安全。
+
+#### `auth.fastapi_auth_dependency_removed` — FastAPI 路由鉴权依赖移除或降级
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · **Gatekeeper** · 预设权重 (`B / S / R / D`) `4 / 4 / 4 / —` · [完整设计卡片](catalog/backend_contract/auth.fastapi_auth_dependency_removed.md)
+- **适用范围**：FastAPI 路由函数（def / async def）的参数级与装饰器级 Depends / Security 鉴权依赖
+- **触发条件**：既有路由在 base→head 差分中减少必选鉴权依赖数量（含降级为 optional 命名依赖）且未以等价必选鉴权依赖替代时触发 Hit。
+- **Gatekeeper 抬升条件**：既有 FastAPI 路由端点（同步 def 或异步 async def）在 base→head 差分中移除鉴权/权限/CSRF 类 Depends(...) 或 Security(...) 依赖，或将其降级为 optional 鉴权依赖
+- **复核建议**：复核该 FastAPI 端点是否已迁至 APIRouter 级 dependencies 或全局鉴权中间件，确认移出或降级鉴权依赖是否有意。
+- **边界与局限**：将端点级鉴权重构上移至父级 APIRouter(dependencies=...) 或全局中间件，以及有意对外公开端点时会产生复核线索。 在函数体内部手动调用鉴权逻辑，或使用不带任何鉴权词元闭集的抽象依赖名（如 Depends(check_x)）不会被识别。 路由装饰器或 Depends/Security 使用 *args/**kwargs 动态解包时记为 Unanalyzed。 不跨文件追踪父级 APIRouter 或网关层的替代鉴权策略，不直接判定已构成越权漏洞。 需确认鉴权依赖是否已上移至路由组或中间件，或该接口是否确实应改为匿名/可选访问。
+
+#### `auth.fastapi_router_dependencies_weakened` — FastAPI 路由组依赖列表缩减或清空
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 4 / — / —` · [完整设计卡片](catalog/backend_contract/auth.fastapi_router_dependencies_weakened.md)
+- **适用范围**：APIRouter(...) 构造调用与 include_router(...) 挂载调用中的 dependencies=[...] 参数
+- **触发条件**：既有调用在 base→head 差分中移除 dependencies 参数、置空列表/元组，或删减原有 Depends/Security 项且未以新项替换时触发 Hit。
+- **复核建议**：复核 APIRouter / include_router 被移除的路由级依赖是否已下沉到各子端点或由网关/中间件兜底。
+- **边界与局限**：将非安全类路由级依赖（如统一日志或指标依赖）移除，或已将守卫下沉至每个子端点时仍会产出复核线索。 通过自定义工厂函数包装 APIRouter 或运行期动态修改 router.dependencies.clear() 不会被静态捕获。 dependencies 参数传入变量名、列表推导或 **kwargs 展开时记为 Unanalyzed。 不跨文件核对下挂每个子端点是否各自补齐了替代依赖。 需核对被移除的路由组依赖性质及下挂全部端点是否具备等效保护。
+
+#### `auth.pydantic_sensitive_field_exposed` — Pydantic 响应模型暴露敏感字段
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 4 / — / —` · [完整设计卡片](catalog/backend_contract/auth.pydantic_sensitive_field_exposed.md)
+- **适用范围**：响应语义 Pydantic BaseModel 子类中新增或取消排除的字段声明
+- **触发条件**：响应语义 BaseModel 新增位于敏感字段名闭集（password/hashed_password/secret/private_key/token/salt/ssn 等）的字段，且未声明 Field(..., exclude=True) 时触发 Hit。
+- **复核建议**：从响应模型中移除密码/密钥/Token 等敏感字段，或显式配置 Field(exclude=True) 防止序列化泄露。
+- **边界与局限**：专门的 OAuth 登录换票接口响应模型（如 TokenResponse 返回 access_token）属于预期行为，需人工确认接口用途。 跨文件被 response_model 引用但类名不含响应后缀的模型（如 UserSchema 在另一文件被挂载为 response_model）不会被本单文件规则识别。 未解析第三方自定义基类记为 Unanalyzed（missing_framework_context）；类切片截断记 unsupported_structure_details。 不判断该接口是否为合法的登录颁证端点。 需确认敏感字段是否应从响应模型删除或通过 Field(exclude=True) 屏蔽序列化。
 
 ### 数据与持久化 (`data`)
 
@@ -292,6 +377,22 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 - **Gatekeeper 抬升条件**：REST_FRAMEWORK 中 DEFAULT_PERMISSION_CLASSES 改为包含 AllowAny、空列表/空元组或从已有配置中被移除（证据 gatekeeper_eligible=true）
 - **复核建议**：复核 REST_FRAMEWORK 全局默认权限/认证/限流/分页及 CORS_ALLOW_ALL_ORIGINS 放宽是否仅限本地开发环境，避免影响生产全站接口。
 - **边界与局限**：仅用于本地开发或测试环境的独立 settings_dev.py 可能有意放宽配置。 通过环境变量拼装字典、REST_FRAMEWORK.update(...) 或跨文件动态合并不会命中。 字典含 **解包、动态键名或非字面量值时记为 Unanalyzed。 不判断当前配置文件是否作为生产 DJANGO_SETTINGS_MODULE 加载。 需确认配置所属部署环境，并核查权限/认证/限流/分页/CORS 放宽是否符合安全基线。
+
+#### `config.fastapi_cors_wildcard_credentials` — FastAPI CORS 通配符源与凭据同时开启
+
+- **属性**：生命周期 `implemented` · 严重度 `Critical` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `5 / 5 / 5 / —` · [完整设计卡片](catalog/backend_contract/config.fastapi_cors_wildcard_credentials.md)
+- **适用范围**：add_middleware(CORSMiddleware, ...) 与 CORSMiddleware(...) 调用的 allow_origins 与 allow_credentials 关键字参数
+- **触发条件**：新增或修改的 CORSMiddleware 配置同时满足 allow_origins 含字面量 '*' 且 allow_credentials 为字面量 True 时触发 Hit。
+- **复核建议**：将 CORSMiddleware 的 allow_origins 收紧为显式受信域名白名单，或在确需公开匿名访问时关闭 allow_credentials。
+- **边界与局限**：仅限本地开发启动脚本且不会部署到生产的 CORS 配置若未区分路径仍会触发复核线索。 通过 allow_origin_regex='.*' 搭配 allow_credentials=True 或通过环境变量在运行期注入 ['*'] 不会被静态字面量闭集命中。 allow_origins 或 allow_credentials 为外部变量/配置属性表达式时记为 Unanalyzed。 不判断网关/反向代理是否已覆盖响应头或该应用是否使用 Cookie/Bearer 认证。 需确认 allow_origins 是否应收紧为受控域名白名单，或在公开无鉴权接口中关闭 allow_credentials。
+
+#### `config.pydantic_settings_weakened` — Pydantic BaseSettings 安全配置默认值放宽
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 4 / 4 / —` · [完整设计卡片](catalog/backend_contract/config.pydantic_settings_weakened.md)
+- **适用范围**：Pydantic BaseSettings 子类中的安全敏感字段默认值
+- **触发条件**：BaseSettings 新增或变更安全敏感配置默认值为不安全态（debug/skip_auth=True、cookie_secure/verify_ssl=False、env 从生产态回退开发态、origins 含 '*'、secret_key 新增硬编码默认字符串）时触发 Hit。
+- **复核建议**：确保 BaseSettings 生产默认值为安全收紧态（关闭 debug、开启 cookie_secure、禁止硬编码默认密钥或通配跨域），仅在本地环境变量中覆盖开发配置。
+- **边界与局限**：专用于本地开发环境的 DevSettings 子类若未通过测试路径隔离仍会触发复核线索。 在 .env 部署文件、Docker Compose 或运行期覆盖环境变量导致的配置弱化不在 Python 源码 AST 范围内。 安全配置默认值使用动态函数调用或外部表达式无法静态求值时记为 Unanalyzed。 不读取生产部署环境的实际环境变量覆盖情况。 需确认生产部署是否强制注入安全环境变量，以及默认值是否应保持 Fail-Closed（安全收紧或必填无默认）。
 
 ### 代码结构 (`code`)
 
@@ -392,6 +493,14 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 - **触发条件**：满足以下任一条件时触发 Hit：① subprocess.(run|Popen|call|check_call|check_output) 传 shell=True；② os.system / os.popen；③ pickle/cPickle/_pickle/marshal 的 load/loads 或 shelve.open；④ yaml.load/load_all 缺少 Loader 或使用非安全 Loader（不在 SafeLoader/CSafeLoader/BaseLoader/CBaseLoader 中）。
 - **复核建议**：避免 shell=True、os.system 与 pickle/不安全 yaml.load；改用参数列表 subprocess.run([...], shell=False) 及 JSON / yaml.safe_load。
 - **边界与局限**：运维脚本执行硬编码固定命令或反序列化完全受信内部缓存文件仍会命中，需人工复核输入边界。 通过 from os import system 裸名导入、自定义别名包装或第三方反序列化库（如 dill/cloudpickle）不在当前模块前缀闭集内。 subprocess 的 shell= 或 yaml.load 的 Loader= 传动态变量或 **kwargs 时记为 Unanalyzed。 不做跨函数污点分析，不判定输入是否来自不可信外部来源。 需核查参数来源是否受外部输入控制，并优先替换为参数列表 subprocess(..., shell=False) 与 JSON / yaml.safe_load。
+
+#### `code.fastapi_blocking_call_in_async_route` — FastAPI 异步路由内同步阻塞调用
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 通用代码异味 (`code_smell`) · 预设权重 (`B / S / R / D`) `4 / — / — / 4` · [完整设计卡片](catalog/code_smell/code.fastapi_blocking_call_in_async_route.md)
+- **适用范围**：FastAPI async def 路由端点直接函数体内的新增或变更调用节点
+- **触发条件**：带 FastAPI 路由装饰器的 async def 函数直接体内（enclosing_function_kind == 'async_function'）出现同步阻塞调用闭集且与变更行相交时触发 Hit。
+- **复核建议**：将 async def 路由内的同步阻塞 I/O 或 sleep 替换为异步客户端/asyncio.sleep，或改用同步 def 端点由线程池执行。
+- **边界与局限**：读取极小本地只读静态文件或经由 run_in_threadpool 间接包裹但字面展开的调用可能被标记为复核线索。 跨函数调用的同步阻塞辅助函数、同步数据库驱动调用（如未包装的同步 ORM 查询）不在本单文件直接调用闭集内。 通过别名重命名模块（如 import requests as r）或间接 getattr 调用不会命中当前闭集。 不评估单次阻塞 I/O 的实际耗时与线上并发 QPS。 需确认是否应改为异步客户端/asyncio.sleep/anyio.to_thread，或直接将路由改为同步 def。
 
 ### 过程协同 (`workflow`)
 

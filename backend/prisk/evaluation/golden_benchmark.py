@@ -41,7 +41,8 @@ RULE_FAMILY_BY_ID: dict[str, str] = {
     "code.http_request_without_timeout": "code_smell",
     "code.tls_verification_disabled": "code_smell",
     "code.unsafe_subprocess_or_deserialization": "code_smell",
-    # backend_contract (17)
+    "code.fastapi_blocking_call_in_async_route": "code_smell",
+    # backend_contract (24)
     "api.drf_public_parameter_added": "backend_contract",
     "api.drf_public_parameter_removed": "backend_contract",
     "api.django_url_pattern_changed": "backend_contract",
@@ -59,7 +60,14 @@ RULE_FAMILY_BY_ID: dict[str, str] = {
     "auth.django_csrf_exempt_added": "backend_contract",
     "auth.drf_queryset_scope_tighten_bypassed": "backend_contract",
     "data.django_signal_receiver_leak": "backend_contract",
-    # breaking_impact (7)
+    "auth.fastapi_auth_dependency_removed": "backend_contract",
+    "auth.fastapi_router_dependencies_weakened": "backend_contract",
+    "api.fastapi_response_model_removed": "backend_contract",
+    "config.fastapi_cors_wildcard_credentials": "backend_contract",
+    "auth.pydantic_sensitive_field_exposed": "backend_contract",
+    "api.pydantic_validator_removed_or_weakened": "backend_contract",
+    "config.pydantic_settings_weakened": "backend_contract",
+    # breaking_impact (11)
     "workflow.test_collaboration_gap": "breaking_impact",
     "data.django_destructive_migration": "breaking_impact",
     "data.django_non_null_constraint_tightened": "breaking_impact",
@@ -67,6 +75,10 @@ RULE_FAMILY_BY_ID: dict[str, str] = {
     "data.django_irreversible_migration": "breaking_impact",
     "data.django_unique_constraint_added": "breaking_impact",
     "data.django_cascade_delete_introduced": "breaking_impact",
+    "api.fastapi_route_contract_changed": "breaking_impact",
+    "api.fastapi_router_or_middleware_removed": "breaking_impact",
+    "api.pydantic_required_field_added": "breaking_impact",
+    "api.pydantic_field_removed_or_type_changed": "breaking_impact",
 }
 
 IMPLEMENTED_RESEARCH_RULE_IDS: tuple[str, ...] = tuple(RULE_FAMILY_BY_ID.keys())
@@ -2234,6 +2246,913 @@ def build_golden_cases() -> list[GoldenCase]:
             },
             expected_state="NotFound",
         ),
+        # ======================================================================
+        # F. FastAPI Rule Pack (7 rules x 3 + 1 Gatekeeper = 22 cases)
+        # ======================================================================
+        # 37. auth.fastapi_auth_dependency_removed
+        GoldenCase(
+            case_id="auth.fastapi_auth_dependency_removed.positive",
+            rule_id="auth.fastapi_auth_dependency_removed",
+            kind="positive",
+            description="移除 FastAPI 路由的 Depends(get_current_user) 鉴权依赖应命中 Hit",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter, Depends\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.delete('/items/{item_id}')\n"
+                    "def delete_item(item_id: int, user=Depends(get_current_user)):\n"
+                    "    return {'deleted': item_id}\n"
+                )
+            },
+            head_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter, Depends\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.delete('/items/{item_id}')\n"
+                    "def delete_item(item_id: int):\n"
+                    "    return {'deleted': item_id}\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="auth.fastapi_auth_dependency_removed.negative",
+            rule_id="auth.fastapi_auth_dependency_removed",
+            kind="negative",
+            description="保留鉴权依赖并仅移除数据库连接 Depends(get_db) 应为 NotFound",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter, Depends\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/items')\n"
+                    "def list_items(user=Depends(get_current_user), db=Depends(get_db)):\n"
+                    "    return [user]\n"
+                )
+            },
+            head_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter, Depends\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/items')\n"
+                    "def list_items(user=Depends(get_current_user)):\n"
+                    "    return [user]\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="auth.fastapi_auth_dependency_removed.unanalyzed",
+            rule_id="auth.fastapi_auth_dependency_removed",
+            kind="unanalyzed",
+            description="路由装饰器使用 **kwargs 动态解包时应退避为 Unanalyzed",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/items', **ROUTE_OPTS)\n"
+                    "def list_items():\n"
+                    "    return []\n"
+                )
+            },
+            head_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/items', **ROUTE_OPTS)\n"
+                    "def list_items():\n"
+                    "    return [1]\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        GoldenCase(
+            case_id="gatekeeper.fastapi_auth_dependency_removed",
+            rule_id="auth.fastapi_auth_dependency_removed",
+            kind="gatekeeper",
+            description="低分配置下移除 FastAPI 鉴权依赖应触发 Gatekeeper 一票抬升至 high",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter, Depends\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.post('/admin/reset')\n"
+                    "async def reset_system(admin=Depends(require_admin)):\n"
+                    "    return {'ok': True}\n"
+                )
+            },
+            head_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter, Depends\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.post('/admin/reset')\n"
+                    "async def reset_system():\n"
+                    "    return {'ok': True}\n"
+                )
+            },
+            expected_state="Hit",
+            config_override=_low_score_config_for("auth.fastapi_auth_dependency_removed"),
+            expected_gatekeeper_lift=True,
+            expected_risk_level="high",
+        ),
+        # 38. auth.fastapi_router_dependencies_weakened
+        GoldenCase(
+            case_id="auth.fastapi_router_dependencies_weakened.positive",
+            rule_id="auth.fastapi_router_dependencies_weakened",
+            kind="positive",
+            description="APIRouter(dependencies=[Depends(require_auth)]) 被清空应命中 Hit",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter, Depends\n\n"
+                    "router = APIRouter(prefix='/admin', dependencies=[Depends(require_auth)])\n"
+                )
+            },
+            head_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter, Depends\n\n"
+                    "router = APIRouter(prefix='/admin', dependencies=[])\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="auth.fastapi_router_dependencies_weakened.negative",
+            rule_id="auth.fastapi_router_dependencies_weakened",
+            kind="negative",
+            description="APIRouter 新增依赖项应为 NotFound",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter, Depends\n\n"
+                    "router = APIRouter(prefix='/admin', dependencies=[Depends(require_auth)])\n"
+                )
+            },
+            head_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter, Depends\n\n"
+                    "router = APIRouter(prefix='/admin', dependencies=[Depends(require_auth), Depends(validate_csrf)])\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="auth.fastapi_router_dependencies_weakened.unanalyzed",
+            rule_id="auth.fastapi_router_dependencies_weakened",
+            kind="unanalyzed",
+            description="APIRouter dependencies 传入动态变量时应退避为 Unanalyzed",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter(prefix='/admin', dependencies=BASE_DEPS)\n"
+                )
+            },
+            head_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter(prefix='/admin', dependencies=NEW_DEPS)\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 39. api.fastapi_route_contract_changed
+        GoldenCase(
+            case_id="api.fastapi_route_contract_changed.positive",
+            rule_id="api.fastapi_route_contract_changed",
+            kind="positive",
+            description="既有路由修改路径且新增无默认值必填参数应命中 Hit",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/posts')\n"
+                    "def list_posts(limit: int = 20):\n"
+                    "    return []\n"
+                )
+            },
+            head_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/v2/posts')\n"
+                    "def list_posts(tenant_id: str, limit: int = 20):\n"
+                    "    return []\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="api.fastapi_route_contract_changed.negative",
+            rule_id="api.fastapi_route_contract_changed",
+            kind="negative",
+            description="既有路由仅新增带默认值可选查询参数应为 NotFound",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/posts')\n"
+                    "def list_posts(limit: int = 20):\n"
+                    "    return []\n"
+                )
+            },
+            head_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/posts')\n"
+                    "def list_posts(limit: int = 20, offset: int = 0):\n"
+                    "    return []\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="api.fastapi_route_contract_changed.unanalyzed",
+            rule_id="api.fastapi_route_contract_changed",
+            kind="unanalyzed",
+            description="路由路径使用动态 f-string 表达式时应退避为 Unanalyzed",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get(f'{PREFIX}/posts')\n"
+                    "def list_posts():\n"
+                    "    return []\n"
+                )
+            },
+            head_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get(f'{NEW_PREFIX}/posts')\n"
+                    "def list_posts():\n"
+                    "    return []\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 40. api.fastapi_response_model_removed
+        GoldenCase(
+            case_id="api.fastapi_response_model_removed.positive",
+            rule_id="api.fastapi_response_model_removed",
+            kind="positive",
+            description="既有路由移除泛型 response_model=Page[PostResponse] 应命中 Hit",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/posts', response_model=Page[PostResponse])\n"
+                    "def list_posts():\n"
+                    "    return []\n"
+                )
+            },
+            head_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/posts')\n"
+                    "def list_posts():\n"
+                    "    return []\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="api.fastapi_response_model_removed.negative",
+            rule_id="api.fastapi_response_model_removed",
+            kind="negative",
+            description="保留泛型 response_model=Page[PostResponse] 仅修改函数体应为 NotFound",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/posts', response_model=Page[PostResponse])\n"
+                    "def list_posts():\n"
+                    "    return []\n"
+                )
+            },
+            head_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/posts', response_model=Page[PostResponse])\n"
+                    "def list_posts():\n"
+                    "    return fetch_posts()\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="api.fastapi_response_model_removed.unanalyzed",
+            rule_id="api.fastapi_response_model_removed",
+            kind="unanalyzed",
+            description="装饰器通过 **kwargs 透传配置时应退避为 Unanalyzed",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/posts', **DECORATOR_KWARGS)\n"
+                    "def list_posts():\n"
+                    "    return []\n"
+                )
+            },
+            head_files={
+                "app/routes.py": (
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/posts', **DECORATOR_KWARGS)\n"
+                    "def list_posts():\n"
+                    "    return [1]\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 41. code.fastapi_blocking_call_in_async_route
+        GoldenCase(
+            case_id="code.fastapi_blocking_call_in_async_route.positive",
+            rule_id="code.fastapi_blocking_call_in_async_route",
+            kind="positive",
+            description="async def 路由内直接调用 requests.get 应命中 Hit",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/routes.py": (
+                    "import requests\n"
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/proxy')\n"
+                    "async def proxy():\n"
+                    "    return {'ok': True}\n"
+                )
+            },
+            head_files={
+                "app/routes.py": (
+                    "import requests\n"
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/proxy')\n"
+                    "async def proxy():\n"
+                    "    resp = requests.get('https://example.com', timeout=5)\n"
+                    "    return {'status': resp.status_code}\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="code.fastapi_blocking_call_in_async_route.negative",
+            rule_id="code.fastapi_blocking_call_in_async_route",
+            kind="negative",
+            description="同步 def 路由调用 requests.get（由线程池执行）应为 NotFound",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/routes.py": (
+                    "import requests\n"
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/proxy')\n"
+                    "def proxy():\n"
+                    "    return {'ok': True}\n"
+                )
+            },
+            head_files={
+                "app/routes.py": (
+                    "import requests\n"
+                    "from fastapi import APIRouter\n\n"
+                    "router = APIRouter()\n\n"
+                    "@router.get('/proxy')\n"
+                    "def proxy():\n"
+                    "    resp = requests.get('https://example.com', timeout=5)\n"
+                    "    return {'status': resp.status_code}\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="code.fastapi_blocking_call_in_async_route.unanalyzed",
+            rule_id="code.fastapi_blocking_call_in_async_route",
+            kind="unanalyzed",
+            description="仅修改非路由普通函数时应退避为 Unanalyzed (context_not_established)",
+            packs=("python", "workflow", "fastapi"),
+            base_files={"app/utils.py": "def helper():\n    return 1\n"},
+            head_files={"app/utils.py": "def helper():\n    return 2\n"},
+            expected_state="Unanalyzed",
+            expected_reasons=("context_not_established",),
+        ),
+        # 42. config.fastapi_cors_wildcard_credentials
+        GoldenCase(
+            case_id="config.fastapi_cors_wildcard_credentials.positive",
+            rule_id="config.fastapi_cors_wildcard_credentials",
+            kind="positive",
+            description="CORSMiddleware 同时配置 allow_origins=['*'] 与 allow_credentials=True 应命中 Hit",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/main.py": (
+                    "from fastapi import FastAPI\n"
+                    "from fastapi.middleware.cors import CORSMiddleware\n\n"
+                    "app = FastAPI()\n"
+                )
+            },
+            head_files={
+                "app/main.py": (
+                    "from fastapi import FastAPI\n"
+                    "from fastapi.middleware.cors import CORSMiddleware\n\n"
+                    "app = FastAPI()\n"
+                    "app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_credentials=True)\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="config.fastapi_cors_wildcard_credentials.negative",
+            rule_id="config.fastapi_cors_wildcard_credentials",
+            kind="negative",
+            description="CORSMiddleware 配置显式域名白名单与 allow_credentials=True 应为 NotFound",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/main.py": (
+                    "from fastapi import FastAPI\n"
+                    "from fastapi.middleware.cors import CORSMiddleware\n\n"
+                    "app = FastAPI()\n"
+                )
+            },
+            head_files={
+                "app/main.py": (
+                    "from fastapi import FastAPI\n"
+                    "from fastapi.middleware.cors import CORSMiddleware\n\n"
+                    "app = FastAPI()\n"
+                    "app.add_middleware(CORSMiddleware, allow_origins=['https://app.example.com'], allow_credentials=True)\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="config.fastapi_cors_wildcard_credentials.unanalyzed",
+            rule_id="config.fastapi_cors_wildcard_credentials",
+            kind="unanalyzed",
+            description="CORSMiddleware allow_origins 来自外部动态配置变量时应退避为 Unanalyzed",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/main.py": (
+                    "from fastapi import FastAPI\n"
+                    "from fastapi.middleware.cors import CORSMiddleware\n\n"
+                    "app = FastAPI()\n"
+                )
+            },
+            head_files={
+                "app/main.py": (
+                    "from fastapi import FastAPI\n"
+                    "from fastapi.middleware.cors import CORSMiddleware\n\n"
+                    "app = FastAPI()\n"
+                    "app.add_middleware(CORSMiddleware, allow_origins=settings.CORS_ORIGINS, allow_credentials=True)\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 43. api.fastapi_router_or_middleware_removed
+        GoldenCase(
+            case_id="api.fastapi_router_or_middleware_removed.positive",
+            rule_id="api.fastapi_router_or_middleware_removed",
+            kind="positive",
+            description="移除 include_router 挂载应命中 Hit",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/main.py": (
+                    "from fastapi import FastAPI\n\n"
+                    "app = FastAPI()\n"
+                    "app.include_router(users_router, prefix='/api/v1')\n"
+                    "app.include_router(billing_router, prefix='/api/v1')\n"
+                )
+            },
+            head_files={
+                "app/main.py": (
+                    "from fastapi import FastAPI\n\n"
+                    "app = FastAPI()\n"
+                    "app.include_router(users_router, prefix='/api/v1')\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="api.fastapi_router_or_middleware_removed.negative",
+            rule_id="api.fastapi_router_or_middleware_removed",
+            kind="negative",
+            description="纯新增 include_router 挂载应为 NotFound",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/main.py": (
+                    "from fastapi import FastAPI\n\n"
+                    "app = FastAPI()\n"
+                    "app.include_router(users_router, prefix='/api/v1')\n"
+                )
+            },
+            head_files={
+                "app/main.py": (
+                    "from fastapi import FastAPI\n\n"
+                    "app = FastAPI()\n"
+                    "app.include_router(users_router, prefix='/api/v1')\n"
+                    "app.include_router(billing_router, prefix='/api/v1')\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="api.fastapi_router_or_middleware_removed.unanalyzed",
+            rule_id="api.fastapi_router_or_middleware_removed",
+            kind="unanalyzed",
+            description="include_router 使用 **kwargs 解包传参时应退避为 Unanalyzed",
+            packs=("python", "workflow", "fastapi"),
+            base_files={
+                "app/main.py": (
+                    "from fastapi import FastAPI\n\n"
+                    "app = FastAPI()\n"
+                    "app.include_router(users_router, **ROUTER_KWARGS)\n"
+                )
+            },
+            head_files={
+                "app/main.py": (
+                    "from fastapi import FastAPI\n\n"
+                    "app = FastAPI()\n"
+                    "app.include_router(users_router, **NEW_ROUTER_KWARGS)\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # ======================================================================
+        # G. Pydantic Rule Pack (5 rules x 3 = 15 cases)
+        # ======================================================================
+        # 44. api.pydantic_required_field_added
+        GoldenCase(
+            case_id="api.pydantic_required_field_added.positive",
+            rule_id="api.pydantic_required_field_added",
+            kind="positive",
+            description="既有 BaseModel 新增无默认值必填字段应命中 Hit",
+            packs=("python", "workflow", "pydantic"),
+            base_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel\n\n"
+                    "class OrderCreate(BaseModel):\n"
+                    "    item_id: int\n"
+                )
+            },
+            head_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel\n\n"
+                    "class OrderCreate(BaseModel):\n"
+                    "    item_id: int\n"
+                    "    currency: str\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="api.pydantic_required_field_added.negative",
+            rule_id="api.pydantic_required_field_added",
+            kind="negative",
+            description="既有 BaseModel 仅新增带默认值的可选字段应为 NotFound",
+            packs=("python", "workflow", "pydantic"),
+            base_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel\n\n"
+                    "class OrderCreate(BaseModel):\n"
+                    "    item_id: int\n"
+                )
+            },
+            head_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel\n\n"
+                    "class OrderCreate(BaseModel):\n"
+                    "    item_id: int\n"
+                    "    currency: str = 'USD'\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="api.pydantic_required_field_added.unanalyzed",
+            rule_id="api.pydantic_required_field_added",
+            kind="unanalyzed",
+            description="未知第三方自定义基类无法解析到 BaseModel 时应退避为 Unanalyzed",
+            packs=("python", "workflow", "pydantic"),
+            base_files={
+                "app/schemas.py": (
+                    "from third_party_sdk import ExternalSchema\n\n"
+                    "class OrderCreate(ExternalSchema):\n"
+                    "    item_id: int\n"
+                )
+            },
+            head_files={
+                "app/schemas.py": (
+                    "from third_party_sdk import ExternalSchema\n\n"
+                    "class OrderCreate(ExternalSchema):\n"
+                    "    item_id: int\n"
+                    "    currency: str\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("missing_framework_context",),
+        ),
+        # 45. api.pydantic_field_removed_or_type_changed
+        GoldenCase(
+            case_id="api.pydantic_field_removed_or_type_changed.positive",
+            rule_id="api.pydantic_field_removed_or_type_changed",
+            kind="positive",
+            description="既有 BaseModel 删除字段或变更类型注解应命中 Hit",
+            packs=("python", "workflow", "pydantic"),
+            base_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel\n\n"
+                    "class UserOut(BaseModel):\n"
+                    "    id: int\n"
+                    "    username: str\n"
+                )
+            },
+            head_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel\n\n"
+                    "class UserOut(BaseModel):\n"
+                    "    id: str\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="api.pydantic_field_removed_or_type_changed.negative",
+            rule_id="api.pydantic_field_removed_or_type_changed",
+            kind="negative",
+            description="既有 BaseModel 仅将字段类型向后兼容扩宽为 str | None 应为 NotFound",
+            packs=("python", "workflow", "pydantic"),
+            base_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel\n\n"
+                    "class UserOut(BaseModel):\n"
+                    "    id: int\n"
+                    "    nickname: str\n"
+                )
+            },
+            head_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel\n\n"
+                    "class UserOut(BaseModel):\n"
+                    "    id: int\n"
+                    "    nickname: str | None = None\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="api.pydantic_field_removed_or_type_changed.unanalyzed",
+            rule_id="api.pydantic_field_removed_or_type_changed",
+            kind="unanalyzed",
+            description="未解析第三方基类时应退避为 Unanalyzed",
+            packs=("python", "workflow", "pydantic"),
+            base_files={
+                "app/schemas.py": (
+                    "from ext_lib import CustomModel\n\n"
+                    "class UserOut(CustomModel):\n"
+                    "    id: int\n"
+                )
+            },
+            head_files={
+                "app/schemas.py": (
+                    "from ext_lib import CustomModel\n\n"
+                    "class UserOut(CustomModel):\n"
+                    "    id: str\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("missing_framework_context",),
+        ),
+        # 46. auth.pydantic_sensitive_field_exposed
+        GoldenCase(
+            case_id="auth.pydantic_sensitive_field_exposed.positive",
+            rule_id="auth.pydantic_sensitive_field_exposed",
+            kind="positive",
+            description="响应模型 UserResponse 新增 hashed_password 字段应命中 Hit",
+            packs=("python", "workflow", "pydantic"),
+            base_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel\n\n"
+                    "class UserResponse(BaseModel):\n"
+                    "    id: int\n"
+                    "    email: str\n"
+                )
+            },
+            head_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel\n\n"
+                    "class UserResponse(BaseModel):\n"
+                    "    id: int\n"
+                    "    email: str\n"
+                    "    hashed_password: str\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="auth.pydantic_sensitive_field_exposed.negative",
+            rule_id="auth.pydantic_sensitive_field_exposed",
+            kind="negative",
+            description="响应模型使用 Field(exclude=True) 屏蔽敏感字段应为 NotFound",
+            packs=("python", "workflow", "pydantic"),
+            base_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel, Field\n\n"
+                    "class UserResponse(BaseModel):\n"
+                    "    id: int\n"
+                )
+            },
+            head_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel, Field\n\n"
+                    "class UserResponse(BaseModel):\n"
+                    "    id: int\n"
+                    "    hashed_password: str = Field(exclude=True)\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="auth.pydantic_sensitive_field_exposed.unanalyzed",
+            rule_id="auth.pydantic_sensitive_field_exposed",
+            kind="unanalyzed",
+            description="未解析自定义基类的响应类应退避为 Unanalyzed",
+            packs=("python", "workflow", "pydantic"),
+            base_files={
+                "app/schemas.py": (
+                    "from ext_lib import ExternalResponse\n\n"
+                    "class UserResponse(ExternalResponse):\n"
+                    "    id: int\n"
+                )
+            },
+            head_files={
+                "app/schemas.py": (
+                    "from ext_lib import ExternalResponse\n\n"
+                    "class UserResponse(ExternalResponse):\n"
+                    "    id: int\n"
+                    "    password: str\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("missing_framework_context",),
+        ),
+        # 47. api.pydantic_validator_removed_or_weakened
+        GoldenCase(
+            case_id="api.pydantic_validator_removed_or_weakened.positive",
+            rule_id="api.pydantic_validator_removed_or_weakened",
+            kind="positive",
+            description="移除 @field_validator 或放宽 Field(max_length) 应命中 Hit",
+            packs=("python", "workflow", "pydantic"),
+            base_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel, Field, field_validator\n\n"
+                    "class PostCreate(BaseModel):\n"
+                    "    title: str = Field(min_length=3, max_length=100)\n\n"
+                    "    @field_validator('title')\n"
+                    "    @classmethod\n"
+                    "    def clean_title(cls, v: str) -> str:\n"
+                    "        return v.strip()\n"
+                )
+            },
+            head_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel, Field\n\n"
+                    "class PostCreate(BaseModel):\n"
+                    "    title: str = Field(min_length=1, max_length=500)\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="api.pydantic_validator_removed_or_weakened.negative",
+            rule_id="api.pydantic_validator_removed_or_weakened",
+            kind="negative",
+            description="收紧 Field(min_length/max_length) 边界应为 NotFound",
+            packs=("python", "workflow", "pydantic"),
+            base_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel, Field\n\n"
+                    "class PostCreate(BaseModel):\n"
+                    "    title: str = Field(min_length=1, max_length=500)\n"
+                )
+            },
+            head_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel, Field\n\n"
+                    "class PostCreate(BaseModel):\n"
+                    "    title: str = Field(min_length=3, max_length=120)\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="api.pydantic_validator_removed_or_weakened.unanalyzed",
+            rule_id="api.pydantic_validator_removed_or_weakened",
+            kind="unanalyzed",
+            description="Field 约束传入外部动态变量时应退避为 Unanalyzed",
+            packs=("python", "workflow", "pydantic"),
+            base_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel, Field\n\n"
+                    "class PostCreate(BaseModel):\n"
+                    "    title: str = Field(max_length=OLD_MAX)\n"
+                )
+            },
+            head_files={
+                "app/schemas.py": (
+                    "from pydantic import BaseModel, Field\n\n"
+                    "class PostCreate(BaseModel):\n"
+                    "    title: str = Field(max_length=NEW_MAX)\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 48. config.pydantic_settings_weakened
+        GoldenCase(
+            case_id="config.pydantic_settings_weakened.positive",
+            rule_id="config.pydantic_settings_weakened",
+            kind="positive",
+            description="BaseSettings 将 cookie_secure 改为 False 且开启 debug=True 应命中 Hit",
+            packs=("python", "workflow", "pydantic"),
+            base_files={
+                "app/config.py": (
+                    "from pydantic_settings import BaseSettings\n\n"
+                    "class Settings(BaseSettings):\n"
+                    "    debug: bool = False\n"
+                    "    cookie_secure: bool = True\n"
+                )
+            },
+            head_files={
+                "app/config.py": (
+                    "from pydantic_settings import BaseSettings\n\n"
+                    "class Settings(BaseSettings):\n"
+                    "    debug: bool = True\n"
+                    "    cookie_secure: bool = False\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="config.pydantic_settings_weakened.negative",
+            rule_id="config.pydantic_settings_weakened",
+            kind="negative",
+            description="BaseSettings 收紧配置（debug: True→False, cookie_secure: False→True）应为 NotFound",
+            packs=("python", "workflow", "pydantic"),
+            base_files={
+                "app/config.py": (
+                    "from pydantic_settings import BaseSettings\n\n"
+                    "class Settings(BaseSettings):\n"
+                    "    debug: bool = True\n"
+                    "    cookie_secure: bool = False\n"
+                )
+            },
+            head_files={
+                "app/config.py": (
+                    "from pydantic_settings import BaseSettings\n\n"
+                    "class Settings(BaseSettings):\n"
+                    "    debug: bool = False\n"
+                    "    cookie_secure: bool = True\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="config.pydantic_settings_weakened.unanalyzed",
+            rule_id="config.pydantic_settings_weakened",
+            kind="unanalyzed",
+            description="BaseSettings 安全字段使用动态表达式无法静态求值时应退避为 Unanalyzed",
+            packs=("python", "workflow", "pydantic"),
+            base_files={
+                "app/config.py": (
+                    "from pydantic_settings import BaseSettings\n\n"
+                    "class Settings(BaseSettings):\n"
+                    "    debug: bool = False\n"
+                )
+            },
+            head_files={
+                "app/config.py": (
+                    "from pydantic_settings import BaseSettings\n\n"
+                    "class Settings(BaseSettings):\n"
+                    "    debug: bool = compute_debug_flag()\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
     ]
     return cases
 
@@ -2318,10 +3237,7 @@ def _bulk_import_commit_pairs(repo: Path, cases: list[GoldenCase]) -> list[tuple
 
 
 def _evaluate_prepared_case(repo: Path, case: GoldenCase, base_sha: str, head_sha: str) -> dict[str, Any]:
-    config = case.config_override or {
-        "preset": PRESET_BALANCED,
-        "enabled_rules": list(IMPLEMENTED_RESEARCH_RULE_IDS),
-    }
+    config = case.config_override or {"preset": PRESET_BALANCED}
     report = analyze_branches(
         repo,
         base_sha,

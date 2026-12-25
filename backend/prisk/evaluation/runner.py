@@ -1352,10 +1352,7 @@ def build_sample_bundle(
             if isinstance(pr_num, int) and row.get("status") == "ok":
                 existing_ok[(repo_name, pr_num)] = row
 
-    all_active_config = {
-        "preset": PRESET_BALANCED,
-        "enabled_rules": [item["rule_id"] for item in RULE_CATALOG],
-    }
+    all_active_config = {"preset": PRESET_BALANCED}
     needs_remote = any(
         str(row.get("repo") or default_repo).strip().lower() not in local_repo_map
         for row in all_rows
