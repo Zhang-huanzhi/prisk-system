@@ -20,37 +20,46 @@ class RuleRegistryTests(unittest.TestCase):
     def test_registry_has_expected_families(self) -> None:
         self.assertEqual(self.registry["schema_version"], "rule-registry.v2")
         rules = self.registry["rules"]
-        self.assertEqual(len(rules), 53)
+        self.assertEqual(len(rules), 62)
         self.assertEqual(
             {rule["rule_family"] for rule in rules},
             {"code_smell", "backend_contract", "breaking_impact"},
         )
         self.assertEqual(sum(rule["rule_family"] == "code_smell" for rule in rules), 14)
-        self.assertEqual(sum(rule["rule_family"] == "backend_contract" for rule in rules), 26)
-        self.assertEqual(sum(rule["rule_family"] == "breaking_impact" for rule in rules), 13)
+        self.assertEqual(sum(rule["rule_family"] == "backend_contract" for rule in rules), 27)
+        self.assertEqual(sum(rule["rule_family"] == "breaking_impact" for rule in rules), 21)
 
         active = [rule for rule in rules if rule["lifecycle"] in {"implemented", "validated"}]
-        self.assertEqual(len(active), 48)
+        self.assertEqual(len(active), 57)
         self.assertEqual(
             {
                 p: sum(r["classification"]["pack"] == p for r in active)
-                for p in ("python", "workflow", "django", "drf", "fastapi", "pydantic")
+                for p in ("python", "workflow", "django", "drf", "fastapi", "pydantic", "sqlalchemy", "alembic")
             },
-            {"python": 12, "workflow": 1, "django": 12, "drf": 11, "fastapi": 7, "pydantic": 5},
+            {
+                "python": 12,
+                "workflow": 1,
+                "django": 12,
+                "drf": 11,
+                "fastapi": 7,
+                "pydantic": 5,
+                "sqlalchemy": 5,
+                "alembic": 4,
+            },
         )
         self.assertEqual(
             {
                 q: sum(r["classification"]["quality_attr"] == q for r in active)
                 for q in ("security", "reliability", "compatibility", "maintainability", "process")
             },
-            {"security": 22, "reliability": 13, "compatibility": 11, "maintainability": 1, "process": 1},
+            {"security": 23, "reliability": 17, "compatibility": 15, "maintainability": 1, "process": 1},
         )
         self.assertEqual(
             {
                 b: sum(r["classification"]["breaking_impact"] == b for r in active)
                 for b in ("breaking", "contract_change", "none")
             },
-            {"breaking": 15, "contract_change": 1, "none": 32},
+            {"breaking": 23, "contract_change": 1, "none": 33},
         )
 
     def test_every_rule_contains_paper_ready_sections(self) -> None:
@@ -123,6 +132,15 @@ class RuleRegistryTests(unittest.TestCase):
                 "auth.pydantic_sensitive_field_exposed",
                 "api.pydantic_validator_removed_or_weakened",
                 "config.pydantic_settings_weakened",
+                "data.sqlalchemy_raw_sql_execution",
+                "data.sqlalchemy_non_null_tightened",
+                "data.sqlalchemy_cascade_delete_introduced",
+                "data.sqlalchemy_unique_constraint_added",
+                "data.sqlalchemy_column_removed_or_renamed",
+                "data.alembic_destructive_migration",
+                "data.alembic_irreversible_migration",
+                "data.alembic_non_null_constraint_tightened",
+                "data.alembic_raw_sql_or_unique_lock",
             ],
         )
         self.assertEqual(
@@ -263,9 +281,9 @@ class LifecycleFieldConsistencyTests(unittest.TestCase):
         self.assertIsNone(rule["classification"]["gatekeeper_condition"])
         self.assertEqual(rule["definition"]["impact_type"], "pr_intrinsic_risk")
         lifecycles = [item["lifecycle"] for item in self.registry["rules"]]
-        # 34 validated + 14 implemented (2 rare Task 044 rules + 12 Task 060 FastAPI/Pydantic rules) + 5 drafts.
+        # 34 validated + 23 implemented (2 rare Task 044 + 12 Task 060 + 9 Task 061) + 5 drafts.
         self.assertEqual(lifecycles.count("draft"), 5)
-        self.assertEqual(lifecycles.count("implemented"), 14)
+        self.assertEqual(lifecycles.count("implemented"), 23)
         self.assertEqual(lifecycles.count("registered"), 0)
         self.assertEqual(lifecycles.count("validated"), 34)
         self.assertEqual(lifecycles.count("deprecated"), 0)
@@ -555,7 +573,7 @@ class RuleContractAlignmentTests(unittest.TestCase):
         catalog_by_id = {item["rule_id"]: item for item in RULE_CATALOG}
         runtime_research_ids = set(catalog_by_id)
         registry_active_ids = {rule["rule_id"] for rule in self.active_research}
-        self.assertEqual(len(registry_active_ids), 48)
+        self.assertEqual(len(registry_active_ids), 57)
         self.assertEqual(runtime_research_ids, registry_active_ids)
 
         runtime_gk = set(gatekeeper_rules())

@@ -256,7 +256,7 @@ class PriskCheckCliTests(unittest.TestCase):
         self.assertEqual(code_ok, check_cli.EXIT_OK, msg=err_ok)
         safe_report = json.loads(out_ok)
         self.assertEqual(safe_report["config_snapshot"]["active_packs"], ["python", "workflow"])
-        self.assertEqual(safe_report["config_snapshot"]["excluded_by_stack_count"], 35)
+        self.assertEqual(safe_report["config_snapshot"]["excluded_by_stack_count"], 44)
         self.assertEqual(len(safe_report["rule_outcomes"]), 13)
 
         # Force-enabling a drf rule without --pack drf exits 2 with guidance.

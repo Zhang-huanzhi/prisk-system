@@ -47,12 +47,19 @@ class ScoringConfigAndSnapshotTests(unittest.TestCase):
         self.assertEqual(drf_snap["thresholds"], {"medium": 30, "high": 65})
 
         full_snap = build_config_snapshot(None)
-        self.assertEqual(full_snap["enabled_rule_count"], 48)
+        self.assertEqual(full_snap["enabled_rule_count"], 57)
         self.assertEqual(full_snap["disabled_rule_count"], 0)
 
         fa_snap = build_config_snapshot(None, active_packs=("python", "workflow", "fastapi", "pydantic"))
         self.assertEqual(fa_snap["enabled_rule_count"], 25)
-        self.assertEqual(fa_snap["excluded_by_stack_count"], 23)
+        self.assertEqual(fa_snap["excluded_by_stack_count"], 32)
+
+        full_fa_snap = build_config_snapshot(
+            None,
+            active_packs=("python", "workflow", "fastapi", "pydantic", "sqlalchemy", "alembic"),
+        )
+        self.assertEqual(full_fa_snap["enabled_rule_count"], 34)
+        self.assertEqual(full_fa_snap["excluded_by_stack_count"], 23)
 
     def test_all_four_presets_have_distinct_rule_subsets_and_digests(self) -> None:
         expected_counts = {
@@ -95,7 +102,7 @@ class ScoringConfigAndSnapshotTests(unittest.TestCase):
 
         full_items = list_presets()
         for item in full_items:
-            self.assertEqual(len(item["rule_weights"]), 48)
+            self.assertEqual(len(item["rule_weights"]), 57)
 
     def test_validation_rejects_invalid_preset_weight_threshold_and_rule_params(self) -> None:
         with self.assertRaises(ValueError):

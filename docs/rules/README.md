@@ -4,9 +4,9 @@
 
 本手册由运行时唯一数据源 `RuleRegistry`（`RuleSpec`）与 `PRESETS` 自动生成，与代码检测器、`/api/v1/rules/catalog` 和 `backend/data/rules/rule-registry.json` 保持 1:1 严格同步。
 
-- **活跃规则规模**：**48 条**（`34 validated` / `14 implemented`，覆盖 `api` / `auth` / `data` / `config` / `code` / `workflow` 六大关注域）。
+- **活跃规则规模**：**57 条**（`34 validated` / `23 implemented`，覆盖 `api` / `auth` / `data` / `config` / `code` / `workflow` 六大关注域）。
 - **三态终态契约**：每次分析为全部已启用规则显式记录 `Hit`（产出可定位证据）、`NotFound`（上下文成立且完整扫描未发现问题）或 `Unanalyzed`（上下文缺失或静态不可判定，不计分也不代表安全通过）。
-- **Gatekeeper 一票抬升**：`data.django_destructive_migration`、`config.drf_global_settings_weakened`、`auth.drf_permission_policy_downgrade`、`auth.fastapi_auth_dependency_removed` 共 4 条规则启用 Gatekeeper 门控；当对应规则已启用且满足抬升条件时，强制将复核等级抬升至 `high`。
+- **Gatekeeper 一票抬升**：`data.alembic_destructive_migration`、`data.django_destructive_migration`、`config.drf_global_settings_weakened`、`auth.drf_permission_policy_downgrade`、`auth.fastapi_auth_dependency_removed` 共 5 条规则启用 Gatekeeper 门控；当对应规则已启用且满足抬升条件时，强制将复核等级抬升至 `high`。
 - **相关规范**：[规则索引与卡片框架](index.md) · [Django / DRF 基类零配置解析规范](known-framework-bases.md) · [规则卡片模板](rule-card-template.md) · [元数据 Schema](../schemas/rule-metadata.schema.json)
 
 ---
@@ -17,16 +17,16 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 | 预设 ID | 名称 | 启用规则 | 阈值 (`med/high`) | 可调参数覆盖 | 配置指纹 (`config_digest`) | 适用场景 |
 | :--- | :--- | :---: | :---: | :--- | :---: | :--- |
-| `balanced`（默认） | 均衡全量基线 | `48 / 48` | `30 / 65` | `max_depth=4`, `min_length=8` | `9ddc87a94ddc0d3f` | 启用当前激活规则包内的全部活跃规则，兼顾接口契约、鉴权防线、数据迁移与代码健康度，适合综合审查与默认 CI 门禁 |
-| `security_focus` | 安全与鉴权专项 | `24 / 48` | `25 / 55` | `max_depth=4`, `min_length=6` | `5c8a813d3fea5760` | 筛选安全质量属性及认证/配置域规则（DRF 基线为 18 条），关闭迁移与常规代码风格噪音，收紧硬编码凭据长度阈值 |
-| `release_migration` | 发布兼容与迁移护航 | `23 / 48` | `30 / 60` | `max_depth=4`, `min_length=8` | `b4b9fff2dcad81ea` | 筛选数据/配置域与破坏性影响规则（DRF 基线为 16 条），关闭零散代码异味，聚焦上线破坏性变更 |
-| `daily_review` | 日常研发与代码健康 | `21 / 48` | `35 / 65` | `max_depth=3`, `min_length=8` | `cbf474e6081de514` | 筛选代码结构与过程协同规则及既有高频研发陷阱（DRF 基线为 20 条），收紧控制流嵌套深度至 3 |
+| `balanced`（默认） | 均衡全量基线 | `57 / 57` | `30 / 65` | `max_depth=4`, `min_length=8` | `3c88e1a572d041ed` | 启用当前激活规则包内的全部活跃规则，兼顾接口契约、鉴权防线、数据迁移与代码健康度，适合综合审查与默认 CI 门禁 |
+| `security_focus` | 安全与鉴权专项 | `25 / 57` | `25 / 55` | `max_depth=4`, `min_length=6` | `f91e1d4ac684645d` | 筛选安全质量属性及认证/配置域规则（DRF 基线为 18 条），关闭迁移与常规代码风格噪音，收紧硬编码凭据长度阈值 |
+| `release_migration` | 发布兼容与迁移护航 | `32 / 57` | `30 / 60` | `max_depth=4`, `min_length=8` | `c0b0ff208b928a7e` | 筛选数据/配置域与破坏性影响规则（DRF 基线为 16 条），关闭零散代码异味，聚焦上线破坏性变更 |
+| `daily_review` | 日常研发与代码健康 | `21 / 57` | `35 / 65` | `max_depth=3`, `min_length=8` | `5a4d594404a3d2b5` | 筛选代码结构与过程协同规则及既有高频研发陷阱（DRF 基线为 20 条），收紧控制流嵌套深度至 3 |
 
 > 下文表格中「预设权重 (`B / S / R / D`)」依次对应 `balanced` / `security_focus` / `release_migration` / `daily_review`；`—` 表示该预设默认不启用该规则。
 
 ---
 
-## 2. 活跃规则总览（48 条）
+## 2. 活跃规则总览（57 条）
 
 ### 接口行为 (`api` · 12 条)
 
@@ -60,10 +60,14 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 | [`auth.fastapi_router_dependencies_weakened`](catalog/backend_contract/auth.fastapi_router_dependencies_weakened.md) · `implemented` | FastAPI 路由组依赖列表缩减或清空 | `High` | — | `4 / 4 / — / —` | — |
 | [`auth.pydantic_sensitive_field_exposed`](catalog/backend_contract/auth.pydantic_sensitive_field_exposed.md) · `implemented` | Pydantic 响应模型暴露敏感字段 | `High` | — | `4 / 4 / — / —` | — |
 
-### 数据与持久化 (`data` · 8 条)
+### 数据与持久化 (`data` · 17 条)
 
 | 规则 ID · 生命周期 | 规则名称 | 严重度 | Gatekeeper | 预设权重 (`B / S / R / D`) | 可调参数 |
 | :--- | :--- | :---: | :---: | :---: | :--- |
+| [`data.alembic_destructive_migration`](catalog/breaking_impact/data.alembic_destructive_migration.md) · `implemented` | Alembic 破坏性数据库迁移操作（删表/删列） | `Critical` | 是 | `5 / — / 5 / —` | — |
+| [`data.alembic_irreversible_migration`](catalog/breaking_impact/data.alembic_irreversible_migration.md) · `implemented` | Alembic 不可逆迁移（空或未实现的 downgrade） | `Medium` | — | `3 / — / 3 / —` | — |
+| [`data.alembic_non_null_constraint_tightened`](catalog/breaking_impact/data.alembic_non_null_constraint_tightened.md) · `implemented` | Alembic 迁移非空约束收紧且无 server_default | `High` | — | `4 / — / 4 / —` | — |
+| [`data.alembic_raw_sql_or_unique_lock`](catalog/breaking_impact/data.alembic_raw_sql_or_unique_lock.md) · `implemented` | Alembic 迁移原生 SQL 或已有表唯一约束锁表风险 | `High` | — | `4 / — / 4 / —` | — |
 | [`data.django_raw_sql_execution`](catalog/backend_contract/data.django_raw_sql_execution.md) · `validated` | 绕过 ORM 的原生 SQL | `High` | — | `4 / 5 / 3 / 3` | — |
 | [`data.django_destructive_migration`](catalog/breaking_impact/data.django_destructive_migration.md) · `validated` | 破坏性数据库迁移风险 | `Critical` | 是 | `5 / — / 5 / —` | — |
 | [`data.django_non_null_constraint_tightened`](catalog/breaking_impact/data.django_non_null_constraint_tightened.md) · `validated` | 非空约束收紧 | `High` | — | `3 / — / 4 / —` | — |
@@ -72,6 +76,11 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 | [`data.django_irreversible_migration`](catalog/breaking_impact/data.django_irreversible_migration.md) · `validated` | 不可逆数据迁移操作 | `Medium` | — | `3 / — / 4 / —` | — |
 | [`data.django_unique_constraint_added`](catalog/breaking_impact/data.django_unique_constraint_added.md) · `validated` | 已有表新增唯一约束 | `High` | — | `4 / — / 5 / —` | — |
 | [`data.django_cascade_delete_introduced`](catalog/breaking_impact/data.django_cascade_delete_introduced.md) · `validated` | 已有外键保护策略降级为级联删除 | `High` | — | `4 / — / 5 / —` | — |
+| [`data.sqlalchemy_raw_sql_execution`](catalog/backend_contract/data.sqlalchemy_raw_sql_execution.md) · `implemented` | SQLAlchemy 动态原生 SQL 拼接执行 | `High` | — | `4 / 4 / 4 / —` | — |
+| [`data.sqlalchemy_non_null_tightened`](catalog/breaking_impact/data.sqlalchemy_non_null_tightened.md) · `implemented` | SQLAlchemy ORM 非空列约束收紧且无 server_default | `High` | — | `4 / — / 4 / —` | — |
+| [`data.sqlalchemy_cascade_delete_introduced`](catalog/breaking_impact/data.sqlalchemy_cascade_delete_introduced.md) · `implemented` | SQLAlchemy 模型外键引入或降级为 CASCADE 级联删除 | `High` | — | `4 / — / 4 / —` | — |
+| [`data.sqlalchemy_unique_constraint_added`](catalog/breaking_impact/data.sqlalchemy_unique_constraint_added.md) · `implemented` | SQLAlchemy 既有模型新增唯一约束或唯一索引 | `High` | — | `4 / — / 4 / —` | — |
+| [`data.sqlalchemy_column_removed_or_renamed`](catalog/breaking_impact/data.sqlalchemy_column_removed_or_renamed.md) · `implemented` | SQLAlchemy 模型列删除或改名未保留原列名 | `High` | — | `4 / — / 4 / —` | — |
 
 ### 应用配置 (`config` · 4 条)
 
@@ -294,6 +303,39 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 ### 数据与持久化 (`data`)
 
+#### `data.alembic_destructive_migration` — Alembic 破坏性数据库迁移操作（删表/删列）
+
+- **属性**：生命周期 `implemented` · 严重度 `Critical` · 阵营 变更破坏冲击 (`breaking_impact`) · **Gatekeeper** · 预设权重 (`B / S / R / D`) `5 / — / 5 / —` · [完整设计卡片](catalog/breaking_impact/data.alembic_destructive_migration.md)
+- **适用范围**：Alembic 迁移文件（alembic/versions/ 或 migrations/versions/）upgrade() 作用域内的 op/batch_op 删除调用
+- **触发条件**：Alembic 迁移文件 upgrade() 函数体中变更的调用命中 op.drop_table(...)、op.drop_column(...) 或 with op.batch_alter_table(...) 上下文中的 batch_op.drop_column(...) 时触发 Hit 并执行 Gatekeeper 抬升。
+- **Gatekeeper 抬升条件**：Alembic 迁移文件（alembic/versions/ 或 migrations/versions/）的 upgrade() 函数体中新增或变更 op.drop_table(...) / op.drop_column(...)（含 batch_alter_table 上下文中的 batch_op.drop_column(...)）调用；不含 downgrade() 中的回滚删表/删列操作
+- **复核建议**：确认已完成生产备份并采用先停读写再删列的滚动发布策略，避免旧版本实例访问已删除表/列导致线上故障。
+- **边界与局限**：已在前置版本停读写并完成备份的正式清理迁移仍会触发 Gatekeeper 强制人工签核。 封装在独立外部辅助模块函数中、由 upgrade() 间接调用的 drop_table/drop_column，或写在 op.execute('DROP TABLE ...') 中的原生 SQL（后者由 data.alembic_raw_sql_or_unique_lock 捕获）。 非迁移路径中出现 op.drop_table/op.drop_column 记为 Unanalyzed（missing_framework_context）；切片截断记为 unsupported_structure_details。 不判断目标表是否仍承载生产流量或已完成冷备份。 必须确认已完成生产备份、数据归档及 Expand-Contract 滚动发布前置步骤。
+
+#### `data.alembic_irreversible_migration` — Alembic 不可逆迁移（空或未实现的 downgrade）
+
+- **属性**：生命周期 `implemented` · 严重度 `Medium` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `3 / — / 3 / —` · [完整设计卡片](catalog/breaking_impact/data.alembic_irreversible_migration.md)
+- **适用范围**：Alembic 迁移文件（alembic/versions/ 或 migrations/versions/）中的 downgrade() 函数定义
+- **触发条件**：Alembic 迁移文件变更了 downgrade() 且其忽略文档字符串后仅为 pass/.../return None/raise NotImplementedError（且 upgrade() 非空），或变更了非空 upgrade() 而模块缺失 downgrade() 时触发 Hit。
+- **复核建议**：在 downgrade() 中补齐对称回滚操作，或在确属不可逆数据变更时记录备份与应急回退预案。
+- **边界与局限**：某些数据清洗/不可逆脱敏迁移故意禁止自动降级，仍会产出复核提示以确认应急预案。 downgrade() 内写了日志打印或占位注释之外的无效语句（如仅 print('todo')）但未真正逆向 Schema 不会被静态识别。 非迁移路径导入 alembic 并定义 downgrade() 时记为 Unanalyzed（missing_framework_context）。 不验证 downgrade() 逻辑是否与 upgrade() 语义完全对称可执行。 需确认发布失败时是否具备标准回滚脚本或独立备份恢复预案。
+
+#### `data.alembic_non_null_constraint_tightened` — Alembic 迁移非空约束收紧且无 server_default
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.alembic_non_null_constraint_tightened.md)
+- **适用范围**：Alembic 迁移文件 upgrade() 作用域内的 op/batch_op.alter_column 与 add_column 调用
+- **触发条件**：upgrade() 中对非新建表执行 alter_column(..., nullable=False)（无 server_default 且 existing_nullable 不为 False）或 add_column(..., Column(..., nullable=False))（无 server_default 且非主键）时触发 Hit。
+- **复核建议**：为新增或收紧的 NOT NULL 列配置 server_default，或拆分为先加可空列、回填历史数据后再收紧约束的两步迁移。
+- **边界与局限**：同一 upgrade() 中在 alter_column 前已通过 op.execute('UPDATE ... SET col = ... WHERE col IS NULL') 回填历史数据时仍会提示人工复核。 封装在外部辅助函数或原生 op.execute('ALTER TABLE ... SET NOT NULL') 中的约束收紧不由本规则直接匹配（原生 SQL 由 data.alembic_raw_sql_or_unique_lock 捕获）。 非迁移路径调用记为 Unanalyzed（missing_framework_context）；nullable 传入动态变量、Column 变量引用或 *args/**kwargs 解包记为 unsupported_structure_details。 不分析前后 SQL 语句是否已完全回填存量 NULL 值。 需确认已配置 server_default 或在收紧约束前完成了存量数据回填。
+
+#### `data.alembic_raw_sql_or_unique_lock` — Alembic 迁移原生 SQL 或已有表唯一约束锁表风险
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.alembic_raw_sql_or_unique_lock.md)
+- **适用范围**：Alembic 迁移文件 upgrade() 作用域内的 op.execute / create_unique_constraint / create_index 调用
+- **触发条件**：upgrade() 中出现变更的 op.execute(...)、op.get_bind().execute(...)，或在非本次 create_table 新建表上执行 create_unique_constraint(...) / create_index(..., unique=True)（含 batch_op）时触发 Hit。
+- **复核建议**：人工复核 op.execute 原生 SQL 的幂等性与锁范围；对已有表创建唯一索引/约束前先排查重复数据并评估在线建索引（如 CONCURRENTLY）窗口。
+- **边界与局限**：轻量只读/幂等元数据语句的 op.execute，或使用 postgresql_concurrently=True 的唯一索引（仍存在重复数据冲突风险）仍会给出复核提示。 封装在外部模块辅助函数中的原生 SQL 执行不在单文件 upgrade() 调用范围内。 非迁移路径调用记为 Unanalyzed（missing_framework_context）；unique= 传入动态变量、*args/**kwargs 解包或切片截断记为 unsupported_structure_details。 不解析原生 SQL 文本的锁等级，也不检查生产表历史重复数据。 需人工审阅 op.execute 的幂等性、锁表范围与回滚方案；建唯一索引前核查历史重复数据并评估在线建索引窗口。
+
 #### `data.django_raw_sql_execution` — 绕过 ORM 的原生 SQL
 
 - **属性**：生命周期 `validated` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 5 / 3 / 3` · [完整设计卡片](catalog/backend_contract/data.django_raw_sql_execution.md)
@@ -358,6 +400,46 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 - **触发条件**：base 的 on_delete 属于闭集 {PROTECT, RESTRICT, SET_NULL, SET_DEFAULT, DO_NOTHING} 且 head 变为 CASCADE 时触发 Hit。
 - **复核建议**：确认将外键删除保护策略改为 CASCADE 是否有意，防止删除父记录时意外级联清除关联业务数据。
 - **边界与局限**：业务明确需要将弱关联改为强生命周期绑定并同步清理子表时会命中，需人工确认意图。 使用自定义可调用对象 on_delete=custom_fn 或仅在新建独立迁移文件中写入 AlterField 且未修改 models.py 时无法看到 base 策略。 on_delete 为动态表达式或 **kwargs 解包、或自定义 Model 基类未解析时记为 Unanalyzed。 不统计生产库关联子表行数，也不判断是否实际发生级联删除。 需确认子表数据是否允许随父表一并清除，以及管理后台和软删除逻辑是否匹配。
+
+#### `data.sqlalchemy_raw_sql_execution` — SQLAlchemy 动态原生 SQL 拼接执行
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 4 / 4 / —` · [完整设计卡片](catalog/backend_contract/data.sqlalchemy_raw_sql_execution.md)
+- **适用范围**：SQLAlchemy 原生 SQL 入口调用（text / exec_driver_sql / 裸字符串 execute·scalar·scalars）
+- **触发条件**：新增或修改的 text(...)、exec_driver_sql(...) 或裸字符串 execute/scalar/scalars(...) 调用首参为 f-string、字符串 +/% 拼接或 .format/.join 动态构造时触发 Hit。
+- **复核建议**：改用 SQLAlchemy 参数绑定（text('... :param') + params 字典）或 ORM select()/where() 表达式，避免将外部输入直接拼接进 SQL 字符串。
+- **边界与局限**：使用内部受信表名常量列表做字符串拼接时仍会触发人工复核线索。 跨函数拼接后再通过局部变量传入的 SQL 无法跨过程追踪，单文件仅对 text(var)/exec_driver_sql(var) 记为 Unanalyzed。 传入不可静态判定的变量、函数返回值或 *args/**kwargs 解包时记为 Unanalyzed（unsupported_structure_details）。 不追踪拼接变量是否来自外部不可信输入，也不判定是否已经存在可利用注入点。 需确认 SQL 参数是否全部来自静态白名单或改为 text('... :param') 参数绑定与 ORM 表达式。
+
+#### `data.sqlalchemy_non_null_tightened` — SQLAlchemy ORM 非空列约束收紧且无 server_default
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.sqlalchemy_non_null_tightened.md)
+- **适用范围**：既有 SQLAlchemy ORM 模型类中的 Column / mapped_column / Mapped[...] 列定义
+- **触发条件**：既有表模型新增无 server_default 的非空列（显式 nullable=False 或非可选 Mapped[T]，非 primary_key），或将既有可空列收紧为非空且无 server_default 时触发 Hit。
+- **复核建议**：为新增或收紧的非空列补充数据库级 server_default，或采用先加可空列 → 回填历史数据 → 再加 NOT NULL 的两阶段迁移方案。
+- **边界与局限**：同 PR 若已在配套 Alembic 迁移中先回填历史数据再加 NOT NULL，ORM 模型侧仍会提示人工核对。 通过反射或运行期动态 attach Column 添加的非空列不在静态类体 AST 中。 未解析自定义 ORM 基类（无 __tablename__）记为 Unanalyzed（missing_framework_context）；动态 nullable= 变量或 **kwargs 解包记为 unsupported_structure_details。 不校验配套 Alembic 脚本是否已安排历史数据回填步骤。 需确认是否配置了数据库级 server_default，或在配套迁移脚本中采用了先加可空列、回填再收紧的两步发布策略。
+
+#### `data.sqlalchemy_cascade_delete_introduced` — SQLAlchemy 模型外键引入或降级为 CASCADE 级联删除
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.sqlalchemy_cascade_delete_introduced.md)
+- **适用范围**：既有 SQLAlchemy ORM 模型列中的 ForeignKey(..., ondelete=...) 定义
+- **触发条件**：既有表模型列将 ForeignKey 的 ondelete 从非 CASCADE 保护策略改为 CASCADE（忽略大小写），或既有表模型新增含 ForeignKey(..., ondelete='CASCADE') 的列时触发 Hit。
+- **复核建议**：确认将外键删除策略设为 CASCADE 是否有意，核实父记录删除时是否允许自动级联清理全部关联子表数据。
+- **边界与局限**：确实存在强生命周期隶属关系的关联扩展列新增 CASCADE 时仍会提示人工复核。 不覆盖 ORM 层的 relationship(..., cascade='all, delete-orphan') 变更，也不覆盖表级 ForeignKeyConstraint 动态构造。 未解析自定义 ORM 基类记为 Unanalyzed（missing_framework_context）；ondelete 传入动态变量或 **kwargs 解包记为 unsupported_structure_details。 不判断父子表业务归属关系是否应当级联清理。 需确认删除父记录时级联清空子表是否符合审计与数据留存要求，或应改为 RESTRICT / SET NULL / 软删除。
+
+#### `data.sqlalchemy_unique_constraint_added` — SQLAlchemy 既有模型新增唯一约束或唯一索引
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.sqlalchemy_unique_constraint_added.md)
+- **适用范围**：既有 SQLAlchemy ORM 模型列与 __table_args__ 约束声明
+- **触发条件**：既有表模型新增 unique=True 列（非 primary_key）、将既有列由非唯一改为 unique=True，或在 __table_args__ 中新增 UniqueConstraint(...) / Index(..., unique=True) 时触发 Hit。
+- **复核建议**：上线前核查生产表是否存在重复历史数据，并评估大表创建唯一索引的锁表窗口或并发建索引方案。
+- **边界与局限**：小表或确认无历史重复数据的业务表新增唯一约束仍会给出复核提示。 通过外部 __table_args__ 函数动态生成或表外事件监听器追加的约束不在类体静态范围内。 未解析自定义 ORM 基类记为 Unanalyzed（missing_framework_context）；动态 unique= 变量或动态 __table_args__ 表达式记为 unsupported_structure_details。 不检查生产数据库是否存在重复行，也不评估表的实际数据量。 上线前需先查询并清理历史重复数据，并对大表评估在线并发建唯一索引方案。
+
+#### `data.sqlalchemy_column_removed_or_renamed` — SQLAlchemy 模型列删除或改名未保留原列名
+
+- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.sqlalchemy_column_removed_or_renamed.md)
+- **适用范围**：既有 SQLAlchemy ORM 模型类在 base 与 head 中的列属性与有效数据库列名集合
+- **触发条件**：既有表模型删除列属性且 head 中无任何列保留该有效数据库列名，或修改既有列的显式数据库列名参数时触发 Hit。
+- **复核建议**：若仅重命名 Python 属性，请通过 mapped_column('old_name', ...) 保留原数据库列名；若确需删列，请确认滚动发布期间旧版本代码不再读取该列。
+- **边界与局限**：已完成两阶段下线流程、确认旧实例已全部停止读取该列的清理提交仍会提示复核。 列定义位于父类 Mixin 中且仅修改父类时，只在该父类文件内提示，不跨文件展开所有子类表清单。 未解析自定义 ORM 基类记为 Unanalyzed（missing_framework_context）；显式列名参数为动态变量或存在 **kwargs 解包记为 unsupported_structure_details。 不判定该列是否已在线上停读写，也不检查配套 Alembic 脚本是否手工改为 alter_column 重命名。 若仅重命名属性请保留原数据库列名参数；若确需删列请确认滚动发布兼容与数据备份。
 
 ### 应用配置 (`config`)
 

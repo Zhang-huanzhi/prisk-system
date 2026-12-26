@@ -83,8 +83,8 @@ class FastApiContractTests(unittest.TestCase):
         r_cat = self.client.get("/api/v1/rules/catalog")
         self.assertEqual(r_cat.status_code, 200)
         cat = r_cat.json()
-        self.assertEqual(cat["count"], 48)
-        self.assertEqual(len(cat["rules"]), 48)
+        self.assertEqual(cat["count"], 57)
+        self.assertEqual(len(cat["rules"]), 57)
         self.assertTrue(all(rule["name"] and rule["domain_label"] for rule in cat["rules"]))
         for rule in cat["rules"]:
             self.assertTrue(rule["version"])

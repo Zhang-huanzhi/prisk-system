@@ -67,7 +67,8 @@ RULE_FAMILY_BY_ID: dict[str, str] = {
     "auth.pydantic_sensitive_field_exposed": "backend_contract",
     "api.pydantic_validator_removed_or_weakened": "backend_contract",
     "config.pydantic_settings_weakened": "backend_contract",
-    # breaking_impact (11)
+    "data.sqlalchemy_raw_sql_execution": "backend_contract",
+    # breaking_impact (19)
     "workflow.test_collaboration_gap": "breaking_impact",
     "data.django_destructive_migration": "breaking_impact",
     "data.django_non_null_constraint_tightened": "breaking_impact",
@@ -79,6 +80,14 @@ RULE_FAMILY_BY_ID: dict[str, str] = {
     "api.fastapi_router_or_middleware_removed": "breaking_impact",
     "api.pydantic_required_field_added": "breaking_impact",
     "api.pydantic_field_removed_or_type_changed": "breaking_impact",
+    "data.sqlalchemy_non_null_tightened": "breaking_impact",
+    "data.sqlalchemy_cascade_delete_introduced": "breaking_impact",
+    "data.sqlalchemy_unique_constraint_added": "breaking_impact",
+    "data.sqlalchemy_column_removed_or_renamed": "breaking_impact",
+    "data.alembic_destructive_migration": "breaking_impact",
+    "data.alembic_irreversible_migration": "breaking_impact",
+    "data.alembic_non_null_constraint_tightened": "breaking_impact",
+    "data.alembic_raw_sql_or_unique_lock": "breaking_impact",
 }
 
 IMPLEMENTED_RESEARCH_RULE_IDS: tuple[str, ...] = tuple(RULE_FAMILY_BY_ID.keys())
@@ -3148,6 +3157,714 @@ def build_golden_cases() -> list[GoldenCase]:
                     "from pydantic_settings import BaseSettings\n\n"
                     "class Settings(BaseSettings):\n"
                     "    debug: bool = compute_debug_flag()\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 49. data.sqlalchemy_raw_sql_execution
+        GoldenCase(
+            case_id="data.sqlalchemy_raw_sql_execution.positive",
+            rule_id="data.sqlalchemy_raw_sql_execution",
+            kind="positive",
+            description="text(f'SELECT ...') 动态拼接 SQL 应命中 Hit",
+            packs=("python", "workflow", "sqlalchemy"),
+            base_files={
+                "app/repo.py": (
+                    "from sqlalchemy import select\n\n"
+                    "def find_user(session, username: str):\n"
+                    "    return session.execute(select(User)).scalars().all()\n"
+                )
+            },
+            head_files={
+                "app/repo.py": (
+                    "from sqlalchemy import text\n\n"
+                    "def find_user(session, username: str):\n"
+                    "    return session.execute(text(f\"SELECT * FROM users WHERE name = '{username}'\")).all()\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="data.sqlalchemy_raw_sql_execution.negative",
+            rule_id="data.sqlalchemy_raw_sql_execution",
+            kind="negative",
+            description="纯字面量探活 text('SELECT 1') 与参数化静态 text('... :name') 及 ORM select() 应为 NotFound",
+            packs=("python", "workflow", "sqlalchemy"),
+            base_files={
+                "app/repo.py": (
+                    "from sqlalchemy import select, text\n\n"
+                    "def health(session):\n"
+                    "    return True\n"
+                )
+            },
+            head_files={
+                "app/repo.py": (
+                    "from sqlalchemy import select, text\n\n"
+                    "def health(session, username: str):\n"
+                    "    session.execute(text('SELECT 1'))\n"
+                    "    session.execute(select(User))\n"
+                    "    return session.execute(text('SELECT * FROM users WHERE name = :name'), {'name': username}).all()\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="data.sqlalchemy_raw_sql_execution.unanalyzed",
+            rule_id="data.sqlalchemy_raw_sql_execution",
+            kind="unanalyzed",
+            description="text(sql_var) 传入不可静态求值的外部变量应退避为 Unanalyzed",
+            packs=("python", "workflow", "sqlalchemy"),
+            base_files={
+                "app/repo.py": (
+                    "from sqlalchemy import text\n\n"
+                    "def run_query(session, sql_var: str):\n"
+                    "    return None\n"
+                )
+            },
+            head_files={
+                "app/repo.py": (
+                    "from sqlalchemy import text\n\n"
+                    "def run_query(session, sql_var: str):\n"
+                    "    return session.execute(text(sql_var)).all()\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 50. data.sqlalchemy_non_null_tightened
+        GoldenCase(
+            case_id="data.sqlalchemy_non_null_tightened.positive",
+            rule_id="data.sqlalchemy_non_null_tightened",
+            kind="positive",
+            description="既有 SQLAlchemy 2.0 ORM 模型新增无 server_default 的非空 Mapped 列应命中 Hit",
+            packs=("python", "workflow", "sqlalchemy"),
+            base_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                )
+            },
+            head_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    tenant_code: Mapped[str] = mapped_column(String(32), nullable=False)\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="data.sqlalchemy_non_null_tightened.negative",
+            rule_id="data.sqlalchemy_non_null_tightened",
+            kind="negative",
+            description="既有 SQLAlchemy 模型新增带 server_default 的非空列应为 NotFound",
+            packs=("python", "workflow", "sqlalchemy"),
+            base_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                )
+            },
+            head_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    tenant_code: Mapped[str] = mapped_column(String(32), nullable=False, server_default='default')\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="data.sqlalchemy_non_null_tightened.unanalyzed",
+            rule_id="data.sqlalchemy_non_null_tightened",
+            kind="unanalyzed",
+            description="无 __tablename__ 且继承未知外部 ORM 基类的模型应退避为 Unanalyzed",
+            packs=("python", "workflow", "sqlalchemy"),
+            base_files={
+                "app/models.py": (
+                    "from third_party_orm import ExternalBase\n"
+                    "from sqlalchemy import Column, Integer\n\n"
+                    "class User(ExternalBase):\n"
+                    "    id = Column(Integer, primary_key=True)\n"
+                )
+            },
+            head_files={
+                "app/models.py": (
+                    "from third_party_orm import ExternalBase\n"
+                    "from sqlalchemy import Column, Integer, String\n\n"
+                    "class User(ExternalBase):\n"
+                    "    id = Column(Integer, primary_key=True)\n"
+                    "    tenant_code = Column(String(32), nullable=False)\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("missing_framework_context",),
+        ),
+        # 51. data.sqlalchemy_cascade_delete_introduced
+        GoldenCase(
+            case_id="data.sqlalchemy_cascade_delete_introduced.positive",
+            rule_id="data.sqlalchemy_cascade_delete_introduced",
+            kind="positive",
+            description="既有 ORM 模型外键 ondelete 从 RESTRICT 降级为 CASCADE 应命中 Hit",
+            packs=("python", "workflow", "sqlalchemy"),
+            base_files={
+                "app/models.py": (
+                    "from sqlalchemy import ForeignKey\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class Order(Base):\n"
+                    "    __tablename__ = 'orders'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='RESTRICT'))\n"
+                )
+            },
+            head_files={
+                "app/models.py": (
+                    "from sqlalchemy import ForeignKey\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class Order(Base):\n"
+                    "    __tablename__ = 'orders'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="data.sqlalchemy_cascade_delete_introduced.negative",
+            rule_id="data.sqlalchemy_cascade_delete_introduced",
+            kind="negative",
+            description="既有 ORM 模型外键改为 SET NULL 保护策略应为 NotFound",
+            packs=("python", "workflow", "sqlalchemy"),
+            base_files={
+                "app/models.py": (
+                    "from sqlalchemy import ForeignKey\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class Order(Base):\n"
+                    "    __tablename__ = 'orders'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))\n"
+                )
+            },
+            head_files={
+                "app/models.py": (
+                    "from sqlalchemy import ForeignKey\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class Order(Base):\n"
+                    "    __tablename__ = 'orders'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="data.sqlalchemy_cascade_delete_introduced.unanalyzed",
+            rule_id="data.sqlalchemy_cascade_delete_introduced",
+            kind="unanalyzed",
+            description="ForeignKey ondelete 传入动态变量无法静态判定时应退避为 Unanalyzed",
+            packs=("python", "workflow", "sqlalchemy"),
+            base_files={
+                "app/models.py": (
+                    "from sqlalchemy import ForeignKey\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class Order(Base):\n"
+                    "    __tablename__ = 'orders'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='RESTRICT'))\n"
+                )
+            },
+            head_files={
+                "app/models.py": (
+                    "from sqlalchemy import ForeignKey\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class Order(Base):\n"
+                    "    __tablename__ = 'orders'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete=FK_POLICY))\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 52. data.sqlalchemy_unique_constraint_added
+        GoldenCase(
+            case_id="data.sqlalchemy_unique_constraint_added.positive",
+            rule_id="data.sqlalchemy_unique_constraint_added",
+            kind="positive",
+            description="既有 ORM 模型列新增 unique=True 或 __table_args__ 新增 UniqueConstraint 应命中 Hit",
+            packs=("python", "workflow", "sqlalchemy"),
+            base_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    email: Mapped[str] = mapped_column(String(255))\n"
+                )
+            },
+            head_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    email: Mapped[str] = mapped_column(String(255), unique=True)\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="data.sqlalchemy_unique_constraint_added.negative",
+            rule_id="data.sqlalchemy_unique_constraint_added",
+            kind="negative",
+            description="既有 ORM 模型仅添加普通非唯一索引 index=True 应为 NotFound",
+            packs=("python", "workflow", "sqlalchemy"),
+            base_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    email: Mapped[str] = mapped_column(String(255))\n"
+                )
+            },
+            head_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    email: Mapped[str] = mapped_column(String(255), index=True)\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="data.sqlalchemy_unique_constraint_added.unanalyzed",
+            rule_id="data.sqlalchemy_unique_constraint_added",
+            kind="unanalyzed",
+            description="动态 unique=FLAG 无法静态求值时应退避为 Unanalyzed",
+            packs=("python", "workflow", "sqlalchemy"),
+            base_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    email: Mapped[str] = mapped_column(String(255))\n"
+                )
+            },
+            head_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    email: Mapped[str] = mapped_column(String(255), unique=ENFORCE_UNIQUE)\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 53. data.sqlalchemy_column_removed_or_renamed
+        GoldenCase(
+            case_id="data.sqlalchemy_column_removed_or_renamed.positive",
+            rule_id="data.sqlalchemy_column_removed_or_renamed",
+            kind="positive",
+            description="既有 ORM 模型重命名列属性且未保留原数据库列名应命中 Hit",
+            packs=("python", "workflow", "sqlalchemy"),
+            base_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    username: Mapped[str] = mapped_column(String(64))\n"
+                )
+            },
+            head_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    login_name: Mapped[str] = mapped_column(String(64))\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="data.sqlalchemy_column_removed_or_renamed.negative",
+            rule_id="data.sqlalchemy_column_removed_or_renamed",
+            kind="negative",
+            description="属性改名但通过 mapped_column('username', ...) 保留原数据库列名应为 NotFound",
+            packs=("python", "workflow", "sqlalchemy"),
+            base_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    username: Mapped[str] = mapped_column(String(64))\n"
+                )
+            },
+            head_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    login_name: Mapped[str] = mapped_column('username', String(64))\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="data.sqlalchemy_column_removed_or_renamed.unanalyzed",
+            rule_id="data.sqlalchemy_column_removed_or_renamed",
+            kind="unanalyzed",
+            description="显式列名使用动态变量 name=COL_NAME 无法静态判定时应退避为 Unanalyzed",
+            packs=("python", "workflow", "sqlalchemy"),
+            base_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    username: Mapped[str] = mapped_column(String(64))\n"
+                )
+            },
+            head_files={
+                "app/models.py": (
+                    "from sqlalchemy import String\n"
+                    "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+                    "class Base(DeclarativeBase):\n"
+                    "    pass\n\n"
+                    "class User(Base):\n"
+                    "    __tablename__ = 'users'\n"
+                    "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                    "    login_name: Mapped[str] = mapped_column(String(64), name=COL_NAME)\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 54. data.alembic_destructive_migration (Gatekeeper)
+        GoldenCase(
+            case_id="data.alembic_destructive_migration.positive",
+            rule_id="data.alembic_destructive_migration",
+            kind="positive",
+            description="Alembic 迁移 upgrade() 中调用 op.drop_column 应命中 Hit",
+            packs=("python", "workflow", "alembic"),
+            base_files={},
+            head_files={
+                "alembic/versions/0002_drop_legacy.py": (
+                    "from alembic import op\n\n"
+                    "def upgrade() -> None:\n"
+                    "    op.drop_column('users', 'legacy_flag')\n\n"
+                    "def downgrade() -> None:\n"
+                    "    pass\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="data.alembic_destructive_migration.negative",
+            rule_id="data.alembic_destructive_migration",
+            kind="negative",
+            description="正常建表迁移仅在 downgrade() 中调用 op.drop_table 应为 NotFound（不误触发 Gatekeeper）",
+            packs=("python", "workflow", "alembic"),
+            base_files={},
+            head_files={
+                "alembic/versions/0001_create_users.py": (
+                    "from alembic import op\n"
+                    "import sqlalchemy as sa\n\n"
+                    "def upgrade() -> None:\n"
+                    "    op.create_table('users', sa.Column('id', sa.Integer(), primary_key=True))\n\n"
+                    "def downgrade() -> None:\n"
+                    "    op.drop_table('users')\n"
+                )
+            },
+            expected_state="NotFound",
+            expected_gatekeeper_lift=False,
+        ),
+        GoldenCase(
+            case_id="data.alembic_destructive_migration.unanalyzed",
+            rule_id="data.alembic_destructive_migration",
+            kind="unanalyzed",
+            description="非 Alembic 迁移路径调用 op.drop_table 应退避为 Unanalyzed",
+            packs=("python", "workflow", "alembic"),
+            base_files={},
+            head_files={
+                "app/db/cleanup.py": (
+                    "from alembic import op\n\n"
+                    "def cleanup() -> None:\n"
+                    "    op.drop_table('temp_cache')\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("missing_framework_context",),
+        ),
+        GoldenCase(
+            case_id="gatekeeper.alembic_destructive_migration",
+            rule_id="data.alembic_destructive_migration",
+            kind="gatekeeper",
+            description="单条 Alembic upgrade() op.drop_table 在低统计分下应触发 Gatekeeper 强制抬升为 high",
+            packs=("python", "workflow", "alembic"),
+            base_files={},
+            head_files={
+                "migrations/versions/0003_drop_audit.py": (
+                    "from alembic import op\n"
+                    "import sqlalchemy as sa\n\n"
+                    "def upgrade() -> None:\n"
+                    "    op.drop_table('audit_events')\n\n"
+                    "def downgrade() -> None:\n"
+                    "    op.create_table('audit_events', sa.Column('id', sa.Integer(), primary_key=True))\n"
+                )
+            },
+            expected_state="Hit",
+            expected_gatekeeper_lift=True,
+            expected_risk_level="high",
+            config_override={
+                "preset": PRESET_BALANCED,
+                "enabled_rules": ["data.alembic_destructive_migration"],
+                "rule_weights": {"data.alembic_destructive_migration": 1},
+            },
+        ),
+        # 55. data.alembic_irreversible_migration
+        GoldenCase(
+            case_id="data.alembic_irreversible_migration.positive",
+            rule_id="data.alembic_irreversible_migration",
+            kind="positive",
+            description="Alembic 迁移非空 upgrade() 且 downgrade() 为 pass 应命中 Hit",
+            packs=("python", "workflow", "alembic"),
+            base_files={},
+            head_files={
+                "alembic/versions/0004_irreversible.py": (
+                    "from alembic import op\n"
+                    "import sqlalchemy as sa\n\n"
+                    "def upgrade() -> None:\n"
+                    "    op.add_column('users', sa.Column('bio', sa.String(200), nullable=True))\n\n"
+                    "def downgrade() -> None:\n"
+                    "    pass\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="data.alembic_irreversible_migration.negative",
+            rule_id="data.alembic_irreversible_migration",
+            kind="negative",
+            description="Alembic 迁移包含有效 downgrade() 回滚操作应为 NotFound",
+            packs=("python", "workflow", "alembic"),
+            base_files={},
+            head_files={
+                "alembic/versions/0004_reversible.py": (
+                    "from alembic import op\n"
+                    "import sqlalchemy as sa\n\n"
+                    "def upgrade() -> None:\n"
+                    "    op.add_column('users', sa.Column('bio', sa.String(200), nullable=True))\n\n"
+                    "def downgrade() -> None:\n"
+                    "    op.drop_column('users', 'bio')\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="data.alembic_irreversible_migration.unanalyzed",
+            rule_id="data.alembic_irreversible_migration",
+            kind="unanalyzed",
+            description="非迁移路径导入 alembic 并定义 downgrade() 应退避为 Unanalyzed",
+            packs=("python", "workflow", "alembic"),
+            base_files={},
+            head_files={
+                "app/db/manual_script.py": (
+                    "from alembic import op\n\n"
+                    "def downgrade() -> None:\n"
+                    "    pass\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("missing_framework_context",),
+        ),
+        # 56. data.alembic_non_null_constraint_tightened
+        GoldenCase(
+            case_id="data.alembic_non_null_constraint_tightened.positive",
+            rule_id="data.alembic_non_null_constraint_tightened",
+            kind="positive",
+            description="Alembic upgrade() 执行 op.alter_column(..., nullable=False) 且无 server_default 应命中 Hit",
+            packs=("python", "workflow", "alembic"),
+            base_files={},
+            head_files={
+                "alembic/versions/0005_tighten_null.py": (
+                    "from alembic import op\n"
+                    "import sqlalchemy as sa\n\n"
+                    "def upgrade() -> None:\n"
+                    "    op.alter_column('users', 'email', existing_type=sa.String(255), nullable=False)\n\n"
+                    "def downgrade() -> None:\n"
+                    "    op.alter_column('users', 'email', existing_type=sa.String(255), nullable=True)\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="data.alembic_non_null_constraint_tightened.negative",
+            rule_id="data.alembic_non_null_constraint_tightened",
+            kind="negative",
+            description="Alembic upgrade() 带有 server_default 的非空迁移应为 NotFound",
+            packs=("python", "workflow", "alembic"),
+            base_files={},
+            head_files={
+                "alembic/versions/0005_safe_null.py": (
+                    "from alembic import op\n"
+                    "import sqlalchemy as sa\n\n"
+                    "def upgrade() -> None:\n"
+                    "    op.add_column('users', sa.Column('role', sa.String(32), nullable=False, server_default='member'))\n\n"
+                    "def downgrade() -> None:\n"
+                    "    op.drop_column('users', 'role')\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="data.alembic_non_null_constraint_tightened.unanalyzed",
+            rule_id="data.alembic_non_null_constraint_tightened",
+            kind="unanalyzed",
+            description="op.alter_column(..., nullable=IS_REQUIRED) 动态变量无法静态求值应退避为 Unanalyzed",
+            packs=("python", "workflow", "alembic"),
+            base_files={},
+            head_files={
+                "alembic/versions/0005_dynamic_null.py": (
+                    "from alembic import op\n\n"
+                    "def upgrade() -> None:\n"
+                    "    op.alter_column('users', 'email', nullable=IS_REQUIRED)\n\n"
+                    "def downgrade() -> None:\n"
+                    "    op.alter_column('users', 'email', nullable=True)\n"
+                )
+            },
+            expected_state="Unanalyzed",
+            expected_reasons=("unsupported_structure_details",),
+        ),
+        # 57. data.alembic_raw_sql_or_unique_lock
+        GoldenCase(
+            case_id="data.alembic_raw_sql_or_unique_lock.positive",
+            rule_id="data.alembic_raw_sql_or_unique_lock",
+            kind="positive",
+            description="Alembic upgrade() 对已有表执行 op.create_index(..., unique=True) 应命中 Hit",
+            packs=("python", "workflow", "alembic"),
+            base_files={},
+            head_files={
+                "alembic/versions/0006_unique_lock.py": (
+                    "from alembic import op\n\n"
+                    "def upgrade() -> None:\n"
+                    "    op.create_index('ix_users_email', 'users', ['email'], unique=True)\n\n"
+                    "def downgrade() -> None:\n"
+                    "    op.drop_index('ix_users_email', table_name='users')\n"
+                )
+            },
+            expected_state="Hit",
+        ),
+        GoldenCase(
+            case_id="data.alembic_raw_sql_or_unique_lock.negative",
+            rule_id="data.alembic_raw_sql_or_unique_lock",
+            kind="negative",
+            description="同一 upgrade() 中对 op.create_table 新建表创建唯一索引应为 NotFound",
+            packs=("python", "workflow", "alembic"),
+            base_files={},
+            head_files={
+                "alembic/versions/0006_new_table_index.py": (
+                    "from alembic import op\n"
+                    "import sqlalchemy as sa\n\n"
+                    "def upgrade() -> None:\n"
+                    "    op.create_table('api_keys', sa.Column('id', sa.Integer(), primary_key=True), sa.Column('key', sa.String(64)))\n"
+                    "    op.create_index('ix_api_keys_key', 'api_keys', ['key'], unique=True)\n\n"
+                    "def downgrade() -> None:\n"
+                    "    op.drop_index('ix_api_keys_key', table_name='api_keys')\n"
+                    "    op.drop_table('api_keys')\n"
+                )
+            },
+            expected_state="NotFound",
+        ),
+        GoldenCase(
+            case_id="data.alembic_raw_sql_or_unique_lock.unanalyzed",
+            rule_id="data.alembic_raw_sql_or_unique_lock",
+            kind="unanalyzed",
+            description="op.create_index(..., unique=FLAG) 动态布尔无法静态判定时应退避为 Unanalyzed",
+            packs=("python", "workflow", "alembic"),
+            base_files={},
+            head_files={
+                "alembic/versions/0006_dynamic_unique.py": (
+                    "from alembic import op\n\n"
+                    "def upgrade() -> None:\n"
+                    "    op.create_index('ix_users_email', 'users', ['email'], unique=IS_UNIQUE)\n\n"
+                    "def downgrade() -> None:\n"
+                    "    op.drop_index('ix_users_email', table_name='users')\n"
                 )
             },
             expected_state="Unanalyzed",

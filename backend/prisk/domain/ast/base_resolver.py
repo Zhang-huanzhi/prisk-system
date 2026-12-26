@@ -24,6 +24,7 @@ from .framework_bases import (
     NATIVE_FRAMEWORK_BASES,
     NON_FRAMEWORK_BUILTIN_BASES,
     NON_TARGET_STANDARD_BASES,
+    SQLALCHEMY_DECLARATIVE_FACTORIES,
     UNAMBIGUOUS_NON_TARGET_BARE_BASES,
     aggregate_resolved_bases,
     dotted_parts,
@@ -91,6 +92,7 @@ class _ModuleSummary:
     wildcard_modules: tuple[tuple[int, str], ...]
     classes: dict[str, list[str | None]]
     aliases: dict[str, str]
+    factory_natives: dict[str, str] = field(default_factory=dict)
 
 
 def _expr_to_str(node: ast.expr) -> str | None:
@@ -100,15 +102,33 @@ def _expr_to_str(node: ast.expr) -> str | None:
         return None
 
 
+def _call_last_segment(node: ast.AST | None) -> str | None:
+    if isinstance(node, ast.Call):
+        func = node.func
+        if isinstance(func, ast.Name):
+            return func.id
+        if isinstance(func, ast.Attribute):
+            return func.attr
+    elif isinstance(node, ast.Name):
+        return node.id
+    elif isinstance(node, ast.Attribute):
+        return node.attr
+    return None
+
+
 def _summarize_module(tree: ast.Module, path: str) -> _ModuleSummary:
     imports: dict[str, _ImportBinding] = {}
     wildcards: list[tuple[int, str]] = []
     classes: dict[str, list[str | None]] = {}
     aliases: dict[str, str] = {}
+    factory_natives: dict[str, str] = {}
 
     def _visit_class(cls_node: ast.ClassDef, prefix: tuple[str, ...]) -> None:
         qname = ".".join((*prefix, cls_node.name))
         base_exprs = [_expr_to_str(base) for base in cls_node.bases]
+        if any(_call_last_segment(dec) == "as_declarative" for dec in cls_node.decorator_list):
+            if "DeclarativeBase" not in base_exprs:
+                base_exprs.append("DeclarativeBase")
         classes[qname] = base_exprs
         if not prefix:
             classes[cls_node.name] = base_exprs
@@ -151,13 +171,18 @@ def _summarize_module(tree: ast.Module, path: str) -> _ModuleSummary:
                         for target in stmt.targets:
                             if isinstance(target, ast.Name):
                                 aliases[target.id] = rhs
+                elif isinstance(stmt.value, ast.Call) and _call_last_segment(stmt.value) in SQLALCHEMY_DECLARATIVE_FACTORIES:
+                    for target in stmt.targets:
+                        if isinstance(target, ast.Name):
+                            factory_natives[target.id] = "DeclarativeBase"
             elif isinstance(stmt, ast.AnnAssign):
-                if isinstance(stmt.target, ast.Name) and isinstance(
-                    stmt.value, (ast.Name, ast.Attribute, ast.Subscript)
-                ):
-                    rhs = _expr_to_str(stmt.value)
-                    if rhs:
-                        aliases[stmt.target.id] = rhs
+                if isinstance(stmt.target, ast.Name):
+                    if isinstance(stmt.value, (ast.Name, ast.Attribute, ast.Subscript)):
+                        rhs = _expr_to_str(stmt.value)
+                        if rhs:
+                            aliases[stmt.target.id] = rhs
+                    elif isinstance(stmt.value, ast.Call) and _call_last_segment(stmt.value) in SQLALCHEMY_DECLARATIVE_FACTORIES:
+                        factory_natives[stmt.target.id] = "DeclarativeBase"
             elif isinstance(stmt, ast.If):
                 # Support common TYPE_CHECKING or version-guarded imports / base definitions.
                 _record_imports(stmt.body)
@@ -175,6 +200,7 @@ def _summarize_module(tree: ast.Module, path: str) -> _ModuleSummary:
         wildcard_modules=tuple(wildcards),
         classes=classes,
         aliases=aliases,
+        factory_natives=factory_natives,
     )
 
 
@@ -548,6 +574,19 @@ class BaseResolutionEngine:
                 visited=visited | {visit_key},
                 chain=chain,
             )
+
+        # Same-file declarative factory binding (e.g. Base = declarative_base())
+        if name in summary.factory_natives:
+            native_name = summary.factory_natives[name]
+            out_chain = [*chain, native_name] if not chain or chain[-1] != native_name else list(chain)
+            return {
+                "status": "auto_resolved",
+                "last_segment": name,
+                "native_base": native_name,
+                "native_bases": [native_name],
+                "source": "auto_resolved",
+                "chain": out_chain,
+            }
 
         # Imported symbol
         binding = summary.imports.get(name)

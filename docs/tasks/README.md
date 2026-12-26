@@ -66,5 +66,6 @@
 | 058 | v2.2.0 | Accepted | `feat/058-stack-detector-and-preset-selectors` | [零配置栈探测器、声明式 PresetSelector 与 config.snapshot.v3 双轨兼容](058-stack-detector-and-preset-selectors.md) |
 | 059 | v2.2.0 | Accepted | `docs/059-streamline-task-and-adr-workflow` | [精简任务工作流（四节两段式）、轻量 ADR 机制与 v2.2 蓝图排期顺延](059-streamline-task-and-adr-workflow.md) |
 | 060 | v2.2.0 | Accepted | `feat/060-fastapi-and-pydantic-packs` | [新增 fastapi 与 pydantic 规则包及共享 Python AST 语法摘要扩展](060-fastapi-and-pydantic-packs.md) |
+| 061 | v2.2.0 | Accepted | `feat/061-sqlalchemy-and-alembic-packs` | [新增 sqlalchemy 与 alembic 规则包及数据迁移层支持](061-sqlalchemy-and-alembic-packs.md) |
 
-> 下一个未使用的任务编号为 **061**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
+> 下一个未使用的任务编号为 **062**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
