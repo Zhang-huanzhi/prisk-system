@@ -179,6 +179,7 @@ class AuditConfigModel(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     preset: str | None = None
+    active_packs: list[str] = Field(default_factory=list)
     enabled_rules: list[str]
     rule_weights: dict[str, int]
     thresholds: ThresholdsModel
@@ -283,6 +284,19 @@ class RulePresetStatusModel(BaseModel):
     weight: int = Field(..., ge=0, le=5)
 
 
+class PackSummaryModel(BaseModel):
+    """Summary metadata for one registered Rule Pack manifest."""
+
+    pack_id: str = Field(..., description="规则包唯一标识符")
+    display_name: str = Field(..., description="规则包中文展示名称")
+    description: str = Field(default="", description="规则包职责与覆盖范围简介")
+    always_on: bool = Field(default=False, description="是否为始终激活的通用基础规则包")
+    requires: list[str] = Field(default_factory=list, description="前置依赖规则包 ID 列表")
+    pypi_packages: list[str] = Field(default_factory=list, description="零配置探测匹配的 PyPI 发行包名列表")
+    rule_count: int = Field(..., ge=0, description="该规则包包含的活跃规则数量")
+    gatekeeper_count: int = Field(default=0, ge=0, description="该规则包包含的 Gatekeeper 规则数量")
+
+
 class RuleCatalogItemModel(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -292,7 +306,12 @@ class RuleCatalogItemModel(BaseModel):
     owner: str = "Prisk-System"
     domain: str
     domain_label: str
-    rule_family: str
+    rule_family: str = ""
+    quality_attr: str = Field(..., description="横切质量属性（security / compatibility / reliability / maintainability / process）")
+    breaking_impact: str = Field(..., description="破坏性影响标签（none / contract_change / breaking）")
+    language: str = Field(default="python", description="目标编程语言标识")
+    pack: str = Field(..., description="规则唯一物理归属规则包 ID")
+    requires: list[str] = Field(default_factory=list, description="所属规则包声明的前置依赖包列表")
     lifecycle: str
     severity: str
     evidence_type: str
@@ -325,6 +344,9 @@ class RuleCatalogResponse(BaseModel):
     status: Literal["ok"] = "ok"
     count: int
     domains: dict[str, str]
+    packs: list[PackSummaryModel] = Field(default_factory=list)
+    quality_attrs: dict[str, str] = Field(default_factory=dict)
+    breaking_impacts: dict[str, str] = Field(default_factory=dict)
     rules: list[RuleCatalogItemModel]
 
 

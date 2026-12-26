@@ -1,4 +1,4 @@
-"""Configuration presets and canonical 36-rule catalog routes under /api/v1."""
+"""Configuration presets and canonical multi-pack rule catalog routes under /api/v1."""
 
 from __future__ import annotations
 
@@ -6,7 +6,15 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from ....domain.rules import DOMAIN_LABELS, enriched_rule_catalog, enriched_rule_detail
+from ....domain.rules import (
+    BREAKING_IMPACT_LABELS,
+    DEFAULT_PACK_REGISTRY,
+    DEFAULT_RULE_REGISTRY,
+    DOMAIN_LABELS,
+    QUALITY_ATTR_LABELS,
+    enriched_rule_catalog,
+    enriched_rule_detail,
+)
 from ....domain.scoring import DEFAULT_PRESET, PRESETS, list_presets
 from ..errors import ApiException, error_responses
 from ..schemas import PresetsResponse, RuleCatalogResponse, RuleDetailResponse
@@ -15,9 +23,30 @@ from ..schemas import PresetsResponse, RuleCatalogResponse, RuleDetailResponse
 router = APIRouter(tags=["config"])
 
 
+def _pack_summaries() -> list[dict[str, Any]]:
+    summaries: list[dict[str, Any]] = []
+    for manifest in DEFAULT_PACK_REGISTRY.manifests():
+        gk_count = sum(
+            1
+            for binding in manifest.bindings
+            if (spec := DEFAULT_RULE_REGISTRY.spec(binding.rule_id)) is not None and spec.gatekeeper
+        )
+        summaries.append({
+            "pack_id": manifest.pack_id,
+            "display_name": manifest.display_name,
+            "description": manifest.description,
+            "always_on": manifest.always_on,
+            "requires": list(manifest.requires),
+            "pypi_packages": list(manifest.pypi_packages),
+            "rule_count": len(manifest.bindings),
+            "gatekeeper_count": gk_count,
+        })
+    return summaries
+
+
 @router.get(
     "/config/presets",
-    summary="获取 4 套 DRF 场景评分预设",
+    summary="获取 4 套声明式场景评分预设",
     response_model=PresetsResponse,
     responses=error_responses(500),
 )
@@ -31,7 +60,7 @@ def get_presets() -> dict[str, Any]:
 
 @router.get(
     "/rules/catalog",
-    summary="获取 36 条活跃研究规则完整卡片元数据目录",
+    summary="获取全量活跃规则卡片、规则包清单与三轴分类元数据目录",
     response_model=RuleCatalogResponse,
     responses=error_responses(500),
 )
@@ -46,6 +75,9 @@ def get_rule_catalog() -> dict[str, Any]:
         "status": "ok",
         "count": len(rules),
         "domains": DOMAIN_LABELS,
+        "packs": _pack_summaries(),
+        "quality_attrs": QUALITY_ATTR_LABELS,
+        "breaking_impacts": BREAKING_IMPACT_LABELS,
         "rules": rules,
     }
 

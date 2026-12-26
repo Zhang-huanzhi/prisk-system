@@ -25,11 +25,32 @@ QUALITY_ATTRS: frozenset[str] = frozenset({
     "maintainability",
     "process",
 })
+QUALITY_ATTR_ORDER: tuple[str, ...] = (
+    "security",
+    "compatibility",
+    "reliability",
+    "maintainability",
+    "process",
+)
+QUALITY_ATTR_LABELS: dict[str, str] = {
+    "security": "安全性",
+    "compatibility": "兼容性",
+    "reliability": "可靠性",
+    "maintainability": "可维护性",
+    "process": "过程协同",
+}
+
 BREAKING_IMPACTS: frozenset[str] = frozenset({
     "none",
     "contract_change",
     "breaking",
 })
+BREAKING_IMPACT_ORDER: tuple[str, ...] = ("breaking", "contract_change", "none")
+BREAKING_IMPACT_LABELS: dict[str, str] = {
+    "breaking": "破坏性变更",
+    "contract_change": "契约变化",
+    "none": "无破坏影响",
+}
 
 PACK_ID_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 RULE_ID_PATTERN = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")

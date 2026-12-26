@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { ArrowRight, Calculator, FolderGit2, GitPullRequest, Sliders, X } from "lucide-react";
 import { analyzeBranchApi, fetchSampleReport } from "@/lib/api";
-import { configFromPreset, shortRepoName } from "@/lib/formatters";
+import { resolveReportPackInfo, shortRepoName } from "@/lib/formatters";
 import { emptyFilters } from "@/lib/rule-browser";
 import {
   buildReportBreakdown,
@@ -13,7 +13,7 @@ import {
   type SandboxSelection,
 } from "@/lib/scoring-model";
 import type { WorkbenchState } from "@/hooks/useWorkbench";
-import type { PresetItem, Report, SampleReport } from "@/types/audit";
+import type { AuditConfigRequest, PresetItem, Report, SampleReport } from "@/types/audit";
 import { GatekeeperSection } from "./GatekeeperSection";
 import { PresetComparePanel } from "./PresetComparePanel";
 import { SaturationCurveChart } from "./SaturationCurveChart";
@@ -176,11 +176,16 @@ export function ScoringModelPage({ wb }: Props) {
       } else if (mode === "sample" && activePr !== null) {
         nextReport = await fetchSampleReport(activePr, target.preset);
       } else if (mode === "project" && project && baseRef && headRef) {
+        const packInfo = resolveReportPackInfo(activeBaselineReport);
+        const previewConfig: AuditConfigRequest = { preset: target.preset };
+        if (packInfo.source === "cli_or_api" && packInfo.activePacks.length > 0) {
+          previewConfig.packs = packInfo.activePacks;
+        }
         nextReport = await analyzeBranchApi({
           project_id: project.project_id,
           base_ref: baseRef,
           head_ref: headRef,
-          config: configFromPreset(target),
+          config: previewConfig,
           refresh: false,
         });
       } else {
@@ -409,9 +414,10 @@ export function ScoringModelPage({ wb }: Props) {
             />
           )}
 
-          {/* 3. Gatekeeper 3 rules + 2 outcome cases */}
+          {/* 3. Gatekeeper rules + 2 outcome cases */}
           <GatekeeperSection
             gatekeeperRules={gatekeeperRules}
+            packMap={wb.packMap}
             showcasePrs={showcasePrs}
             activeShowcasePr={showcaseReport?.pr_number ?? null}
             showcaseLoadingPr={showcaseLoadingPr}

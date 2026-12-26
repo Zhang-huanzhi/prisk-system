@@ -13,11 +13,13 @@ import {
   loadProjectApi,
   refreshBranchesApi,
 } from "@/lib/api";
-import { configFromPreset, rerunTierLabel } from "@/lib/formatters";
+import { rerunTierLabel } from "@/lib/formatters";
 import type {
   AnalysisMode,
   AuditConfig,
+  AuditConfigRequest,
   Evidence,
+  PackSummary,
   SampleReport,
   PresetItem,
   Project,
@@ -40,6 +42,7 @@ export function useWorkbench() {
   const [unavailable, setUnavailable] = useState<string[]>([]);
   const requestId = useRef(0);
   const [catalog, setCatalog] = useState<RuleCatalogItem[]>([]);
+  const [packs, setPacks] = useState<PackSummary[]>([]);
   const [presets, setPresets] = useState<PresetItem[]>([]);
   const [dataset, setDataset] = useState<SampleDataset | null>(null);
   const [datasetPreset, setDatasetPreset] = useState<string>("balanced");
@@ -101,6 +104,12 @@ export function useWorkbench() {
     for (const item of catalog) map.set(item.rule_id, item);
     return map;
   }, [catalog]);
+
+  const packMap = useMemo(() => {
+    const map = new Map<string, PackSummary>();
+    for (const item of packs) map.set(item.pack_id, item);
+    return map;
+  }, [packs]);
 
   const syncUrl = useCallback(
     (
@@ -204,7 +213,7 @@ export function useWorkbench() {
     async (
       prNumber: number,
       tab: TabId = "overview",
-      customConfig?: AuditConfig,
+      customConfig?: AuditConfig | AuditConfigRequest,
       options: { restoreView?: TopView; preview?: SampleReport; evidence?: Evidence } = {},
     ) => {
       const id = ++requestId.current;
@@ -250,7 +259,7 @@ export function useWorkbench() {
       loaded: Project,
       base: string,
       head: string,
-      nextConfig?: AuditConfig,
+      nextConfig?: AuditConfig | AuditConfigRequest,
       refresh = false,
       tabOverride?: TabId,
       restoring = false,
@@ -339,7 +348,8 @@ export function useWorkbench() {
         setHeadRef(nextHead);
 
         if (autoAnalyze && nextBase && nextHead && nextBase !== nextHead) {
-          await analyzeBranch(loaded, nextBase, nextHead, draftConfig ?? undefined, false, "overview");
+          const initialPreset = draftConfig?.preset ?? "balanced";
+          await analyzeBranch(loaded, nextBase, nextHead, { preset: initialPreset }, false, "overview");
         }
       } catch (cause) {
         if (id !== requestId.current) return;
@@ -365,13 +375,28 @@ export function useWorkbench() {
     }
   }, [project, showNotice]);
 
+  const branchSafeConfig = useCallback((): AuditConfig | AuditConfigRequest | undefined => {
+    if (!appliedConfig) return undefined;
+    if (!report?.config_snapshot?.customized) {
+      const payload: AuditConfigRequest = { preset: appliedConfig.preset ?? "balanced" };
+      if (appliedConfig.packsOverride != null) {
+        payload.packs = appliedConfig.packsOverride;
+      }
+      return payload;
+    }
+    return appliedConfig;
+  }, [appliedConfig, report]);
+
   const swapBranches = useCallback(() => {
     if (!project || !baseRef || !headRef || baseRef === headRef) return;
-    void analyzeBranch(project, headRef, baseRef, appliedConfig ?? undefined, false);
-  }, [project, baseRef, headRef, appliedConfig, analyzeBranch]);
+    void analyzeBranch(project, headRef, baseRef, branchSafeConfig(), false);
+  }, [project, baseRef, headRef, branchSafeConfig, analyzeBranch]);
 
   const applyConfig = useCallback(
-    async (overrideCfg?: AuditConfig, options: { keepView?: boolean } = {}) => {
+    async (
+      overrideCfg?: AuditConfig | AuditConfigRequest,
+      options: { keepView?: boolean } = {},
+    ) => {
       const targetCfg = overrideCfg ?? draftConfig;
       if (!targetCfg) return;
       if (mode === "project" && project) {
@@ -404,7 +429,6 @@ export function useWorkbench() {
 
   const selectAndApplyPreset = useCallback(
     async (presetItem: PresetItem, options: { keepView?: boolean } = {}) => {
-      const nextCfg = configFromPreset(presetItem);
       setDatasetPreset(presetItem.preset);
       const hasActiveTarget =
         (mode === "project" && project !== null && Boolean(baseRef) && Boolean(headRef)) ||
@@ -415,14 +439,24 @@ export function useWorkbench() {
         showNotice(`已将默认审查策略切换为「${presetItem.name}」`);
         return;
       }
-      setDraftConfig(nextCfg);
-      await applyConfig(nextCfg, options);
+      const presetPayload: AuditConfigRequest = { preset: presetItem.preset };
+      if (mode === "project" && appliedConfig?.packsOverride != null) {
+        presetPayload.packs = appliedConfig.packsOverride;
+      }
+      await applyConfig(presetPayload, options);
       if (mode === "sample") {
         void refreshSamples(presetItem.preset);
       }
     },
-    [applyConfig, mode, project, baseRef, headRef, activePr, initFromPreset, refreshSamples, setDraftConfig, showNotice],
+    [applyConfig, appliedConfig, mode, project, baseRef, headRef, activePr, initFromPreset, refreshSamples, showNotice],
   );
+
+  const restoreAutoPacks = useCallback(async () => {
+    if (mode !== "project" || !project || !baseRef || !headRef) return;
+    const presetName = draftConfig?.preset ?? appliedConfig?.preset ?? "balanced";
+    await analyzeBranch(project, baseRef, headRef, { preset: presetName }, false);
+    showNotice("已恢复零配置技术栈自动探测");
+  }, [mode, project, baseRef, headRef, draftConfig, appliedConfig, analyzeBranch, showNotice]);
 
   const resetConfigToPreset = useCallback(async () => {
     const defaultPresetItem = presets.find((p) => p.preset === "balanced") ?? presets[0];
@@ -449,9 +483,13 @@ export function useWorkbench() {
 
   const chooseSamplePr = useCallback(
     (item: SamplePRItem) => {
-      void loadSamplePr(item.pr_number, "overview", appliedConfig ?? undefined);
+      const sampleCfg =
+        mode === "sample" && appliedConfig
+          ? appliedConfig
+          : { preset: datasetPreset || "balanced" };
+      void loadSamplePr(item.pr_number, "overview", sampleCfg);
     },
-    [loadSamplePr, appliedConfig],
+    [loadSamplePr, mode, appliedConfig, datasetPreset],
   );
 
   const stepSamplePr = useCallback(
@@ -461,9 +499,15 @@ export function useWorkbench() {
       const idx = okPrs.findIndex((p) => p.pr_number === activePr);
       if (idx === -1) return;
       const next = okPrs[(idx + direction + okPrs.length) % okPrs.length];
-      if (next) void loadSamplePr(next.pr_number, activeTab, appliedConfig ?? undefined);
+      if (next) {
+        const sampleCfg =
+          mode === "sample" && appliedConfig
+            ? appliedConfig
+            : { preset: datasetPreset || "balanced" };
+        void loadSamplePr(next.pr_number, activeTab, sampleCfg);
+      }
     },
-    [dataset, activePr, activeTab, appliedConfig, loadSamplePr],
+    [dataset, activePr, activeTab, mode, appliedConfig, datasetPreset, loadSamplePr],
   );
 
   const downloadReport = useCallback(
@@ -506,7 +550,7 @@ export function useWorkbench() {
     if (targetView === "kb") {
       setKbRule(q.get("rule"));
       if (q.has("rule")) setLastKbRule(q.get("rule"));
-      setFilters(window.history.state?.filters ?? emptyFilters);
+      setFilters({ ...emptyFilters, ...(window.history.state?.filters ?? {}) });
     }
     if (targetView === "kb" && !pr && !projectId) {
       setError("");
@@ -558,6 +602,7 @@ export function useWorkbench() {
       if (cancelled) return;
       const recent = hydrateRecentProjects();
       if (catRes?.rules) setCatalog(catRes.rules);
+      if (catRes?.packs) setPacks(catRes.packs);
       if (presetRes?.presets?.length) {
         setPresets(presetRes.presets);
         const def = presetRes.presets.find((p) => p.preset === presetRes.default_preset) ?? presetRes.presets[0];
@@ -594,6 +639,8 @@ export function useWorkbench() {
       loadSamplePr(preview.pr_number, evidence ? "code" : "overview", undefined, { preview, evidence }),
     catalog,
     catalogMap,
+    packs,
+    packMap,
     presets,
     dataset,
     datasetPreset,
@@ -651,9 +698,11 @@ export function useWorkbench() {
     loadProject,
     refreshProjectBranches,
     analyzeBranch,
+    branchSafeConfig,
     swapBranches,
     applyConfig,
     selectAndApplyPreset,
+    restoreAutoPacks,
     resetConfigToPreset,
     openSampleExperience,
     chooseSamplePr,

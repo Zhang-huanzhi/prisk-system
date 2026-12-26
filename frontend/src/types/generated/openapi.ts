@@ -62,7 +62,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取 4 套 DRF 场景评分预设 */
+        /** 获取 4 套声明式场景评分预设 */
         get: operations["get_presets_api_v1_config_presets_get"];
         put?: never;
         post?: never;
@@ -147,7 +147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 获取 36 条活跃研究规则完整卡片元数据目录 */
+        /** 获取全量活跃规则卡片、规则包清单与三轴分类元数据目录 */
         get: operations["get_rule_catalog_api_v1_rules_catalog_get"];
         put?: never;
         post?: never;
@@ -283,6 +283,8 @@ export interface components {
          * @description Normalized runtime audit configuration snapshot embedded in score basis.
          */
         AuditConfigModel: {
+            /** Active Packs */
+            active_packs?: string[];
             /** Enabled Rules */
             enabled_rules: string[];
             /** Preset */
@@ -803,6 +805,55 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * PackSummaryModel
+         * @description Summary metadata for one registered Rule Pack manifest.
+         */
+        PackSummaryModel: {
+            /**
+             * Always On
+             * @description 是否为始终激活的通用基础规则包
+             * @default false
+             */
+            always_on: boolean;
+            /**
+             * Description
+             * @description 规则包职责与覆盖范围简介
+             * @default
+             */
+            description: string;
+            /**
+             * Display Name
+             * @description 规则包中文展示名称
+             */
+            display_name: string;
+            /**
+             * Gatekeeper Count
+             * @description 该规则包包含的 Gatekeeper 规则数量
+             * @default 0
+             */
+            gatekeeper_count: number;
+            /**
+             * Pack Id
+             * @description 规则包唯一标识符
+             */
+            pack_id: string;
+            /**
+             * Pypi Packages
+             * @description 零配置探测匹配的 PyPI 发行包名列表
+             */
+            pypi_packages?: string[];
+            /**
+             * Requires
+             * @description 前置依赖规则包 ID 列表
+             */
+            requires?: string[];
+            /**
+             * Rule Count
+             * @description 该规则包包含的活跃规则数量
+             */
+            rule_count: number;
+        };
         /** ParseErrorModel */
         ParseErrorModel: {
             /** Column */
@@ -1027,6 +1078,11 @@ export interface components {
             /** Applicable Scope */
             applicable_scope: string;
             basis?: components["schemas"]["RuleBasisModel"];
+            /**
+             * Breaking Impact
+             * @description 破坏性影响标签（none / contract_change / breaking）
+             */
+            breaking_impact: string;
             /** Default Weight */
             default_weight: number;
             definition?: components["schemas"]["RuleDefinitionModel"];
@@ -1046,6 +1102,12 @@ export interface components {
             gatekeeper: boolean;
             /** Gatekeeper Condition */
             gatekeeper_condition?: string | null;
+            /**
+             * Language
+             * @description 目标编程语言标识
+             * @default python
+             */
+            language: string;
             /** Lifecycle */
             lifecycle: string;
             /** Limitations */
@@ -1058,18 +1120,36 @@ export interface components {
              * @default Prisk-System
              */
             owner: string;
+            /**
+             * Pack
+             * @description 规则唯一物理归属规则包 ID
+             */
+            pack: string;
             /** Params */
             params?: components["schemas"]["RuleParamModel"][];
             /** Preset Membership */
             preset_membership?: {
                 [key: string]: components["schemas"]["RulePresetStatusModel"];
             };
+            /**
+             * Quality Attr
+             * @description 横切质量属性（security / compatibility / reliability / maintainability / process）
+             */
+            quality_attr: string;
             rationale?: components["schemas"]["RuleRationaleModel"];
             /** References */
             references?: string[];
+            /**
+             * Requires
+             * @description 所属规则包声明的前置依赖包列表
+             */
+            requires?: string[];
             /** Risk Nature */
             risk_nature?: string | null;
-            /** Rule Family */
+            /**
+             * Rule Family
+             * @default
+             */
             rule_family: string;
             /** Rule Id */
             rule_id: string;
@@ -1092,10 +1172,20 @@ export interface components {
         };
         /** RuleCatalogResponse */
         RuleCatalogResponse: {
+            /** Breaking Impacts */
+            breaking_impacts?: {
+                [key: string]: string;
+            };
             /** Count */
             count: number;
             /** Domains */
             domains: {
+                [key: string]: string;
+            };
+            /** Packs */
+            packs?: components["schemas"]["PackSummaryModel"][];
+            /** Quality Attrs */
+            quality_attrs?: {
                 [key: string]: string;
             };
             /** Rules */

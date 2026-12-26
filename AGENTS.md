@@ -35,22 +35,8 @@
 
 ## 4. 本地环境与执行命令
 
-- Python 环境仅使用 `backend/.venv`，不在仓库根目录创建虚拟环境。
-- 本地执行优先使用 `backend/.venv/Scripts/python.exe`。
-- 变更完成后按实际改动范围运行对应检查（纯文档任务仅需 `git diff --check` 与链接/边界核查，不机械执行无关的代码测试或构建）：
-
-```powershell
-backend/.venv/Scripts/python.exe backend/scripts/generate_rules_manual.py --check
-backend/.venv/Scripts/python.exe backend/scripts/export_openapi.py --check
-backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -t backend
-$env:PYTHONPATH = "backend"; backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli golden-bench
-node --test frontend/tests/rule-browser.test.mjs frontend/tests/scoring-model.test.mjs frontend/tests/workbench-insights.test.mjs
-npm --prefix frontend run check:types
-npm --prefix frontend run lint
-npm --prefix frontend run typecheck
-npm --prefix frontend run build
-git diff --check
-```
+- Python 环境仅使用 `backend/.venv`，不在仓库根目录创建虚拟环境；本地执行优先使用 `backend/.venv/Scripts/python.exe`。
+- 变更完成后按 `docs/standards/development-process.md` 的 **L0–L3 分级检查门槛** 执行对应验证（命令模板见 `docs/operations.md` 第 5 节），不机械全跑无关测试；已执行全量 `unittest discover` 时无需重复运行 `eval_cli golden-bench`。
 
 ## 5. 交付边界
 

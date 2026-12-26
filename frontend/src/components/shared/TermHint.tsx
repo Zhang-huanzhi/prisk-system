@@ -9,7 +9,7 @@ const TERM_GLOSSARY: Record<TermKey, { term: string; description: string }> = {
   gatekeeper: {
     term: "红线（Gatekeeper）",
     description:
-      "3 条高危结构性规则（破坏性数据迁移、认证基类移除、全局安全设置弱化）满足触发条件时，直接一票抬升至「优先复核」，统计分本身保持不变。",
+      "高危破坏性结构规则（涵盖 Django / Alembic 破坏性迁移、DRF 权限策略降级与全局安全配置弱化、FastAPI 鉴权依赖移除等）满足触发条件时，直接一票抬升至「优先复核」，统计分本身保持不变。",
   },
   unanalyzed: {
     term: "无法分析（Unanalyzed）",

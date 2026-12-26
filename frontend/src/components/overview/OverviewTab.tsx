@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   ArrowUpRight,
   Calculator,
@@ -12,6 +13,7 @@ import {
   FileCode2,
   Info,
   MapPin,
+  Package,
   ShieldAlert,
 } from "lucide-react";
 import { groupFindingsByRuleAndFile, type FileEvidenceGroup } from "@/lib/evidence-groups";
@@ -22,17 +24,26 @@ import {
   DOMAIN_LABELS,
   DOMAIN_ORDER,
   findingAbsenceCopy,
+  packDisplayName,
+  packSourceLabel,
   ruleDomain,
   ruleLabel,
 } from "@/lib/formatters";
-import type { Evidence, Report, RuleCatalogItem } from "@/types/audit";
-import { DomainIcon, GatekeeperPill, RiskPill, SeverityPill } from "@/components/shared/Badges";
+import type { Evidence, PackSummary, Report, RuleCatalogItem } from "@/types/audit";
+import {
+  DomainIcon,
+  GatekeeperPill,
+  PackPill,
+  RiskPill,
+  SeverityPill,
+} from "@/components/shared/Badges";
 import { TermHint } from "@/components/shared/TermHint";
 import { TechnicalDiagnosticsPanel } from "@/components/overview/TechnicalDiagnosticsPanel";
 
 type Props = {
   report: Report;
   catalogMap: Map<string, RuleCatalogItem>;
+  packMap?: Map<string, PackSummary>;
   totalCatalogRules: number;
   baselineScore: number | null;
   scoreDelta: number | null;
@@ -61,6 +72,7 @@ function formulaSumText(contributions: RuleScoreContribution[]): string {
 export function OverviewTab({
   report,
   catalogMap,
+  packMap,
   totalCatalogRules,
   baselineScore,
   scoreDelta,
@@ -72,6 +84,7 @@ export function OverviewTab({
 }: Props) {
   const [expandedRuleFiles, setExpandedRuleFiles] = useState<Record<string, boolean>>({});
   const [showAllGroups, setShowAllGroups] = useState(false);
+  const [showAllUnsupportedDeps, setShowAllUnsupportedDeps] = useState(false);
 
   const collaboration = collaborationCopy(report);
   const scoreBreakdown = useMemo(
@@ -531,6 +544,104 @@ export function OverviewTab({
           </div>
 
           <div className="space-y-3 p-4 text-xs">
+            {/* Active Rule Packs & Stack Transparency */}
+            {(coverage.activePacks.length > 0 ||
+              coverage.excludedByStackCount > 0 ||
+              coverage.detectedUnsupportedDeps.length > 0) && (
+              <div
+                id="stack-transparency-panel"
+                className="space-y-2 rounded-md border border-[#d8dee4] bg-[#fbfcfe] p-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#1f2328]">
+                    <Package size={13} className="text-[#0969da]" />
+                    规则包与技术栈解析
+                  </span>
+                  <span className="font-mono text-[11px] text-[#59636e]">
+                    已激活 {coverage.activePackRuleCount} / {coverage.totalRules} 条规则
+                  </span>
+                </div>
+
+                {coverage.activePacks.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {coverage.activePacks.map((pid) => (
+                      <PackPill
+                        key={pid}
+                        pack={pid}
+                        label={packDisplayName(pid, packMap)}
+                        alwaysOn={packMap?.get(pid)?.always_on}
+                        compact
+                      />
+                    ))}
+                    {coverage.packSource && (
+                      <span className="text-[11px] text-[#59636e]">
+                        · {packSourceLabel(coverage.packSource)}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {coverage.manifestFiles.length > 0 && (
+                  <div className="truncate font-mono text-[10.5px] text-[#59636e]" title={coverage.manifestFiles.join("、")}>
+                    依赖清单：{coverage.manifestFiles.join("、")}
+                  </div>
+                )}
+
+                {coverage.excludedByStackCount > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#eaeef2] pt-2 text-[11px] text-[#526478]">
+                    <span>
+                      按技术栈跳过 <strong className="font-mono text-[#1f2328]">{coverage.excludedByStackCount}</strong> 条
+                      {coverage.skippedPacks.length > 0 ? `（${coverage.skippedPacks.join("、")}）` : ""}
+                      ，不进入 <code className="font-mono">rule_outcomes</code>，不计入 <code className="font-mono">Unanalyzed</code>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onShowRules("excluded_by_stack")}
+                      className="shrink-0 font-semibold text-[#0969da] hover:underline"
+                    >
+                      查看明细 →
+                    </button>
+                  </div>
+                )}
+
+                {coverage.detectedUnsupportedDeps.length > 0 && (
+                  <div className="rounded-md border border-[#d4a72c]/70 bg-[#fff8c5]/55 p-2.5 text-[11px] text-[#6a4c00]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 font-semibold">
+                        <AlertTriangle size={12} className="shrink-0 text-[#9a6700]" />
+                        检测到 {coverage.detectedUnsupportedDeps.length} 项暂无专属规则包的运行时依赖
+                      </span>
+                      {coverage.detectedUnsupportedDeps.length > 10 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllUnsupportedDeps((v) => !v)}
+                          className="shrink-0 font-medium text-[#0969da] hover:underline"
+                        >
+                          {showAllUnsupportedDeps ? "收起" : `展开全部 (${coverage.detectedUnsupportedDeps.length})`}
+                        </button>
+                      )}
+                    </div>
+                    <p className="mt-1 mb-1.5 text-[10.5px] opacity-90">
+                      当前仅应用已激活规则包，以下运行时依赖不在规则覆盖范围内：
+                    </p>
+                    <div className="flex flex-wrap gap-1">
+                      {(showAllUnsupportedDeps
+                        ? coverage.detectedUnsupportedDeps
+                        : coverage.detectedUnsupportedDeps.slice(0, 10)
+                      ).map((dep) => (
+                        <code
+                          key={dep}
+                          className="rounded border border-[#d4a72c]/50 bg-white/85 px-1.5 py-0.2 font-mono text-[10.5px] text-[#6a4c00]"
+                        >
+                          {dep}
+                        </code>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Rule outcome summary tiles */}
             {coverage.recorded && (
               <div className="space-y-2">

@@ -5,10 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from .core import (
+    BREAKING_IMPACT_LABELS,
+    BREAKING_IMPACT_ORDER,
     BREAKING_IMPACTS,
     DOMAIN_LABELS,
     DOMAIN_ORDER,
     PACK_ID_PATTERN,
+    QUALITY_ATTR_LABELS,
+    QUALITY_ATTR_ORDER,
     QUALITY_ATTRS,
     RULE_DOMAINS,
     RULE_EVALUATION_SCHEMA_VERSION,
@@ -120,6 +124,8 @@ def evaluate_rules(
 
 
 __all__ = [
+    "BREAKING_IMPACT_LABELS",
+    "BREAKING_IMPACT_ORDER",
     "BREAKING_IMPACTS",
     "COLLABORATION_RULE_ID",
     "DEFAULT_MANIFEST_MAX_DEPTH",
@@ -129,6 +135,8 @@ __all__ = [
     "DOMAIN_ORDER",
     "PACK_ID_PATTERN",
     "PACK_MANIFESTS",
+    "QUALITY_ATTR_LABELS",
+    "QUALITY_ATTR_ORDER",
     "QUALITY_ATTRS",
     "RULE_CATALOG",
     "RULE_DOMAINS",

@@ -1,11 +1,14 @@
 "use client";
 
-import { DOMAIN_LABELS, DOMAIN_ORDER } from "@/lib/formatters";
-import type { AuditConfig, RuleCatalogItem } from "@/types/audit";
-import { DomainIcon, GatekeeperPill } from "@/components/shared/Badges";
+import { DOMAIN_LABELS, DOMAIN_ORDER, packDisplayName } from "@/lib/formatters";
+import type { AuditConfig, PackSummary, RuleCatalogItem } from "@/types/audit";
+import { DomainIcon, GatekeeperPill, PackPill } from "@/components/shared/Badges";
 
 type Props = {
   catalog: RuleCatalogItem[];
+  packMap?: Map<string, PackSummary>;
+  skippedPacks?: string[];
+  excludedByStackCount?: number;
   config: AuditConfig;
   onToggleRule: (ruleId: string) => void;
   onUpdateWeight: (ruleId: string, weight: number) => void;
@@ -13,6 +16,9 @@ type Props = {
 
 export function RuleWeightsMatrix({
   catalog,
+  packMap,
+  skippedPacks = [],
+  excludedByStackCount = 0,
   config,
   onToggleRule,
   onUpdateWeight,
@@ -60,6 +66,14 @@ export function RuleWeightsMatrix({
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <strong className="font-semibold text-[#1f2328]">{rule.name}</strong>
+                        {rule.pack && (
+                          <PackPill
+                            pack={rule.pack}
+                            label={packDisplayName(rule.pack, packMap)}
+                            alwaysOn={packMap?.get(rule.pack)?.always_on}
+                            compact
+                          />
+                        )}
                         {rule.gatekeeper && <GatekeeperPill compact />}
                       </div>
                       <code className="font-mono text-[11px] text-[#59636e]">{rule.rule_id}</code>
@@ -87,6 +101,13 @@ export function RuleWeightsMatrix({
           </div>
         </div>
       ))}
+
+      {excludedByStackCount > 0 && (
+        <p className="rounded-md border border-dashed border-[#c5d0dc] bg-[#f6f8fa] px-3.5 py-2.5 text-xs text-[#59636e]">
+          另有 <strong className="font-mono text-[#1f2328]">{excludedByStackCount}</strong> 条规则属于当前未激活的规则包
+          {skippedPacks.length > 0 ? `（${skippedPacks.join("、")}）` : ""}，已按技术栈作用域自动隐藏。
+        </p>
+      )}
     </section>
   );
 }

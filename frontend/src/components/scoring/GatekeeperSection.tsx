@@ -1,12 +1,13 @@
 "use client";
 
 import { ArrowRight, Eye, LoaderCircle, ShieldAlert, X } from "lucide-react";
-import { DOMAIN_LABELS } from "@/lib/formatters";
-import type { RuleCatalogItem } from "@/types/audit";
-import { DomainIcon } from "@/components/shared/Badges";
+import { DOMAIN_LABELS, packDisplayName } from "@/lib/formatters";
+import type { PackSummary, RuleCatalogItem } from "@/types/audit";
+import { DomainIcon, PackPill } from "@/components/shared/Badges";
 
 type Props = {
   gatekeeperRules: RuleCatalogItem[];
+  packMap?: Map<string, PackSummary>;
   showcasePrs: {
     thresholdAndGatekeeperPr: number | null;
     liftedByGatekeeperPr: number | null;
@@ -20,6 +21,7 @@ type Props = {
 
 export function GatekeeperSection({
   gatekeeperRules,
+  packMap,
   showcasePrs,
   activeShowcasePr,
   showcaseLoadingPr,
@@ -36,7 +38,7 @@ export function GatekeeperSection({
             红线（Gatekeeper）一票抬升机制
           </h2>
           <p className="mt-1 text-sm text-[#526478]">
-            当变更命中以下 {gatekeeperRules.length || 3} 条高危破坏性红线且当前策略启用了对应规则时，复核等级直接抬升至
+            当变更命中以下 {gatekeeperRules.length || 5} 条高危破坏性红线且当前策略启用了对应规则时，复核等级直接抬升至
             <strong className="text-[#cf222e]">「优先复核」</strong>，但
             <strong className="text-[#14243a]">统计分本身保持不变</strong>，以保留原始风险权重信号。
           </p>
@@ -125,19 +127,27 @@ export function GatekeeperSection({
         </div>
       </div>
 
-      {/* 3 Gatekeeper rules from backend registry */}
+      {/* Gatekeeper rules from backend registry */}
       {gatekeeperRules.length > 0 ? (
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {gatekeeperRules.map((rule) => (
             <div
               key={rule.rule_id}
               className="flex flex-col justify-between rounded-lg border border-[#dbe4ee] bg-[#f6f8fa] p-3.5"
             >
               <div>
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#526478]">
                     <DomainIcon domain={rule.domain} size={13} />
                     {DOMAIN_LABELS[rule.domain] ?? rule.domain}
+                    {rule.pack && (
+                      <PackPill
+                        pack={rule.pack}
+                        label={packDisplayName(rule.pack, packMap)}
+                        alwaysOn={packMap?.get(rule.pack)?.always_on}
+                        compact
+                      />
+                    )}
                   </span>
                   <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#14243a]">
                     默认 +{rule.default_weight} pts

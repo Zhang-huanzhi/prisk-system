@@ -123,6 +123,13 @@ export type CoverageReasonBucket = {
 
 export type CoverageSummary = {
   totalRules: number;
+  activePackRuleCount: number;
+  excludedByStackCount: number;
+  activePacks: string[];
+  skippedPacks: string[];
+  packSource: string;
+  manifestFiles: string[];
+  detectedUnsupportedDeps: string[];
   recorded: boolean;
   hitCount: number;
   notFoundCount: number;
@@ -333,12 +340,48 @@ export function buildWorkbenchVerdict(
 
 export function summarizeCoverageGaps(
   report: Report,
-  totalCatalogRules = 36,
+  totalCatalogRules = 57,
 ): CoverageSummary {
   const recorded =
     report.rule_outcome_availability === "recorded" && Array.isArray(report.rule_outcomes);
   const outcomes = recorded && report.rule_outcomes ? report.rule_outcomes : [];
-  const totalRules = Math.max(totalCatalogRules, outcomes.length);
+  const pr = report.summary?.pack_resolution;
+  const snap = report.config_snapshot;
+  const activePacks = [
+    ...(pr?.active_packs?.length
+      ? pr.active_packs
+      : snap?.active_packs?.length
+        ? snap.active_packs
+        : report.score_basis?.configuration?.active_packs ?? []),
+  ];
+  const skippedPacks = [
+    ...(pr?.skipped_packs?.length ? pr.skipped_packs : snap?.skipped_packs ?? []),
+  ];
+  const excludedByStack = [
+    ...(pr?.excluded_by_stack?.length ? pr.excluded_by_stack : snap?.excluded_by_stack ?? []),
+  ];
+  const excludedByStackCount =
+    typeof pr?.excluded_by_stack_count === "number"
+      ? pr.excluded_by_stack_count
+      : typeof snap?.excluded_by_stack_count === "number"
+        ? snap.excluded_by_stack_count
+        : excludedByStack.length;
+  const packSource = pr?.source ?? snap?.pack_resolution_source ?? "";
+  const manifestFiles = [...(pr?.manifest_files ?? [])];
+  const detectedUnsupportedDeps = [
+    ...(pr?.detected_unsupported_deps?.length
+      ? pr.detected_unsupported_deps
+      : snap?.detected_unsupported_deps ?? []),
+  ];
+
+  const activePackRuleCount =
+    typeof snap?.active_pack_rule_count === "number"
+      ? Math.max(snap.active_pack_rule_count, outcomes.length)
+      : excludedByStackCount > 0
+        ? Math.max(outcomes.length, totalCatalogRules - excludedByStackCount)
+        : Math.max(totalCatalogRules, outcomes.length);
+  const totalRules = Math.max(totalCatalogRules, activePackRuleCount + excludedByStackCount);
+
   const hitCount = outcomes.filter((o) => o.state === "Hit").length;
   const notFoundCount = outcomes.filter((o) => o.state === "NotFound").length;
   const unanalyzedOutcomes = outcomes.filter((o) => o.state === "Unanalyzed");
@@ -347,7 +390,11 @@ export function summarizeCoverageGaps(
     (o) => classifyUnanalyzedOutcome(o) === "boundary",
   ).length;
   const unanalyzedNotApplicableCount = unanalyzedCount - unanalyzedBoundaryCount;
-  const disabledCount = recorded ? Math.max(0, totalRules - outcomes.length) : 0;
+  const disabledCount = recorded
+    ? typeof snap?.disabled_rule_count === "number"
+      ? snap.disabled_rule_count
+      : Math.max(0, activePackRuleCount - outcomes.length)
+    : 0;
 
   const gaps = report.summary.unanalyzed ?? [];
   const distinctPaths = new Set<string>();
@@ -399,6 +446,13 @@ export function summarizeCoverageGaps(
 
   return {
     totalRules,
+    activePackRuleCount,
+    excludedByStackCount,
+    activePacks,
+    skippedPacks,
+    packSource,
+    manifestFiles,
+    detectedUnsupportedDeps,
     recorded,
     hitCount,
     notFoundCount,

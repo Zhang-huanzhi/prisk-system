@@ -18,17 +18,26 @@ import {
   evidenceDetail,
   findingAbsenceCopy,
   outcomesRecorded,
+  packDisplayName,
   ruleDomain,
   ruleLabel,
 } from "@/lib/formatters";
-import type { Evidence, Report, RuleCatalogItem } from "@/types/audit";
-import { DomainIcon, GatekeeperPill, OutcomePill, SeverityPill } from "@/components/shared/Badges";
+import type { Evidence, PackSummary, Report, RuleCatalogItem } from "@/types/audit";
+import {
+  DomainIcon,
+  GatekeeperPill,
+  OutcomePill,
+  PackPill,
+  SeverityPill,
+} from "@/components/shared/Badges";
 import { TermHint } from "@/components/shared/TermHint";
 
 type Props = {
   report: Report;
   catalog: RuleCatalogItem[];
   catalogMap: Map<string, RuleCatalogItem>;
+  packs?: PackSummary[];
+  packMap?: Map<string, PackSummary>;
   initialStateFilter?: string;
   onLocate: (evidence: Evidence) => void;
   onOpenRuleCard: (ruleId: string) => void;
@@ -46,6 +55,8 @@ export function RulesTab({
   report,
   catalog,
   catalogMap,
+  packs = [],
+  packMap,
   initialStateFilter = "all",
   onLocate,
   onOpenRuleCard,
@@ -56,6 +67,10 @@ export function RulesTab({
   const [expandedGapReasons, setExpandedGapReasons] = useState<Record<string, boolean>>({});
   const [stateFilter, setStateFilter] = useState(initialStateFilter);
   const [domainFilter, setDomainFilter] = useState("all");
+  const [packFilter, setPackFilter] = useState("all");
+  const [showExcludedByStack, setShowExcludedByStack] = useState(
+    initialStateFilter === "excluded_by_stack",
+  );
   const [gatekeeperOnly, setGatekeeperOnly] = useState(false);
 
   const groupedRules = useMemo(
@@ -63,7 +78,7 @@ export function RulesTab({
     [report, catalogMap],
   );
   const coverageGaps = useMemo(
-    () => summarizeCoverageGaps(report, catalog.length || 36),
+    () => summarizeCoverageGaps(report, catalog.length || 57),
     [report, catalog.length],
   );
 
@@ -77,11 +92,27 @@ export function RulesTab({
     ? `命中 ${coverageGaps.hitCount} · 未发现 ${coverageGaps.notFoundCount} · 无法分析 ${coverageGaps.unanalyzedCount}（未涉及 ${coverageGaps.unanalyzedNotApplicableCount} / 静态边界 ${coverageGaps.unanalyzedBoundaryCount}）`
     : "评估状态未记录";
 
+  const includeStackExcluded =
+    showExcludedByStack ||
+    stateFilter === "excluded_by_stack" ||
+    (packFilter !== "all" && coverageGaps.skippedPacks.includes(packFilter));
+
+  const availablePackIds = useMemo(() => {
+    const ordered = packs.length > 0
+      ? packs.map((p) => p.pack_id)
+      : [...new Set(catalog.map((r) => r.pack).filter(Boolean))];
+    if (includeStackExcluded || coverageGaps.activePacks.length === 0) return ordered;
+    const activeSet = new Set(coverageGaps.activePacks);
+    return ordered.filter((pid) => activeSet.has(pid));
+  }, [packs, catalog, includeStackExcluded, coverageGaps.activePacks]);
+
   const filteredCatalog = catalog.filter((rule) => {
+    const st = catalogState(report, rule.rule_id, rule.pack);
+    if (st.stateKey === "excluded_by_stack" && !includeStackExcluded) return false;
+    if (packFilter !== "all" && rule.pack !== packFilter) return false;
     if (domainFilter !== "all" && rule.domain !== domainFilter) return false;
     if (gatekeeperOnly && !rule.gatekeeper) return false;
     if (stateFilter === "all") return true;
-    const st = catalogState(report, rule.rule_id);
     if (stateFilter === "Unanalyzed:boundary") {
       return st.stateKey === "Unanalyzed" && st.unanalyzedKind === "boundary";
     }
@@ -401,12 +432,17 @@ export function RulesTab({
       <section className="overflow-hidden rounded-lg border border-[#d0d7de] bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d0d7de] bg-[#f6f8fa] px-4 py-3">
           <div>
-            <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1f2328]">
-              {catalog.length || 36} 条活跃规则评估结果明细
+            <h2 className="inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold text-[#1f2328]">
+              已激活 {coverageGaps.activePackRuleCount} 条规则评估结果明细
               <TermHint termKey="unanalyzed" />
+              {coverageGaps.excludedByStackCount > 0 && (
+                <span className="rounded-full border border-dashed border-[#c5d0dc] bg-white px-2 py-0.2 text-[11px] font-medium text-[#526478]">
+                  另按栈跳过 {coverageGaps.excludedByStackCount} 条
+                </span>
+              )}
             </h2>
             <p className="text-xs text-[#59636e]">
-              每条已启用规则均记录明确评估状态（Hit / NotFound / Unanalyzed）；未发现与无法分析均不构成安全证明
+              每条已启用规则均记录明确评估状态（Hit / NotFound / Unanalyzed）；按技术栈未激活的规则不进入评估结果，也不计入无法分析
             </p>
           </div>
 
@@ -419,11 +455,38 @@ export function RulesTab({
                 className="accent-[#cf222e]"
               />
               <ShieldAlert size={12} className="text-[#cf222e]" />
-              仅看红线 (Gatekeeper)
+              仅看红线
             </label>
+            {coverageGaps.excludedByStackCount > 0 && (
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-dashed border-[#c5d0dc] bg-white px-2.5 py-1 text-xs text-[#526478] select-none">
+                <input
+                  type="checkbox"
+                  checked={includeStackExcluded}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setShowExcludedByStack(checked);
+                    if (!checked) {
+                      if (stateFilter === "excluded_by_stack") {
+                        setStateFilter("all");
+                      }
+                      if (packFilter !== "all" && coverageGaps.skippedPacks.includes(packFilter)) {
+                        setPackFilter("all");
+                      }
+                    }
+                  }}
+                  className="accent-[#0969da]"
+                />
+                显示按栈跳过 (+{coverageGaps.excludedByStackCount})
+              </label>
+            )}
             <select
+              aria-label="按评估状态筛选"
               value={stateFilter}
-              onChange={(e) => setStateFilter(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setStateFilter(next);
+                if (next === "excluded_by_stack") setShowExcludedByStack(true);
+              }}
               className="rounded-md border border-[#d0d7de] bg-white px-2.5 py-1 text-xs text-[#1f2328]"
             >
               <option value="all">全部评估状态</option>
@@ -432,9 +495,26 @@ export function RulesTab({
               <option value="Unanalyzed">无法分析 · 全部 (Unanalyzed)</option>
               <option value="Unanalyzed:boundary">无法分析 · 静态分析边界</option>
               <option value="Unanalyzed:not_applicable">无法分析 · 本次未涉及</option>
-              <option value="disabled">未启用</option>
+              <option value="disabled">策略未启用</option>
+              {coverageGaps.excludedByStackCount > 0 && (
+                <option value="excluded_by_stack">未适用技术栈 (excluded_by_stack)</option>
+              )}
             </select>
             <select
+              aria-label="按规则包筛选"
+              value={packFilter}
+              onChange={(e) => setPackFilter(e.target.value)}
+              className="rounded-md border border-[#d0d7de] bg-white px-2.5 py-1 text-xs text-[#1f2328]"
+            >
+              <option value="all">全部规则包</option>
+              {availablePackIds.map((pid) => (
+                <option key={pid} value={pid}>
+                  {pid} · {packDisplayName(pid, packMap)}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="按关注域筛选"
               value={domainFilter}
               onChange={(e) => setDomainFilter(e.target.value)}
               className="rounded-md border border-[#d0d7de] bg-white px-2.5 py-1 text-xs text-[#1f2328]"
@@ -449,8 +529,8 @@ export function RulesTab({
           </div>
         </div>
 
-        {/* Inline State Glossary Strip */}
-        <div className="grid gap-2 border-b border-[#eaeef2] bg-[#fbfcfe] px-4 py-2.5 text-[11.5px] text-[#526478] md:grid-cols-3">
+        {/* Inline Four-Layer State Glossary Strip */}
+        <div className="grid gap-2 border-b border-[#eaeef2] bg-[#fbfcfe] px-4 py-2.5 text-[11.5px] text-[#526478] md:grid-cols-4">
           <div>
             <strong className="text-[#cf222e]">Hit（命中）</strong>：检测到明确风险特征，生成证据并计入去重评分。
           </div>
@@ -458,7 +538,10 @@ export function RulesTab({
             <strong className="text-[#1a7f37]">NotFound（未发现）</strong>：在适用上下文内完整扫描且未命中（非全局安全证明）。
           </div>
           <div>
-            <strong className="text-[#45576b]">Unanalyzed（无法分析）</strong>：含两类情形——<strong>本次未涉及</strong>（未改动对应模块/语法）或<strong>静态分析边界</strong>（第三方基类/动态结构/解析降级），均<strong>不视作通过</strong>。
+            <strong className="text-[#45576b]">Unanalyzed（无法分析）</strong>：含<strong>本次未涉及</strong>或<strong>静态分析边界</strong>两类，均<strong>不视作通过</strong>。
+          </div>
+          <div>
+            <strong className="text-[#6e7781]">未适用技术栈 / 未启用</strong>：按栈跳过的包不参与本次评估；激活包内被预设或用户关闭的规则记为未启用。
           </div>
         </div>
 
@@ -468,6 +551,7 @@ export function RulesTab({
               <tr className="border-b border-[#d0d7de] bg-[#f6f8fa] text-xs font-semibold text-[#59636e]">
                 <th className="w-10 px-3 py-2.5" />
                 <th className="px-3 py-2.5">规则名称 / ID</th>
+                <th className="px-3 py-2.5">规则包</th>
                 <th className="px-3 py-2.5">关注域</th>
                 <th className="px-3 py-2.5">严重度</th>
                 <th className="px-3 py-2.5">评估结果</th>
@@ -476,9 +560,16 @@ export function RulesTab({
             </thead>
             <tbody className="divide-y divide-[#d8dee4]">
               {filteredCatalog.map((rule) => {
-                const st = catalogState(report, rule.rule_id);
+                const st = catalogState(report, rule.rule_id, rule.pack);
                 return (
-                  <tr key={rule.rule_id} className="hover:bg-[#f6f8fa]/70">
+                  <tr
+                    key={rule.rule_id}
+                    className={
+                      st.stateKey === "excluded_by_stack"
+                        ? "bg-[#f6f8fa]/50 text-[#6e7781]"
+                        : "hover:bg-[#f6f8fa]/70"
+                    }
+                  >
                     <td className="px-3 py-2.5 text-[#0969da]">
                       <DomainIcon domain={rule.domain} size={15} />
                     </td>
@@ -491,11 +582,25 @@ export function RulesTab({
                       {st.note && (
                         <small
                           className={`mt-0.5 block text-[11px] ${
-                            st.unanalyzedKind === "not_applicable" ? "text-[#6e7781]" : "text-[#7d5500]"
+                            st.stateKey === "excluded_by_stack" ||
+                            st.stateKey === "disabled" ||
+                            st.unanalyzedKind === "not_applicable"
+                              ? "text-[#6e7781]"
+                              : "text-[#7d5500]"
                           }`}
                         >
                           {st.note}
                         </small>
+                      )}
+                    </td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      {rule.pack && (
+                        <PackPill
+                          pack={rule.pack}
+                          label={packDisplayName(rule.pack, packMap)}
+                          alwaysOn={packMap?.get(rule.pack)?.always_on}
+                          compact
+                        />
                       )}
                     </td>
                     <td className="px-3 py-2.5 text-xs whitespace-nowrap text-[#59636e]">{rule.domain_label}</td>
@@ -519,7 +624,7 @@ export function RulesTab({
               })}
               {filteredCatalog.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-xs text-[#59636e]">
+                  <td colSpan={7} className="p-8 text-center text-xs text-[#59636e]">
                     没有符合当前筛选条件的规则。
                   </td>
                 </tr>

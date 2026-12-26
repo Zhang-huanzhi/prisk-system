@@ -13,7 +13,7 @@ const steps = [
   { label: "提取变更", icon: GitCompareArrows, title: "哪些文件发生了变化？",
     detail: "本地审查通过 Git 三点比较，从共同祖先到目标分支提取变更。内置案例直接读取已保存的 PR 差异。", action: "进入审查工作台" },
   { label: "匹配规则", icon: BookOpen, title: "哪些改动需要复核？",
-    detail: "系统解析 Python 抽象语法树（AST），结合变更行和 Django / DRF 基类关系逐条判断。同一规则可以对应多处代码。", action: "浏览规则知识库" },
+    detail: "系统解析 Python 抽象语法树（AST），按项目依赖自动激活适用规则包，结合框架基类、类型注解与迁移结构逐条判断。同一规则可以对应多处代码。", action: "浏览规则知识库" },
   { label: "计算优先级", icon: Gauge, title: "为什么得到这个分数？",
     detail: "每条命中规则只累计一次权重，分数随总权重增加逐渐趋近 100。命中红线（Gatekeeper）时，即使分数偏低也会优先复核。", action: "了解评分策略" },
   { label: "复核证据", icon: FileSearch, title: "下一步检查什么？",
@@ -73,7 +73,7 @@ export function IntroPage({ catalogMap, presets, dataset, datasetPreset, initial
         <div className="mx-auto grid max-w-[1160px] items-center gap-8 px-5 py-10 sm:px-8 lg:grid-cols-[1fr_1.02fr] lg:gap-14 lg:py-14">
           <div>
             <div className="mb-4 flex items-center gap-2 text-[13px] font-semibold text-[#0960bd]">
-              <ShieldCheck size={17} /> Python · Django REST Framework
+              <ShieldCheck size={17} /> Python · Django / DRF · FastAPI 全栈
             </div>
             <h1 className="text-[clamp(30px,3.15vw,44px)] leading-[1.28] font-bold tracking-tight">
               合并前，先看<br />最值得复核的代码

@@ -85,10 +85,34 @@ class FastApiContractTests(unittest.TestCase):
         cat = r_cat.json()
         self.assertEqual(cat["count"], 57)
         self.assertEqual(len(cat["rules"]), 57)
+        self.assertEqual(len(cat["packs"]), 8)
+        self.assertEqual(sum(p["rule_count"] for p in cat["packs"]), 57)
+        self.assertEqual(sum(p["gatekeeper_count"] for p in cat["packs"]), 5)
+        pack_by_id = {p["pack_id"]: p for p in cat["packs"]}
+        self.assertEqual(
+            set(pack_by_id.keys()),
+            {"python", "workflow", "django", "drf", "fastapi", "pydantic", "sqlalchemy", "alembic"},
+        )
+        self.assertTrue(pack_by_id["python"]["always_on"])
+        self.assertTrue(pack_by_id["workflow"]["always_on"])
+        self.assertEqual(pack_by_id["drf"]["requires"], ["django"])
+        self.assertEqual(
+            set(cat["quality_attrs"].keys()),
+            {"security", "compatibility", "reliability", "maintainability", "process"},
+        )
+        self.assertEqual(
+            set(cat["breaking_impacts"].keys()),
+            {"breaking", "contract_change", "none"},
+        )
         self.assertTrue(all(rule["name"] and rule["domain_label"] for rule in cat["rules"]))
         for rule in cat["rules"]:
             self.assertTrue(rule["version"])
             self.assertTrue(rule["owner"])
+            self.assertIn(rule["pack"], pack_by_id)
+            self.assertIn(rule["quality_attr"], cat["quality_attrs"])
+            self.assertIn(rule["breaking_impact"], cat["breaking_impacts"])
+            self.assertEqual(rule["language"], "python")
+            self.assertIsInstance(rule["requires"], list)
             self.assertTrue(rule["applicability"])
             self.assertTrue(rule["target_layer"])
             self.assertTrue(rule["evidence_types"])
@@ -177,6 +201,11 @@ class FastApiContractTests(unittest.TestCase):
         report = r_pr.json()
         self.assertEqual(report["pr_number"], default_pr)
         self.assertEqual(len(report["rule_outcomes"]), 36)
+        pack_res = report["summary"]["pack_resolution"]
+        self.assertIsNotNone(pack_res)
+        self.assertEqual(pack_res["active_packs"], ["python", "workflow", "django", "drf"])
+        self.assertEqual(pack_res["excluded_by_stack_count"], 21)
+        self.assertEqual(pack_res["source"], "explicit")
 
         r_missing = self.client.get("/api/v1/samples/999999")
         self._assert_unified_error(r_missing, expected_status=404, expected_code="not_found")

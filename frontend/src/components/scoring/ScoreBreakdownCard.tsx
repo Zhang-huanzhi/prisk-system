@@ -234,7 +234,7 @@ export function ScoreBreakdownCard({
         <div className="px-4 py-5 text-xs leading-relaxed text-[#59636e]">
           <strong className="text-[#1f2328]">本次无命中计分规则（W = 0 → 0 分）。</strong>{" "}
           {breakdown.outcomesRecorded
-            ? `已执行规则中 ${breakdown.notFoundCount} 条未发现特征，${breakdown.unanalyzedCount} 条无法分析，${breakdown.disabledCount} 条未启用。0 分仅表示当前策略下无命中线索，不构成代码安全证明。`
+            ? `已激活规则中 ${breakdown.notFoundCount} 条未发现特征，${breakdown.unanalyzedCount} 条无法分析，${breakdown.disabledCount} 条策略未启用${breakdown.excludedByStackCount > 0 ? `（另有 ${breakdown.excludedByStackCount} 条按技术栈跳过）` : ""}。0 分仅表示当前策略下无命中线索，不构成代码安全证明。`
             : "当前结果未记录完整规则终态，0 分不能解释为所有检查项通过或代码安全。"}
         </div>
       )}

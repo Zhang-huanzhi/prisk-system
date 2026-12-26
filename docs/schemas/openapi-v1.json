@@ -82,6 +82,13 @@
         "additionalProperties": true,
         "description": "Normalized runtime audit configuration snapshot embedded in score basis.",
         "properties": {
+          "active_packs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Active Packs",
+            "type": "array"
+          },
           "enabled_rules": {
             "items": {
               "type": "string"
@@ -1376,6 +1383,69 @@
         "title": "PackResolutionModel",
         "type": "object"
       },
+      "PackSummaryModel": {
+        "description": "Summary metadata for one registered Rule Pack manifest.",
+        "properties": {
+          "always_on": {
+            "default": false,
+            "description": "是否为始终激活的通用基础规则包",
+            "title": "Always On",
+            "type": "boolean"
+          },
+          "description": {
+            "default": "",
+            "description": "规则包职责与覆盖范围简介",
+            "title": "Description",
+            "type": "string"
+          },
+          "display_name": {
+            "description": "规则包中文展示名称",
+            "title": "Display Name",
+            "type": "string"
+          },
+          "gatekeeper_count": {
+            "default": 0,
+            "description": "该规则包包含的 Gatekeeper 规则数量",
+            "minimum": 0.0,
+            "title": "Gatekeeper Count",
+            "type": "integer"
+          },
+          "pack_id": {
+            "description": "规则包唯一标识符",
+            "title": "Pack Id",
+            "type": "string"
+          },
+          "pypi_packages": {
+            "description": "零配置探测匹配的 PyPI 发行包名列表",
+            "items": {
+              "type": "string"
+            },
+            "title": "Pypi Packages",
+            "type": "array"
+          },
+          "requires": {
+            "description": "前置依赖规则包 ID 列表",
+            "items": {
+              "type": "string"
+            },
+            "title": "Requires",
+            "type": "array"
+          },
+          "rule_count": {
+            "description": "该规则包包含的活跃规则数量",
+            "minimum": 0.0,
+            "title": "Rule Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pack_id",
+          "display_name",
+          "rule_count"
+        ],
+        "title": "PackSummaryModel",
+        "type": "object"
+      },
       "ParseErrorModel": {
         "additionalProperties": true,
         "properties": {
@@ -1843,6 +1913,11 @@
           "basis": {
             "$ref": "#/components/schemas/RuleBasisModel"
           },
+          "breaking_impact": {
+            "description": "破坏性影响标签（none / contract_change / breaking）",
+            "title": "Breaking Impact",
+            "type": "string"
+          },
           "default_weight": {
             "title": "Default Weight",
             "type": "integer"
@@ -1899,6 +1974,12 @@
             ],
             "title": "Gatekeeper Condition"
           },
+          "language": {
+            "default": "python",
+            "description": "目标编程语言标识",
+            "title": "Language",
+            "type": "string"
+          },
           "lifecycle": {
             "title": "Lifecycle",
             "type": "string"
@@ -1919,6 +2000,11 @@
             "title": "Owner",
             "type": "string"
           },
+          "pack": {
+            "description": "规则唯一物理归属规则包 ID",
+            "title": "Pack",
+            "type": "string"
+          },
           "params": {
             "items": {
               "$ref": "#/components/schemas/RuleParamModel"
@@ -1933,6 +2019,11 @@
             "title": "Preset Membership",
             "type": "object"
           },
+          "quality_attr": {
+            "description": "横切质量属性（security / compatibility / reliability / maintainability / process）",
+            "title": "Quality Attr",
+            "type": "string"
+          },
           "rationale": {
             "$ref": "#/components/schemas/RuleRationaleModel"
           },
@@ -1941,6 +2032,14 @@
               "type": "string"
             },
             "title": "References",
+            "type": "array"
+          },
+          "requires": {
+            "description": "所属规则包声明的前置依赖包列表",
+            "items": {
+              "type": "string"
+            },
+            "title": "Requires",
             "type": "array"
           },
           "risk_nature": {
@@ -1955,6 +2054,7 @@
             "title": "Risk Nature"
           },
           "rule_family": {
+            "default": "",
             "title": "Rule Family",
             "type": "string"
           },
@@ -1995,7 +2095,9 @@
           "name",
           "domain",
           "domain_label",
-          "rule_family",
+          "quality_attr",
+          "breaking_impact",
+          "pack",
           "lifecycle",
           "severity",
           "evidence_type",
@@ -2012,6 +2114,13 @@
       },
       "RuleCatalogResponse": {
         "properties": {
+          "breaking_impacts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Breaking Impacts",
+            "type": "object"
+          },
           "count": {
             "title": "Count",
             "type": "integer"
@@ -2021,6 +2130,20 @@
               "type": "string"
             },
             "title": "Domains",
+            "type": "object"
+          },
+          "packs": {
+            "items": {
+              "$ref": "#/components/schemas/PackSummaryModel"
+            },
+            "title": "Packs",
+            "type": "array"
+          },
+          "quality_attrs": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Quality Attrs",
             "type": "object"
           },
           "rules": {
@@ -3300,7 +3423,7 @@
             "description": "服务内部错误"
           }
         },
-        "summary": "获取 4 套 DRF 场景评分预设",
+        "summary": "获取 4 套声明式场景评分预设",
         "tags": [
           "config"
         ]
@@ -3558,7 +3681,7 @@
             "description": "服务内部错误"
           }
         },
-        "summary": "获取 36 条活跃研究规则完整卡片元数据目录",
+        "summary": "获取全量活跃规则卡片、规则包清单与三轴分类元数据目录",
         "tags": [
           "config"
         ]

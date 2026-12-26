@@ -57,6 +57,8 @@ export type ScoreBreakdown = {
   unanalyzedCount: number;
   notFoundCount: number;
   disabledCount: number;
+  activePackRuleCount: number;
+  excludedByStackCount: number;
   outcomesRecorded: boolean;
 };
 
@@ -280,6 +282,25 @@ export function buildReportBreakdown(
     report.rule_outcome_availability === "recorded" && Array.isArray(report.rule_outcomes);
   const outcomes = recorded ? report.rule_outcomes ?? [] : [];
   const totalCatalog = catalogMap?.size ?? basis.configuration.enabled_rules.length;
+  const snap = report.config_snapshot;
+  const pr = report.summary?.pack_resolution;
+  const excludedByStackCount =
+    typeof pr?.excluded_by_stack_count === "number"
+      ? pr.excluded_by_stack_count
+      : typeof snap?.excluded_by_stack_count === "number"
+        ? snap.excluded_by_stack_count
+        : (pr?.excluded_by_stack?.length ?? snap?.excluded_by_stack?.length ?? 0);
+  const activePackRuleCount =
+    typeof snap?.active_pack_rule_count === "number"
+      ? Math.max(snap.active_pack_rule_count, outcomes.length)
+      : excludedByStackCount > 0
+        ? Math.max(outcomes.length, totalCatalog - excludedByStackCount)
+        : Math.max(totalCatalog, outcomes.length);
+  const disabledCount = recorded
+    ? typeof snap?.disabled_rule_count === "number"
+      ? snap.disabled_rule_count
+      : Math.max(0, activePackRuleCount - outcomes.length)
+    : 0;
 
   return {
     anchor,
@@ -297,12 +318,14 @@ export function buildReportBreakdown(
     totalFindings: (report.findings ?? []).length,
     totalEvidence,
     uniqueRuleCount: contributions.length,
-    presetName: report.config_snapshot?.preset_name ?? basis.configuration.preset ?? "当前配置",
-    presetId: report.config_snapshot?.preset ?? basis.configuration.preset ?? "balanced",
-    customized: Boolean(report.config_snapshot?.customized),
+    presetName: snap?.preset_name ?? basis.configuration.preset ?? "当前配置",
+    presetId: snap?.preset ?? basis.configuration.preset ?? "balanced",
+    customized: Boolean(snap?.customized),
     unanalyzedCount: outcomes.filter((item) => item.state === "Unanalyzed").length,
     notFoundCount: outcomes.filter((item) => item.state === "NotFound").length,
-    disabledCount: recorded ? Math.max(0, totalCatalog - outcomes.length) : 0,
+    disabledCount,
+    activePackRuleCount,
+    excludedByStackCount,
     outcomesRecorded: recorded,
   };
 }
@@ -391,6 +414,8 @@ export function buildSandboxBreakdown(params: {
     unanalyzedCount: 0,
     notFoundCount: Math.max(0, enabledSet.size - contributions.length),
     disabledCount: Math.max(0, (catalogMap?.size ?? enabledSet.size) - enabledSet.size),
+    activePackRuleCount: catalogMap?.size ?? enabledSet.size,
+    excludedByStackCount: 0,
     outcomesRecorded: true,
   };
 }

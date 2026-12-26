@@ -20,7 +20,18 @@ import type {
 
 const API_V1_BASE = "/api/v1";
 
-function toAuditConfigRequest(config: AuditConfig): AuditConfigRequest {
+function isFullAuditConfig(config: AuditConfig | AuditConfigRequest): config is AuditConfig {
+  return (
+    Array.isArray(config.enabled_rules) &&
+    config.rule_weights != null &&
+    config.thresholds != null
+  );
+}
+
+function toAuditConfigRequest(config: AuditConfig | AuditConfigRequest): AuditConfigRequest {
+  if (!isFullAuditConfig(config)) {
+    return config;
+  }
   const rawThresholds: Record<string, Record<string, unknown>> = {};
   const srcThresholds = config.rule_thresholds ?? {};
   for (const [key, val] of Object.entries(srcThresholds)) {
@@ -28,13 +39,17 @@ function toAuditConfigRequest(config: AuditConfig): AuditConfigRequest {
       rawThresholds[key] = val as Record<string, unknown>;
     }
   }
-  return {
+  const payload: AuditConfigRequest = {
     preset: config.preset ?? null,
     enabled_rules: config.enabled_rules,
     rule_weights: config.rule_weights,
     thresholds: config.thresholds,
     rule_thresholds: rawThresholds,
   };
+  if (config.packsOverride != null) {
+    payload.packs = config.packsOverride;
+  }
+  return payload;
 }
 
 async function parseError(response: Response, fallback: string): Promise<string> {
@@ -94,7 +109,10 @@ export async function fetchSampleReport(prNumber: number, preset?: string): Prom
   return (await res.json()) as SampleReport;
 }
 
-export async function analyzeSample(prNumber: number, config: AuditConfig): Promise<SampleReport> {
+export async function analyzeSample(
+  prNumber: number,
+  config: AuditConfig | AuditConfigRequest,
+): Promise<SampleReport> {
   const body: SampleAnalyzeRequest = { config: toAuditConfigRequest(config) };
   const res = await fetch(`${API_V1_BASE}/samples/${prNumber}/analyze`, {
     method: "POST",
@@ -128,7 +146,7 @@ export async function analyzeBranchApi(params: {
   project_id: string;
   base_ref: string;
   head_ref: string;
-  config?: AuditConfig;
+  config?: AuditConfig | AuditConfigRequest;
   refresh?: boolean;
 }): Promise<BranchReport> {
   const body: BranchAnalysisRequest = {

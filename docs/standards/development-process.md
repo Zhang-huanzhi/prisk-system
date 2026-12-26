@@ -3,8 +3,8 @@
 | 适用版本 | v2.x |
 | --- | --- |
 | 状态 | Active |
-| 更新时间 | 2026-12-24 |
-| 任务 | [059](../tasks/059-streamline-task-and-adr-workflow.md) |
+| 更新时间 | 2026-12-26 |
+| 任务 | [059](../tasks/059-streamline-task-and-adr-workflow.md)、[062](../tasks/062-kb-pack-filters-and-ui-transparency.md) |
 
 ## 迭代生命周期
 
@@ -24,20 +24,16 @@
 
 ## 检查门槛
 
-按实际改动范围执行对应检查（纯文档与规范任务仅需 `git diff --check` 及链接/边界核查，不机械执行无关的代码测试或构建）：
+按实际改动范围执行对应级别的检查，不机械全跑无关测试或构建；同一改动中已运行全量 `unittest discover` 时，其内置的 `GoldenBenchmarkTests` 已完整执行闭集黄金基准，无需再重复运行 `eval_cli golden-bench`：
 
-```powershell
-backend/.venv/Scripts/python.exe backend/scripts/generate_rules_manual.py --check
-backend/.venv/Scripts/python.exe backend/scripts/export_openapi.py --check
-backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -t backend
-$env:PYTHONPATH = "backend"; backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli golden-bench
-node --test frontend/tests/rule-browser.test.mjs frontend/tests/scoring-model.test.mjs frontend/tests/workbench-insights.test.mjs
-npm --prefix frontend run check:types
-npm --prefix frontend run lint
-npm --prefix frontend run typecheck
-npm --prefix frontend run build
-git diff --check
-```
+| 级别 | 适用改动范围 | 必跑检查 |
+| :---: | :--- | :--- |
+| **L0** | 纯文档、规范、任务记录 | `git diff --check`、相对链接与冻结目录边界核查 |
+| **L1** | 前端 UI、OpenAPI / API 响应契约（未改动 AST、检测器或评分算法） | 后端：`export_openapi.py --check` + 受影响路由/服务/边界单测（如 `test_fastapi_routes`、`test_sample_service`、`test_architecture_boundaries`）<br/>前端：`node --test` + `check:types` + `lint` + `typecheck` + `build`<br/>通用：`git diff --check` |
+| **L2** | 新增或修改单个 Rule Pack、规则卡片或局部后端模块 | 迭代期：目标规则包单测 + `test_architecture_boundaries` + `test_pack_plugin_contract` + `generate_rules_manual.py --check`<br/>交付前：全量 `unittest discover -s backend/tests -t backend`（已含黄金基准）+ `export_openapi.py --check` + `git diff --check` |
+| **L3** | 改动共享 AST/基类解析/核心引擎/评分配置，或里程碑收工归档 | 规则手册与 OpenAPI 校验 + 后端全量 `unittest discover` + 前端全套（`node --test` / `check:types` / `lint` / `typecheck` / `build`）+ `git diff --check`；仅在需要单独导出基准 JSON/Markdown 报告或跳过全量单测时单独执行 `prisk.cli.eval_cli golden-bench` |
+
+常用命令模板集中维护于 [`docs/operations.md`](../operations.md) 第 5 节。
 
 公开 API、CLI、数据 Schema、分析输出或模块边界发生变化时，须在任务文档第 2 节记录兼容性；仅对易被后续会话推翻的跨模块/长期契约拍板另建 20–40 行轻量 ADR（参见 [`docs/adr/README.md`](../adr/README.md)）。
 

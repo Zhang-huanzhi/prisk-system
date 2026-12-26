@@ -1,11 +1,13 @@
 "use client";
 
 import { Check, RotateCcw } from "lucide-react";
-import type { AuditConfig, PresetItem, Report } from "@/types/audit";
+import { scopePresetToPacks } from "@/lib/formatters";
+import type { AuditConfig, PresetItem, Report, RuleCatalogItem } from "@/types/audit";
 
 type Props = {
   presets: PresetItem[];
-  totalRules: number;
+  activePacks: string[];
+  catalogMap: Map<string, RuleCatalogItem>;
   config: AuditConfig;
   report: Report;
   busy: boolean;
@@ -15,20 +17,26 @@ type Props = {
 
 export function PresetGrid({
   presets,
-  totalRules,
+  activePacks,
+  catalogMap,
   config,
   report,
   busy,
   onSelectPreset,
   onReset,
 }: Props) {
+  const firstScoped = presets[0]
+    ? scopePresetToPacks(presets[0], activePacks, catalogMap)
+    : null;
+  const activePoolCount = firstScoped?.activePackRuleCount ?? catalogMap.size;
+
   return (
     <section>
       <div className="mb-2.5 flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-[#1f2328]">4 套 DRF 场景预设（点击即生效）</h2>
+          <h2 className="text-sm font-semibold text-[#1f2328]">4 套场景审查预设（点击即生效）</h2>
           <p className="text-xs text-[#59636e]">
-            按审查目标裁剪规则子集、权重侧重与分级阈值（共 {totalRules} 条活跃规则），切换自动触发局部重跑
+            按审查目标在当前激活规则包内声明式筛选规则、权重与分级阈值（当前池共 {activePoolCount} 条规则），切换自动触发局部重跑
           </p>
         </div>
         <button type="button" onClick={onReset} disabled={busy} className="primer-btn text-xs">
@@ -38,6 +46,7 @@ export function PresetGrid({
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {presets.map((item) => {
+          const scoped = scopePresetToPacks(item, activePacks, catalogMap);
           const active = config.preset === item.preset && !report.config_snapshot?.customized;
           const deepDepth = item.rule_thresholds?.["code.deep_control_flow"]?.max_depth ?? 4;
           const secretLen = item.rule_thresholds?.["code.hardcoded_secret"]?.min_length ?? 8;
@@ -61,7 +70,7 @@ export function PresetGrid({
                 <div className="mt-0.5 flex items-center justify-between gap-2">
                   <code className="font-mono text-[11px] text-[#59636e]">{item.preset}</code>
                   <span className="rounded-full bg-[#eaeef2] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#1f2328]">
-                    {item.enabled_rule_count}/{totalRules} 规则
+                    {scoped.enabledRules.length}/{scoped.activePackRuleCount} 规则
                   </span>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-[#59636e]">{item.description}</p>
