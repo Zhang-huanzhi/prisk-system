@@ -55,6 +55,11 @@ class SampleBundleServiceTests(unittest.TestCase):
         self.assertTrue(any(f["hunks"] for f in report["files"]))
         self.assertTrue(report["score_basis"]["gatekeeper_lift"])
         self.assertIsNotNone(report["summary"].get("framework_resolution"))
+        pack_res = report["summary"].get("pack_resolution")
+        self.assertIsNotNone(pack_res)
+        self.assertEqual(pack_res["active_packs"], ["python", "workflow", "django", "drf"])
+        self.assertEqual(pack_res["excluded_by_stack_count"], 21)
+        self.assertEqual(pack_res["source"], "explicit")
         self.assertLessEqual(len(report["summary"].get("unanalyzed") or []), 5)
         self.assertFalse(
             any(

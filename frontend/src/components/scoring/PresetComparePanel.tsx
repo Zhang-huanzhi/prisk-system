@@ -1,7 +1,12 @@
 "use client";
 
 import { AlertTriangle, ArrowRight, Check, Eye, LoaderCircle, ShieldAlert, X } from "lucide-react";
-import { DOMAIN_LABELS, riskLabel } from "@/lib/formatters";
+import {
+  DOMAIN_LABELS,
+  resolveReportPackInfo,
+  riskLabel,
+  scopePresetToPacks,
+} from "@/lib/formatters";
 import { diffScoringReports } from "@/lib/scoring-model";
 import type { PresetItem, Report, RuleCatalogItem } from "@/types/audit";
 import { DomainIcon, RiskPill } from "@/components/shared/Badges";
@@ -33,10 +38,6 @@ function presetParamSummary(preset: PresetItem): string {
   return parts.length > 0 ? parts.join(" · ") : "默认参数";
 }
 
-function gatekeeperCountInPreset(preset: PresetItem, catalogMap: Map<string, RuleCatalogItem>): number {
-  return preset.enabled_rules.filter((id) => catalogMap.get(id)?.gatekeeper).length;
-}
-
 export function PresetComparePanel({
   presets,
   catalogMap,
@@ -59,6 +60,7 @@ export function PresetComparePanel({
     baselineReport?.score_basis.configuration.preset ??
     null;
   const baselineCustomized = Boolean(baselineReport?.config_snapshot?.customized);
+  const baselinePacks = resolveReportPackInfo(baselineReport).activePacks;
 
   const diff =
     baselineReport && previewReport
@@ -108,7 +110,7 @@ export function PresetComparePanel({
                   !baselineCustomized;
                 const isPreviewing = previewPreset?.preset === preset.preset;
                 const isLoading = previewLoadingId === preset.preset;
-                const gkCount = gatekeeperCountInPreset(preset, catalogMap);
+                const scoped = scopePresetToPacks(preset, baselinePacks, catalogMap);
 
                 return (
                   <tr
@@ -143,10 +145,11 @@ export function PresetComparePanel({
                       </p>
                     </th>
                     <td className="px-4 py-3.5 align-top font-mono font-semibold text-[#14243a]">
-                      {preset.enabled_rules.length}
+                      {scoped.enabledRules.length}
+                      <span className="font-normal text-[#59636e]">/{scoped.activePackRuleCount}</span>
                     </td>
                     <td className="px-4 py-3.5 align-top font-mono text-[#526478]">
-                      {gkCount} / 3
+                      {scoped.gatekeeperCount} / {scoped.totalGatekeepersInPool}
                     </td>
                     <td className="px-4 py-3.5 align-top font-mono">
                       <span className="text-[#9a6700]">{preset.thresholds.medium}</span>

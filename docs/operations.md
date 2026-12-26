@@ -152,18 +152,33 @@ backend/.venv/Scripts/python.exe backend/scripts/generate_rules_manual.py
 backend/.venv/Scripts/python.exe frontend/scripts/export_rule_examples.py
 ```
 
-### 全量验证命令
+### 分级验证与全量回归命令
+
+日常开发按 [开发流程检查门槛（L0–L3）](standards/development-process.md#检查门槛) 选择对应检查范围，无需每次机械全跑：
 
 ```powershell
+# 契约与手册一致性（按改动范围选用）
 backend/.venv/Scripts/python.exe backend/scripts/generate_rules_manual.py --check
 backend/.venv/Scripts/python.exe backend/scripts/export_openapi.py --check
+
+# L1 局部后端快速核查（仅改动 API 契约或前端展示时）
+$env:PYTHONPATH = "backend"; backend/.venv/Scripts/python.exe -m unittest `
+  tests.api.test_fastapi_routes tests.services.test_sample_service tests.domain.test_architecture_boundaries
+
+# L2/L3 后端全量单测（内置 GoldenBenchmarkTests 已执行全部黄金用例，无需再重复跑 golden-bench）
 backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -t backend
+
+# 独立导出或单独运行闭集黄金基准（仅需单独跑基准或输出报告时执行）
 $env:PYTHONPATH = "backend"; backend/.venv/Scripts/python.exe -m prisk.cli.eval_cli golden-bench
+
+# 前端单测、类型契约、静态检查与生产构建
 node --test frontend/tests/rule-browser.test.mjs frontend/tests/scoring-model.test.mjs frontend/tests/workbench-insights.test.mjs
 npm --prefix frontend run check:types
 npm --prefix frontend run lint
 npm --prefix frontend run typecheck
 npm --prefix frontend run build
+
+# 空白与格式检查
 git diff --check
 ```
 

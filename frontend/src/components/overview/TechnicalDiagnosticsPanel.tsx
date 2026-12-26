@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Cpu, Fingerprint, Layers, ShieldAlert } from "lucide-react";
-import { rerunTierLabel } from "@/lib/formatters";
+import { ChevronDown, ChevronRight, Cpu, Fingerprint, Layers, Package, ShieldAlert } from "lucide-react";
+import { packSourceLabel, rerunTierLabel, resolveReportPackInfo } from "@/lib/formatters";
 import type { Report } from "@/types/audit";
 import { TermHint } from "@/components/shared/TermHint";
 import { FrameworkResolutionCard } from "./FrameworkResolutionCard";
@@ -17,6 +17,7 @@ export function TechnicalDiagnosticsPanel({ report, baselineScore }: Props) {
 
   const meta = report.snapshot_meta;
   const snap = report.config_snapshot;
+  const packInfo = resolveReportPackInfo(report);
   const resolution = report.summary.framework_resolution;
   const tierText = rerunTierLabel(meta);
   const shortDigest = snap?.config_digest ? `#${snap.config_digest.slice(0, 8)}` : "—";
@@ -30,7 +31,7 @@ export function TechnicalDiagnosticsPanel({ report, baselineScore }: Props) {
     8;
 
   const fwSummaryText = resolution
-    ? `DRF 基类 ${resolution.total_classes ?? 0} 类（原生 ${resolution.native_resolved ?? 0} · 自动追踪 ${resolution.auto_resolved ?? 0} · 未解析 ${resolution.unresolved ?? 0}）`
+    ? `框架基类 ${resolution.total_classes ?? 0} 类（原生 ${resolution.native_resolved ?? 0} · 自动追踪 ${resolution.auto_resolved ?? 0} · 未解析 ${resolution.unresolved ?? 0}）`
     : "无基类解析记录";
 
   return (
@@ -121,9 +122,16 @@ export function TechnicalDiagnosticsPanel({ report, baselineScore }: Props) {
             </div>
 
             <div className="rounded-md border border-[#d8dee4] bg-white p-3.5">
-              <div className="flex items-center gap-1.5 font-semibold text-[#1f2328]">
-                <Fingerprint size={14} className="text-[#0969da]" />
-                <span>策略配置快照指纹</span>
+              <div className="flex items-center justify-between gap-1.5 font-semibold text-[#1f2328]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Fingerprint size={14} className="text-[#0969da]" />
+                  <span>策略配置快照指纹</span>
+                </span>
+                {snap?.schema_version && (
+                  <code className="rounded bg-[#f6f8fa] px-1.5 py-0.5 font-mono text-[10.5px] font-normal text-[#59636e]">
+                    {snap.schema_version}
+                  </code>
+                )}
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <code className="rounded bg-[#f6f8fa] px-2 py-0.5 font-mono text-xs font-semibold text-[#14243a]">
@@ -133,6 +141,14 @@ export function TechnicalDiagnosticsPanel({ report, baselineScore }: Props) {
                   {snap?.preset_name ?? "均衡全量基线"}
                   {snap?.customized ? "（已定制）" : ""}
                 </span>
+                {snap?.legacy_v2_digest && (
+                  <span
+                    className="rounded bg-[#edf6ff] px-1.5 py-0.5 font-mono text-[10.5px] text-[#075ebf]"
+                    title="v2.1.0 36 规则基线投影指纹"
+                  >
+                    v2 投影 #{snap.legacy_v2_digest.slice(0, 8)}
+                  </span>
+                )}
               </div>
               <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-[#59636e]">
                 <span>
@@ -151,6 +167,53 @@ export function TechnicalDiagnosticsPanel({ report, baselineScore }: Props) {
               </div>
             </div>
           </div>
+
+          {/* Stack Detection & Pack Resolution Telemetry */}
+          {packInfo.activePacks.length > 0 && (
+            <div className="rounded-md border border-[#d8dee4] bg-white p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 font-semibold text-[#1f2328]">
+                  <Package size={14} className="text-[#0969da]" />
+                  <span>技术栈探测与规则包解析遥测</span>
+                </div>
+                <span className="rounded-full border border-[#d0d7de] bg-[#f6f8fa] px-2 py-0.5 text-[11px] text-[#45576b]">
+                  来源：{packSourceLabel(packInfo.source)}
+                </span>
+              </div>
+              <div className="mt-2 grid gap-2 text-[11px] text-[#59636e] sm:grid-cols-2">
+                <div>
+                  <strong className="text-[#1f2328]">激活规则包：</strong>
+                  <span className="font-mono">{packInfo.activePacks.join(", ")}</span>
+                </div>
+                <div>
+                  <strong className="text-[#1f2328]">未激活规则包：</strong>
+                  <span className="font-mono">
+                    {packInfo.skippedPacks.length > 0 ? packInfo.skippedPacks.join(", ") : "无"}
+                  </span>
+                </div>
+                {packInfo.manifestFiles.length > 0 && (
+                  <div>
+                    <strong className="text-[#1f2328]">依赖清单文件：</strong>
+                    <span className="font-mono">{packInfo.manifestFiles.join(", ")}</span>
+                  </div>
+                )}
+                {packInfo.detectedPackages.length > 0 && (
+                  <div>
+                    <strong className="text-[#1f2328]">识别运行时依赖：</strong>
+                    <span>
+                      {packInfo.detectedPackages.length} 项（未覆盖 {packInfo.detectedUnsupportedDeps.length} 项）
+                    </span>
+                  </div>
+                )}
+              </div>
+              {packInfo.detectedUnsupportedDeps.length > 0 && (
+                <div className="mt-2 border-t border-[#eaeef2] pt-2 text-[11px] text-[#6a4c00]">
+                  <strong className="text-[#1f2328]">未覆盖运行时依赖明细：</strong>
+                  <span className="font-mono">{packInfo.detectedUnsupportedDeps.join(", ")}</span>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Embedded Zero-Config DRF Base Resolution Card */}
           {resolution && <FrameworkResolutionCard resolution={resolution} embedded />}

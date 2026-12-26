@@ -372,3 +372,58 @@ test("buildTypicalCaseGuides resolves preferred 4 showcase PRs and supports fall
     [9001, 9002, 9003, 9004],
   );
 });
+
+test("summarizeCoverageGaps preserves four-layer conservation and exposes unsupported deps", () => {
+  const outcomes = Array.from({ length: 18 }, (_, i) => ({
+    rule_id: `r${i}`,
+    state: i < 2 ? "Hit" : i < 12 ? "NotFound" : "Unanalyzed",
+    reasons: i >= 12 ? [{ reason: "context_not_established", objects: [] }] : [],
+  }));
+  const report = makeBaseReport({
+    rule_outcomes: outcomes,
+    config_snapshot: {
+      schema_version: "config.snapshot.v3",
+      preset: "security_focus",
+      preset_name: "安全与鉴权专项",
+      customized: false,
+      active_packs: ["python", "workflow", "fastapi", "pydantic", "sqlalchemy", "alembic"],
+      active_pack_rule_count: 34,
+      enabled_rule_count: 18,
+      disabled_rule_count: 16,
+      excluded_by_stack_count: 23,
+      skipped_packs: ["django", "drf"],
+      pack_resolution_source: "manifest",
+      detected_unsupported_deps: ["celery", "redis", "uvicorn"],
+    },
+    summary: {
+      files_changed: 5,
+      business_files: 4,
+      test_files: 1,
+      additions: 80,
+      deletions: 10,
+      domains: ["auth"],
+      unanalyzed: [],
+      pack_resolution: {
+        active_packs: ["python", "workflow", "fastapi", "pydantic", "sqlalchemy", "alembic"],
+        skipped_packs: ["django", "drf"],
+        excluded_by_stack: Array.from({ length: 23 }, (_, i) => `django.r${i}`),
+        excluded_by_stack_count: 23,
+        source: "manifest",
+        manifest_files: ["backend/pyproject.toml"],
+        detected_packages: ["fastapi", "pydantic", "sqlalchemy", "alembic", "celery", "redis", "uvicorn"],
+        detected_unsupported_deps: ["celery", "redis", "uvicorn"],
+      },
+    },
+  });
+
+  const coverage = summarizeCoverageGaps(report, 57);
+  assert.equal(coverage.totalRules, 57);
+  assert.equal(coverage.activePackRuleCount, 34);
+  assert.equal(coverage.excludedByStackCount, 23);
+  assert.equal(coverage.disabledCount, 16);
+  assert.equal(coverage.hitCount + coverage.notFoundCount + coverage.unanalyzedCount, 18);
+  assert.equal(coverage.activePackRuleCount + coverage.excludedByStackCount, 57);
+  assert.equal(coverage.packSource, "manifest");
+  assert.deepEqual(coverage.manifestFiles, ["backend/pyproject.toml"]);
+  assert.deepEqual(coverage.detectedUnsupportedDeps, ["celery", "redis", "uvicorn"]);
+});

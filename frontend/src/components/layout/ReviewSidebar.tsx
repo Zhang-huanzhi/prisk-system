@@ -3,15 +3,23 @@
 import { useMemo } from "react";
 import { ArrowUpRight, Info, ShieldAlert, SlidersHorizontal } from "lucide-react";
 import { groupFindingsByRuleAndFile } from "@/lib/evidence-groups";
-import { classifyUnanalyzedOutcome, outcomesRecorded, ruleDomain, ruleLabel } from "@/lib/formatters";
-import type { Evidence, Report, RuleCatalogItem } from "@/types/audit";
-import { DomainIcon } from "@/components/shared/Badges";
+import {
+  classifyUnanalyzedOutcome,
+  outcomesRecorded,
+  packDisplayName,
+  resolveReportPackInfo,
+  ruleDomain,
+  ruleLabel,
+} from "@/lib/formatters";
+import type { Evidence, PackSummary, Report, RuleCatalogItem } from "@/types/audit";
+import { DomainIcon, PackPill } from "@/components/shared/Badges";
 import { TermHint } from "@/components/shared/TermHint";
 
 type Props = {
   report: Report | null;
   catalog: RuleCatalogItem[];
   catalogMap: Map<string, RuleCatalogItem>;
+  packMap?: Map<string, PackSummary>;
   scoreDelta: number | null;
   onLocateEvidence: (ev: Evidence) => void;
   onOpenRuleCard: (ruleId: string) => void;
@@ -23,6 +31,7 @@ export function ReviewSidebar({
   report,
   catalog,
   catalogMap,
+  packMap,
   scoreDelta,
   onLocateEvidence,
   onOpenRuleCard,
@@ -31,7 +40,14 @@ export function ReviewSidebar({
 }: Props) {
   const recorded = report ? outcomesRecorded(report) : false;
   const outcomes = recorded && report?.rule_outcomes ? report.rule_outcomes : [];
-  const totalRules = catalog.length || 36;
+  const totalCatalog = catalog.length || 57;
+  const packInfo = resolveReportPackInfo(report);
+  const activePackRuleCount = report
+    ? packInfo.activePackRuleCount ??
+      (packInfo.excludedByStackCount > 0
+        ? Math.max(outcomes.length, totalCatalog - packInfo.excludedByStackCount)
+        : Math.max(totalCatalog, outcomes.length))
+    : totalCatalog;
   const hitCount = outcomes.filter((o) => o.state === "Hit").length;
   const notFoundCount = outcomes.filter((o) => o.state === "NotFound").length;
   const unanalyzedOutcomes = outcomes.filter((o) => o.state === "Unanalyzed");
@@ -39,7 +55,12 @@ export function ReviewSidebar({
     (o) => classifyUnanalyzedOutcome(o) === "boundary",
   ).length;
   const unanalyzedNotApplicableCount = unanalyzedOutcomes.length - unanalyzedBoundaryCount;
-  const disabledCount = recorded ? Math.max(0, totalRules - outcomes.length) : 0;
+  const disabledCount = recorded
+    ? typeof report?.config_snapshot?.disabled_rule_count === "number"
+      ? report.config_snapshot.disabled_rule_count
+      : Math.max(0, activePackRuleCount - outcomes.length)
+    : 0;
+  const barDenom = Math.max(1, activePackRuleCount);
 
   const groupedRules = useMemo(
     () => (report ? groupFindingsByRuleAndFile(report, catalogMap) : []),
@@ -82,17 +103,31 @@ export function ReviewSidebar({
               </span>
               <span className="shrink-0 text-[11px] text-[#0969da]">调整</span>
             </button>
+
+            {packInfo.activePacks.length > 0 && (
+              <div className="flex flex-wrap gap-1 pt-0.5">
+                {packInfo.activePacks.map((pid) => (
+                  <PackPill
+                    key={pid}
+                    pack={pid}
+                    label={packDisplayName(pid, packMap)}
+                    alwaysOn={packMap?.get(pid)?.always_on}
+                    compact
+                  />
+                ))}
+              </div>
+            )}
           </div>
         ) : (
           <div className="py-1.5 text-xs text-[#59636e]">等待载入审查对象…</div>
         )}
       </div>
 
-      {/* Rule Evaluation Distribution Bar */}
+      {/* Rule Evaluation Distribution Bar (scoped to active_packs) */}
       <div className="border-b border-[#d0d7de] p-3.5">
         <div className="mb-1.5 flex items-center justify-between gap-1">
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1f2328]">
-            {totalRules} 条规则评估分布
+            {report ? `已激活 ${activePackRuleCount} 条规则分布` : `${totalCatalog} 条规则评估分布`}
             <TermHint termKey="unanalyzed" />
           </span>
           <button
@@ -107,37 +142,37 @@ export function ReviewSidebar({
         <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#d0d7de]">
           {hitCount > 0 && (
             <div
-              style={{ width: `${(hitCount / totalRules) * 100}%` }}
+              style={{ width: `${(hitCount / barDenom) * 100}%` }}
               className="bg-[#cf222e]"
               title={`命中 (Hit) ${hitCount}`}
             />
           )}
           {notFoundCount > 0 && (
             <div
-              style={{ width: `${(notFoundCount / totalRules) * 100}%` }}
+              style={{ width: `${(notFoundCount / barDenom) * 100}%` }}
               className="bg-[#2da44e]"
               title={`未发现 (NotFound) ${notFoundCount}`}
             />
           )}
           {unanalyzedBoundaryCount > 0 && (
             <div
-              style={{ width: `${(unanalyzedBoundaryCount / totalRules) * 100}%` }}
+              style={{ width: `${(unanalyzedBoundaryCount / barDenom) * 100}%` }}
               className="bg-[#d4a72c]"
               title={`无法分析 · 静态分析边界 (Unanalyzed) ${unanalyzedBoundaryCount}（需人工确认）`}
             />
           )}
           {unanalyzedNotApplicableCount > 0 && (
             <div
-              style={{ width: `${(unanalyzedNotApplicableCount / totalRules) * 100}%` }}
+              style={{ width: `${(unanalyzedNotApplicableCount / barDenom) * 100}%` }}
               className="bg-[#8c959f]"
               title={`无法分析 · 本次未涉及 (Unanalyzed) ${unanalyzedNotApplicableCount}（未修改对应模块/语法）`}
             />
           )}
           {disabledCount > 0 && (
             <div
-              style={{ width: `${(disabledCount / totalRules) * 100}%` }}
+              style={{ width: `${(disabledCount / barDenom) * 100}%` }}
               className="bg-[#d0d7de]"
-              title={`未启用 ${disabledCount}`}
+              title={`策略未启用 ${disabledCount}`}
             />
           )}
         </div>
@@ -184,13 +219,27 @@ export function ReviewSidebar({
               type="button"
               onClick={() => onOpenRulesTab("disabled")}
               className="col-span-2 flex items-center gap-1.5 rounded px-1 py-0.5 text-left hover:bg-white"
-              title="点击筛选当前策略未启用的规则"
+              title="点击筛选激活包内被预设或用户禁用的规则"
             >
-              <span className="h-2 w-2 rounded-full bg-[#d0d7de]" /> 未启用{" "}
+              <span className="h-2 w-2 rounded-full bg-[#d0d7de]" /> 策略未启用{" "}
               <strong className="text-[#1f2328]">{disabledCount}</strong>
             </button>
           )}
         </div>
+
+        {packInfo.excludedByStackCount > 0 && (
+          <button
+            type="button"
+            onClick={() => onOpenRulesTab("excluded_by_stack")}
+            className="mt-2 flex w-full items-center justify-between rounded border border-dashed border-[#c5d0dc] bg-white/70 px-2 py-1 text-[10.5px] text-[#526478] hover:border-[#0969da] hover:text-[#0969da]"
+            title="规则所属包未在本次分析激活，不计入 Unanalyzed"
+          >
+            <span>按技术栈跳过</span>
+            <strong className="font-mono">
+              {packInfo.excludedByStackCount} 条（{packInfo.skippedPacks.length} 包）
+            </strong>
+          </button>
+        )}
       </div>
 
       {/* Grouped Hit Rules Quick-Jump Navigator */}
@@ -271,7 +320,9 @@ export function ReviewSidebar({
       {/* Subtle Footer */}
       <div className="flex items-center justify-between border-t border-[#d0d7de] px-3.5 py-2 text-[11px] text-[#59636e]">
         <span>按红线与严重度排序</span>
-        <span>{totalRules} 规则</span>
+        <span>
+          {report ? `${activePackRuleCount}/${totalCatalog}` : totalCatalog} 规则
+        </span>
       </div>
     </aside>
   );

@@ -7,8 +7,9 @@ import { catalogState, evidenceDetail } from "@/lib/formatters";
 import type { Evidence, Report } from "@/types/audit";
 import { OutcomePill } from "@/components/shared/Badges";
 
-export function RuleReportEvidence({ ruleId, report, onLocate }: {
+export function RuleReportEvidence({ ruleId, rulePack, report, onLocate }: {
   ruleId: string;
+  rulePack?: string;
   report: Report;
   onLocate: (evidence: Evidence) => void;
 }) {
@@ -19,7 +20,7 @@ export function RuleReportEvidence({ ruleId, report, onLocate }: {
     [report, ruleId],
   );
 
-  const st = catalogState(report, ruleId);
+  const st = catalogState(report, ruleId, rulePack);
   const matchedFindings = report.findings.filter(f => f.rule_id === ruleId);
   const label = report.pr_number ? `#${report.pr_number}` : `${report.base_ref} → ${report.head_ref}`;
   const totalEvidence = fileGroups.reduce((acc, item) => acc + item.entries.length, 0);
@@ -40,9 +41,21 @@ export function RuleReportEvidence({ ruleId, report, onLocate }: {
     <section className="space-y-2 text-[13px]">
       <div className="flex items-center justify-between gap-3 rounded-md border border-[#d0d7de] bg-[#f6f8fa] px-3 py-2.5">
         <strong>当前报告 · {label}</strong>
-        <OutcomePill stateKey={st.stateKey} label={st.label} />
+        <OutcomePill stateKey={st.stateKey} label={st.label} variant={st.unanalyzedKind} />
       </div>
-      {st.note && <p className="text-xs text-[#804d00]">{st.note}</p>}
+      {st.note && (
+        <p
+          className={`text-xs ${
+            st.stateKey === "excluded_by_stack" ||
+            st.stateKey === "disabled" ||
+            st.unanalyzedKind === "not_applicable"
+              ? "text-[#59636e]"
+              : "text-[#804d00]"
+          }`}
+        >
+          {st.note}
+        </p>
+      )}
       {matchedFindings.length > 0 && (
         <div className="space-y-2.5 rounded-md border border-[#ff8182] bg-[#ffebe9]/70 p-3.5">
           <div className="flex items-center justify-between gap-2">

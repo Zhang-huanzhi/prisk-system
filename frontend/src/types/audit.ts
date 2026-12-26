@@ -61,6 +61,8 @@ export type HealthResponse = ApiSchemas["HealthResponse"];
 export type CacheStats = ApiSchemas["CacheStatsModel"];
 export type CacheStatsResponse = ApiSchemas["CacheStatsResponse"];
 
+export type PackSummary = ApiSchemas["PackSummaryModel"];
+export type PackResolution = StripIndex<ApiSchemas["PackResolutionModel"]>;
 export type RuleParam = StripIndex<ApiSchemas["RuleParamModel"]>;
 export type RuleTriggerFeature = ApiSchemas["RuleTriggerFeatureModel"];
 export type RuleRationale = ApiSchemas["RuleRationaleModel"];
@@ -92,6 +94,8 @@ export type RuleThresholds = StripIndex<ApiSchemas["RuleThresholdsModel"]>;
 export type AuditConfigRequest = ApiSchemas["AuditConfigRequest"];
 export type AuditConfig = Omit<StripIndex<ApiSchemas["AuditConfigModel"]>, "rule_thresholds"> & {
   rule_thresholds: RuleThresholds;
+  /** Frontend-only explicit L1 pack override (null/undefined = auto-detect from repo/project config) */
+  packsOverride?: string[] | null;
 };
 
 export type PresetItem = ApiSchemas["PresetItemModel"];
@@ -109,8 +113,12 @@ export type FrameworkResolutionSummary = Omit<
 > & {
   auto_resolved_examples?: FrameworkResolutionExample[];
 };
-export type ReportSummary = Omit<StripIndex<ApiSchemas["ReportSummaryModel"]>, "framework_resolution"> & {
+export type ReportSummary = Omit<
+  StripIndex<ApiSchemas["ReportSummaryModel"]>,
+  "framework_resolution" | "pack_resolution"
+> & {
   framework_resolution?: FrameworkResolutionSummary | null;
+  pack_resolution?: PackResolution | null;
 };
 
 export type Branch = ApiSchemas["BranchModel"];

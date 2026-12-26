@@ -71,6 +71,7 @@ export function AppShell() {
       <SampleDrawer
         open={wb.sampleDrawerOpen}
         dataset={wb.dataset}
+        catalogMap={wb.catalogMap}
         presets={wb.presets}
         datasetPreset={wb.datasetPreset}
         datasetLoading={wb.datasetLoading}
@@ -87,6 +88,7 @@ export function AppShell() {
       {wb.selectedRuleId && <RuleDetailDrawer
         key={wb.selectedRuleId}
         catalogMap={wb.catalogMap}
+        packMap={wb.packMap}
         onSelect={wb.openRuleDrawer}
         ruleId={wb.selectedRuleId}
         rule={wb.catalogMap.get(wb.selectedRuleId)}

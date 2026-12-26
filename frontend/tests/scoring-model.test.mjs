@@ -330,3 +330,26 @@ test("pickGatekeeperShowcasePrs picks both gatekeeper cases and survives non-bal
     liftedByGatekeeperPr: null,
   });
 });
+
+test("buildReportBreakdown separates excluded_by_stack from active-pack disabledCount", () => {
+  const report = makeReport({
+    score: 0,
+    riskLevel: "low",
+    earned: 0,
+    enabledRules: ["code.deep_control_flow", "code.swallowed_exception"],
+    findings: [],
+    matchedRuleIds: [],
+  });
+  report.config_snapshot = {
+    ...report.config_snapshot,
+    active_packs: ["python", "workflow", "django", "drf"],
+    active_pack_rule_count: 36,
+    enabled_rule_count: 2,
+    disabled_rule_count: 34,
+    excluded_by_stack_count: 21,
+  };
+  const breakdown = buildReportBreakdown(report, catalogMap);
+  assert.equal(breakdown.activePackRuleCount, 36);
+  assert.equal(breakdown.excludedByStackCount, 21);
+  assert.equal(breakdown.disabledCount, 34);
+});

@@ -54,7 +54,13 @@ export function Workbench({ wb }: Props) {
         error={wb.error}
         onLoadProject={(p) => void wb.loadProject(p, false)}
         onAnalyze={() =>
-          wb.project && void wb.analyzeBranch(wb.project, wb.baseRef, wb.headRef, wb.draftConfig ?? undefined)
+          wb.project &&
+          void wb.analyzeBranch(
+            wb.project,
+            wb.baseRef,
+            wb.headRef,
+            { preset: wb.draftConfig?.preset ?? "balanced" },
+          )
         }
         onLaunchSample={() => void wb.openSampleExperience(false)}
         onBrowseSamples={() => void wb.openSampleExperience(true)}
@@ -85,14 +91,14 @@ export function Workbench({ wb }: Props) {
           wb.setBaseRef(nextBase);
           wb.setHeadRef(nextHead);
           if (wb.project && nextBase && nextHead && nextBase !== nextHead) {
-            void wb.analyzeBranch(wb.project, nextBase, nextHead, wb.appliedConfig ?? undefined, false);
+            void wb.analyzeBranch(wb.project, nextBase, nextHead, wb.branchSafeConfig(), false);
           }
         }}
         onSwapBranches={wb.swapBranches}
         onRefreshBranches={() => void wb.refreshProjectBranches()}
         onForceRefresh={() =>
           wb.project &&
-          void wb.analyzeBranch(wb.project, wb.baseRef, wb.headRef, wb.appliedConfig ?? undefined, true)
+          void wb.analyzeBranch(wb.project, wb.baseRef, wb.headRef, wb.branchSafeConfig(), true)
         }
         onStepSample={wb.stepSamplePr}
         onExport={(fmt) => void wb.downloadReport(fmt)}
@@ -104,6 +110,7 @@ export function Workbench({ wb }: Props) {
             report={wb.report}
             catalog={wb.catalog}
             catalogMap={wb.catalogMap}
+            packMap={wb.packMap}
             scoreDelta={wb.scoreDelta}
             onLocateEvidence={(ev) => wb.locateEvidence(ev)}
             onOpenRuleCard={wb.openRuleDrawer}
@@ -118,12 +125,22 @@ export function Workbench({ wb }: Props) {
             mode={wb.mode}
             activeTab={wb.activeTab}
             isDirty={wb.isDirty}
+            packMap={wb.packMap}
             onSelectTab={(tab) => {
               if (tab === "rules") {
                 openRulesWithFilter("all");
               } else {
                 wb.openTab(tab);
               }
+            }}
+            onInspectExcludedByStack={() => openRulesWithFilter("excluded_by_stack")}
+            onInspectUnsupportedDeps={() => {
+              wb.openTab("overview");
+              window.requestAnimationFrame(() => {
+                document
+                  .getElementById("stack-transparency-panel")
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" });
+              });
             }}
           />
 
@@ -191,7 +208,8 @@ export function Workbench({ wb }: Props) {
                     key={wb.report.pr_number ?? wb.report.head_sha ?? "overview"}
                     report={wb.report}
                     catalogMap={wb.catalogMap}
-                    totalCatalogRules={wb.catalog.length || 36}
+                    packMap={wb.packMap}
+                    totalCatalogRules={wb.catalog.length || 57}
                     baselineScore={wb.baselineScore}
                     scoreDelta={wb.scoreDelta}
                     onShowRules={openRulesWithFilter}
@@ -226,6 +244,8 @@ export function Workbench({ wb }: Props) {
                     report={wb.report}
                     catalog={wb.catalog}
                     catalogMap={wb.catalogMap}
+                    packs={wb.packs}
+                    packMap={wb.packMap}
                     initialStateFilter={rulesFilterIntent.filter}
                     onLocate={(ev) => wb.locateEvidence(ev)}
                     onOpenRuleCard={wb.openRuleDrawer}
@@ -234,9 +254,12 @@ export function Workbench({ wb }: Props) {
 
                 {wb.activeTab === "policy" && wb.draftConfig && (
                   <PolicyTab
+                    mode={wb.mode}
                     report={wb.report}
                     catalog={wb.catalog}
                     catalogMap={wb.catalogMap}
+                    packs={wb.packs}
+                    packMap={wb.packMap}
                     presets={wb.presets}
                     config={wb.draftConfig}
                     setConfig={wb.setDraftConfig}
@@ -245,6 +268,7 @@ export function Workbench({ wb }: Props) {
                     busy={wb.busy}
                     baselineScore={wb.baselineScore}
                     onSelectPreset={(presetItem) => void wb.selectAndApplyPreset(presetItem)}
+                    onRestoreAutoPacks={() => void wb.restoreAutoPacks()}
                     onApply={() => void wb.applyConfig()}
                     onReset={() => void wb.resetConfigToPreset()}
                   />

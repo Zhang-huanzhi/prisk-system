@@ -204,6 +204,18 @@ class SampleBundleData:
                 "test_collaboration_gap": collaboration,
                 "parse_degraded": summary.get("parse_degraded", False),
                 "unanalyzed": summary.get("unanalyzed", []),
+                "pack_resolution": {
+                    "active_packs": list(config_snapshot.get("active_packs") or []),
+                    "skipped_packs": list(config_snapshot.get("skipped_packs") or []),
+                    "excluded_by_stack": list(config_snapshot.get("excluded_by_stack") or []),
+                    "excluded_by_stack_count": int(config_snapshot.get("excluded_by_stack_count") or 0),
+                    "source": str(config_snapshot.get("pack_resolution_source") or "explicit"),
+                    "manifest_files": [],
+                    "detected_packages": [],
+                    "detected_unsupported_deps": list(
+                        config_snapshot.get("detected_unsupported_deps") or []
+                    ),
+                },
             },
             "files": files_out,
             "findings": selected,

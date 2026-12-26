@@ -1,22 +1,32 @@
 "use client";
 
 import {
+  AlertTriangle,
   ArrowUpRight,
   Code2,
   FileText,
+  Package,
   ShieldAlert,
   SlidersHorizontal,
 } from "lucide-react";
-import { shortSha } from "@/lib/formatters";
-import type { AnalysisMode, Report, TabId } from "@/types/audit";
-import { GatekeeperPill, RiskPill } from "@/components/shared/Badges";
+import {
+  packDisplayName,
+  packSourceLabel,
+  resolveReportPackInfo,
+  shortSha,
+} from "@/lib/formatters";
+import type { AnalysisMode, PackSummary, Report, TabId } from "@/types/audit";
+import { GatekeeperPill, PackPill, RiskPill } from "@/components/shared/Badges";
 
 type Props = {
   report: Report | null;
   mode: AnalysisMode;
   activeTab: TabId;
   isDirty: boolean;
+  packMap?: Map<string, PackSummary>;
   onSelectTab: (tab: TabId) => void;
+  onInspectExcludedByStack?: () => void;
+  onInspectUnsupportedDeps?: () => void;
 };
 
 const TABS: { id: TabId; label: string; icon: typeof FileText }[] = [
@@ -26,8 +36,24 @@ const TABS: { id: TabId; label: string; icon: typeof FileText }[] = [
   { id: "policy", label: "评分策略", icon: SlidersHorizontal },
 ];
 
-export function PrHeaderBar({ report, mode, activeTab, isDirty, onSelectTab }: Props) {
+export function PrHeaderBar({
+  report,
+  mode,
+  activeTab,
+  isDirty,
+  packMap,
+  onSelectTab,
+  onInspectExcludedByStack,
+  onInspectUnsupportedDeps,
+}: Props) {
   const showCompactVerdict = Boolean(report && activeTab !== "overview");
+  const packInfo = resolveReportPackInfo(report);
+  const showPackStrip = Boolean(
+    report &&
+      (packInfo.activePacks.length > 0 ||
+        packInfo.excludedByStackCount > 0 ||
+        packInfo.detectedUnsupportedDeps.length > 0),
+  );
 
   return (
     <div className="border-b border-[#d0d7de] bg-white px-4 pt-4 sm:px-6">
@@ -79,7 +105,7 @@ export function PrHeaderBar({ report, mode, activeTab, isDirty, onSelectTab }: P
               type="button"
               onClick={() => onSelectTab("policy")}
               className="rounded-full border border-[#d0d7de] bg-[#f6f8fa] px-2 py-0.5 text-[11px] font-medium text-[#1f2328] hover:border-[#0969da] hover:text-[#0969da]"
-              title="当前生效的审查策略，点击可调整权重与阈值"
+              title="当前生效的审查策略，点击可调整规则包、权重与阈值"
             >
               策略：{report.config_snapshot.preset_name}
               {report.config_snapshot.customized ? " · 定制" : ""}
@@ -94,6 +120,62 @@ export function PrHeaderBar({ report, mode, activeTab, isDirty, onSelectTab }: P
             >
               GitHub 原 PR <ArrowUpRight size={12} />
             </a>
+          )}
+        </div>
+      )}
+
+      {showPackStrip && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11.5px] text-[#59636e]">
+          <span className="inline-flex items-center gap-1 font-medium text-[#45576b]">
+            <Package size={12} className="text-[#0969da]" />
+            已激活规则包：
+          </span>
+          {packInfo.activePacks.map((pid) => (
+            <PackPill
+              key={pid}
+              pack={pid}
+              label={packDisplayName(pid, packMap)}
+              alwaysOn={packMap?.get(pid)?.always_on}
+              compact
+            />
+          ))}
+          {packInfo.source && (
+            <span
+              className="rounded bg-[#f6f8fa] px-1.5 py-0.2 text-[10.5px] text-[#59636e]"
+              title={
+                packInfo.manifestFiles.length > 0
+                  ? `探测来源：${packSourceLabel(packInfo.source)}（${packInfo.manifestFiles.join("、")}）`
+                  : `探测来源：${packSourceLabel(packInfo.source)}`
+              }
+            >
+              {packSourceLabel(packInfo.source)}
+            </span>
+          )}
+          {packInfo.excludedByStackCount > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                onInspectExcludedByStack ? onInspectExcludedByStack() : onSelectTab("rules")
+              }
+              className="rounded-full border border-dashed border-[#c5d0dc] bg-[#f6f8fa] px-2 py-0.2 text-[10.5px] font-medium text-[#526478] hover:border-[#0969da] hover:text-[#0969da]"
+              title={`因未适用对应技术栈跳过 ${packInfo.excludedByStackCount} 条规则（${packInfo.skippedPacks.join("、")}），不进入 rule_outcomes，不计入 Unanalyzed`}
+            >
+              按栈跳过 {packInfo.excludedByStackCount} 条
+              {packInfo.skippedPacks.length > 0 ? `（${packInfo.skippedPacks.length} 包）` : ""}
+            </button>
+          )}
+          {packInfo.detectedUnsupportedDeps.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                onInspectUnsupportedDeps ? onInspectUnsupportedDeps() : onSelectTab("overview")
+              }
+              className="inline-flex items-center gap-1 rounded-full border border-[#d4a72c]/70 bg-[#fff8c5]/70 px-2 py-0.2 text-[10.5px] font-medium text-[#7d5500] hover:border-[#9a6700]"
+              title={`仅应用已激活规则包；检测到 ${packInfo.detectedUnsupportedDeps.length} 项暂无规则包的运行时依赖：${packInfo.detectedUnsupportedDeps.slice(0, 10).join("、")}${packInfo.detectedUnsupportedDeps.length > 10 ? " 等" : ""}`}
+            >
+              <AlertTriangle size={11} />
+              未覆盖依赖 {packInfo.detectedUnsupportedDeps.length} 项
+            </button>
           )}
         </div>
       )}

@@ -2,6 +2,7 @@ import type {
   AuditConfig,
   Evidence,
   EvidenceJumpItem,
+  PackSummary,
   PresetItem,
   Report,
   RuleCatalogItem,
@@ -19,6 +20,222 @@ export const DOMAIN_LABELS: Record<string, string> = {
 };
 
 export const DOMAIN_ORDER = ["api", "auth", "data", "config", "code", "workflow"] as const;
+
+export const QUALITY_ATTR_LABELS: Record<string, string> = {
+  security: "安全性",
+  compatibility: "兼容性",
+  reliability: "可靠性",
+  maintainability: "可维护性",
+  process: "过程协同",
+};
+
+export const QUALITY_ATTR_ORDER = [
+  "security",
+  "compatibility",
+  "reliability",
+  "maintainability",
+  "process",
+] as const;
+
+export const BREAKING_IMPACT_LABELS: Record<string, string> = {
+  breaking: "破坏性变更",
+  contract_change: "契约变化",
+  none: "无破坏影响",
+};
+
+export const BREAKING_IMPACT_ORDER = ["breaking", "contract_change", "none"] as const;
+
+export const PACK_SOURCE_LABELS: Record<string, string> = {
+  cli_or_api: "手动指定",
+  project_config: "项目配置指定",
+  manifest: "依赖清单自动探测",
+  import_fallback: "导入语句兜底探测",
+  always_on_only: "仅通用基础包",
+  explicit: "内置 DRF 基线",
+  default_all: "全量规则包",
+};
+
+export function qualityAttrLabel(value?: string | null): string {
+  if (!value) return "—";
+  return QUALITY_ATTR_LABELS[value] ?? value;
+}
+
+export function breakingImpactLabel(value?: string | null): string {
+  if (!value) return "无破坏影响";
+  return BREAKING_IMPACT_LABELS[value] ?? value;
+}
+
+export function packSourceLabel(source?: string | null): string {
+  if (!source) return "自动探测";
+  return PACK_SOURCE_LABELS[source] ?? source;
+}
+
+export function packDisplayName(
+  packId: string,
+  packMap?: Map<string, PackSummary>,
+): string {
+  return packMap?.get(packId)?.display_name ?? packId;
+}
+
+export type ReportPackInfo = {
+  activePacks: string[];
+  skippedPacks: string[];
+  excludedByStack: string[];
+  excludedByStackCount: number;
+  source: string;
+  manifestFiles: string[];
+  detectedPackages: string[];
+  detectedUnsupportedDeps: string[];
+  activePackRuleCount: number | null;
+};
+
+export function resolveReportPackInfo(report: Report | null | undefined): ReportPackInfo {
+  const pr = report?.summary?.pack_resolution;
+  const snap = report?.config_snapshot;
+  const activePacks = [
+    ...(pr?.active_packs?.length
+      ? pr.active_packs
+      : snap?.active_packs?.length
+        ? snap.active_packs
+        : report?.score_basis?.configuration?.active_packs ?? []),
+  ];
+  const skippedPacks = [
+    ...(pr?.skipped_packs?.length ? pr.skipped_packs : snap?.skipped_packs ?? []),
+  ];
+  const excludedByStack = [
+    ...(pr?.excluded_by_stack?.length ? pr.excluded_by_stack : snap?.excluded_by_stack ?? []),
+  ];
+  const excludedByStackCount =
+    typeof pr?.excluded_by_stack_count === "number"
+      ? pr.excluded_by_stack_count
+      : typeof snap?.excluded_by_stack_count === "number"
+        ? snap.excluded_by_stack_count
+        : excludedByStack.length;
+  const source = pr?.source ?? snap?.pack_resolution_source ?? "";
+  const manifestFiles = [...(pr?.manifest_files ?? [])];
+  const detectedPackages = [...(pr?.detected_packages ?? [])];
+  const detectedUnsupportedDeps = [
+    ...(pr?.detected_unsupported_deps?.length
+      ? pr.detected_unsupported_deps
+      : snap?.detected_unsupported_deps ?? []),
+  ];
+  const activePackRuleCount =
+    typeof snap?.active_pack_rule_count === "number"
+      ? snap.active_pack_rule_count
+      : typeof snap?.enabled_rule_count === "number" && typeof snap?.disabled_rule_count === "number"
+        ? snap.enabled_rule_count + snap.disabled_rule_count
+        : null;
+
+  return {
+    activePacks,
+    skippedPacks,
+    excludedByStack,
+    excludedByStackCount,
+    source,
+    manifestFiles,
+    detectedPackages,
+    detectedUnsupportedDeps,
+    activePackRuleCount,
+  };
+}
+
+export function expandPackClosure(
+  packIds: Iterable<string>,
+  packs: PackSummary[],
+): string[] {
+  const byId = new Map(packs.map((pack) => [pack.pack_id, pack]));
+  const selected = new Set<string>();
+  const queue = [
+    ...packs.filter((p) => p.always_on).map((p) => p.pack_id),
+    ...packIds,
+  ];
+  while (queue.length > 0) {
+    const pid = queue.pop()!;
+    if (selected.has(pid)) continue;
+    const manifest = byId.get(pid);
+    if (!manifest) continue;
+    selected.add(pid);
+    for (const req of manifest.requires ?? []) {
+      if (!selected.has(req)) queue.push(req);
+    }
+  }
+  return packs.map((p) => p.pack_id).filter((pid) => selected.has(pid));
+}
+
+export function togglePackWithDependencies(
+  currentActivePacks: string[],
+  targetPackId: string,
+  packs: PackSummary[],
+): string[] {
+  const byId = new Map(packs.map((pack) => [pack.pack_id, pack]));
+  const target = byId.get(targetPackId);
+  const normalized = expandPackClosure(currentActivePacks, packs);
+  if (!target || target.always_on) return normalized;
+
+  const activeSet = new Set(normalized);
+  if (!activeSet.has(targetPackId)) {
+    activeSet.add(targetPackId);
+    return expandPackClosure(activeSet, packs);
+  }
+
+  // Disabling a pack also disables any packs that transitively require it.
+  const removed = new Set<string>([targetPackId]);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const pack of packs) {
+      if (pack.always_on || removed.has(pack.pack_id)) continue;
+      if ((pack.requires ?? []).some((req) => removed.has(req))) {
+        removed.add(pack.pack_id);
+        changed = true;
+      }
+    }
+  }
+  const remaining = normalized.filter((pid) => !removed.has(pid));
+  return expandPackClosure(remaining, packs);
+}
+
+export type ScopedPresetSummary = {
+  enabledRules: string[];
+  ruleWeights: Record<string, number>;
+  activePackRuleCount: number;
+  gatekeeperCount: number;
+  totalGatekeepersInPool: number;
+};
+
+export function scopePresetToPacks(
+  preset: PresetItem,
+  activePacks: Iterable<string>,
+  catalogMap: Map<string, RuleCatalogItem>,
+): ScopedPresetSummary {
+  const activeSet = new Set(activePacks);
+  if (activeSet.size === 0 || catalogMap.size === 0) {
+    const allRules = Array.from(catalogMap.values());
+    return {
+      enabledRules: [...preset.enabled_rules],
+      ruleWeights: { ...preset.rule_weights },
+      activePackRuleCount: allRules.length || preset.enabled_rules.length,
+      gatekeeperCount: preset.enabled_rules.filter((id) => catalogMap.get(id)?.gatekeeper).length,
+      totalGatekeepersInPool: allRules.filter((r) => r.gatekeeper).length,
+    };
+  }
+  const poolRules = Array.from(catalogMap.values()).filter((rule) => activeSet.has(rule.pack));
+  const poolIds = new Set(poolRules.map((rule) => rule.rule_id));
+  const enabledRules = preset.enabled_rules.filter((id) => poolIds.has(id));
+  const ruleWeights: Record<string, number> = {};
+  for (const rule of poolRules) {
+    ruleWeights[rule.rule_id] = preset.rule_weights[rule.rule_id] ?? 0;
+  }
+  const gatekeeperCount = enabledRules.filter((id) => catalogMap.get(id)?.gatekeeper).length;
+  const totalGatekeepersInPool = poolRules.filter((rule) => rule.gatekeeper).length;
+  return {
+    enabledRules,
+    ruleWeights,
+    activePackRuleCount: poolRules.length,
+    gatekeeperCount,
+    totalGatekeepersInPool,
+  };
+}
 
 export const OUTCOME_LABELS: Record<RuleOutcome["state"], string> = {
   Hit: "命中",
@@ -145,7 +362,7 @@ export function outcomeNote(outcome: RuleOutcome): string {
     .join("；");
 }
 
-export function catalogState(report: Report, ruleId: string) {
+export function catalogState(report: Report, ruleId: string, rulePack?: string) {
   if (!outcomesRecorded(report)) {
     return {
       stateKey: "unavailable" as const,
@@ -156,10 +373,33 @@ export function catalogState(report: Report, ruleId: string) {
   }
   const outcome = outcomeFor(report, ruleId);
   if (!outcome) {
+    const packInfo = resolveReportPackInfo(report);
+    const excludedSet = new Set(packInfo.excludedByStack);
+    const activePackSet = new Set(packInfo.activePacks);
+    const isStackExcluded =
+      excludedSet.has(ruleId) ||
+      (Boolean(rulePack) && activePackSet.size > 0 && !activePackSet.has(rulePack!));
+    if (isStackExcluded) {
+      return {
+        stateKey: "excluded_by_stack" as const,
+        label: "未适用技术栈",
+        note: rulePack
+          ? `规则包 ${rulePack} 未在本次分析激活（不计入 Unanalyzed）`
+          : "所属规则包未在本次分析激活（不计入 Unanalyzed）",
+        unanalyzedKind: undefined as UnanalyzedKind | undefined,
+      };
+    }
+    const disabledByUser = report.config_snapshot?.disabled_by_user ?? [];
+    const excludedByPreset = report.config_snapshot?.excluded_by_preset ?? [];
+    const note = disabledByUser.includes(ruleId)
+      ? "已在当前审查策略中手动禁用"
+      : excludedByPreset.includes(ruleId)
+        ? "当前场景预设未启用该规则"
+        : "";
     return {
       stateKey: "disabled" as const,
       label: "未启用",
-      note: "",
+      note,
       unanalyzedKind: undefined as UnanalyzedKind | undefined,
     };
   }
@@ -279,8 +519,12 @@ export function configFromPreset(preset: PresetItem): AuditConfig {
 export function configFromReport(report: Report): AuditConfig {
   const snap = report.config_snapshot;
   const base = report.score_basis.configuration;
+  const packInfo = resolveReportPackInfo(report);
+  const activePacks = packInfo.activePacks;
   return {
     preset: snap?.preset ?? base.preset ?? "balanced",
+    active_packs: activePacks,
+    packsOverride: packInfo.source === "cli_or_api" ? [...activePacks] : null,
     enabled_rules: [...(snap?.enabled_rules ?? base.enabled_rules)],
     rule_weights: { ...(snap?.rule_weights ?? base.rule_weights) },
     thresholds: { ...(snap?.thresholds ?? base.thresholds) },
@@ -305,12 +549,16 @@ export function configsEqual(a: AuditConfig | null, b: AuditConfig | null): bool
   if (!a || !b) return false;
   return JSON.stringify({
     preset: a.preset,
+    active_packs: [...(a.active_packs ?? [])].sort(),
+    packsOverride: a.packsOverride == null ? null : [...a.packsOverride].sort(),
     enabled_rules: [...a.enabled_rules].sort(),
     rule_weights: a.rule_weights,
     thresholds: a.thresholds,
     rule_thresholds: a.rule_thresholds,
   }) === JSON.stringify({
     preset: b.preset,
+    active_packs: [...(b.active_packs ?? [])].sort(),
+    packsOverride: b.packsOverride == null ? null : [...b.packsOverride].sort(),
     enabled_rules: [...b.enabled_rules].sort(),
     rule_weights: b.rule_weights,
     thresholds: b.thresholds,
@@ -323,12 +571,19 @@ export function predictRerunTier(
   applied: AuditConfig | null,
 ): "tier1" | "tier2" {
   if (!applied) return "tier2";
+  const draftPacks = [...(draft.active_packs ?? [])].sort();
+  const appliedPacks = [...(applied.active_packs ?? [])].sort();
+  const samePacks =
+    draftPacks.length === appliedPacks.length &&
+    draftPacks.every((p, idx) => p === appliedPacks[idx]) &&
+    JSON.stringify(draft.packsOverride == null ? null : [...draft.packsOverride].sort()) ===
+      JSON.stringify(applied.packsOverride == null ? null : [...applied.packsOverride].sort());
   const sameRules =
     draft.enabled_rules.length === applied.enabled_rules.length &&
     draft.enabled_rules.every((r) => applied.enabled_rules.includes(r));
   const sameRuleThresholds =
     JSON.stringify(draft.rule_thresholds) === JSON.stringify(applied.rule_thresholds);
-  return sameRules && sameRuleThresholds ? "tier2" : "tier1";
+  return samePacks && sameRules && sameRuleThresholds ? "tier2" : "tier1";
 }
 
 export function flattenJumpableEvidence(report: Report): EvidenceJumpItem[] {

@@ -55,7 +55,9 @@ export function FrameworkResolutionCard({ resolution, embedded = false }: Props)
         <div className="flex items-center gap-2">
           <GitFork size={15} className="shrink-0 text-[#0969da]" />
           <div>
-            <h3 className="text-xs font-semibold text-[#1f2328]">框架基类静态解析（Django / DRF）</h3>
+            <h3 className="text-xs font-semibold text-[#1f2328]">
+              框架基类静态解析（Django / DRF / Pydantic / SQLAlchemy）
+            </h3>
             <p className="text-[11px] text-[#59636e]">
               基于仓内静态继承链与原生闭集自动识别自定义基类，不做类名后缀猜测
             </p>
@@ -76,7 +78,7 @@ export function FrameworkResolutionCard({ resolution, embedded = false }: Props)
       <div className="space-y-3 p-4">
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div className="rounded-md border border-[#d8dee4] bg-[#f6f8fa] px-3 py-2">
-            <span className="text-[11px] text-[#59636e]">原生 DRF / Django</span>
+            <span className="text-[11px] text-[#59636e]">原生框架基类</span>
             <strong className="mt-0.5 block font-mono text-lg font-bold text-[#1f2328]">{nativeCount}</strong>
           </div>
           <div className="rounded-md border border-[#d8dee4] bg-[#f6f8fa] px-3 py-2">
@@ -145,7 +147,7 @@ export function FrameworkResolutionCard({ resolution, embedded = false }: Props)
             <Info size={14} className="mt-0.5 shrink-0" />
             <div className="space-y-1">
               <div>
-                以下基类无法在当前仓库内静态追踪到原生 Django / DRF 基类，相关规则将保持{" "}
+                以下基类无法在当前仓库内静态追踪到原生框架基类，相关规则将保持{" "}
                 <code className="font-mono">Unanalyzed</code>：
               </div>
               <div className="flex flex-wrap gap-1.5">

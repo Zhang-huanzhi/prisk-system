@@ -2,9 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Compass, Search, X } from "lucide-react";
-import { cohortLabel, DOMAIN_LABELS, shortRepoName } from "@/lib/formatters";
+import {
+  cohortLabel,
+  DOMAIN_LABELS,
+  scopePresetToPacks,
+  shortRepoName,
+} from "@/lib/formatters";
 import { buildTypicalCaseGuides, type TypicalCaseTone } from "@/lib/workbench-insights";
-import type { PresetItem, SampleDataset, SamplePRItem } from "@/types/audit";
+import type { PresetItem, RuleCatalogItem, SampleDataset, SamplePRItem } from "@/types/audit";
 import { GatekeeperPill, RiskPill } from "@/components/shared/Badges";
 
 function guideBadgeTone(tone: TypicalCaseTone): string {
@@ -17,6 +22,7 @@ function guideBadgeTone(tone: TypicalCaseTone): string {
 type Props = {
   open: boolean;
   dataset: SampleDataset | null;
+  catalogMap?: Map<string, RuleCatalogItem>;
   presets: PresetItem[];
   datasetPreset: string;
   datasetLoading: boolean;
@@ -29,6 +35,7 @@ type Props = {
 export function SampleDrawer({
   open,
   dataset,
+  catalogMap,
   presets,
   datasetPreset,
   datasetLoading,
@@ -127,11 +134,18 @@ export function SampleDrawer({
               onChange={(e) => onChangePreset(e.target.value)}
               className="flex-1 rounded-md border border-[#d0d7de] bg-[#f6f8fa] px-2.5 py-1.5 text-xs text-[#1f2328]"
             >
-              {presets.map((p) => (
-                <option key={p.preset} value={p.preset}>
-                  {p.name}（{p.enabled_rule_count} 规则 · {p.thresholds.medium}/{p.thresholds.high}）
-                </option>
-              ))}
+              {presets.map((p) => {
+                const scopedCount =
+                  catalogMap && dataset?.config_snapshot?.active_packs?.length
+                    ? scopePresetToPacks(p, dataset.config_snapshot.active_packs, catalogMap)
+                        .enabledRules.length
+                    : p.enabled_rule_count;
+                return (
+                  <option key={p.preset} value={p.preset}>
+                    {p.name}（{scopedCount} 规则 · {p.thresholds.medium}/{p.thresholds.high}）
+                  </option>
+                );
+              })}
             </select>
           </div>
 
