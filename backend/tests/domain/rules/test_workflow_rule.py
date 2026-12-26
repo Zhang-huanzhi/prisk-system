@@ -53,6 +53,8 @@ class PathClassTests(unittest.TestCase):
         self.assertEqual(classify_collaboration_path("src/example.py"), "production")
         self.assertEqual(classify_collaboration_path("docs/architecture.md"), "non_production")
         self.assertEqual(classify_collaboration_path("netbox/dcim/migrations/0001_initial.py"), "non_production")
+        self.assertEqual(classify_collaboration_path("alembic/versions/0001_initial.py"), "non_production")
+        self.assertEqual(classify_collaboration_path("backend/alembic/env.py"), "non_production")
         self.assertEqual(classify_collaboration_path("netbox/netbox/settings.py"), "non_production")
         self.assertEqual(classify_collaboration_path("backend/prisk/generated/client.py"), "non_production")
         self.assertEqual(classify_collaboration_path("dojo/templates/dojo/view.html"), "non_production")

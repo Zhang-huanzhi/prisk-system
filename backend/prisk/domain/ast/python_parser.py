@@ -370,6 +370,42 @@ def _annotated_summary(
     return base_expr, metadata
 
 
+def _function_body_kind(body: list[ast.stmt]) -> str:
+    """Classify a function body generically after ignoring an optional leading docstring."""
+    stmts = list(body)
+    if (
+        stmts
+        and isinstance(stmts[0], ast.Expr)
+        and isinstance(stmts[0].value, ast.Constant)
+        and isinstance(stmts[0].value.value, str)
+    ):
+        stmts = stmts[1:]
+    if not stmts:
+        return "pass_only"
+
+    def _is_noop(stmt: ast.stmt) -> bool:
+        if isinstance(stmt, ast.Pass):
+            return True
+        if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant) and stmt.value.value is Ellipsis:
+            return True
+        if isinstance(stmt, ast.Return) and (
+            stmt.value is None or (isinstance(stmt.value, ast.Constant) and stmt.value.value is None)
+        ):
+            return True
+        return False
+
+    if all(_is_noop(stmt) for stmt in stmts):
+        return "pass_only"
+
+    if len(stmts) == 1 and isinstance(stmts[0], ast.Raise) and stmts[0].exc is not None:
+        exc = stmts[0].exc
+        exc_name = _expr_last_segment_node(exc.func) if isinstance(exc, ast.Call) else _expr_last_segment_node(exc)
+        if exc_name == "NotImplementedError":
+            return "not_implemented"
+
+    return "statements"
+
+
 def _decorator_summary(source: str, decorator: ast.expr, index: int) -> dict[str, Any]:
     expression = _expr_text(source, decorator) or ""
     is_call = isinstance(decorator, ast.Call)
@@ -459,6 +495,7 @@ class _StructureVisitor(ast.NodeVisitor):
         self.function_kind_stack: list[str] = []
         self.imports: list[str] = []
         self.file_decorators: list[dict[str, Any]] = []
+        self.top_level_functions: list[str] = []
         self.function_depth = 0
         self.control_depth = 0
         self.in_exception_group = False
@@ -560,10 +597,17 @@ class _StructureVisitor(ast.NodeVisitor):
             self.visit(decorator)
         base_expressions = [_expr_text(self.source, base) for base in node.bases]
         base_resolution = resolve_class_bases(base_expressions)
+        member_names: list[str] = []
+        for stmt in node.body:
+            if isinstance(stmt, (ast.Assign, ast.AnnAssign)):
+                for target in self._field_targets(stmt):
+                    if target.id not in member_names:
+                        member_names.append(target.id)
         class_details: dict[str, Any] = {
             "bases": base_expressions,
             "decorators": decorators,
             "decorator_summaries": decorator_summaries,
+            "member_names": member_names,
             **base_resolution,
         }
         if node.name == "Meta":
@@ -601,6 +645,8 @@ class _StructureVisitor(ast.NodeVisitor):
 
     def _visit_function(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
         kind = "async_function" if isinstance(node, ast.AsyncFunctionDef) else "function"
+        if not self.scope:
+            self.top_level_functions.append(node.name)
         qualified_name = self._qualified_name(node.name)
         decorators, decorator_summaries = self._decorators(node, qualified_name)
         param_defaults = _parameter_default_items(self.source, node.args)
@@ -609,6 +655,7 @@ class _StructureVisitor(ast.NodeVisitor):
             "decorators": decorators,
             "decorator_summaries": decorator_summaries,
             "is_async": kind == "async_function",
+            "body_kind": _function_body_kind(node.body),
             # 006 records literal bindings and function-body global statements as
             # their own nodes. These flags tell old-snapshot fallback not to
             # scan this function again.
@@ -1156,6 +1203,7 @@ def parse_python_source(
         "is_squashed_migration": visitor.is_squashed_migration,
         "imports": list(dict.fromkeys(visitor.imports)),
         "file_decorators": visitor.file_decorators,
+        "function_names": list(dict.fromkeys(visitor.top_level_functions)),
     }
     if base_resolver is not None:
         base_resolver.resolve_file_classes(path, tree, visitor.nodes)

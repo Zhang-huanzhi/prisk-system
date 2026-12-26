@@ -330,6 +330,33 @@ class ChildHelper(PlainHelper):
             self.assertEqual(table_classes[cls_name]["unlisted_last_segments"], [], cls_name)
             self.assertEqual(table_classes[cls_name]["resolved_bases"][0]["status"], "non_framework", cls_name)
 
+    def test_sqlalchemy_declarative_base_2_0_and_1_4_factory_cross_file_resolution(self) -> None:
+        files = {
+            "app/db_v2.py": (
+                "from sqlalchemy.ext.asyncio import AsyncAttrs\n"
+                "from sqlalchemy.orm import DeclarativeBase\n\n"
+                "class AppBase(AsyncAttrs, DeclarativeBase):\n"
+                "    pass\n"
+            ),
+            "app/db_v1.py": (
+                "from sqlalchemy.orm import declarative_base\n\n"
+                "LegacyBase = declarative_base()\n"
+            ),
+            "app/models.py": (
+                "from app.db_v2 import AppBase\n"
+                "from app.db_v1 import LegacyBase\n\n"
+                "class UserV2(AppBase):\n"
+                "    pass\n\n"
+                "class UserV1(LegacyBase):\n"
+                "    pass\n"
+            ),
+        }
+        classes, _ = _parse_and_resolve(files, "app/models.py")
+        self.assertEqual(classes["UserV2"]["native_or_mapped_bases"], ["DeclarativeBase"])
+        self.assertEqual(classes["UserV2"]["resolved_bases"][0]["status"], "auto_resolved")
+        self.assertEqual(classes["UserV1"]["native_or_mapped_bases"], ["DeclarativeBase"])
+        self.assertEqual(classes["UserV1"]["resolved_bases"][0]["status"], "auto_resolved")
+
 
 if __name__ == "__main__":
     unittest.main()

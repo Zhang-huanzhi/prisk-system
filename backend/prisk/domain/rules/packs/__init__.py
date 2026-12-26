@@ -1,10 +1,12 @@
 """Built-in Rule Pack manifest registry entry point."""
 
+from .alembic import ALEMBIC_PACK_MANIFEST
 from .django import DJANGO_PACK_MANIFEST
 from .drf import DRF_PACK_MANIFEST
 from .fastapi import FASTAPI_PACK_MANIFEST
 from .pydantic import PYDANTIC_PACK_MANIFEST
 from .python import PYTHON_PACK_MANIFEST
+from .sqlalchemy import SQLALCHEMY_PACK_MANIFEST
 from .workflow import WORKFLOW_PACK_MANIFEST
 
 PACK_MANIFESTS = (
@@ -14,14 +16,18 @@ PACK_MANIFESTS = (
     DRF_PACK_MANIFEST,
     FASTAPI_PACK_MANIFEST,
     PYDANTIC_PACK_MANIFEST,
+    SQLALCHEMY_PACK_MANIFEST,
+    ALEMBIC_PACK_MANIFEST,
 )
 
 __all__ = [
+    "ALEMBIC_PACK_MANIFEST",
     "DJANGO_PACK_MANIFEST",
     "DRF_PACK_MANIFEST",
     "FASTAPI_PACK_MANIFEST",
     "PACK_MANIFESTS",
     "PYDANTIC_PACK_MANIFEST",
     "PYTHON_PACK_MANIFEST",
+    "SQLALCHEMY_PACK_MANIFEST",
     "WORKFLOW_PACK_MANIFEST",
 ]

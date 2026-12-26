@@ -377,9 +377,9 @@ class PackPluginContractTests(unittest.TestCase):
             _, dummy_rule_reg = self._build_dummy_registries(tmp)
             self.assertEqual(
                 DEFAULT_PACK_REGISTRY.pack_ids(),
-                ("python", "workflow", "django", "drf", "fastapi", "pydantic"),
+                ("python", "workflow", "alembic", "django", "drf", "fastapi", "pydantic", "sqlalchemy"),
             )
-            self.assertEqual(len(DEFAULT_RULE_REGISTRY.specs()), 48)
+            self.assertEqual(len(DEFAULT_RULE_REGISTRY.specs()), 57)
             expected_legacy = {
                 PRESET_BALANCED: "fbac90834798a647",
                 PRESET_SECURITY_FOCUS: "1b07a11a578cd126",

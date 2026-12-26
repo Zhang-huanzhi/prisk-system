@@ -5854,6 +5854,924 @@
           "真实 FastAPI 仓库中 BaseSettings 本地默认值的合理区分策略待实证评估。"
         ]
       }
+    },
+    {
+      "rule_id": "data.sqlalchemy_raw_sql_execution",
+      "name": "SQLAlchemy 动态原生 SQL 拼接执行",
+      "version": "v1",
+      "rule_family": "backend_contract",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "pr_intrinsic",
+        "dependency_level": "database",
+        "applicability": [
+          "Python",
+          "SQLAlchemy"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "security",
+        "breaking_impact": "none",
+        "language": "python",
+        "pack": "sqlalchemy",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "在 SQLAlchemy 的 text(...)、exec_driver_sql(...) 或裸字符串 execute()/scalar()/scalars() 调用中使用 f-string、+、% 或 .format() 动态构造原生 SQL 语句。",
+        "why_worth_detecting": "动态拼接外部输入进原生 SQL 会绕过 SQLAlchemy 参数化绑定机制，极易引入 SQL 注入漏洞。",
+        "expected_consequence": "攻击者可通过可控输入篡改查询语义、窃取或破坏数据库数据。",
+        "coverage_gap": "既有 Django 原生 SQL 规则面向 cursor.execute()/RawSQL，直接照搬会把 SQLAlchemy 2.0 常规 ORM 查询 session.execute(select(...)) 及健康检查探活 text('SELECT 1') 误报为原生 SQL。",
+        "value": "精准识别 SQLAlchemy 生态中的动态原生 SQL 构造，同时放行标准 ORM select() 查询与静态字面量参数化 text('... :id')。"
+      },
+      "definition": {
+        "target": "SQLAlchemy 原生 SQL 入口调用（text / exec_driver_sql / 裸字符串 execute·scalar·scalars）",
+        "trigger": "新增或修改的 text(...)、exec_driver_sql(...) 或裸字符串 execute/scalar/scalars(...) 调用首参为 f-string、字符串 +/% 拼接或 .format/.join 动态构造时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "raw_sql_surface",
+            "source": "命中 text(...)、exec_driver_sql(...) 或首参为字符串形态的 execute/scalar/scalars(...)",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "dynamic_sql_construction",
+            "source": "SQL 参数由 f-string、+/% 运算或 .format/.join 动态构造",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "纯静态字符串字面量（如 text('SELECT 1') 与参数化 text('SELECT * FROM users WHERE id = :id')）、标准 ORM 查询 session.execute(select(...)) / session.execute(stmt)、测试文件及 Alembic 迁移脚本。",
+        "inputs": [
+          "head Python AST",
+          "三点 Diff"
+        ],
+        "finding": "data.sqlalchemy_raw_sql_execution Finding，包含调用名、动态构造形态、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "call node",
+          "changed lines"
+        ],
+        "context_slice": "展示动态原生 SQL 调用切片。",
+        "impact_type": "pr_intrinsic_risk"
+      },
+      "basis": {
+        "kind": "framework_docs_and_cwe",
+        "references": [
+          "SQLAlchemy 2.0 Documentation: Using Textual SQL & Bound Parameters (text())",
+          "MITRE CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')",
+          "OWASP Top 10:2021 A03 Injection"
+        ]
+      },
+      "limitations": {
+        "false_positive": "使用内部受信表名常量列表做字符串拼接时仍会触发人工复核线索。",
+        "false_negative": "跨函数拼接后再通过局部变量传入的 SQL 无法跨过程追踪，单文件仅对 text(var)/exec_driver_sql(var) 记为 Unanalyzed。",
+        "dynamic_language": "传入不可静态判定的变量、函数返回值或 *args/**kwargs 解包时记为 Unanalyzed（unsupported_structure_details）。",
+        "does_not_decide": "不追踪拼接变量是否来自外部不可信输入，也不判定是否已经存在可利用注入点。",
+        "manual_review": "需确认 SQL 参数是否全部来自静态白名单或改为 text('... :param') 参数绑定与 ORM 表达式。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避），后续经公开 FastAPI+SQLAlchemy 开源仓实证体检。",
+        "dataset": "Task 061 闭集黄金基准测试套件与 SQLAlchemy 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实仓中 text(sql_var) 退避比例与静态 DDL 审计需求待实证观察。"
+        ]
+      }
+    },
+    {
+      "rule_id": "data.sqlalchemy_non_null_tightened",
+      "name": "SQLAlchemy ORM 非空列约束收紧且无 server_default",
+      "version": "v1",
+      "rule_family": "breaking_impact",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "database",
+        "applicability": [
+          "Python",
+          "SQLAlchemy"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "compatibility",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "sqlalchemy",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "既有 SQLAlchemy ORM 模型新增无 server_default 的非空列（Column(..., nullable=False) 或非可选 Mapped[T]），或将既有可空列收紧为非空且未提供 server_default。",
+        "why_worth_detecting": "SQLAlchemy 的 default=... 仅在 Python 层生效，对已有数据表执行 NOT NULL 迁移时若无数据库级 server_default 或回填迁移，会因历史 NULL 行直接失败。",
+        "expected_consequence": "数据库迁移在生产环境报错中断发布，或导致存量记录写入校验失败。",
+        "coverage_gap": "既有 Django 非空约束规则仅解析 Django Model Field 与 Migration AddField/AlterField，不识别 SQLAlchemy 2.0 Mapped[T] 隐式非空与 mapped_column/Column 的 server_default 语义。",
+        "value": "统一覆盖 SQLAlchemy 1.4/2.0 ORM 模型的非空收紧变更，并排除新建表类与主键列噪声。"
+      },
+      "definition": {
+        "target": "既有 SQLAlchemy ORM 模型类中的 Column / mapped_column / Mapped[...] 列定义",
+        "trigger": "既有表模型新增无 server_default 的非空列（显式 nullable=False 或非可选 Mapped[T]，非 primary_key），或将既有可空列收紧为非空且无 server_default 时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "sqlalchemy_model_resolved",
+            "source": "变更类继承 DeclarativeBase/declarative_base() 或声明 __tablename__",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "non_null_without_server_default",
+            "source": "既有模型新增非空列或将可空列收紧为非空且缺少 server_default",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "新建 ORM 表模型类、配置非 None server_default、可空列（nullable=True / Mapped[T | None]）、主键列、既有已非空列的无关属性修改、测试文件及 Alembic 迁移脚本。",
+        "inputs": [
+          "base/head Python AST",
+          "跨文件基类解析",
+          "三点 Diff"
+        ],
+        "finding": "data.sqlalchemy_non_null_tightened Finding，包含模型名、列名、变更类型、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "field or class node",
+          "changed lines"
+        ],
+        "context_slice": "展示变更的 SQLAlchemy 模型列定义切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs",
+        "references": [
+          "SQLAlchemy 2.0 Documentation: ORM Mapped Class Configuration & mapped_column() Nullability",
+          "SQLAlchemy 2.0 Documentation: Column INSERT/UPDATE Defaults vs server_default"
+        ]
+      },
+      "limitations": {
+        "false_positive": "同 PR 若已在配套 Alembic 迁移中先回填历史数据再加 NOT NULL，ORM 模型侧仍会提示人工核对。",
+        "false_negative": "通过反射或运行期动态 attach Column 添加的非空列不在静态类体 AST 中。",
+        "dynamic_language": "未解析自定义 ORM 基类（无 __tablename__）记为 Unanalyzed（missing_framework_context）；动态 nullable= 变量或 **kwargs 解包记为 unsupported_structure_details。",
+        "does_not_decide": "不校验配套 Alembic 脚本是否已安排历史数据回填步骤。",
+        "manual_review": "需确认是否配置了数据库级 server_default，或在配套迁移脚本中采用了先加可空列、回填再收紧的两步发布策略。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 061 闭集黄金基准测试套件与 SQLAlchemy 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实仓中 ORM 与 Alembic 同 PR 修改时的双端协同提示体验待实证观察。"
+        ]
+      }
+    },
+    {
+      "rule_id": "data.sqlalchemy_cascade_delete_introduced",
+      "name": "SQLAlchemy 模型外键引入或降级为 CASCADE 级联删除",
+      "version": "v1",
+      "rule_family": "breaking_impact",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "database",
+        "applicability": [
+          "Python",
+          "SQLAlchemy"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "sqlalchemy",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "既有 SQLAlchemy ORM 模型上将 ForeignKey(..., ondelete=...) 从保护策略（省略/RESTRICT/NO ACTION/SET NULL/SET DEFAULT）降级为 CASCADE，或在既有模型新增 ondelete='CASCADE' 外键。",
+        "why_worth_detecting": "数据库级 ON DELETE CASCADE 会在父记录删除时无声级联清除全部关联子表记录，往往造成超出预期的业务数据丢失。",
+        "expected_consequence": "删除单条父表记录（如用户、租户或组织）时误触发大范围业务账单、审计日志或历史记录连带删除。",
+        "coverage_gap": "既有 Django 级联删除规则仅解析 Django ForeignKey(on_delete=models.CASCADE)，不覆盖 SQLAlchemy ForeignKey(..., ondelete='CASCADE')。",
+        "value": "聚焦既有 ORM 模型的数据库级外键级联删除风险，同时排除新建表与高频 ORM relationship(cascade=...) 噪声。"
+      },
+      "definition": {
+        "target": "既有 SQLAlchemy ORM 模型列中的 ForeignKey(..., ondelete=...) 定义",
+        "trigger": "既有表模型列将 ForeignKey 的 ondelete 从非 CASCADE 保护策略改为 CASCADE（忽略大小写），或既有表模型新增含 ForeignKey(..., ondelete='CASCADE') 的列时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "sqlalchemy_model_resolved",
+            "source": "变更类继承 DeclarativeBase/declarative_base() 或声明 __tablename__",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "foreign_key_cascade_introduced",
+            "source": "既有模型新增或将既有外键 ondelete 降级为 CASCADE",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "新建表模型类、将 CASCADE 改回 SET NULL/RESTRICT 等保护策略、既有外键本来就是 CASCADE 的无关修改、ORM relationship(cascade=...)、测试文件及 Alembic 迁移脚本。",
+        "inputs": [
+          "base/head Python AST",
+          "跨文件基类解析",
+          "三点 Diff"
+        ],
+        "finding": "data.sqlalchemy_cascade_delete_introduced Finding，包含模型名、列名、策略前后值、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "field or class node",
+          "changed lines"
+        ],
+        "context_slice": "展示变更的外键列定义切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs",
+        "references": [
+          "SQLAlchemy 2.0 Documentation: Defining Foreign Keys & ON DELETE CASCADE",
+          "PostgreSQL / MySQL Reference: Foreign Key Referential Actions (ON DELETE CASCADE)"
+        ]
+      },
+      "limitations": {
+        "false_positive": "确实存在强生命周期隶属关系的关联扩展列新增 CASCADE 时仍会提示人工复核。",
+        "false_negative": "不覆盖 ORM 层的 relationship(..., cascade='all, delete-orphan') 变更，也不覆盖表级 ForeignKeyConstraint 动态构造。",
+        "dynamic_language": "未解析自定义 ORM 基类记为 Unanalyzed（missing_framework_context）；ondelete 传入动态变量或 **kwargs 解包记为 unsupported_structure_details。",
+        "does_not_decide": "不判断父子表业务归属关系是否应当级联清理。",
+        "manual_review": "需确认删除父记录时级联清空子表是否符合审计与数据留存要求，或应改为 RESTRICT / SET NULL / 软删除。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 061 闭集黄金基准测试套件与 SQLAlchemy 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "后续是否需要单独拆分 ORM relationship 级联删除规则待实证评估。"
+        ]
+      }
+    },
+    {
+      "rule_id": "data.sqlalchemy_unique_constraint_added",
+      "name": "SQLAlchemy 既有模型新增唯一约束或唯一索引",
+      "version": "v1",
+      "rule_family": "breaking_impact",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "database",
+        "applicability": [
+          "Python",
+          "SQLAlchemy"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "compatibility",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "sqlalchemy",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "既有 SQLAlchemy ORM 模型在列定义上新增 unique=True，或在 __table_args__ 中新增 UniqueConstraint(...) / Index(..., unique=True)。",
+        "why_worth_detecting": "在存量业务表上新增唯一约束会因历史重复记录导致迁移失败，且在大表上同步建唯一索引可能阻塞线上写入。",
+        "expected_consequence": "生产环境发布迁移触发 IntegrityError 失败或引发长事务锁表超时。",
+        "coverage_gap": "既有 Django 唯一约束规则仅覆盖 Django Model 字段与 Migration AddConstraint/AlterUniqueTogether，不解析 SQLAlchemy 列 unique=True 与 __table_args__。",
+        "value": "覆盖 SQLAlchemy 列级与表级 __table_args__ 两类唯一约束新增，并自动排除新建表模型与主键列。"
+      },
+      "definition": {
+        "target": "既有 SQLAlchemy ORM 模型列与 __table_args__ 约束声明",
+        "trigger": "既有表模型新增 unique=True 列（非 primary_key）、将既有列由非唯一改为 unique=True，或在 __table_args__ 中新增 UniqueConstraint(...) / Index(..., unique=True) 时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "sqlalchemy_model_resolved",
+            "source": "变更类继承 DeclarativeBase/declarative_base() 或声明 __tablename__",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "unique_constraint_added",
+            "source": "列新增 unique=True 或 __table_args__ 新增唯一约束/唯一索引",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "新建表模型类、普通非唯一索引（Index(..., unique=False) / index=True）、主键列、移除唯一约束、测试文件及 Alembic 迁移脚本。",
+        "inputs": [
+          "base/head Python AST",
+          "跨文件基类解析",
+          "三点 Diff"
+        ],
+        "finding": "data.sqlalchemy_unique_constraint_added Finding，包含模型名、列名或约束清单、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "field or class node",
+          "changed lines"
+        ],
+        "context_slice": "展示变更的列或 __table_args__ 切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs",
+        "references": [
+          "SQLAlchemy 2.0 Documentation: Defining Constraints and Indexes (UniqueConstraint, Index)",
+          "PostgreSQL Documentation: CREATE UNIQUE INDEX & Locking Considerations"
+        ]
+      },
+      "limitations": {
+        "false_positive": "小表或确认无历史重复数据的业务表新增唯一约束仍会给出复核提示。",
+        "false_negative": "通过外部 __table_args__ 函数动态生成或表外事件监听器追加的约束不在类体静态范围内。",
+        "dynamic_language": "未解析自定义 ORM 基类记为 Unanalyzed（missing_framework_context）；动态 unique= 变量或动态 __table_args__ 表达式记为 unsupported_structure_details。",
+        "does_not_decide": "不检查生产数据库是否存在重复行，也不评估表的实际数据量。",
+        "manual_review": "上线前需先查询并清理历史重复数据，并对大表评估在线并发建唯一索引方案。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 061 闭集黄金基准测试套件与 SQLAlchemy 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实仓中部分唯一索引（postgresql_where）在 __table_args__ 中的使用频次待实证观察。"
+        ]
+      }
+    },
+    {
+      "rule_id": "data.sqlalchemy_column_removed_or_renamed",
+      "name": "SQLAlchemy 模型列删除或改名未保留原列名",
+      "version": "v1",
+      "rule_family": "breaking_impact",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "database",
+        "applicability": [
+          "Python",
+          "SQLAlchemy"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice",
+          "symbol_pair"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "compatibility",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "sqlalchemy",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "既有 SQLAlchemy ORM 模型删除既有列属性、重命名列属性而未通过 mapped_column('old_name', ...) / Column('old_name', ...) 保留原数据库列名，或直接更改既有列的显式数据库列名参数。",
+        "why_worth_detecting": "Alembic autogenerate 默认将未保留原列名的属性改名识别为 drop_column + add_column，滚动发布期间会直接导致数据丢失或旧版服务查询报错。",
+        "expected_consequence": "生产数据列被意外删除、历史数据清空或滚动升级期间线上 ORM 查询抛出 UndefinedColumnError。",
+        "coverage_gap": "既有 Django 字段改名规则仅覆盖 Django Field 与 db_column= 参数，不识别 SQLAlchemy Column/mapped_column 位置字符串列名与 name= 关键字。",
+        "value": "在 ORM 建模阶段提前拦截高危删列与不安全改名，并对保留原列名的安全属性重构自动放行。"
+      },
+      "definition": {
+        "target": "既有 SQLAlchemy ORM 模型类在 base 与 head 中的列属性与有效数据库列名集合",
+        "trigger": "既有表模型删除列属性且 head 中无任何列保留该有效数据库列名，或修改既有列的显式数据库列名参数时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "sqlalchemy_model_resolved",
+            "source": "变更类继承 DeclarativeBase/declarative_base() 或声明 __tablename__",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "effective_db_column_lost_or_changed",
+            "source": "base 有效数据库列名在 head 中消失或被改名",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "Python 属性改名但通过 mapped_column('old_name', ...) / Column('old_name', ...) / name='old_name' 保留原数据库列名、纯新增列、新建表模型、仅修改 relationship/方法或测试文件。",
+        "inputs": [
+          "base/head Python AST",
+          "跨文件基类解析",
+          "三点 Diff"
+        ],
+        "finding": "data.sqlalchemy_column_removed_or_renamed Finding，包含模型名、移除/改名列清单、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "class node",
+          "changed lines"
+        ],
+        "context_slice": "展示变更的 SQLAlchemy 模型类切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs",
+        "references": [
+          "SQLAlchemy 2.0 Documentation: Naming Declarative Columns Explicitly (mapped_column('col_name', ...))",
+          "Alembic Documentation: Auto Generating Migrations (What Does Autogenerate Detect and Not Detect)"
+        ]
+      },
+      "limitations": {
+        "false_positive": "已完成两阶段下线流程、确认旧实例已全部停止读取该列的清理提交仍会提示复核。",
+        "false_negative": "列定义位于父类 Mixin 中且仅修改父类时，只在该父类文件内提示，不跨文件展开所有子类表清单。",
+        "dynamic_language": "未解析自定义 ORM 基类记为 Unanalyzed（missing_framework_context）；显式列名参数为动态变量或存在 **kwargs 解包记为 unsupported_structure_details。",
+        "does_not_decide": "不判定该列是否已在线上停读写，也不检查配套 Alembic 脚本是否手工改为 alter_column 重命名。",
+        "manual_review": "若仅重命名属性请保留原数据库列名参数；若确需删列请确认滚动发布兼容与数据备份。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 061 闭集黄金基准测试套件与 SQLAlchemy 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实仓中超长 ORM 模型类删除单列时的证据展示粒度待实证观察。"
+        ]
+      }
+    },
+    {
+      "rule_id": "data.alembic_destructive_migration",
+      "name": "Alembic 破坏性数据库迁移操作（删表/删列）",
+      "version": "v1",
+      "rule_family": "breaking_impact",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "database",
+        "applicability": [
+          "Python",
+          "Alembic"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice"
+        ],
+        "severity": "Critical",
+        "gatekeeper": true,
+        "gatekeeper_condition": "Alembic 迁移文件（alembic/versions/ 或 migrations/versions/）的 upgrade() 函数体中新增或变更 op.drop_table(...) / op.drop_column(...)（含 batch_alter_table 上下文中的 batch_op.drop_column(...)）调用；不含 downgrade() 中的回滚删表/删列操作",
+        "quality_attr": "reliability",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "alembic",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "Alembic 迁移脚本的 upgrade() 函数中新增或变更 op.drop_table(...)、op.drop_column(...) 或 batch_op.drop_column(...) 等破坏性架构删除操作。",
+        "why_worth_detecting": "在升级路径直接删表或删列属于不可逆破坏性变更，一旦执行将永久清除表/列数据，并在灰度/滚动发布期间击穿尚未升级的旧版服务。",
+        "expected_consequence": "生产数据永久丢失、回滚无法恢复历史数据或线上服务大面积报错。",
+        "coverage_gap": "既有 Django 破坏性迁移规则仅识别 DeleteModel/RemoveField 且限定 Django migrations 路径，不覆盖 Alembic upgrade()/batch_alter_table() 与 downgrade() 作用域隔离。",
+        "value": "在 Alembic 生态补齐与 data.django_destructive_migration 对称的破坏性迁移 Gatekeeper 门控。"
+      },
+      "definition": {
+        "target": "Alembic 迁移文件（alembic/versions/ 或 migrations/versions/）upgrade() 作用域内的 op/batch_op 删除调用",
+        "trigger": "Alembic 迁移文件 upgrade() 函数体中变更的调用命中 op.drop_table(...)、op.drop_column(...) 或 with op.batch_alter_table(...) 上下文中的 batch_op.drop_column(...) 时触发 Hit 并执行 Gatekeeper 抬升。",
+        "trigger_features": [
+          {
+            "name": "alembic_migration_path",
+            "source": "文件路径匹配 alembic/versions/ 或 migrations/versions/ 迁移脚本",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "upgrade_destructive_op",
+            "source": "upgrade() 作用域内变更调用为 drop_table 或 drop_column",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "downgrade() 函数中的 op.drop_table / op.drop_column（正常建表/加列迁移的回滚代码）、upgrade() 中仅包含 create_table/add_column/create_index 等非破坏性操作、或测试文件。",
+        "inputs": [
+          "head Python AST",
+          "三点 Diff"
+        ],
+        "finding": "data.alembic_destructive_migration Finding，包含操作名、是否经由 batch_alter_table、严重度 Critical（Gatekeeper）与证据切片。",
+        "evidence_location": [
+          "file path",
+          "call node",
+          "changed lines"
+        ],
+        "context_slice": "展示 upgrade() 中的破坏性操作调用切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs",
+        "references": [
+          "Alembic Documentation: Operation Reference (op.drop_table, op.drop_column, batch_alter_table)",
+          "Martin Fowler / Pramod Sadalage: Evolutionary Database Design (Expand-Contract Pattern)"
+        ]
+      },
+      "limitations": {
+        "false_positive": "已在前置版本停读写并完成备份的正式清理迁移仍会触发 Gatekeeper 强制人工签核。",
+        "false_negative": "封装在独立外部辅助模块函数中、由 upgrade() 间接调用的 drop_table/drop_column，或写在 op.execute('DROP TABLE ...') 中的原生 SQL（后者由 data.alembic_raw_sql_or_unique_lock 捕获）。",
+        "dynamic_language": "非迁移路径中出现 op.drop_table/op.drop_column 记为 Unanalyzed（missing_framework_context）；切片截断记为 unsupported_structure_details。",
+        "does_not_decide": "不判断目标表是否仍承载生产流量或已完成冷备份。",
+        "manual_review": "必须确认已完成生产备份、数据归档及 Expand-Contract 滚动发布前置步骤。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避/Gatekeeper 专项）。",
+        "dataset": "Task 061 闭集黄金基准测试套件与 Alembic 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "Gatekeeper 抬升准确率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed/Gatekeeper 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实开源仓中通过自定义辅助函数间接执行删列的占比待实证观察。"
+        ]
+      }
+    },
+    {
+      "rule_id": "data.alembic_irreversible_migration",
+      "name": "Alembic 不可逆迁移（空或未实现的 downgrade）",
+      "version": "v1",
+      "rule_family": "breaking_impact",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "database",
+        "applicability": [
+          "Python",
+          "Alembic"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice"
+        ],
+        "severity": "Medium",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "alembic",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "Alembic 迁移脚本的 downgrade() 函数体为空、仅含 pass / ... / return None / raise NotImplementedError，或定义了非空 upgrade() 却完全缺失 downgrade()。",
+        "why_worth_detecting": "缺少有效 downgrade() 逻辑会导致发布异常时无法通过 alembic downgrade 执行标准回滚，拉长故障恢复时间。",
+        "expected_consequence": "上线回滚受阻或出现数据库 Schema 与回退代码版本不一致。",
+        "coverage_gap": "既有 Django 不可逆迁移规则仅检查 RunPython(reverse_code) 与 RunSQL(reverse_sql)，不检查 Alembic 顶层 downgrade() 函数体。",
+        "value": "检测 Alembic 不可逆降级实现，并自动豁免 upgrade()/downgrade() 均为空 pass 的 merge revision。"
+      },
+      "definition": {
+        "target": "Alembic 迁移文件（alembic/versions/ 或 migrations/versions/）中的 downgrade() 函数定义",
+        "trigger": "Alembic 迁移文件变更了 downgrade() 且其忽略文档字符串后仅为 pass/.../return None/raise NotImplementedError（且 upgrade() 非空），或变更了非空 upgrade() 而模块缺失 downgrade() 时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "alembic_migration_path",
+            "source": "文件路径匹配 alembic/versions/ 或 migrations/versions/ 迁移脚本",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "downgrade_noop_or_missing",
+            "source": "downgrade() 为空/pass/NotImplementedError 或缺失（排除 merge revision）",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "downgrade() 包含具体回滚语句、upgrade() 与 downgrade() 均为空 pass 的 merge revision、或测试文件。",
+        "inputs": [
+          "head Python AST",
+          "三点 Diff"
+        ],
+        "finding": "data.alembic_irreversible_migration Finding，包含 downgrade 函数体形态、严重度 Medium 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "function node",
+          "changed lines"
+        ],
+        "context_slice": "展示 downgrade() 或 upgrade() 函数切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs",
+        "references": [
+          "Alembic Documentation: Tutorial — Running Our First Migration & Downgrading",
+          "Alembic Documentation: Working with Branches (Merge Revisions)"
+        ]
+      },
+      "limitations": {
+        "false_positive": "某些数据清洗/不可逆脱敏迁移故意禁止自动降级，仍会产出复核提示以确认应急预案。",
+        "false_negative": "downgrade() 内写了日志打印或占位注释之外的无效语句（如仅 print('todo')）但未真正逆向 Schema 不会被静态识别。",
+        "dynamic_language": "非迁移路径导入 alembic 并定义 downgrade() 时记为 Unanalyzed（missing_framework_context）。",
+        "does_not_decide": "不验证 downgrade() 逻辑是否与 upgrade() 语义完全对称可执行。",
+        "manual_review": "需确认发布失败时是否具备标准回滚脚本或独立备份恢复预案。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 061 闭集黄金基准测试套件与 Alembic 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实 FastAPI 仓库中仅写日志或空实现 downgrade 的习惯分布待实证观察。"
+        ]
+      }
+    },
+    {
+      "rule_id": "data.alembic_non_null_constraint_tightened",
+      "name": "Alembic 迁移非空约束收紧且无 server_default",
+      "version": "v1",
+      "rule_family": "breaking_impact",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "database",
+        "applicability": [
+          "Python",
+          "Alembic"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "compatibility",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "alembic",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "Alembic 迁移 upgrade() 中执行 op.alter_column(..., nullable=False)（且 existing_nullable 非 False）或对已有表执行 op.add_column(..., sa.Column(..., nullable=False))，同时未配置 server_default。",
+        "why_worth_detecting": "对已有表新增非空列或将可空列收紧为非空而无数据库级 server_default，一旦生产表存在历史行或 NULL 值，迁移将直接报错失败并可能短暂锁表。",
+        "expected_consequence": "生产环境数据库迁移失败导致发布中止。",
+        "coverage_gap": "既有 Django 非空迁移规则仅解析 Django AddField/AlterField，不覆盖 Alembic alter_column / add_column 及 batch_alter_table 语法。",
+        "value": "与 Django AddField/AlterField 非空约束规则对称，并自动豁免 existing_nullable=False（既有非空列改类型）与本次 create_table 新建表。"
+      },
+      "definition": {
+        "target": "Alembic 迁移文件 upgrade() 作用域内的 op/batch_op.alter_column 与 add_column 调用",
+        "trigger": "upgrade() 中对非新建表执行 alter_column(..., nullable=False)（无 server_default 且 existing_nullable 不为 False）或 add_column(..., Column(..., nullable=False))（无 server_default 且非主键）时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "alembic_migration_path",
+            "source": "文件路径匹配 alembic/versions/ 或 migrations/versions/ 迁移脚本",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "non_null_op_without_server_default",
+            "source": "upgrade() 中 alter_column 或 add_column 收紧为 nullable=False 且无 server_default",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "带有非 None server_default、existing_nullable=False、nullable=True、主键列、作用于同一 upgrade() 新建表、downgrade() 中调用或测试文件。",
+        "inputs": [
+          "head Python AST",
+          "三点 Diff"
+        ],
+        "finding": "data.alembic_non_null_constraint_tightened Finding，包含操作名、表名、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "call node",
+          "changed lines"
+        ],
+        "context_slice": "展示 upgrade() 中 alter_column 或 add_column 调用切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs",
+        "references": [
+          "Alembic Documentation: Operation Reference (op.alter_column, op.add_column)",
+          "PostgreSQL Documentation: ALTER TABLE ADD COLUMN / SET NOT NULL Constraints"
+        ]
+      },
+      "limitations": {
+        "false_positive": "同一 upgrade() 中在 alter_column 前已通过 op.execute('UPDATE ... SET col = ... WHERE col IS NULL') 回填历史数据时仍会提示人工复核。",
+        "false_negative": "封装在外部辅助函数或原生 op.execute('ALTER TABLE ... SET NOT NULL') 中的约束收紧不由本规则直接匹配（原生 SQL 由 data.alembic_raw_sql_or_unique_lock 捕获）。",
+        "dynamic_language": "非迁移路径调用记为 Unanalyzed（missing_framework_context）；nullable 传入动态变量、Column 变量引用或 *args/**kwargs 解包记为 unsupported_structure_details。",
+        "does_not_decide": "不分析前后 SQL 语句是否已完全回填存量 NULL 值。",
+        "manual_review": "需确认已配置 server_default 或在收紧约束前完成了存量数据回填。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 061 闭集黄金基准测试套件与 Alembic 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实仓中先 UPDATE 回填再 alter_column(nullable=False) 的占比待实证观察。"
+        ]
+      }
+    },
+    {
+      "rule_id": "data.alembic_raw_sql_or_unique_lock",
+      "name": "Alembic 迁移原生 SQL 或已有表唯一约束锁表风险",
+      "version": "v1",
+      "rule_family": "breaking_impact",
+      "lifecycle": "implemented",
+      "owner": "Prisk-System",
+      "classification": {
+        "risk_nature": "external_impact",
+        "dependency_level": "database",
+        "applicability": [
+          "Python",
+          "Alembic"
+        ],
+        "target_layer": [
+          "ast_syntax",
+          "diff_delta"
+        ],
+        "evidence_type": [
+          "code_slice"
+        ],
+        "severity": "High",
+        "gatekeeper": false,
+        "gatekeeper_condition": null,
+        "quality_attr": "reliability",
+        "breaking_impact": "breaking",
+        "language": "python",
+        "pack": "alembic",
+        "requires": []
+      },
+      "rationale": {
+        "observed_problem": "Alembic 迁移 upgrade() 执行 op.execute(...) / op.get_bind().execute(...) 原生 SQL，或在已有表上执行 op.create_unique_constraint(...) / op.create_index(..., unique=True)。",
+        "why_worth_detecting": "迁移内原生 SQL 绕过结构化迁移原语，可能隐含锁表或不可逆数据改写；在已有业务表创建唯一约束或唯一索引不仅可能因历史重复数据失败，还会在大表上触发写锁阻塞。",
+        "expected_consequence": "上线期间数据库长锁拖垮业务请求，或因存量重复数据导致迁移失败。",
+        "coverage_gap": "既有规则仅覆盖 Django RunSQL 与 AddConstraint，未覆盖 Alembic upgrade() 中的 op.execute、create_unique_constraint 与 create_index(unique=True)。",
+        "value": "统一审查 Alembic 迁移中的原生 SQL 与已有表唯一索引锁风险，并自动豁免同一 upgrade() 中 op.create_table(...) 新建表上的建索引操作。"
+      },
+      "definition": {
+        "target": "Alembic 迁移文件 upgrade() 作用域内的 op.execute / create_unique_constraint / create_index 调用",
+        "trigger": "upgrade() 中出现变更的 op.execute(...)、op.get_bind().execute(...)，或在非本次 create_table 新建表上执行 create_unique_constraint(...) / create_index(..., unique=True)（含 batch_op）时触发 Hit。",
+        "trigger_features": [
+          {
+            "name": "alembic_migration_path",
+            "source": "文件路径匹配 alembic/versions/ 或 migrations/versions/ 迁移脚本",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          },
+          {
+            "name": "raw_sql_or_existing_table_unique",
+            "source": "upgrade() 执行原生 SQL 或对已有表新增唯一约束/唯一索引",
+            "value_type": "boolean",
+            "operator": "eq",
+            "threshold": true,
+            "required": true
+          }
+        ],
+        "non_trigger": "非唯一普通索引（unique=False 或省略 unique）、作用于同一 upgrade() 新建表（op.create_table）的唯一约束/唯一索引、downgrade() 中调用或测试文件。",
+        "inputs": [
+          "head Python AST",
+          "三点 Diff"
+        ],
+        "finding": "data.alembic_raw_sql_or_unique_lock Finding，包含操作名、风险类别、表名、严重度 High 与证据切片。",
+        "evidence_location": [
+          "file path",
+          "call node",
+          "changed lines"
+        ],
+        "context_slice": "展示 upgrade() 中 op.execute 或唯一约束/索引调用切片。",
+        "impact_type": "external_impact"
+      },
+      "basis": {
+        "kind": "framework_docs",
+        "references": [
+          "Alembic Documentation: Operation Reference (op.execute, op.create_unique_constraint, op.create_index)",
+          "PostgreSQL Documentation: Building Indexes Concurrently & Lock Modes"
+        ]
+      },
+      "limitations": {
+        "false_positive": "轻量只读/幂等元数据语句的 op.execute，或使用 postgresql_concurrently=True 的唯一索引（仍存在重复数据冲突风险）仍会给出复核提示。",
+        "false_negative": "封装在外部模块辅助函数中的原生 SQL 执行不在单文件 upgrade() 调用范围内。",
+        "dynamic_language": "非迁移路径调用记为 Unanalyzed（missing_framework_context）；unique= 传入动态变量、*args/**kwargs 解包或切片截断记为 unsupported_structure_details。",
+        "does_not_decide": "不解析原生 SQL 文本的锁等级，也不检查生产表历史重复数据。",
+        "manual_review": "需人工审阅 op.execute 的幂等性、锁表范围与回滚方案；建唯一索引前核查历史重复数据并评估在线建索引窗口。"
+      },
+      "validation_obligation": {
+        "level": "literature_inherited",
+        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
+        "dataset": "Task 061 闭集黄金基准测试套件与 Alembic 规则包单元测试。",
+        "oracle": "规则卡片三态定义与黄金基准预期。",
+        "metrics": [
+          "闭集黄金基准通过率",
+          "证据切片完整率"
+        ],
+        "acceptance_criteria": "正例/反例/Unanalyzed 全部通过且三方契约一致。",
+        "unresolved_questions": [
+          "真实仓中 op.execute 用于 PostgreSQL ENUM/扩展管理的占比待实证观察。"
+        ]
+      }
     }
   ]
 }

@@ -75,6 +75,16 @@ NATIVE_PYDANTIC_SETTINGS_BASES: frozenset[str] = frozenset({
     "BaseSettings",
 })
 
+NATIVE_SQLALCHEMY_MODEL_BASES: frozenset[str] = frozenset({
+    "DeclarativeBase",
+    "DeclarativeBaseNoMeta",
+})
+
+SQLALCHEMY_DECLARATIVE_FACTORIES: frozenset[str] = frozenset({
+    "declarative_base",
+    "generate_base",
+})
+
 NATIVE_FRAMEWORK_BASES: frozenset[str] = (
     NATIVE_SERIALIZER_BASES
     | NATIVE_VIEWSET_BASES
@@ -83,6 +93,7 @@ NATIVE_FRAMEWORK_BASES: frozenset[str] = (
     | NATIVE_MODEL_BASES
     | NATIVE_PYDANTIC_MODEL_BASES
     | NATIVE_PYDANTIC_SETTINGS_BASES
+    | NATIVE_SQLALCHEMY_MODEL_BASES
 )
 
 NON_FRAMEWORK_BUILTIN_BASES: frozenset[str] = frozenset({
@@ -238,6 +249,8 @@ NON_TARGET_STANDARD_BASES: frozenset[str] = frozenset({
     "Handler",
     "Filter",
     "HTMLParser",
+    # SQLAlchemy async mixin (not an ORM base on its own)
+    "AsyncAttrs",
 })
 
 UNAMBIGUOUS_NON_TARGET_BARE_BASES: frozenset[str] = frozenset({
@@ -272,6 +285,7 @@ NATIVE_FRAMEWORK_MODULE_PREFIXES: tuple[str, ...] = (
     "django.contrib.gis.db.models",
     "pydantic",
     "pydantic_settings",
+    "sqlalchemy",
 )
 
 NON_TARGET_STANDARD_MODULE_PREFIXES: tuple[str, ...] = (

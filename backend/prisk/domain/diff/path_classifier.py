@@ -8,6 +8,7 @@ _TEST_SEGMENTS = frozenset({"test", "tests", "unittest", "unittests"})
 _EXCLUDED_SEGMENTS = frozenset({
     "doc",
     "docs",
+    "alembic",
     "migration",
     "migrations",
     "generated",
