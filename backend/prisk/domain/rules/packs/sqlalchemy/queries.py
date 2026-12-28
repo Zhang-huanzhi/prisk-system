@@ -82,6 +82,26 @@ def _arg_or_kw(call: ast.Call, pos: int, kw_name: str) -> ast.AST | None:
     return None
 
 
+def _text_bound_to_sqlalchemy(file_item: dict[str, Any], has_sa: bool) -> bool:
+    """True when bare ``text(...)`` in ``head`` resolves to a SQLAlchemy import rather than another library (e.g. tagflow)."""
+    if not has_sa:
+        return False
+    for mod in _nodes(file_item, side="head", kind="module"):
+        details = mod.get("details")
+        if not isinstance(details, dict):
+            continue
+        sym_map = details.get("imported_symbols")
+        if not isinstance(sym_map, dict):
+            return True  # Legacy snapshot without symbol map falls back to module-level import signal.
+        bound = sym_map.get("text")
+        if isinstance(bound, str):
+            return bound == "sqlalchemy.text" or bound.startswith("sqlalchemy.")
+        if any(str(v).startswith("sqlalchemy.") and str(v).endswith(".*") for v in sym_map.values()):
+            return True
+        return False
+    return has_sa
+
+
 def _collect_raw_sql_execution(
     file_item: dict[str, Any],
     enabled: set[str],
@@ -93,6 +113,7 @@ def _collect_raw_sql_execution(
         return [], [], {"examined": 0, "gaps": []}
 
     has_sa = file_imports_sqlalchemy(file_item)
+    has_sa_text = _text_bound_to_sqlalchemy(file_item, has_sa)
     findings: list[dict[str, Any]] = []
     gaps: list[dict[str, str]] = []
     examined = 0
@@ -108,7 +129,7 @@ def _collect_raw_sql_execution(
         node_id = str(node.get("node_id") or "")
 
         is_text_surface = last == "text" and (
-            (direct == "text" and has_sa)
+            (direct == "text" and has_sa_text)
             or any(callee == prefix or callee.endswith(f".{prefix}") for prefix in _TEXT_QUALIFIED_PREFIXES)
             or (has_sa and attr == "text" and callee in {"sa.text", "sqlalchemy.text", "sql.text"})
         )

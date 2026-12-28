@@ -130,6 +130,38 @@ _REQUIRE_NON_AUTH_TARGETS: frozenset[str] = frozenset({
 
 _OPTIONAL_TOKENS: frozenset[str] = frozenset({"optional", "maybe", "nullable", "anonymous", "anon"})
 
+_PRIMITIVE_PARAM_TYPES: frozenset[str] = frozenset({
+    "str",
+    "int",
+    "float",
+    "bool",
+    "bytes",
+    "None",
+    "Any",
+    "object",
+    "list",
+    "List",
+    "dict",
+    "Dict",
+    "set",
+    "Set",
+    "tuple",
+    "Tuple",
+    "Sequence",
+    "Mapping",
+    "UUID",
+    "UUID4",
+    "Decimal",
+    "date",
+    "datetime",
+    "time",
+    "timedelta",
+    "UploadFile",
+    "EmailStr",
+    "HttpUrl",
+    "AnyUrl",
+})
+
 _CAMEL_RE = re.compile(r"[A-Z]?[a-z0-9]+|[A-Z]+(?=[A-Z][a-z]|\d|\b)")
 
 
@@ -146,6 +178,54 @@ def file_imports_fastapi(file_item: dict[str, Any], side: str) -> bool:
         if mod == "fastapi" or mod.startswith("fastapi."):
             return True
     return False
+
+
+def file_imports_fastapi_or_starlette(file_item: dict[str, Any], side: str) -> bool:
+    for mod in module_imports(file_item, side):
+        if mod in {"fastapi", "starlette"} or mod.startswith(("fastapi.", "starlette.")):
+            return True
+    return False
+
+
+def is_annotated_dep_alias_candidate(param: dict[str, Any]) -> bool:
+    """True when ``param`` has no default and a non-primitive PascalCase type annotation (possible imported Annotated Depends alias)."""
+    if param.get("has_default"):
+        return False
+    ann = param.get("annotated_base") or param.get("annotation")
+    if not isinstance(ann, str) or not ann.strip():
+        return False
+    ann_ast = _parse_expr(ann)
+    if ann_ast is None:
+        return False
+    # Reject explicit Optional[...] or T | None unions (those denote nullable values, not strict aliases).
+    if isinstance(ann_ast, ast.BinOp) and isinstance(ann_ast.op, ast.BitOr):
+        return False
+    if isinstance(ann_ast, ast.Subscript):
+        head = _expr_last_segment(ann_ast.value)
+        if head in {"Optional", "Union", "list", "List", "dict", "Dict", "set", "Set", "tuple", "Tuple"}:
+            return False
+        seg = head
+    elif isinstance(ann_ast, (ast.Name, ast.Attribute)):
+        seg = _expr_last_segment(ann_ast)
+    else:
+        return False
+    if not seg or not seg[0].isupper() or seg in _PRIMITIVE_PARAM_TYPES:
+        return False
+    return True
+
+
+def classify_auth_type_alias(param: dict[str, Any]) -> dict[str, Any]:
+    """Classify a custom PascalCase annotation (e.g. ``CurrentUser``, ``auth.TiersWriteAuth``) for auth semantics."""
+    ann = str(param.get("annotated_base") or param.get("annotation") or "").strip()
+    tokens = split_identifier_tokens(ann)
+    token_set = set(tokens)
+    is_optional = bool(token_set & _OPTIONAL_TOKENS)
+    if token_set & _AUTH_SINGLE_TOKENS:
+        return {"is_auth": True, "is_optional": is_optional, "target": ann}
+    for first, second in _AUTH_TOKEN_PAIRS:
+        if first in token_set and second in token_set:
+            return {"is_auth": True, "is_optional": is_optional, "target": ann}
+    return {"is_auth": False, "is_optional": is_optional, "target": ann}
 
 
 def module_file_decorators(file_item: dict[str, Any], side: str) -> dict[str, list[dict[str, Any]]]:

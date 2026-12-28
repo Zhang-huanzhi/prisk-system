@@ -15,10 +15,12 @@ from prisk.evaluation.metrics import (
     CALIBRATION_REPORT_SCHEMA_VERSION,
     DISTRIBUTION_AUDIT_SCHEMA_VERSION,
     V2_VALIDATION_REPORT_SCHEMA_VERSION,
+    V22_VALIDATION_REPORT_SCHEMA_VERSION,
     build_calibration_report,
     build_distribution_audit_report,
     build_exclusion_payload,
     build_v2_validation_report,
+    build_v22_validation_report,
     compare_preset_runs,
     compute_distribution_stats,
     compute_mann_whitney_u,
@@ -33,6 +35,7 @@ from prisk.evaluation.metrics import (
     render_empirical_report_markdown,
     render_hit_slices_markdown,
     render_v2_validation_markdown,
+    render_v22_validation_markdown,
     score_rule_record,
     summarize_rule_outcomes,
     validate_annotation_records,
@@ -637,6 +640,123 @@ class EvaluationDomainTests(unittest.TestCase):
             md = render_v2_validation_markdown(v2_report)
             self.assertIn("零配置跨文件基类解析与盲区压降", md)
             self.assertIn("四套 DRF 场景预设区分度检验", md)
+
+    def test_v22_validation_report_multipack_zero_misactivation_and_conservation(self) -> None:
+        self.assertEqual(infer_cohort_label("Netflix/dispatch", "track_a_random"), "dispatch_random")
+        self.assertEqual(infer_cohort_label("Netflix/dispatch", "track_b_targeted"), "dispatch_targeted")
+        self.assertEqual(infer_cohort_label("polarsource/polar", "track_a_random"), "polar_random")
+        self.assertEqual(infer_cohort_label("polarsource/polar", "track_b_targeted"), "polar_targeted")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            work = root / "polar_work"
+            work.mkdir()
+            subprocess.run(["git", "init", str(work)], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(work), "config", "user.name", "Test"], check=True)
+            subprocess.run(["git", "-C", str(work), "config", "user.email", "test@example.com"], check=True)
+
+            (work / "server").mkdir()
+            (work / "server" / "pyproject.toml").write_text(
+                '[project]\nname = "polar"\ndependencies = [\n'
+                '  "fastapi>=0.115",\n'
+                '  "pydantic>=2.7",\n'
+                '  "sqlalchemy>=2.0",\n'
+                '  "alembic>=1.13",\n'
+                '  "dramatiq>=1.17",\n'
+                ']\n',
+                encoding="utf-8",
+            )
+            (work / "server" / "alembic" / "versions").mkdir(parents=True)
+            (work / "server" / "routes.py").write_text(
+                "from fastapi import APIRouter, Depends\n"
+                "router = APIRouter()\n"
+                "def get_current_user():\n"
+                "    return object()\n"
+                "@router.get('/items')\n"
+                "async def list_items(user=Depends(get_current_user)):\n"
+                "    return []\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "-C", str(work), "add", "-A"], check=True)
+            subprocess.run(["git", "-C", str(work), "commit", "-m", "base"], check=True, capture_output=True)
+            base_sha = _git(work, "rev-parse", "HEAD")
+
+            (work / "server" / "routes.py").write_text(
+                "from fastapi import APIRouter\n"
+                "router = APIRouter()\n"
+                "@router.get('/items')\n"
+                "async def list_items():\n"
+                "    return []\n",
+                encoding="utf-8",
+            )
+            (work / "server" / "alembic" / "versions" / "0001_drop.py").write_text(
+                "from alembic import op\n"
+                "def upgrade():\n"
+                "    op.drop_column('orders', 'legacy_code')\n"
+                "def downgrade():\n"
+                "    pass\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "-C", str(work), "add", "-A"], check=True)
+            subprocess.run(["git", "-C", str(work), "commit", "-m", "head"], check=True, capture_output=True)
+            head_sha = _git(work, "rev-parse", "HEAD")
+
+            ds_path = root / "polar.jsonl"
+            ds_path.write_text(
+                json.dumps({
+                    "repo": "polarsource/polar",
+                    "pr_number": 7001,
+                    "track": "track_b_targeted",
+                    "cohort": "polar_targeted",
+                    "title": "Drop legacy column and remove route auth",
+                    "base_sha": base_sha,
+                    "head_sha": head_sha,
+                    "merge_commit_sha": head_sha,
+                }) + "\n",
+                encoding="utf-8",
+            )
+
+            out_v22 = root / "v22.jsonl"
+            res = run_branch_report_batch(
+                [ds_path],
+                output_path=out_v22,
+                local_repos={"polarsource/polar": work / ".git"},
+                resume=False,
+            )
+            self.assertEqual(res["ok_prs"], 1)
+            rows = [json.loads(line) for line in out_v22.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+            # Pack-scoped rescoring under security_focus must respect active_packs (no DRF rules)
+            sec_scored = score_rule_record(rows[0], {"preset": PRESET_SECURITY_FOCUS})
+            self.assertEqual(
+                sorted(sec_scored["active_packs"]),
+                ["alembic", "fastapi", "pydantic", "python", "sqlalchemy", "workflow"],
+            )
+            self.assertTrue(sec_scored["gatekeeper_applied"])
+            self.assertIn("auth.fastapi_auth_dependency_removed", sec_scored["gatekeeper_rule_ids"])
+
+            # Hit slices must use rule-registry.v2 orthogonal metadata rather than "None"
+            slices = extract_hit_slices(rows, research_only=True)
+            for grp in slices["rule_groups"]:
+                self.assertNotEqual(grp["rule_family"], "None")
+                self.assertTrue(grp["pack"])
+
+            report = build_v22_validation_report(rows)
+            self.assertEqual(report["schema_version"], V22_VALIDATION_REPORT_SCHEMA_VERSION)
+            self.assertTrue(report["stack_detection"]["zero_misactivation"]["passed"])
+            self.assertEqual(report["stack_detection"]["zero_misactivation"]["forbidden_rule_outcomes_count"], 0)
+            self.assertTrue(report["stack_detection"]["four_layer_conservation"]["passed"])
+            self.assertEqual(report["active_stack_rule_count"], 34)
+            self.assertGreaterEqual(report["v22_new_triggered_count"], 2)
+            self.assertEqual(len(report["preset_distinction"]["pairwise"]), 6)
+
+            polar_sd = report["stack_detection"]["by_repo"]["polarsource/polar"]
+            self.assertIn("server/pyproject.toml", polar_sd["manifest_files"])
+            self.assertTrue(any(d["package"] == "dramatiq" for d in polar_sd["top_unsupported_deps"]))
+
+            md = render_v22_validation_markdown(report)
+            self.assertIn("零配置栈探测、零误启用与未覆盖依赖披露", md)
+            self.assertIn("21 条 FastAPI 生态新规则专项体检", md)
 
 
 if __name__ == "__main__":

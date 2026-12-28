@@ -98,6 +98,17 @@ NATIVE_FRAMEWORK_BASES: frozenset[str] = (
 
 NON_FRAMEWORK_BUILTIN_BASES: frozenset[str] = frozenset({
     "object",
+    "str",
+    "int",
+    "float",
+    "bytes",
+    "bytearray",
+    "bool",
+    "dict",
+    "list",
+    "set",
+    "frozenset",
+    "tuple",
     "ABC",
     "Protocol",
     "Generic",

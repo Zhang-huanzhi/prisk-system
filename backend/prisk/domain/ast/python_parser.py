@@ -494,6 +494,7 @@ class _StructureVisitor(ast.NodeVisitor):
         self.class_stack: list[str] = []
         self.function_kind_stack: list[str] = []
         self.imports: list[str] = []
+        self.imported_symbols: dict[str, str] = {}
         self.file_decorators: list[dict[str, Any]] = []
         self.top_level_functions: list[str] = []
         self.function_depth = 0
@@ -554,11 +555,22 @@ class _StructureVisitor(ast.NodeVisitor):
         for alias in node.names:
             if alias.name:
                 self.imports.append(alias.name)
+                local = alias.asname or alias.name.split(".", 1)[0]
+                self.imported_symbols[local] = alias.name
         self.generic_visit(node)
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
         if node.module:
             self.imports.append(node.module)
+        for alias in node.names:
+            if not alias.name:
+                continue
+            if alias.name == "*":
+                if node.module:
+                    self.imported_symbols[f"*:{node.module}"] = f"{node.module}.*"
+                continue
+            local = alias.asname or alias.name
+            self.imported_symbols[local] = f"{node.module}.{alias.name}" if node.module else alias.name
         self.generic_visit(node)
 
     def _decorators(
@@ -1202,6 +1214,7 @@ def parse_python_source(
         "has_permission_classes_assign": visitor.has_permission_classes_assign,
         "is_squashed_migration": visitor.is_squashed_migration,
         "imports": list(dict.fromkeys(visitor.imports)),
+        "imported_symbols": dict(visitor.imported_symbols),
         "file_decorators": visitor.file_decorators,
         "function_names": list(dict.fromkeys(visitor.top_level_functions)),
     }

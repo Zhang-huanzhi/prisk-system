@@ -52,6 +52,12 @@ _SENSITIVE_FIELD_EXACT: frozenset[str] = frozenset({
     "ssn",
 })
 
+_SENSITIVE_FIELD_EXEMPT: frozenset[str] = frozenset({
+    "csrf_token",
+    "xsrf_token",
+    "anti_csrf_token",
+})
+
 _SENSITIVE_SAFE_MODIFIERS: frozenset[str] = frozenset({
     "has",
     "is",
@@ -75,6 +81,8 @@ _SENSITIVE_SAFE_MODIFIERS: frozenset[str] = frozenset({
 
 def _is_sensitive_field_name(name: str) -> bool:
     lower = name.lower().strip()
+    if lower in _SENSITIVE_FIELD_EXEMPT:
+        return False
     if lower in _SENSITIVE_FIELD_EXACT:
         return True
     tokens = [tok for tok in re.split(r"[^a-z0-9]+", lower) if tok]

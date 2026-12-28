@@ -1,6 +1,6 @@
 # 规则说明卡片：`api.fastapi_response_model_removed`
 
-> 本卡片同时服务于工程登记和研究追溯。生命周期为 `implemented`（Task 060 通过 `PackManifest` 接入 `fastapi` 规则包、单元测试与端到端闭集黄金基准，待公开 FastAPI 仓库实证后评估晋升 `validated`）。
+> 本卡片同时服务于工程登记和研究追溯。生命周期为 `validated`（Task 063 120 条公开 FastAPI 隔离 PR 实证获 1 PR 真实移除 response_model=IncidentRead 切片（无体 DELETE 与原生 Response 已收敛豁免））。
 
 ## 1. 基础信息
 
@@ -10,7 +10,7 @@
 | 规则名称 | FastAPI 路由移除 response_model 出参裁剪 |
 | 版本 | `v1` |
 | 规则阵营 | `backend_contract` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 ## 2. 分类标签

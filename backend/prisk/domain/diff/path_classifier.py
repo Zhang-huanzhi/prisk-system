@@ -133,6 +133,8 @@ def classify_collaboration_path(path: str | None) -> str:
     directories = lowered[:-1]
     if any(part in _EXCLUDED_SEGMENTS or part.endswith("_migrations") for part in directories):
         return "non_production"
+    if "revisions" in directories and "versions" in directories:
+        return "non_production"
     if filename in _EXCLUDED_SEGMENTS or filename in _NON_PRODUCTION_FILENAMES:
         return "non_production"
     if filename == "settings.py" or (filename.startswith("configuration") and filename.endswith(".py")):

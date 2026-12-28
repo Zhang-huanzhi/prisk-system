@@ -319,6 +319,103 @@ class SqlAlchemyPackTests(unittest.TestCase):
         self.assertEqual(len(sa_rel), 5)
         self.assertEqual(sa_day, set())
 
+    def test_pure_column_addition_does_not_reflag_preexisting_table_args_unique_constraint(self) -> None:
+        base = {
+            "app/models.py": (
+                "from sqlalchemy import Column, Integer, String, UniqueConstraint\n"
+                "from sqlalchemy.orm import DeclarativeBase\n\n"
+                "class Base(DeclarativeBase): pass\n\n"
+                "class CaseType(Base):\n"
+                "    __tablename__ = 'case_type'\n"
+                "    __table_args__ = (UniqueConstraint('name', 'project_id'),)\n"
+                "    id = Column(Integer, primary_key=True)\n"
+                "    name = Column(String)\n"
+            )
+        }
+        head = {
+            "app/models.py": (
+                "from sqlalchemy import Column, Integer, String, UniqueConstraint\n"
+                "from sqlalchemy.orm import DeclarativeBase\n\n"
+                "class Base(DeclarativeBase): pass\n\n"
+                "class CaseType(Base):\n"
+                "    __tablename__ = 'case_type'\n"
+                "    __table_args__ = (UniqueConstraint('name', 'project_id'),)\n"
+                "    id = Column(Integer, primary_key=True)\n"
+                "    name = Column(String)\n"
+                "    notes = Column(String, nullable=True)\n"
+            )
+        }
+        report = self._run_pair(base, head)
+        self.assertEqual(self._rule_outcome(report, "data.sqlalchemy_unique_constraint_added")["state"], "NotFound")
+
+    def test_non_sqlalchemy_text_import_collision_is_ignored(self) -> None:
+        base = {
+            "app/backoffice.py": (
+                "from sqlalchemy import select\n"
+                "from tagflow import tag, text\n\n"
+                "def render(name: str):\n"
+                "    text('hello')\n"
+            )
+        }
+        head = {
+            "app/backoffice.py": (
+                "from sqlalchemy import select\n"
+                "from tagflow import tag, text\n\n"
+                "def render(name: str):\n"
+                "    text(f'Are you sure you want to restore {name}?')\n"
+            )
+        }
+        report = self._run_pair(base, head)
+        self.assertEqual(self._rule_outcome(report, "data.sqlalchemy_raw_sql_execution")["state"], "Unanalyzed")
+
+    def test_asymmetric_2000_char_truncation_keeps_added_and_removed_columns_exact(self) -> None:
+        base_filler = "\n".join(
+            f"    keep_{i:02d}: Mapped[str] = mapped_column(String(128), comment='untouched column filler {i:02d}')"
+            for i in range(18)
+        )
+        # Base > 2000 chars (truncated), Head <= 2000 chars (complete)
+        base_big = (
+            "from sqlalchemy import String\n"
+            "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+            "class Base(DeclarativeBase): pass\n\n"
+            "class QA(Base):\n"
+            "    __tablename__ = 'qas'\n"
+            "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+            f"{base_filler}\n"
+            "    old_answer: Mapped[str | None] = mapped_column(String(256), comment='legacy answer payload to drop in refactor')\n"
+            "    old_note: Mapped[str | None] = mapped_column(String(256), comment='legacy note payload to drop in refactor')\n"
+            "    old_meta: Mapped[str | None] = mapped_column(String(256), comment='legacy meta payload to drop in refactor')\n"
+        )
+        head_small = (
+            "from sqlalchemy import String\n"
+            "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\n"
+            "class Base(DeclarativeBase): pass\n\n"
+            "class QA(Base):\n"
+            "    __tablename__ = 'qas'\n"
+            "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+            f"{base_filler}\n"
+            "    is_proxy: Mapped[bool] = mapped_column(default=False)\n"
+        )
+        self.assertGreater(len(base_big), 2000)
+        self.assertLess(len(head_small), 2000)
+
+        shrink_report = self._run_pair({"app/models.py": base_big}, {"app/models.py": head_small})
+        self.assertEqual(self._rule_outcome(shrink_report, "data.sqlalchemy_column_removed_or_renamed")["state"], "Hit")
+        finding = next(f for f in shrink_report["findings"] if f["rule_id"] == "data.sqlalchemy_column_removed_or_renamed")
+        self.assertEqual(finding["evidence"][0]["removed_columns"], ["old_answer", "old_meta", "old_note"])
+        self.assertEqual(finding["evidence"][0]["added_columns"], ["is_proxy"])
+
+        # Reverse direction: Base <= 2000 chars (complete), Head > 2000 chars (truncated) with only additions
+        grow_head = (
+            head_small
+            + "    extra_a: Mapped[str | None] = mapped_column(String(256), comment='newly added optional detail field A')\n"
+            + "    extra_b: Mapped[str | None] = mapped_column(String(256), comment='newly added optional detail field B')\n"
+            + "    extra_c: Mapped[str | None] = mapped_column(String(256), comment='newly added optional detail field C')\n"
+        )
+        self.assertGreater(len(grow_head), 2000)
+        grow_report = self._run_pair({"app/models.py": head_small}, {"app/models.py": grow_head})
+        self.assertEqual(self._rule_outcome(grow_report, "data.sqlalchemy_column_removed_or_renamed")["state"], "NotFound")
+
 
 if __name__ == "__main__":
     unittest.main()

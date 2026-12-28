@@ -7,6 +7,7 @@ from typing import Any
 
 from ...core.base import (
     REASON_DETAILS as _REASON_DETAILS,
+    REASON_FRAMEWORK as _REASON_FRAMEWORK,
     base_evidence as _base_evidence,
     has_changed_lines as _changed,
     is_test_file as _is_test_file,
@@ -17,12 +18,14 @@ from ...core.base import (
 )
 from .common import (
     classify_auth_dependency,
+    classify_auth_type_alias,
     collect_side_functions,
     extract_decorator_dependencies,
     extract_dependency_list_ast,
     extract_parameter_dependencies,
     file_imports_fastapi,
     function_route_decorators,
+    is_annotated_dep_alias_candidate,
     module_file_decorators,
     parse_route_decorator,
 )
@@ -123,15 +126,53 @@ def _detect_auth_dep_removals_in_file(file_item: dict[str, Any]) -> tuple[list[d
             gaps.append({"path": path, "node_id": str(head_fn.get("node_id") or ""), "reason": _REASON_DETAILS})
             continue
 
-        examined += 1
-        base_strict = base_summary["strict"]
-        head_strict = head_summary["strict"]
+        base_strict = list(base_summary["strict"])
+        head_strict = list(head_summary["strict"])
+        head_optional = list(head_summary["optional"])
         if not base_strict:
+            examined += 1
             continue
 
+        # Reconcile FastAPI Annotated type-alias refactoring (including renamed parameters such as
+        # `backoffice_user=Depends(...)` -> `auth_subject: AdminUser` or `current_user: CurrentUser`).
+        head_raw_params = {
+            str(p.get("name") or ""): p
+            for p in (((head_fn.get("details") or {}).get("signature") or {}).get("parameters") or [])
+            if isinstance(p, dict) and p.get("name")
+        }
+        unresolved_alias = False
+        reconciled_param_names: set[str] = set()
+        for pname, head_param in head_raw_params.items():
+            if pname in head_summary["param_auth"] or not is_annotated_dep_alias_candidate(head_param):
+                continue
+            alias_info = classify_auth_type_alias(head_param)
+            if alias_info["is_auth"]:
+                reconciled_param_names.add(pname)
+                entry = {
+                    "surface": "parameter_alias",
+                    "param_name": pname,
+                    "target": alias_info["target"],
+                    "optional": alias_info["is_optional"],
+                }
+                if alias_info["is_optional"]:
+                    head_optional.append(entry)
+                else:
+                    head_strict.append(entry)
+        for pname, base_entry in base_summary["param_auth"].items():
+            if base_entry["optional"] or pname in head_summary["param_auth"] or pname in reconciled_param_names:
+                continue
+            head_param = head_raw_params.get(pname)
+            if head_param is not None and is_annotated_dep_alias_candidate(head_param):
+                unresolved_alias = True
+
+        if unresolved_alias and len(head_strict) < len(base_strict):
+            gaps.append({"path": path, "node_id": str(head_fn.get("node_id") or ""), "reason": _REASON_FRAMEWORK})
+            continue
+
+        examined += 1
         downgraded_optional = (
             len(head_strict) < len(base_strict)
-            and len(head_summary["optional"]) > len(base_summary["optional"])
+            and len(head_optional) > len(base_summary["optional"])
         )
         if len(head_strict) < len(base_strict):
             removed_targets = [item["target"] for item in base_strict]
@@ -199,6 +240,9 @@ def _detect_auth_dep_removals_in_file(file_item: dict[str, Any]) -> tuple[list[d
             continue
         if unsupported:
             gaps.append({"path": path, "node_id": str(evidence_node.get("node_id") or ""), "reason": _REASON_DETAILS})
+            continue
+        if not head_routes:
+            # Whole route endpoint deleted: tracked by route contract rule, not surviving auth-removal Gatekeeper.
             continue
 
         base_summary = _endpoint_auth_summary(None, base_routes)

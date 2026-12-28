@@ -21,6 +21,7 @@ from ..evaluation.runner import (
     run_empirical_aggregation,
     run_preset_comparison,
     run_v2_validation_report,
+    run_v22_validation_report,
     sample_github_prs,
     sync_exclusion_list,
 )
@@ -159,6 +160,13 @@ def build_parser() -> argparse.ArgumentParser:
     v2_parser.add_argument("--json-output", type=Path, help="输出 JSON 实证简报路径")
     v2_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 实证简报路径")
     v2_parser.add_argument("--hit-slices-output", type=Path, help="可选真实 Hit 切片透明审阅清单 Markdown 路径")
+
+    v22_parser = subparsers.add_parser("v22-report", help="生成 v2.2 多规则包公开 FastAPI 仓实证简报（栈探测、零误启用、四层守恒与跨范式对照）")
+    v22_parser.add_argument("--reports", required=True, type=Path, help="默认零配置批跑报告 JSONL 路径")
+    v22_parser.add_argument("--drf-baseline-reports", type=Path, help="可选冻结 formal-v2.0 DRF 批跑报告 JSONL，用于跨范式对照")
+    v22_parser.add_argument("--json-output", type=Path, help="输出 JSON 实证简报路径")
+    v22_parser.add_argument("--markdown-output", type=Path, help="输出 Markdown 实证简报路径")
+    v22_parser.add_argument("--hit-slices-output", type=Path, help="可选真实 Hit 切片透明审阅清单 Markdown 路径")
 
     return parser
 
@@ -352,6 +360,28 @@ def _handle_command(args: argparse.Namespace, *, gh_runner: GhRunner | None = No
             "triggered_rule_count": report["triggered_rule_count"],
             "active_rule_count": report["active_rule_count"],
             "ab_overall": (report["framework_resolution"].get("ab_vs_single_file") or {}).get("overall"),
+            "json_output": str(args.json_output) if args.json_output else None,
+            "markdown_output": str(args.markdown_output) if args.markdown_output else None,
+            "hit_slices_output": str(args.hit_slices_output) if args.hit_slices_output else None,
+        }
+
+    if args.command == "v22-report":
+        report = run_v22_validation_report(
+            args.reports,
+            drf_baseline_reports_path=args.drf_baseline_reports,
+            json_output=args.json_output,
+            markdown_output=args.markdown_output,
+            hit_slices_output=args.hit_slices_output,
+        )
+        return 0, {
+            "schema_version": report["schema_version"],
+            "total_prs": report["total_prs"],
+            "ok_prs": report["ok_prs"],
+            "active_stack_rule_count": report["active_stack_rule_count"],
+            "triggered_active_rule_count": report["triggered_active_rule_count"],
+            "v22_new_triggered_count": report["v22_new_triggered_count"],
+            "zero_misactivation_passed": report["stack_detection"]["zero_misactivation"]["passed"],
+            "four_layer_conservation_passed": report["stack_detection"]["four_layer_conservation"]["passed"],
             "json_output": str(args.json_output) if args.json_output else None,
             "markdown_output": str(args.markdown_output) if args.markdown_output else None,
             "hit_slices_output": str(args.hit_slices_output) if args.hit_slices_output else None,

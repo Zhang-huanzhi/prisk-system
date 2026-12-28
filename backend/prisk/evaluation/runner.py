@@ -28,6 +28,7 @@ from .metrics import (
     build_distribution_audit_report,
     build_exclusion_payload,
     build_v2_validation_report,
+    build_v22_validation_report,
     compare_preset_runs,
     evaluate_annotations,
     extract_hit_slices,
@@ -40,6 +41,7 @@ from .metrics import (
     render_empirical_report_markdown,
     render_hit_slices_markdown,
     render_v2_validation_markdown,
+    render_v22_validation_markdown,
     summarize_rule_outcomes,
     verify_dataset_isolation,
 )
@@ -385,6 +387,11 @@ def sample_github_prs(
                     skip_counts["duplicate_candidate"] += 1
                     continue
                 seen_candidates.add(pr_number)
+
+                issue_skip = _is_bot_or_release_pr(issue)
+                if issue_skip:
+                    skip_counts[issue_skip] += 1
+                    continue
 
                 pr_detail = runner(["api", f"repos/{repo}/pulls/{pr_number}"])
                 if not isinstance(pr_detail, dict):
@@ -1229,6 +1236,40 @@ def run_v2_validation_report(
     if markdown_output is not None:
         markdown_output.parent.mkdir(parents=True, exist_ok=True)
         markdown_output.write_text(render_v2_validation_markdown(report), encoding="utf-8", newline="\n")
+    if hit_slices_output is not None:
+        slices = extract_hit_slices(records, research_only=True)
+        hit_slices_output.parent.mkdir(parents=True, exist_ok=True)
+        hit_slices_output.write_text(render_hit_slices_markdown(slices, max_items_per_rule=40), encoding="utf-8", newline="\n")
+    return report
+
+
+def run_v22_validation_report(
+    reports_path: Path,
+    *,
+    drf_baseline_reports_path: Path | None = None,
+    json_output: Path | None = None,
+    markdown_output: Path | None = None,
+    hit_slices_output: Path | None = None,
+    default_repo: str = DEFAULT_TARGET_REPO,
+) -> dict[str, Any]:
+    """Generate the v2.2 multi-pack public FastAPI empirical report and optional DRF cross-paradigm comparison."""
+    records = load_dataset_records(reports_path, default_repo=default_repo)
+    drf_records = (
+        load_dataset_records(drf_baseline_reports_path, default_repo=default_repo)
+        if drf_baseline_reports_path is not None
+        else None
+    )
+    report = build_v22_validation_report(
+        records,
+        drf_baseline_reports=drf_records,
+        default_repo=default_repo,
+    )
+    if json_output is not None:
+        json_output.parent.mkdir(parents=True, exist_ok=True)
+        json_output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    if markdown_output is not None:
+        markdown_output.parent.mkdir(parents=True, exist_ok=True)
+        markdown_output.write_text(render_v22_validation_markdown(report), encoding="utf-8", newline="\n")
     if hit_slices_output is not None:
         slices = extract_hit_slices(records, research_only=True)
         hit_slices_output.parent.mkdir(parents=True, exist_ok=True)

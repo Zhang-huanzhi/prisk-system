@@ -16,6 +16,7 @@ from ...core.base import (
 from .common import (
     changed_field_nodes_for_class,
     class_header_untouched,
+    class_member_names,
     classify_sqlalchemy_model,
     collect_side_classes,
     extract_model_inventory,
@@ -78,6 +79,21 @@ def _collect_column_removed_or_renamed(
         head_effective_db_names = {col["effective_db_name"] for col in head_cols.values()}
         removed_attrs = sorted(set(base_cols) - set(head_cols))
         added_attrs = sorted(set(head_cols) - set(base_cols))
+
+        if not head_inv["complete"]:
+            changed_base_fields = changed_field_nodes_for_class(file_item, "base", qname)
+            head_members = class_member_names(head_cls)
+            removed_attrs = [
+                attr for attr in removed_attrs
+                if attr in changed_base_fields and attr not in head_members
+            ]
+        if not base_inv["complete"]:
+            changed_head_fields = changed_field_nodes_for_class(file_item, "head", qname)
+            base_members = class_member_names(base_cls)
+            added_attrs = [
+                attr for attr in added_attrs
+                if attr in changed_head_fields and attr not in base_members
+            ]
 
         unmapped_removed: list[str] = []
         for attr in removed_attrs:

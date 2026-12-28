@@ -334,7 +334,11 @@ def _collect_unique_constraint_added(
 
         # 2. Table-level __table_args__ UniqueConstraint / Index(..., unique=True)
         head_ta = head_inv["table_args"]
-        ta_touched = "__table_args__" in changed_head_fields or head_ta != base_ta
+        ta_touched = (
+            "__table_args__" in changed_head_fields
+            if base_cls is None
+            else ("__table_args__" in changed_head_fields or head_ta != base_ta)
+        )
         if ta_touched:
             ta_node = changed_head_fields.get("__table_args__") or head_cls
             ta_node_id = str(ta_node.get("node_id") or node_id)

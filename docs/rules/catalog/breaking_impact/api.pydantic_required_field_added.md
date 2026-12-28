@@ -1,6 +1,6 @@
 # 规则说明卡片：`api.pydantic_required_field_added`
 
-> 本卡片同时服务于工程登记和研究追溯。生命周期为 `implemented`（Task 060 通过 `PackManifest` 接入 `pydantic` 规则包、单元测试与端到端闭集黄金基准，待公开 FastAPI 仓库实证后评估晋升 `validated`）。
+> 本卡片同时服务于工程登记和研究追溯。生命周期为 `validated`（Task 063 120 条公开 FastAPI 隔离 PR 实证获 11 PR / 16 条真实新增或收紧必填字段切片）。
 
 ## 1. 基础信息
 
@@ -10,7 +10,7 @@
 | 规则名称 | Pydantic 模型新增必填字段或收紧为必填 |
 | 版本 | `v1` |
 | 规则阵营 | `breaking_impact` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 ## 2. 分类标签

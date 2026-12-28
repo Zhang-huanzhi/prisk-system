@@ -16,11 +16,23 @@ from ...core.base import (
     parse_expr as _parse_expr,
     record_path as _path,
 )
-from .common import file_imports_fastapi, module_file_decorators
+from .common import file_imports_fastapi, file_imports_fastapi_or_starlette, module_file_decorators
 
 
 CORS_WILDCARD_ID = "config.fastapi_cors_wildcard_credentials"
 ROUTER_OR_MIDDLEWARE_REMOVED_ID = "api.fastapi_router_or_middleware_removed"
+
+_NON_WEB_MIDDLEWARE_RECEIVERS: frozenset[str] = frozenset({
+    "broker",
+    "celery",
+    "dramatiq",
+    "worker",
+    "queue",
+    "bus",
+    "pipeline",
+    "client",
+    "session",
+})
 
 
 def _contains_wildcard_origin(node: ast.AST | None) -> str:
@@ -135,6 +147,10 @@ def _mount_inventory(file_item: dict[str, Any], side: str) -> tuple[dict[str, di
     path = _path(file_item)
     items: dict[str, dict[str, Any]] = {}
     gaps: list[dict[str, str]] = []
+    has_web_import = (
+        file_imports_fastapi_or_starlette(file_item, "base")
+        or file_imports_fastapi_or_starlette(file_item, "head")
+    )
 
     for call_node in _nodes(file_item, side=side, kind="call"):
         details = call_node.get("details") if isinstance(call_node.get("details"), dict) else {}
@@ -149,6 +165,16 @@ def _mount_inventory(file_item: dict[str, Any], side: str) -> tuple[dict[str, di
         if not isinstance(tree, ast.Call):
             gaps.append({"path": path, "node_id": str(call_node.get("node_id") or ""), "reason": _REASON_DETAILS})
             continue
+        if last == "add_middleware":
+            recv = (
+                (_expr_last_segment(tree.func.value) or "").lower()
+                if isinstance(tree.func, ast.Attribute)
+                else ""
+            )
+            if recv in _NON_WEB_MIDDLEWARE_RECEIVERS:
+                continue
+            if not (has_web_import or recv in {"app", "application", "api", "server"} or recv.endswith(("app", "api"))):
+                continue
         if any(isinstance(arg, ast.Starred) for arg in tree.args) or any(kw.arg is None for kw in tree.keywords):
             gaps.append({"path": path, "node_id": str(call_node.get("node_id") or ""), "reason": _REASON_DETAILS})
             continue

@@ -17,6 +17,7 @@ from .common import (
     collect_side_functions,
     file_imports_fastapi,
     function_route_decorators,
+    is_annotated_dep_alias_candidate,
     is_framework_injected_param,
     is_parameter_required,
     module_file_decorators,
@@ -70,8 +71,20 @@ def _external_parameters(func_node: dict[str, Any]) -> dict[str, dict[str, Any]]
         out[pname] = {
             "required": is_parameter_required(param),
             "kind": str(param.get("kind") or ""),
+            "raw": param,
         }
     return out
+
+
+def _injected_parameter_names(func_node: dict[str, Any]) -> set[str]:
+    sig = (func_node.get("details") or {}).get("signature") or {}
+    names: set[str] = set()
+    for param in sig.get("parameters") or []:
+        if isinstance(param, dict) and is_framework_injected_param(param):
+            pname = str(param.get("name") or "")
+            if pname:
+                names.add(pname)
+    return names
 
 
 def _collect_route_contract(
@@ -184,10 +197,13 @@ def _collect_route_contract(
 
         base_params = _external_parameters(base_fn)
         head_params = _external_parameters(head_fn)
+        base_injected = _injected_parameter_names(base_fn)
         removed_params = sorted(set(base_params) - set(head_params))
         added_required = sorted(
             name for name, meta in head_params.items()
-            if name not in base_params and meta["required"]
+            if name not in base_params
+            and meta["required"]
+            and not (name in base_injected and is_annotated_dep_alias_candidate(meta["raw"]))
         )
         tightened_required = sorted(
             name for name, meta in head_params.items()

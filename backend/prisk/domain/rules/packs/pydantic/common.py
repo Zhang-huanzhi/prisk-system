@@ -161,12 +161,65 @@ def _unwrap_annotated_type(annotation: ast.AST | None) -> ast.AST | None:
     return annotation
 
 
+_TYPING_GENERIC_ALIASES: dict[str, str] = {
+    "List": "list",
+    "Dict": "dict",
+    "Set": "set",
+    "Tuple": "tuple",
+    "FrozenSet": "frozenset",
+}
+
+
+def _canonicalize_type_ast(node: ast.AST) -> str:
+    """Render PEP 585 / PEP 604 equivalent annotations identically (e.g. Optional[T] == T | None, List[T] == list[T])."""
+    unwrapped = _unwrap_annotated_type(node)
+    if unwrapped is None:
+        return ""
+    if isinstance(unwrapped, ast.Constant) and unwrapped.value is None:
+        return "None"
+    if isinstance(unwrapped, ast.Subscript):
+        head = _expr_last_segment(unwrapped.value) or ""
+        if head == "Optional":
+            inner = _canonicalize_type_ast(unwrapped.slice)
+            parts = sorted({p.strip() for p in inner.split(" | ") if p.strip()} | {"None"}, key=lambda s: (s == "None", s))
+            return " | ".join(parts)
+        if head == "Union":
+            elts = list(unwrapped.slice.elts) if isinstance(unwrapped.slice, ast.Tuple) else [unwrapped.slice]
+            flat: set[str] = set()
+            for elt in elts:
+                for p in _canonicalize_type_ast(elt).split(" | "):
+                    if p.strip():
+                        flat.add(p.strip())
+            return " | ".join(sorted(flat, key=lambda s: (s == "None", s)))
+        canon_head = _TYPING_GENERIC_ALIASES.get(head)
+        if canon_head is None:
+            canon_head = ast.unparse(unwrapped.value).strip()
+        if isinstance(unwrapped.slice, ast.Tuple):
+            args_str = ", ".join(_canonicalize_type_ast(e) for e in unwrapped.slice.elts)
+        else:
+            args_str = _canonicalize_type_ast(unwrapped.slice)
+        return f"{canon_head}[{args_str}]"
+    if isinstance(unwrapped, ast.BinOp) and isinstance(unwrapped.op, ast.BitOr):
+        parts = _flatten_union(unwrapped)
+        flat = set()
+        for part in parts:
+            for p in _canonicalize_type_ast(part).split(" | "):
+                if p.strip():
+                    flat.add(p.strip())
+        return " | ".join(sorted(flat, key=lambda s: (s == "None", s)))
+    if isinstance(unwrapped, (ast.Name, ast.Attribute)):
+        seg = _expr_last_segment(unwrapped) or ""
+        if seg in _TYPING_GENERIC_ALIASES:
+            return _TYPING_GENERIC_ALIASES[seg]
+    return ast.unparse(unwrapped).strip()
+
+
 def normalize_type_expr(annotation: ast.AST | None) -> str | None:
     base = _unwrap_annotated_type(annotation)
     if base is None:
         return None
     try:
-        return ast.unparse(base).strip()
+        return _canonicalize_type_ast(base)
     except Exception:
         return None
 
@@ -174,23 +227,12 @@ def normalize_type_expr(annotation: ast.AST | None) -> str | None:
 def is_widening_to_optional(base_ann: ast.AST | None, head_ann: ast.AST | None) -> bool:
     """True when ``head_ann`` is strictly ``Optional[base_ann]`` or ``base_ann | None``."""
     base_core = normalize_type_expr(base_ann)
-    head_core = _unwrap_annotated_type(head_ann)
-    if not base_core or head_core is None:
+    head_core = normalize_type_expr(head_ann)
+    if not base_core or not head_core or base_core == head_core:
         return False
-    if isinstance(head_core, ast.Subscript) and _expr_last_segment(head_core.value) == "Optional":
-        inner = normalize_type_expr(head_core.slice)
-        return inner == base_core
-    if isinstance(head_core, ast.BinOp) and isinstance(head_core.op, ast.BitOr):
-        parts = _flatten_union(head_core)
-        has_none = any(isinstance(p, ast.Constant) and p.value is None for p in parts)
-        non_none = [normalize_type_expr(p) for p in parts if not (isinstance(p, ast.Constant) and p.value is None)]
-        return has_none and non_none == [base_core]
-    if isinstance(head_core, ast.Subscript) and _expr_last_segment(head_core.value) == "Union":
-        elts = list(head_core.slice.elts) if isinstance(head_core.slice, ast.Tuple) else [head_core.slice]
-        has_none = any(isinstance(p, ast.Constant) and p.value is None for p in elts)
-        non_none = [normalize_type_expr(p) for p in elts if not (isinstance(p, ast.Constant) and p.value is None)]
-        return has_none and non_none == [base_core]
-    return False
+    base_parts = {p.strip() for p in base_core.split(" | ") if p.strip()}
+    head_parts = {p.strip() for p in head_core.split(" | ") if p.strip()}
+    return "None" not in base_parts and head_parts == (base_parts | {"None"})
 
 
 def _flatten_union(node: ast.AST) -> list[ast.AST]:
