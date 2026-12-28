@@ -279,6 +279,38 @@ class NoiseGovernanceTests(unittest.TestCase):
         # app/users/tests.py recognized as test file: suppresses hardcoded_secret
         self.assertEqual(_findings(report, "code.hardcoded_secret"), [])
 
+    def test_pydantic_defaults_table_args_and_revisions_suppressed_in_global_mutable_state(self) -> None:
+        root, repo = _init_repo()
+        self.addCleanup(shutil.rmtree, root, True)
+        base = _commit_files(
+            repo,
+            {
+                "pyproject.toml": '[project]\nname="app"\ndependencies=["fastapi","pydantic","sqlalchemy","alembic"]\n',
+                "app/models.py": "from pydantic import BaseModel\nclass BaseOut(BaseModel):\n    id: int\n",
+            },
+            "base",
+        )
+        head = _commit_files(
+            repo,
+            {
+                "pyproject.toml": '[project]\nname="app"\ndependencies=["fastapi","pydantic","sqlalchemy","alembic"]\n',
+                "app/models.py": (
+                    "from pydantic import BaseModel\n"
+                    "class BaseOut(BaseModel):\n"
+                    "    id: int\n"
+                    "    tags: list[str] = []\n"
+                ),
+                "app/messaging/strings.py": "REMIND_AGAIN_OPTIONS = [{'label': '1h'}]\n",
+                "app/database/revisions/tenant/versions/0001_rev.py": (
+                    "class TempModel:\n"
+                    "    __table_args__ = {'schema': 'tenant'}\n"
+                ),
+            },
+            "head",
+        )
+        report = analyze_branches(repo, base, head, refresh=True)
+        self.assertEqual(_findings(report, "code.global_mutable_state"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

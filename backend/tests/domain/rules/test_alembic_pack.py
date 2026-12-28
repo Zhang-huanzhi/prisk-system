@@ -175,6 +175,22 @@ class AlembicPackTests(unittest.TestCase):
         self.assertEqual(len([r for r in rel["config_snapshot"]["enabled_rules"] if ".alembic_" in r]), 4)
         self.assertEqual([r for r in day["config_snapshot"]["enabled_rules"] if ".alembic_" in r], [])
 
+    def test_revisions_branched_versions_path_triggers_alembic_rules_and_excludes_test_gap(self) -> None:
+        head = {
+            "src/dispatch/database/revisions/tenant/versions/2023-01-30_drop_col.py": (
+                "from alembic import op\n\n"
+                "def upgrade():\n"
+                "    op.drop_column('case', 'assignee_id')\n\n"
+                "def downgrade():\n"
+                "    pass\n"
+            )
+        }
+        report = self._run_pair({"README.md": "1\n"}, {"README.md": "1\n", **head})
+        self.assertEqual(self._rule_outcome(report, "data.alembic_destructive_migration")["state"], "Hit")
+        self.assertEqual(self._rule_outcome(report, "data.alembic_irreversible_migration")["state"], "Hit")
+        self.assertTrue(report["score_basis"]["gatekeeper_lift"])
+        self.assertEqual(self._rule_outcome(report, "workflow.test_collaboration_gap")["state"], "NotFound")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4612,7 +4612,7 @@
       "name": "FastAPI 路由鉴权依赖移除或降级",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -4716,7 +4716,7 @@
       "name": "FastAPI 路由组依赖列表缩减或清空",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -4822,7 +4822,7 @@
       "name": "FastAPI 路由路径、方法或参数契约破坏",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -4925,7 +4925,7 @@
       "name": "FastAPI 路由移除 response_model 出参裁剪",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -5233,7 +5233,7 @@
       "name": "FastAPI 路由挂载或中间件移除及前缀变更",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -5340,7 +5340,7 @@
       "name": "Pydantic 模型新增必填字段或收紧为必填",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -5444,7 +5444,7 @@
       "name": "Pydantic 模型删除字段或变更字段类型",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -5651,7 +5651,7 @@
       "name": "Pydantic 校验器或 Field 约束移除/放宽",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -5860,7 +5860,7 @@
       "name": "SQLAlchemy 动态原生 SQL 拼接执行",
       "version": "v1",
       "rule_family": "backend_contract",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",
@@ -5962,7 +5962,7 @@
       "name": "SQLAlchemy ORM 非空列约束收紧且无 server_default",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -6065,7 +6065,7 @@
       "name": "SQLAlchemy 模型外键引入或降级为 CASCADE 级联删除",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -6168,7 +6168,7 @@
       "name": "SQLAlchemy 既有模型新增唯一约束或唯一索引",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -6271,7 +6271,7 @@
       "name": "SQLAlchemy 模型列删除或改名未保留原列名",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -6374,7 +6374,7 @@
       "name": "Alembic 破坏性数据库迁移操作（删表/删列）",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -6475,7 +6475,7 @@
       "name": "Alembic 不可逆迁移（空或未实现的 downgrade）",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -6576,7 +6576,7 @@
       "name": "Alembic 迁移非空约束收紧且无 server_default",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",
@@ -6677,7 +6677,7 @@
       "name": "Alembic 迁移原生 SQL 或已有表唯一约束锁表风险",
       "version": "v1",
       "rule_family": "breaking_impact",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "external_impact",

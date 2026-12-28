@@ -120,27 +120,10 @@ class RuleRegistryTests(unittest.TestCase):
             [
                 "auth.drf_throttle_bypassed",
                 "code.tls_verification_disabled",
-                "auth.fastapi_auth_dependency_removed",
-                "auth.fastapi_router_dependencies_weakened",
-                "api.fastapi_route_contract_changed",
-                "api.fastapi_response_model_removed",
                 "code.fastapi_blocking_call_in_async_route",
                 "config.fastapi_cors_wildcard_credentials",
-                "api.fastapi_router_or_middleware_removed",
-                "api.pydantic_required_field_added",
-                "api.pydantic_field_removed_or_type_changed",
                 "auth.pydantic_sensitive_field_exposed",
-                "api.pydantic_validator_removed_or_weakened",
                 "config.pydantic_settings_weakened",
-                "data.sqlalchemy_raw_sql_execution",
-                "data.sqlalchemy_non_null_tightened",
-                "data.sqlalchemy_cascade_delete_introduced",
-                "data.sqlalchemy_unique_constraint_added",
-                "data.sqlalchemy_column_removed_or_renamed",
-                "data.alembic_destructive_migration",
-                "data.alembic_irreversible_migration",
-                "data.alembic_non_null_constraint_tightened",
-                "data.alembic_raw_sql_or_unique_lock",
             ],
         )
         self.assertEqual(
@@ -180,6 +163,23 @@ class RuleRegistryTests(unittest.TestCase):
                 "data.django_cascade_delete_introduced",
                 "code.http_request_without_timeout",
                 "code.unsafe_subprocess_or_deserialization",
+                "auth.fastapi_auth_dependency_removed",
+                "auth.fastapi_router_dependencies_weakened",
+                "api.fastapi_route_contract_changed",
+                "api.fastapi_response_model_removed",
+                "api.fastapi_router_or_middleware_removed",
+                "api.pydantic_required_field_added",
+                "api.pydantic_field_removed_or_type_changed",
+                "api.pydantic_validator_removed_or_weakened",
+                "data.sqlalchemy_raw_sql_execution",
+                "data.sqlalchemy_non_null_tightened",
+                "data.sqlalchemy_cascade_delete_introduced",
+                "data.sqlalchemy_unique_constraint_added",
+                "data.sqlalchemy_column_removed_or_renamed",
+                "data.alembic_destructive_migration",
+                "data.alembic_irreversible_migration",
+                "data.alembic_non_null_constraint_tightened",
+                "data.alembic_raw_sql_or_unique_lock",
             ],
         )
         registered = [rule["rule_id"] for rule in self.registry["rules"] if rule["lifecycle"] == "registered"]
@@ -281,11 +281,11 @@ class LifecycleFieldConsistencyTests(unittest.TestCase):
         self.assertIsNone(rule["classification"]["gatekeeper_condition"])
         self.assertEqual(rule["definition"]["impact_type"], "pr_intrinsic_risk")
         lifecycles = [item["lifecycle"] for item in self.registry["rules"]]
-        # 34 validated + 23 implemented (2 rare Task 044 + 12 Task 060 + 9 Task 061) + 5 drafts.
+        # 51 validated (34 v2.0 + 17 Task 063) + 6 implemented (2 rare Task 044 + 4 rare Task 063) + 5 drafts.
         self.assertEqual(lifecycles.count("draft"), 5)
-        self.assertEqual(lifecycles.count("implemented"), 23)
+        self.assertEqual(lifecycles.count("implemented"), 6)
         self.assertEqual(lifecycles.count("registered"), 0)
-        self.assertEqual(lifecycles.count("validated"), 34)
+        self.assertEqual(lifecycles.count("validated"), 51)
         self.assertEqual(lifecycles.count("deprecated"), 0)
 
         card = (KNOWLEDGE_BASE / "catalog/breaking_impact/workflow.large_change_scope.md").read_text(encoding="utf-8")

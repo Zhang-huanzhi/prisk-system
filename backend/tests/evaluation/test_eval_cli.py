@@ -447,6 +447,27 @@ class EvalCliTests(unittest.TestCase):
             self.assertEqual(dist_payload["schema_version"], "prisk.eval.distribution-audit.v1")
             self.assertIn("右偏长尾", dist_md.read_text(encoding="utf-8"))
 
+            # v22-report directly on --reports
+            v22_json = tmp_path / "v22.json"
+            v22_md = tmp_path / "v22.md"
+            v22_slices = tmp_path / "v22_slices.md"
+            cv22, v22out, v22err = _run_cli(
+                eval_main,
+                [
+                    "v22-report",
+                    "--reports", str(reports_jsonl),
+                    "--json-output", str(v22_json),
+                    "--markdown-output", str(v22_md),
+                    "--hit-slices-output", str(v22_slices),
+                ],
+            )
+            self.assertEqual(cv22, 0, v22err)
+            v22_cli_summary = json.loads(v22out)
+            self.assertEqual(v22_cli_summary["schema_version"], "prisk.eval.v22-validation.v1")
+            self.assertTrue(v22_json.is_file())
+            self.assertTrue(v22_md.is_file())
+            self.assertTrue(v22_slices.is_file())
+
             # Isolation gate blocks excluded NetBox historical PR #19
             bad_jsonl = tmp_path / "bad.jsonl"
             bad_jsonl.write_text(

@@ -1,6 +1,6 @@
 # 规则说明卡片：`api.fastapi_router_or_middleware_removed`
 
-> 本卡片同时服务于工程登记和研究追溯。生命周期为 `implemented`（Task 060 通过 `PackManifest` 接入 `fastapi` 规则包、单元测试与端到端闭集黄金基准，待公开 FastAPI 仓库实证后评估晋升 `validated`）。
+> 本卡片同时服务于工程登记和研究追溯。生命周期为 `validated`（Task 063 两公开 FastAPI 仓主干历史探测获 8 笔真实 include_router / SecurityHeadersMiddleware 移除与前缀变更切片（120 PR 0 误报））。
 
 ## 1. 基础信息
 
@@ -10,7 +10,7 @@
 | 规则名称 | FastAPI 路由挂载或中间件移除及前缀变更 |
 | 版本 | `v1` |
 | 规则阵营 | `breaking_impact` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 ## 2. 分类标签

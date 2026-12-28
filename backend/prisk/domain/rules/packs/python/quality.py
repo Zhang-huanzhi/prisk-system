@@ -17,6 +17,9 @@ from ....ast.framework_bases import (
     DJANGO_DECLARATIVE_CLASS_ATTRS,
     MIGRATION_DECLARATIVE_ATTRS,
     MODULE_DECLARATIVE_CONTAINER_NAMES,
+    NATIVE_PYDANTIC_MODEL_BASES,
+    NATIVE_PYDANTIC_SETTINGS_BASES,
+    classify_class_framework_bases,
 )
 from ....diff.path_classifier import classify_collaboration_path
 from ...core.base import (
@@ -1128,6 +1131,7 @@ _CONSTANT_MODULE_FILENAMES: frozenset[str] = frozenset({
     "constants.py",
     "choices.py",
     "preferences.py",
+    "strings.py",
 })
 _DECLARATIVE_UPPER_SUFFIXES: tuple[str, ...] = (
     "_CHOICES",
@@ -1143,7 +1147,33 @@ _DECLARATIVE_UPPER_SUFFIXES: tuple[str, ...] = (
     "_FILTERS",
     "_LOOKUPS",
     "_DELIMITERS",
+    "_OPTIONS",
+    "_DESCRIPTIONS",
+    "_NAMES",
+    "_TEMPLATES",
+    "_MESSAGES",
+    "_NOTIFICATION",
 )
+_ALEMBIC_REVISION_PATH_RE = re.compile(
+    r"(?:^|/)(?:[a-z0-9_]+_)?(?:alembic|migrations|revisions)(?:/[^/]+)?/versions/[^/]+\.py$",
+    re.I,
+)
+_PYDANTIC_DEEP_COPY_BASES: frozenset[str] = NATIVE_PYDANTIC_MODEL_BASES | NATIVE_PYDANTIC_SETTINGS_BASES
+
+
+def _enclosing_class_is_pydantic(file_item: dict[str, Any], qname: str, owner_class_name: str | None) -> bool:
+    """True when the enclosing class resolves to Pydantic BaseModel/BaseSettings (which deep-copies field defaults)."""
+    candidates = {qname} if qname else set()
+    if owner_class_name:
+        candidates.add(owner_class_name)
+    for cls_node in _batch_nodes(file_item, side="head", kind="class"):
+        cls_q = str(cls_node.get("qualified_name") or "")
+        cls_n = str(cls_node.get("name") or "")
+        if cls_q in candidates or cls_n in candidates:
+            res = classify_class_framework_bases(cls_node, _PYDANTIC_DEEP_COPY_BASES)
+            if res["status"] == "applicable":
+                return True
+    return False
 _DECLARATIVE_UPPER_EXACT: frozenset[str] = frozenset({
     "SETTINGS",
     "PREFERENCES",
@@ -1206,16 +1236,22 @@ def _is_suppressed_mutable_binding(
     if not normalized_targets:
         return False
 
-    # 2. Django Migration declarative containers (operations, dependencies, replaces, run_before)
+    # 2. Migration declarative containers (Django Migration & Alembic revision scripts)
+    if _ALEMBIC_REVISION_PATH_RE.search(path.replace("\\", "/")):
+        return True
     if _is_migrations_path(path) and (
         owner_class_name == "Migration"
         or all(name in MIGRATION_DECLARATIVE_ATTRS for name in normalized_targets)
     ):
         return True
 
-    # 3. Known Django / DRF class-level declarative configuration attributes
-    if scope_kind == "class" and all(name in DJANGO_DECLARATIVE_CLASS_ATTRS for name in normalized_targets):
-        return True
+    # 3. Known framework class-level declarative configuration attributes (Django/DRF/SQLAlchemy)
+    #    and Pydantic BaseModel/BaseSettings fields (Pydantic deep-copies mutable defaults per instance)
+    if scope_kind == "class":
+        if all(name in DJANGO_DECLARATIVE_CLASS_ATTRS or name == "__table_args__" for name in normalized_targets):
+            return True
+        if _enclosing_class_is_pydantic(file_item, qname, owner_class_name):
+            return True
 
     # 4. Module-level framework URL wiring & export lists (urlpatterns, apipatterns, *_urls, __all__, __slots__)
     if scope_kind == "module" and all(_is_url_wiring_target(name) for name in normalized_targets):

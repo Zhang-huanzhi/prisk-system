@@ -1,0 +1,54 @@
+{
+  "schema_version": "prisk.eval.sample.v1",
+  "repo": "polarsource/polar",
+  "track": "track_b_targeted",
+  "seed": 20261228,
+  "target_count": 15,
+  "selected_count": 15,
+  "candidate_count": 80,
+  "windows": [
+    "2023-06-01..2024-03-31",
+    "2024-04-01..2025-01-31",
+    "2025-02-01..2025-11-30",
+    "2025-12-01..2026-12-28"
+  ],
+  "query_terms": [
+    "alembic",
+    "migration",
+    "Depends",
+    "response_model",
+    "nullable"
+  ],
+  "skipped_counts": {
+    "bot_author": 8,
+    "duplicate_candidate": 9,
+    "no_python_changes": 18,
+    "too_many_files": 3
+  },
+  "by_window": {
+    "2023-06-01..2024-03-31": 6,
+    "2024-04-01..2025-01-31": 3,
+    "2025-02-01..2025-11-30": 3,
+    "2025-12-01..2026-12-28": 3
+  },
+  "by_size_band": {
+    "large": 5,
+    "medium": 5,
+    "small": 5
+  },
+  "isolation": {
+    "ok": true,
+    "total_records": 15,
+    "unique_records": 15,
+    "repos": [
+      "polarsource/polar"
+    ],
+    "by_track": {
+      "track_b_targeted": 15
+    },
+    "duplicate_prs": [],
+    "overlap_prs": [],
+    "invalid_records": []
+  },
+  "output_path": "docs\\evaluation\\formal-v2.2\\datasets\\polar-track-b.jsonl"
+}

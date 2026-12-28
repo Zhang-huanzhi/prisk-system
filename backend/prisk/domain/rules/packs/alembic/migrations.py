@@ -27,7 +27,7 @@ NON_NULL_RULE_ID = "data.alembic_non_null_constraint_tightened"
 RAW_SQL_OR_UNIQUE_RULE_ID = "data.alembic_raw_sql_or_unique_lock"
 
 _ALEMBIC_MIGRATION_PATH_RE = re.compile(
-    r"(?:^|/)(?:[a-z0-9_]+_)?(?:alembic|migrations)/versions/[^/]+\.py$",
+    r"(?:^|/)(?:[a-z0-9_]+_)?(?:alembic|migrations|revisions)(?:/[^/]+)?/versions/[^/]+\.py$",
     re.I,
 )
 

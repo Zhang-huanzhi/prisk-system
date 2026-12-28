@@ -1,6 +1,6 @@
 # 规则说明卡片：`data.sqlalchemy_raw_sql_execution`
 
-> 本卡片同时服务于工程登记和研究追溯。生命周期为 `implemented`（Task 061 通过 `PackManifest` 接入 `sqlalchemy` 规则包、单元测试与端到端闭集黄金基准，待公开 FastAPI 仓库实证后评估晋升 `validated`）。
+> 本卡片同时服务于工程登记和研究追溯。生命周期为 `validated`（Task 063 两公开 FastAPI 仓主干历史探测获 3 笔真实动态 SQL 拼接切片（120 PR 0 误报，并已收敛非 SQLAlchemy text 符号碰撞））。
 
 ## 1. 基础信息
 
@@ -10,7 +10,7 @@
 | 规则名称 | SQLAlchemy 动态原生 SQL 拼接执行 |
 | 版本 | `v1` |
 | 规则阵营 | `backend_contract` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 ## 2. 分类标签

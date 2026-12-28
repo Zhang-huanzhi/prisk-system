@@ -1,0 +1,53 @@
+{
+  "schema_version": "prisk.eval.sample.v1",
+  "repo": "Netflix/dispatch",
+  "track": "track_a_random",
+  "seed": 20261228,
+  "target_count": 45,
+  "selected_count": 45,
+  "candidate_count": 114,
+  "windows": [
+    "2022-01-01..2022-06-30",
+    "2022-07-01..2022-12-31",
+    "2023-01-01..2023-06-30",
+    "2023-07-01..2023-12-31",
+    "2024-01-01..2024-06-30",
+    "2024-07-01..2024-12-31",
+    "2025-01-01..2025-12-31"
+  ],
+  "query_terms": [],
+  "skipped_counts": {
+    "bot_author": 267,
+    "no_python_changes": 38,
+    "too_many_files": 1
+  },
+  "by_window": {
+    "2022-01-01..2022-06-30": 5,
+    "2022-07-01..2022-12-31": 5,
+    "2023-01-01..2023-06-30": 11,
+    "2023-07-01..2023-12-31": 8,
+    "2024-01-01..2024-06-30": 6,
+    "2024-07-01..2024-12-31": 7,
+    "2025-01-01..2025-12-31": 3
+  },
+  "by_size_band": {
+    "large": 9,
+    "medium": 11,
+    "small": 25
+  },
+  "isolation": {
+    "ok": true,
+    "total_records": 45,
+    "unique_records": 45,
+    "repos": [
+      "Netflix/dispatch"
+    ],
+    "by_track": {
+      "track_a_random": 45
+    },
+    "duplicate_prs": [],
+    "overlap_prs": [],
+    "invalid_records": []
+  },
+  "output_path": "docs\\evaluation\\formal-v2.2\\datasets\\dispatch-track-a.jsonl"
+}

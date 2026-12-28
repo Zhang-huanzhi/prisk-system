@@ -9,10 +9,17 @@ import random
 import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from ..adapters.git_client import SHA_RE
-from ..domain.rules import COLLABORATION_RULE_ID, RULE_CATALOG, evaluate_rules, rule_domain
+from ..domain.rules import (
+    COLLABORATION_RULE_ID,
+    DEFAULT_PACK_REGISTRY,
+    DEFAULT_RULE_REGISTRY,
+    RULE_CATALOG,
+    evaluate_rules,
+    rule_domain,
+)
 from ..domain.scoring import (
     score_rule_results,
     DEFAULT_PRESET,
@@ -40,6 +47,10 @@ HIT_SLICES_SCHEMA_VERSION = "prisk.eval.hit_slices.v1"
 CALIBRATION_REPORT_SCHEMA_VERSION = "prisk.eval.calibration.v1"
 DISTRIBUTION_AUDIT_SCHEMA_VERSION = "prisk.eval.distribution-audit.v1"
 V2_VALIDATION_REPORT_SCHEMA_VERSION = "prisk.eval.v2-validation.v1"
+V22_VALIDATION_REPORT_SCHEMA_VERSION = "prisk.eval.v22-validation.v1"
+V22_NEW_PACKS: frozenset[str] = frozenset({"fastapi", "pydantic", "sqlalchemy", "alembic"})
+DRF_STACK_PACKS: frozenset[str] = frozenset({"django", "drf"})
+GENERAL_STACK_PACKS: frozenset[str] = frozenset({"python", "workflow"})
 
 V2_NEW_RULE_IDS: frozenset[str] = frozenset({
     "api.drf_serializer_fields_all_exposed",
@@ -194,6 +205,18 @@ def infer_cohort_label(repo: str, track: str | None) -> str:
         if track == "track_b_targeted":
             return "inventree_targeted"
         return "inventree_drf"
+    if repo_low == "netflix/dispatch":
+        if track == "track_a_random":
+            return "dispatch_random"
+        if track == "track_b_targeted":
+            return "dispatch_targeted"
+        return "dispatch_fastapi"
+    if repo_low == "polarsource/polar":
+        if track == "track_a_random":
+            return "polar_random"
+        if track == "track_b_targeted":
+            return "polar_targeted"
+        return "polar_fastapi"
     return f"{track or 'unknown'}:{repo.strip()}"
 
 
@@ -499,9 +522,22 @@ def score_rule_record(
     structure_record: dict[str, Any] | None = None,
     registry: dict[str, Any] | None = None,
     apply_gatekeeper: bool = True,
+    active_packs: Iterable[str] | None = None,
 ) -> dict[str, Any]:
     """Score a single rule evaluation or branch report deterministically via single-track scorer."""
-    config_value = normalize_audit_config(config, default_preset=DEFAULT_PRESET)
+    effective_packs: tuple[str, ...] | None = tuple(active_packs) if active_packs is not None else None
+    has_explicit_scope = isinstance(config, dict) and (
+        "packs" in config or "active_packs" in config or "enabled_rules" in config
+    )
+    if effective_packs is None and not has_explicit_scope:
+        snap = rule_record_input.get("config_snapshot")
+        if isinstance(snap, dict) and isinstance(snap.get("active_packs"), list) and snap["active_packs"]:
+            effective_packs = tuple(str(p) for p in snap["active_packs"] if isinstance(p, str))
+    config_value = normalize_audit_config(
+        config,
+        default_preset=DEFAULT_PRESET,
+        active_packs=effective_packs,
+    )
     rule_record = rule_record_input
     if config and ("rule_thresholds" in config) and structure_record:
         rule_record = evaluate_rules(structure_record, config_value)
@@ -519,6 +555,9 @@ def score_rule_record(
             "finding_count": 0,
             "found_rule_ids": [],
             "gatekeeper_applied": False,
+            "gatekeeper_rule_ids": [],
+            "active_packs": list(config_value.get("active_packs") or []),
+            "enabled_rule_count": len(config_value["enabled_rules"]),
         }
 
     enabled = set(config_value["enabled_rules"])
@@ -534,6 +573,10 @@ def score_rule_record(
         registry=registry,
         enable_gatekeeper=apply_gatekeeper,
     )
+    gk_ids = sorted(
+        set(basis.get("gatekeeper_finding_rule_ids") or [])
+        | set(basis.get("gatekeeper_structural_rule_ids") or [])
+    )
     return {
         "repo": repo,
         "pr_number": pr_number,
@@ -543,6 +586,9 @@ def score_rule_record(
         "finding_count": len(selected),
         "found_rule_ids": list(basis.get("matched_rule_ids") or []),
         "gatekeeper_applied": bool(basis.get("gatekeeper_lift")),
+        "gatekeeper_rule_ids": gk_ids,
+        "active_packs": list(config_value.get("active_packs") or []),
+        "enabled_rule_count": len(config_value["enabled_rules"]),
     }
 
 
@@ -1056,6 +1102,7 @@ def extract_hit_slices(
         if isinstance(item, dict) and item.get("rule_id")
     }
 
+    spec_by_id = {spec.rule_id: spec for spec in DEFAULT_RULE_REGISTRY.specs()}
     entries: list[dict[str, Any]] = []
     by_rule: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
@@ -1079,12 +1126,33 @@ def extract_hit_slices(
             lifecycle = str(reg_item.get("lifecycle")) if reg_item else HISTORICAL_RULE_FAMILY
             if research_only and lifecycle == HISTORICAL_RULE_FAMILY:
                 continue
-            family = str(reg_item.get("rule_family")) if reg_item else rule_domain(rule_id)
+            cls_meta = reg_item.get("classification") if isinstance(reg_item, dict) and isinstance(reg_item.get("classification"), dict) else {}
+            spec_meta = spec_by_id.get(rule_id)
+            pack = str(cls_meta.get("pack") or (reg_item.get("pack") if reg_item else "") or (spec_meta.pack if spec_meta else ""))
+            quality_attr = str(
+                cls_meta.get("quality_attr")
+                or (reg_item.get("quality_attr") if reg_item else "")
+                or (spec_meta.quality_attr if spec_meta else "")
+            )
+            breaking_impact = str(
+                cls_meta.get("breaking_impact")
+                or (reg_item.get("breaking_impact") if reg_item else "")
+                or (spec_meta.breaking_impact if spec_meta else "")
+            )
+            raw_family = reg_item.get("rule_family") if reg_item else None
+            family = (
+                str(raw_family)
+                if isinstance(raw_family, str) and raw_family.strip()
+                else (f"{pack}/{quality_attr}" if pack and quality_attr else rule_domain(rule_id))
+            )
             evidences = finding.get("evidence") or []
             primary = evidences[0] if isinstance(evidences, list) and evidences and isinstance(evidences[0], dict) else {}
             lines = primary.get("lines") if isinstance(primary.get("lines"), list) else []
             item = {
                 "rule_id": rule_id,
+                "pack": pack or None,
+                "quality_attr": quality_attr or None,
+                "breaking_impact": breaking_impact or None,
                 "rule_family": family,
                 "severity": str(finding.get("severity") or ""),
                 "cohort": str(cohort),
@@ -1108,6 +1176,9 @@ def extract_hit_slices(
     rule_groups = [
         {
             "rule_id": rid,
+            "pack": items[0].get("pack"),
+            "quality_attr": items[0].get("quality_attr"),
+            "breaking_impact": items[0].get("breaking_impact"),
             "rule_family": items[0]["rule_family"],
             "finding_count": len(items),
             "pr_count": len({(x["repo"], x["pr_number"]) for x in items}),
@@ -2859,4 +2930,838 @@ def render_v2_validation_markdown(report: dict[str, Any]) -> str:
             f"{row['all_findings']} | {_fmt_rate(row['random_hit_rate'])} | {row['targeted_hit_prs']} | {row['unanalyzed_prs']} |"
         )
     lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _extract_pack_resolution(record: dict[str, Any]) -> dict[str, Any]:
+    """Return normalized pack_resolution dict from summary or config_snapshot."""
+    summary = record.get("summary")
+    if isinstance(summary, dict) and isinstance(summary.get("pack_resolution"), dict):
+        return summary["pack_resolution"]
+    snap = record.get("config_snapshot")
+    if isinstance(snap, dict):
+        active = snap.get("active_packs")
+        if isinstance(active, list):
+            return {
+                "active_packs": list(active),
+                "skipped_packs": list(snap.get("skipped_packs") or []),
+                "excluded_by_stack": [],
+                "excluded_by_stack_count": int(snap.get("excluded_by_stack_count") or 0),
+                "source": snap.get("pack_resolution_source") or "unknown",
+                "manifest_files": [],
+                "detected_packages": [],
+                "detected_unsupported_deps": list(snap.get("detected_unsupported_deps") or []),
+            }
+    return {}
+
+
+def _aggregate_stack_detection_slice(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Aggregate zero-config stack detection telemetry across OK branch reports."""
+    ok_recs = [r for r in records if r.get("status", "ok") == "ok"]
+    pack_combos: Counter[str] = Counter()
+    sources: Counter[str] = Counter()
+    manifest_files: Counter[str] = Counter()
+    unsupported_deps: Counter[str] = Counter()
+    active_rule_counts: list[int] = []
+    excluded_counts: list[int] = []
+
+    for rec in ok_recs:
+        pr_res = _extract_pack_resolution(rec)
+        active = sorted(str(p) for p in (pr_res.get("active_packs") or []) if isinstance(p, str))
+        pack_combos[",".join(active) if active else "(none)"] += 1
+        sources[str(pr_res.get("source") or "unknown")] += 1
+        for mf in pr_res.get("manifest_files") or []:
+            if isinstance(mf, str) and mf.strip():
+                manifest_files[mf.strip()] += 1
+        for dep in pr_res.get("detected_unsupported_deps") or []:
+            if isinstance(dep, str) and dep.strip():
+                unsupported_deps[dep.strip()] += 1
+        excluded_cnt = pr_res.get("excluded_by_stack_count")
+        if isinstance(excluded_cnt, int):
+            excluded_counts.append(excluded_cnt)
+        snap = rec.get("config_snapshot")
+        if isinstance(snap, dict) and isinstance(snap.get("enabled_rule_count"), int):
+            active_rule_counts.append(int(snap["enabled_rule_count"]))
+
+    return {
+        "ok_prs": len(ok_recs),
+        "pack_combinations": dict(pack_combos.most_common()),
+        "sources": dict(sources.most_common()),
+        "manifest_files": dict(manifest_files.most_common()),
+        "top_unsupported_deps": [
+            {"package": pkg, "pr_count": cnt}
+            for pkg, cnt in unsupported_deps.most_common(15)
+        ],
+        "mean_enabled_rule_count": round(statistics.mean(active_rule_counts), 2) if active_rule_counts else None,
+        "mean_excluded_by_stack_count": round(statistics.mean(excluded_counts), 2) if excluded_counts else None,
+    }
+
+
+def _collect_unanalyzed_reason_counts(ok_records: list[dict[str, Any]]) -> dict[str, int]:
+    """Count Unanalyzed rule×PR reasons across OK records."""
+    counts: Counter[str] = Counter()
+    for rec in ok_records:
+        for outcome in rec.get("rule_outcomes") or []:
+            if not isinstance(outcome, dict) or outcome.get("state") != "Unanalyzed":
+                continue
+            reasons = {
+                str(item.get("reason") or "unknown")
+                for item in (outcome.get("reasons") or [])
+                if isinstance(item, dict)
+            }
+            for reason in reasons or {"unknown"}:
+                counts[reason] += 1
+    return dict(counts.most_common())
+
+
+def _build_pack_scoped_preset_distinction(ok_records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Score all ok_records across all 4 presets respecting each PR's active_packs."""
+    preset_names = [
+        PRESET_BALANCED,
+        PRESET_SECURITY_FOCUS,
+        PRESET_RELEASE_MIGRATION,
+        PRESET_DAILY_REVIEW,
+    ]
+    per_preset_rows: dict[str, list[dict[str, Any]]] = {}
+    per_preset_summary: dict[str, dict[str, Any]] = {}
+
+    for pname in preset_names:
+        cfg_spec = {"preset": pname}
+        scored_rows: list[dict[str, Any]] = []
+        levels: Counter[str] = Counter()
+        enabled_counts: list[int] = []
+        gk_count = 0
+        for rec in ok_records:
+            res = score_rule_record(rec, cfg_spec, apply_gatekeeper=True)
+            scored_rows.append(res)
+            levels[str(res["risk_level"])] += 1
+            enabled_counts.append(int(res.get("enabled_rule_count") or 0))
+            if res.get("gatekeeper_applied"):
+                gk_count += 1
+        scores = [int(r["score"]) for r in scored_rows if r["score"] is not None]
+        preset_meta = PRESETS[pname]
+        per_preset_rows[pname] = scored_rows
+        per_preset_summary[pname] = {
+            "preset": pname,
+            "preset_name": preset_meta.get("name", pname),
+            "enabled_rule_count_mode": Counter(enabled_counts).most_common(1)[0][0] if enabled_counts else 0,
+            "enabled_rule_count_min": min(enabled_counts) if enabled_counts else 0,
+            "enabled_rule_count_max": max(enabled_counts) if enabled_counts else 0,
+            "thresholds": dict(preset_meta["thresholds"]),
+            "risk_level_counts": {lv: levels.get(lv, 0) for lv in ("low", "medium", "high")},
+            "med_high_rate": round((levels.get("medium", 0) + levels.get("high", 0)) / len(ok_records), 4) if ok_records else 0.0,
+            "gatekeeper_lift_prs": gk_count,
+            "distribution": compute_distribution_stats(scores),
+        }
+
+    pairwise: list[dict[str, Any]] = []
+    n = len(ok_records)
+    for i, p_a in enumerate(preset_names):
+        for p_b in preset_names[i + 1 :]:
+            rows_a = per_preset_rows[p_a]
+            rows_b = per_preset_rows[p_b]
+            level_diffs = sum(1 for a, b in zip(rows_a, rows_b) if a["risk_level"] != b["risk_level"])
+            score_deltas = [abs(int(a["score"] or 0) - int(b["score"] or 0)) for a, b in zip(rows_a, rows_b)]
+            nonzero_deltas = [d for d in score_deltas if d > 0]
+            pairwise.append({
+                "preset_a": p_a,
+                "preset_b": p_b,
+                "level_diff_prs": level_diffs,
+                "level_diff_rate": round(level_diffs / n, 4) if n else 0.0,
+                "score_diff_prs": len(nonzero_deltas),
+                "score_diff_rate": round(len(nonzero_deltas) / n, 4) if n else 0.0,
+                "mean_abs_score_delta": round(statistics.mean(score_deltas), 2) if score_deltas else 0.0,
+                "max_abs_score_delta": max(score_deltas) if score_deltas else 0,
+            })
+
+    return {
+        "presets": per_preset_summary,
+        "pairwise": pairwise,
+    }
+
+
+def _build_cross_paradigm_comparison(
+    fastapi_ok: list[dict[str, Any]],
+    drf_ok: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Compare general-layer reuse, Unanalyzed reason composition, and framework_resolution across FastAPI vs DRF."""
+    general_ids = sorted(
+        spec.rule_id
+        for spec in DEFAULT_RULE_REGISTRY.specs()
+        if spec.pack in GENERAL_STACK_PACKS
+    )
+
+    def _general_stats(records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+        n = len(records)
+        out: dict[str, dict[str, Any]] = {}
+        for rid in general_ids:
+            hit_prs = 0
+            findings_cnt = 0
+            una_prs = 0
+            for rec in records:
+                r_findings = [f for f in (rec.get("findings") or []) if isinstance(f, dict) and f.get("rule_id") == rid]
+                findings_cnt += len(r_findings)
+                outcome = next(
+                    (o for o in (rec.get("rule_outcomes") or []) if isinstance(o, dict) and o.get("rule_id") == rid),
+                    None,
+                )
+                state = str(outcome.get("state") or "") if isinstance(outcome, dict) else ("Hit" if r_findings else "NotFound")
+                if state == "Hit":
+                    hit_prs += 1
+                elif state == "Unanalyzed":
+                    una_prs += 1
+            out[rid] = {
+                "hit_prs": hit_prs,
+                "hit_rate": round(hit_prs / n, 4) if n else 0.0,
+                "findings": findings_cnt,
+                "unanalyzed_prs": una_prs,
+            }
+        return out
+
+    fa_gen = _general_stats(fastapi_ok)
+    drf_gen = _general_stats(drf_ok)
+    fa_reasons = _collect_unanalyzed_reason_counts(fastapi_ok)
+    drf_reasons = _collect_unanalyzed_reason_counts(drf_ok)
+    fa_total_una = sum(fa_reasons.values())
+    drf_total_una = sum(drf_reasons.values())
+    all_reasons = sorted(set(fa_reasons) | set(drf_reasons))
+
+    fa_scores = [int(r.get("score") or 0) for r in fastapi_ok]
+    drf_scores = [int(r.get("score") or 0) for r in drf_ok]
+    fa_mh = sum(1 for r in fastapi_ok if r.get("risk_level") in {"medium", "high"})
+    drf_mh = sum(1 for r in drf_ok if r.get("risk_level") in {"medium", "high"})
+
+    return {
+        "fastapi_ok_prs": len(fastapi_ok),
+        "drf_ok_prs": len(drf_ok),
+        "score_summary": {
+            "fastapi": {
+                **compute_distribution_stats(fa_scores),
+                "med_high_prs": fa_mh,
+                "med_high_rate": round(fa_mh / len(fastapi_ok), 4) if fastapi_ok else 0.0,
+            },
+            "drf": {
+                **compute_distribution_stats(drf_scores),
+                "med_high_prs": drf_mh,
+                "med_high_rate": round(drf_mh / len(drf_ok), 4) if drf_ok else 0.0,
+            },
+        },
+        "general_layer_rules": [
+            {
+                "rule_id": rid,
+                "fastapi": fa_gen[rid],
+                "drf": drf_gen[rid],
+            }
+            for rid in general_ids
+        ],
+        "unanalyzed_reasons": {
+            "fastapi_total": fa_total_una,
+            "drf_total": drf_total_una,
+            "by_reason": [
+                {
+                    "reason": reason,
+                    "fastapi_count": fa_reasons.get(reason, 0),
+                    "fastapi_share": round(fa_reasons.get(reason, 0) / fa_total_una, 4) if fa_total_una else 0.0,
+                    "drf_count": drf_reasons.get(reason, 0),
+                    "drf_share": round(drf_reasons.get(reason, 0) / drf_total_una, 4) if drf_total_una else 0.0,
+                }
+                for reason in all_reasons
+            ],
+        },
+        "framework_resolution": {
+            "fastapi": _aggregate_framework_resolution_slice(fastapi_ok),
+            "drf": _aggregate_framework_resolution_slice(drf_ok),
+        },
+    }
+
+
+def build_v22_validation_report(
+    reports: list[dict[str, Any]],
+    *,
+    drf_baseline_reports: list[dict[str, Any]] | None = None,
+    default_repo: str = DEFAULT_TARGET_REPO,
+) -> dict[str, Any]:
+    """Build the comprehensive v2.2 multi-pack public FastAPI empirical validation report."""
+    ok_records = [r for r in reports if r.get("status", "ok") == "ok"]
+    error_records = [r for r in reports if r.get("status", "ok") != "ok"]
+
+    by_repo_records: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for rec in reports:
+        by_repo_records[_extract_repo(rec, default_repo)].append(rec)
+
+    corpus_by_repo: dict[str, dict[str, Any]] = {}
+    for repo, recs in sorted(by_repo_records.items()):
+        ok_r = [x for x in recs if x.get("status", "ok") == "ok"]
+        rand_r = [x for x in ok_r if x.get("track") == "track_a_random"]
+        targ_r = [x for x in ok_r if x.get("track") == "track_b_targeted"]
+        corpus_by_repo[repo] = {
+            "total_prs": len(recs),
+            "ok_prs": len(ok_r),
+            "error_prs": len(recs) - len(ok_r),
+            "random_ok_prs": len(rand_r),
+            "targeted_ok_prs": len(targ_r),
+        }
+
+    # Stack detection, zero-misactivation, and four-layer conservation audit
+    pack_by_rule = {spec.rule_id: spec.pack for spec in DEFAULT_RULE_REGISTRY.specs()}
+    total_catalog_rules = len(DEFAULT_RULE_REGISTRY.specs())
+    forbidden_rule_ids = {rid for rid, pack in pack_by_rule.items() if pack in DRF_STACK_PACKS}
+
+    forbidden_outcomes_count = 0
+    forbidden_findings_count = 0
+    misactivated_prs: list[dict[str, Any]] = []
+    conservation_checked = 0
+    conservation_passed = 0
+    conservation_violations: list[dict[str, Any]] = []
+
+    for rec in ok_records:
+        repo = _extract_repo(rec, default_repo)
+        pr_number = _extract_pr_number(rec)
+        outcomes = [o for o in (rec.get("rule_outcomes") or []) if isinstance(o, dict) and o.get("rule_id")]
+        findings = [f for f in (rec.get("findings") or []) if isinstance(f, dict) and f.get("rule_id")]
+        bad_out = sorted({str(o["rule_id"]) for o in outcomes if str(o["rule_id"]) in forbidden_rule_ids})
+        bad_find = sorted({str(f["rule_id"]) for f in findings if str(f["rule_id"]) in forbidden_rule_ids})
+        forbidden_outcomes_count += len(bad_out)
+        forbidden_findings_count += len(bad_find)
+        if bad_out or bad_find:
+            misactivated_prs.append({
+                "repo": repo,
+                "pr_number": pr_number,
+                "outcome_rule_ids": bad_out,
+                "finding_rule_ids": bad_find,
+            })
+
+        pr_res = _extract_pack_resolution(rec)
+        snap = rec.get("config_snapshot")
+        if pr_res and isinstance(snap, dict):
+            conservation_checked += 1
+            active_packs = set(str(p) for p in (pr_res.get("active_packs") or []) if isinstance(p, str))
+            active_pack_rule_count = sum(1 for pack in pack_by_rule.values() if pack in active_packs)
+            excluded_cnt = int(pr_res.get("excluded_by_stack_count") or 0)
+            enabled_cnt = int(snap.get("enabled_rule_count") or len(snap.get("enabled_rules") or []))
+            disabled_in_active = sum(
+                1
+                for rid in (snap.get("disabled_rules") or [])
+                if pack_by_rule.get(str(rid)) in active_packs
+            )
+            state_counts = Counter(str(o.get("state") or "") for o in outcomes)
+            tri_total = state_counts.get("Hit", 0) + state_counts.get("NotFound", 0) + state_counts.get("Unanalyzed", 0)
+            eq1 = total_catalog_rules == active_pack_rule_count + excluded_cnt
+            eq2 = active_pack_rule_count == enabled_cnt + disabled_in_active
+            eq3 = enabled_cnt == len(outcomes) == tri_total
+            if eq1 and eq2 and eq3:
+                conservation_passed += 1
+            else:
+                conservation_violations.append({
+                    "repo": repo,
+                    "pr_number": pr_number,
+                    "total_catalog_rules": total_catalog_rules,
+                    "active_pack_rule_count": active_pack_rule_count,
+                    "excluded_by_stack_count": excluded_cnt,
+                    "enabled_rule_count": enabled_cnt,
+                    "disabled_in_active_packs": disabled_in_active,
+                    "outcome_count": len(outcomes),
+                    "tri_state_total": tri_total,
+                })
+
+    stack_detection = {
+        "overall": _aggregate_stack_detection_slice(ok_records),
+        "by_repo": {
+            repo: _aggregate_stack_detection_slice(recs)
+            for repo, recs in sorted(by_repo_records.items())
+        },
+        "zero_misactivation": {
+            "forbidden_packs": sorted(DRF_STACK_PACKS),
+            "forbidden_rule_outcomes_count": forbidden_outcomes_count,
+            "forbidden_findings_count": forbidden_findings_count,
+            "misactivated_prs": misactivated_prs,
+            "passed": forbidden_outcomes_count == 0 and forbidden_findings_count == 0,
+        },
+        "four_layer_conservation": {
+            "checked_prs": conservation_checked,
+            "passed_prs": conservation_passed,
+            "violations": conservation_violations,
+            "passed": conservation_checked == conservation_passed and conservation_checked == len(ok_records),
+        },
+    }
+
+    # Per-rule breakdown across all 57 active registry specs
+    registry_raw = load_rule_registry()
+    registry_by_id = {
+        str(item["rule_id"]): item
+        for item in (registry_raw.get("rules") or [])
+        if isinstance(item, dict) and item.get("rule_id")
+    }
+    random_ok = [r for r in ok_records if r.get("track") == "track_a_random"]
+    targeted_ok = [r for r in ok_records if r.get("track") == "track_b_targeted"]
+
+    rule_stats: list[dict[str, Any]] = []
+    for spec in DEFAULT_RULE_REGISTRY.specs():
+        rid = spec.rule_id
+        reg_entry = registry_by_id.get(rid) or {}
+        active_prs = 0
+        active_random_prs = 0
+        active_targeted_prs = 0
+        excluded_prs = 0
+        all_hit = 0
+        all_findings = 0
+        not_found = 0
+        all_una = 0
+        una_context_not_est = 0
+        una_static_boundary = 0
+        rand_hit = 0
+        targ_hit = 0
+        repo_hits: Counter[str] = Counter()
+        una_reasons: Counter[str] = Counter()
+
+        for rec in ok_records:
+            repo = _extract_repo(rec, default_repo)
+            is_rand = rec.get("track") == "track_a_random"
+            is_targ = rec.get("track") == "track_b_targeted"
+            out = next(
+                (o for o in (rec.get("rule_outcomes") or []) if isinstance(o, dict) and o.get("rule_id") == rid),
+                None,
+            )
+            if out is None:
+                excluded_prs += 1
+                continue
+            active_prs += 1
+            if is_rand:
+                active_random_prs += 1
+            if is_targ:
+                active_targeted_prs += 1
+
+            r_findings = [f for f in (rec.get("findings") or []) if isinstance(f, dict) and f.get("rule_id") == rid]
+            all_findings += len(r_findings)
+            state = str(out.get("state") or "")
+            if state == "Hit":
+                all_hit += 1
+                repo_hits[repo] += 1
+                if is_rand:
+                    rand_hit += 1
+                if is_targ:
+                    targ_hit += 1
+            elif state == "NotFound":
+                not_found += 1
+            elif state == "Unanalyzed":
+                all_una += 1
+                reasons = {
+                    str(item.get("reason") or "unknown")
+                    for item in (out.get("reasons") or [])
+                    if isinstance(item, dict)
+                } or {"unknown"}
+                for reason in reasons:
+                    una_reasons[reason] += 1
+                if reasons == {"context_not_established"}:
+                    una_context_not_est += 1
+                else:
+                    una_static_boundary += 1
+
+        rule_stats.append({
+            "rule_id": rid,
+            "name": spec.name,
+            "pack": spec.pack,
+            "domain": spec.domain,
+            "quality_attr": spec.quality_attr,
+            "breaking_impact": spec.breaking_impact,
+            "severity": spec.severity,
+            "gatekeeper": bool(spec.gatekeeper),
+            "lifecycle": str(reg_entry.get("lifecycle") or spec.lifecycle),
+            "is_v22_new": spec.pack in V22_NEW_PACKS,
+            "active_prs": active_prs,
+            "excluded_by_stack_prs": excluded_prs,
+            "all_hit_prs": all_hit,
+            "all_findings": all_findings,
+            "all_hit_rate": round(all_hit / active_prs, 4) if active_prs else 0.0,
+            "random_hit_prs": rand_hit,
+            "random_hit_rate": round(rand_hit / active_random_prs, 4) if active_random_prs else 0.0,
+            "targeted_hit_prs": targ_hit,
+            "targeted_hit_rate": round(targ_hit / active_targeted_prs, 4) if active_targeted_prs else 0.0,
+            "not_found_prs": not_found,
+            "unanalyzed_prs": all_una,
+            "unanalyzed_context_not_established_prs": una_context_not_est,
+            "unanalyzed_static_boundary_prs": una_static_boundary,
+            "unanalyzed_reasons": dict(una_reasons.most_common()),
+            "by_repo_hit_prs": dict(sorted(repo_hits.items())),
+        })
+
+    # Balanced distribution, triage separation, Gatekeeper audit, and noise watch
+    bal_spec = {"preset": PRESET_BALANCED}
+
+    def _triage_block(recs: list[dict[str, Any]]) -> dict[str, Any]:
+        bal_scored = [score_rule_record(r, bal_spec, apply_gatekeeper=True) for r in recs]
+        nogk_scored = [score_rule_record(r, bal_spec, apply_gatekeeper=False) for r in recs]
+        scores = [int(x["score"]) for x in bal_scored if x["score"] is not None]
+        lv = Counter(str(x["risk_level"]) for x in bal_scored)
+        nogk_lv = Counter(str(x["risk_level"]) for x in nogk_scored)
+        gk_triggered = sum(1 for x in bal_scored if x.get("gatekeeper_applied"))
+        gk_net = sum(
+            1
+            for with_gk, without_gk in zip(bal_scored, nogk_scored)
+            if with_gk["risk_level"] == "high" and without_gk["risk_level"] != "high"
+        )
+        return {
+            "ok_prs": len(recs),
+            "distribution": compute_distribution_stats(scores),
+            "risk_level_counts": {k: lv.get(k, 0) for k in ("low", "medium", "high")},
+            "without_gatekeeper_levels": {k: nogk_lv.get(k, 0) for k in ("low", "medium", "high")},
+            "med_high_prs": lv.get("medium", 0) + lv.get("high", 0),
+            "med_high_rate": round((lv.get("medium", 0) + lv.get("high", 0)) / len(recs), 4) if recs else 0.0,
+            "gatekeeper_triggered_prs": gk_triggered,
+            "gatekeeper_net_upgraded_prs": gk_net,
+        }
+
+    overall_triage = _triage_block(ok_records)
+    random_triage = _triage_block(random_ok)
+    targeted_triage = _triage_block(targeted_ok)
+    triage_by_repo: dict[str, dict[str, Any]] = {}
+    for repo, recs in sorted(by_repo_records.items()):
+        ok_r = [x for x in recs if x.get("status", "ok") == "ok"]
+        rand_r = [x for x in ok_r if x.get("track") == "track_a_random"]
+        targ_r = [x for x in ok_r if x.get("track") == "track_b_targeted"]
+        t_all = _triage_block(ok_r)
+        t_rand = _triage_block(rand_r)
+        t_targ = _triage_block(targ_r)
+        r_rate = t_rand["med_high_rate"]
+        t_rate = t_targ["med_high_rate"]
+        triage_by_repo[repo] = {
+            "all": t_all,
+            "random": t_rand,
+            "targeted": t_targ,
+            "targeted_vs_random_lift": round(t_rate / r_rate, 2) if r_rate > 0 else None,
+        }
+
+    gatekeeper_details: list[dict[str, Any]] = []
+    gatekeeper_by_rule: Counter[str] = Counter()
+    for rec in ok_records:
+        with_gk = score_rule_record(rec, bal_spec, apply_gatekeeper=True)
+        without_gk = score_rule_record(rec, bal_spec, apply_gatekeeper=False)
+        if with_gk["gatekeeper_applied"]:
+            for gid in with_gk["gatekeeper_rule_ids"]:
+                gatekeeper_by_rule[gid] += 1
+            repo = _extract_repo(rec, default_repo)
+            pr_number = _extract_pr_number(rec)
+            gatekeeper_details.append({
+                "repo": repo,
+                "pr_number": pr_number,
+                "track": rec.get("track"),
+                "title": str(rec.get("title") or ""),
+                "url": str(rec.get("url") or (f"https://github.com/{repo}/pull/{pr_number}" if pr_number else "")),
+                "score": with_gk["score"],
+                "level_without_gatekeeper": without_gk["risk_level"],
+                "level_with_gatekeeper": with_gk["risk_level"],
+                "net_upgraded": with_gk["risk_level"] == "high" and without_gk["risk_level"] != "high",
+                "gatekeeper_rule_ids": with_gk["gatekeeper_rule_ids"],
+                "found_rule_ids": with_gk["found_rule_ids"],
+            })
+    gatekeeper_details.sort(key=lambda x: (x["repo"], int(x["pr_number"] or 0)))
+
+    high_noise_watch = [
+        {
+            "rule_id": row["rule_id"],
+            "pack": row["pack"],
+            "random_hit_prs": row["random_hit_prs"],
+            "random_hit_rate": row["random_hit_rate"],
+            "all_hit_prs": row["all_hit_prs"],
+            "all_findings": row["all_findings"],
+            "mean_findings_per_active_pr": round(row["all_findings"] / row["active_prs"], 2) if row["active_prs"] else 0.0,
+        }
+        for row in rule_stats
+        if row["active_prs"] > 0 and (
+            row["random_hit_rate"] >= 0.30
+            or (row["all_findings"] / row["active_prs"] >= 2.0)
+        )
+    ]
+    high_noise_watch.sort(key=lambda x: (-x["random_hit_rate"], -x["all_findings"], x["rule_id"]))
+
+    overall_lift = (
+        round(targeted_triage["med_high_rate"] / random_triage["med_high_rate"], 2)
+        if random_triage["med_high_rate"] > 0
+        else None
+    )
+    overall_prop_z = compute_two_proportion_z_test(
+        targeted_triage["med_high_prs"],
+        targeted_triage["ok_prs"],
+        random_triage["med_high_prs"],
+        random_triage["ok_prs"],
+    )
+    overall_mw = compute_mann_whitney_u(
+        [int(score_rule_record(r, bal_spec)["score"] or 0) for r in targeted_ok],
+        [int(score_rule_record(r, bal_spec)["score"] or 0) for r in random_ok],
+    )
+
+    preset_distinction = _build_pack_scoped_preset_distinction(ok_records)
+    v22_new_rules = [r for r in rule_stats if r["is_v22_new"]]
+    v22_new_triggered = [r["rule_id"] for r in v22_new_rules if r["all_hit_prs"] > 0]
+    v22_new_zero_hit = [r["rule_id"] for r in v22_new_rules if r["all_hit_prs"] == 0]
+    active_stack_rules = [r for r in rule_stats if r["active_prs"] > 0]
+    triggered_active_rules = [r["rule_id"] for r in active_stack_rules if r["all_hit_prs"] > 0]
+
+    cross_paradigm = None
+    if drf_baseline_reports:
+        drf_ok = [r for r in drf_baseline_reports if r.get("status", "ok") == "ok"]
+        if drf_ok:
+            cross_paradigm = _build_cross_paradigm_comparison(ok_records, drf_ok)
+
+    return {
+        "schema_version": V22_VALIDATION_REPORT_SCHEMA_VERSION,
+        "total_prs": len(reports),
+        "ok_prs": len(ok_records),
+        "error_prs": len(error_records),
+        "catalog_rule_count": total_catalog_rules,
+        "active_stack_rule_count": len(active_stack_rules),
+        "triggered_active_rule_count": len(triggered_active_rules),
+        "v22_new_rule_count": len(v22_new_rules),
+        "v22_new_triggered_count": len(v22_new_triggered),
+        "v22_new_zero_hit_rules": v22_new_zero_hit,
+        "corpus_by_repo": corpus_by_repo,
+        "stack_detection": stack_detection,
+        "framework_resolution": {
+            "overall": _aggregate_framework_resolution_slice(ok_records),
+            "by_repo": {
+                repo: _aggregate_framework_resolution_slice(recs)
+                for repo, recs in sorted(by_repo_records.items())
+            },
+        },
+        "triage_balanced": {
+            "overall": overall_triage,
+            "random": random_triage,
+            "targeted": targeted_triage,
+            "targeted_vs_random_lift": overall_lift,
+            "two_proportion_z": overall_prop_z,
+            "mann_whitney": overall_mw,
+            "by_repo": triage_by_repo,
+            "gatekeeper_by_rule": dict(gatekeeper_by_rule.most_common()),
+            "gatekeeper_details": gatekeeper_details,
+            "high_noise_watch": high_noise_watch,
+        },
+        "preset_distinction": preset_distinction,
+        "per_rule": rule_stats,
+        "cross_paradigm_comparison": cross_paradigm,
+    }
+
+
+def render_v22_validation_markdown(report: dict[str, Any]) -> str:
+    """Render the v2.2 multi-pack public FastAPI empirical validation report to Markdown."""
+    sd = report["stack_detection"]
+    zm = sd["zero_misactivation"]
+    flc = sd["four_layer_conservation"]
+    lines = [
+        "# Prisk v2.2 公开开源 FastAPI 仓库独立实证评估简报",
+        "",
+        f"- **实证规模**：`{report['total_prs']}` 条隔离真实 PR（`status == \"ok\"`：`{report['ok_prs']}`，失败：`{report['error_prs']}`）",
+        f"- **激活栈触发覆盖**：激活规则 `{report['triggered_active_rule_count']}` / `{report['active_stack_rule_count']}` 条触发；21 条 FastAPI 生态新规则触发 `{report['v22_new_triggered_count']}` / `{report['v22_new_rule_count']}` 条（0 命中 `{len(report['v22_new_zero_hit_rules'])}` 条）",
+        f"- **零误启用与四层守恒**：`django`/`drf` 进入 `rule_outcomes` 次数 `{zm['forbidden_rule_outcomes_count']}`（`passed={zm['passed']}`）；四层状态守恒 `{flc['passed_prs']}` / `{flc['checked_prs']}`（`passed={flc['passed']}`）",
+        "",
+        "## 1. 公开双仓隔离语料概览",
+        "",
+        "| 仓库 (`repo`) | 总 PR | OK PR | 无偏随机 (`track_a_random`) | 靶向高危 (`track_b_targeted`) |",
+        "| :--- | :---: | :---: | :---: | :---: |",
+    ]
+    for repo, blk in report["corpus_by_repo"].items():
+        lines.append(
+            f"| `{repo}` | {blk['total_prs']} | {blk['ok_prs']} | {blk['random_ok_prs']} | {blk['targeted_ok_prs']} |"
+        )
+    lines.append("")
+
+    # Section 2: Zero-config stack detection & zero mis-activation
+    lines.extend([
+        "## 2. 零配置栈探测、零误启用与未覆盖依赖披露",
+        "",
+        "| 仓库 | OK PR | 探测来源 (`source`) | 识别清单文件 | 激活包组合分布 | 均启用 / 均按栈跳过 | Top 未覆盖依赖 |",
+        "| :--- | :---: | :--- | :--- | :--- | :---: | :--- |",
+    ])
+    for repo, blk in sd["by_repo"].items():
+        src_str = ", ".join(f"`{k}`:{v}" for k, v in blk["sources"].items()) or "—"
+        mf_str = ", ".join(f"`{k}`" for k in list(blk["manifest_files"].keys())[:3]) or "—"
+        combo_str = "; ".join(f"`{k}` ({v})" for k, v in list(blk["pack_combinations"].items())[:2]) or "—"
+        unsup_str = ", ".join(f"`{d['package']}`" for d in blk["top_unsupported_deps"][:5]) or "—"
+        lines.append(
+            f"| `{repo}` | {blk['ok_prs']} | {src_str} | {mf_str} | {combo_str} | "
+            f"{blk['mean_enabled_rule_count']} / {blk['mean_excluded_by_stack_count']} | {unsup_str} |"
+        )
+    lines.extend([
+        "",
+        f"- **零误启用检验**：`django`/`drf` 规则进入 `rule_outcomes` 共 `{zm['forbidden_rule_outcomes_count']}` 次、产出 Findings `{zm['forbidden_findings_count']}` 条（**{'通过' if zm['passed'] else '未通过'}**）。",
+        f"- **四层数量守恒**：`{flc['passed_prs']}` / `{flc['checked_prs']}` 条 OK PR 满足 `57 == active_pack_rules + excluded_by_stack`、`active_pack_rules == enabled + disabled` 与 `enabled == hit + not_found + unanalyzed`。",
+        "",
+    ])
+
+    # Section 3: Balanced distribution, triage separation, and Gatekeeper audit
+    tb = report["triage_balanced"]
+    ov_t = tb["overall"]
+    rand_t = tb["random"]
+    targ_t = tb["targeted"]
+    d_ov = ov_t["distribution"]
+    pz = tb["two_proportion_z"]
+    mw = tb["mann_whitney"]
+    lines.extend([
+        "## 3. 先验权重评分分布与 Gatekeeper 体检（`balanced`，`exp_saturation_v1` `k=12`）",
+        "",
+        f"- **全集分布（n={ov_t['ok_prs']}）**：零分占比 `{_fmt_rate(d_ov['zero_rate'])}`、`Mean={d_ov['mean']}`、`P50={d_ov['median']}`、`P75={d_ov['p75']}`、`P90={d_ov['p90']}`、`P95={d_ov['p95']}`、`Max={d_ov['max']}`、偏度 `Skewness={d_ov['skewness']}`",
+        f"- **全集分流**：`Low {ov_t['risk_level_counts']['low']} / Med {ov_t['risk_level_counts']['medium']} / High {ov_t['risk_level_counts']['high']}`（Gatekeeper 触发 `{ov_t['gatekeeper_triggered_prs']}` 条，独立净抬升 `{ov_t['gatekeeper_net_upgraded_prs']}` 条）",
+        f"- **靶向高危 vs 无偏随机**：`Med+High` 占比 `{_fmt_rate(targ_t['med_high_rate'])}` ({targ_t['med_high_prs']}/{targ_t['ok_prs']}) vs `{_fmt_rate(rand_t['med_high_rate'])}` ({rand_t['med_high_prs']}/{rand_t['ok_prs']})，提升倍数 **`{tb['targeted_vs_random_lift']}×`**（双比例 z 检验 `z={pz['z']}`, `p={pz['p_value']}`；Mann-Whitney U `z={mw['z']}`, `p={mw['p_value']}`, Cliff's δ=`{mw['cliffs_delta']}`）",
+        "",
+        "| 仓库 | OK PR | Mean / P50 / P90 / Max | 随机 `Med+High` | 靶向 `Med+High` | 靶向提升 | Gatekeeper 净抬升 |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ])
+    for repo, rblk in tb["by_repo"].items():
+        da = rblk["all"]["distribution"]
+        lift_str = f"{rblk['targeted_vs_random_lift']}×" if rblk["targeted_vs_random_lift"] is not None else "—"
+        lines.append(
+            f"| `{repo}` | {rblk['all']['ok_prs']} | {da['mean']} / {da['median']} / {da['p90']} / {da['max']} | "
+            f"{_fmt_rate(rblk['random']['med_high_rate'])} ({rblk['random']['med_high_prs']}/{rblk['random']['ok_prs']}) | "
+            f"{_fmt_rate(rblk['targeted']['med_high_rate'])} ({rblk['targeted']['med_high_prs']}/{rblk['targeted']['ok_prs']}) | "
+            f"{lift_str} | {rblk['all']['gatekeeper_net_upgraded_prs']} / {rblk['all']['gatekeeper_triggered_prs']} |"
+        )
+    lines.append("")
+
+    if tb["gatekeeper_details"]:
+        gk_summary = "、".join(f"`{k}` ({v})" for k, v in tb["gatekeeper_by_rule"].items())
+        lines.extend([
+            f"### 3.1 Gatekeeper 触发明细（{gk_summary}）",
+            "",
+            "| PR | 轨道 | 得分 | 无 GK 等级 → 有 GK 等级 | 净抬升 | 触发 Gatekeeper 规则 |",
+            "| :--- | :---: | :---: | :---: | :---: | :--- |",
+        ])
+        for item in tb["gatekeeper_details"]:
+            pr_ref = f"[{item['repo']}#{item['pr_number']}]({item['url']})" if item["url"] else f"`{item['repo']}#{item['pr_number']}`"
+            gks = ", ".join(f"`{r}`" for r in item["gatekeeper_rule_ids"])
+            lines.append(
+                f"| {pr_ref} | `{item['track']}` | {item['score']} | "
+                f"`{item['level_without_gatekeeper']}` → `{item['level_with_gatekeeper']}` | "
+                f"{'YES' if item['net_upgraded'] else 'already high'} | {gks} |"
+            )
+        lines.append("")
+
+    if tb["high_noise_watch"]:
+        lines.extend([
+            "### 3.2 高噪监视项（随机命中率 ≥ 30% 或均告警 ≥ 2.0/PR）",
+            "",
+            "| Rule ID | 规则包 | 随机命中率 | 全集 Hit PR | 全集 Findings | 均 Findings/PR |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: |",
+        ])
+        for item in tb["high_noise_watch"]:
+            lines.append(
+                f"| `{item['rule_id']}` | `{item['pack']}` | {_fmt_rate(item['random_hit_rate'])} | "
+                f"{item['all_hit_prs']} | {item['all_findings']} | {item['mean_findings_per_active_pr']} |"
+            )
+        lines.append("")
+
+    # Section 4: 4-Preset distinction scoped to active_packs
+    pd = report["preset_distinction"]
+    lines.extend([
+        "## 4. 四套场景预设在 FastAPI 激活栈上的区分度检验",
+        "",
+        "| 预设 ID | 启用规则数（众数/范围） | 阈值 (`med/high`) | Low / Med / High | `Med+High` 占比 | Mean / P90 / Max | Gatekeeper 抬升 |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ])
+    for pname, pblk in pd["presets"].items():
+        lv = pblk["risk_level_counts"]
+        dp = pblk["distribution"]
+        th = pblk["thresholds"]
+        cnt_str = (
+            f"{pblk['enabled_rule_count_mode']}"
+            if pblk["enabled_rule_count_min"] == pblk["enabled_rule_count_max"]
+            else f"{pblk['enabled_rule_count_mode']} ({pblk['enabled_rule_count_min']}–{pblk['enabled_rule_count_max']})"
+        )
+        lines.append(
+            f"| `{pname}` | {cnt_str} | {th['medium']}/{th['high']} | "
+            f"{lv['low']} / {lv['medium']} / {lv['high']} | {_fmt_rate(pblk['med_high_rate'])} | "
+            f"{dp['mean']} / {dp['p90']} / {dp['max']} | {pblk['gatekeeper_lift_prs']} |"
+        )
+    lines.extend([
+        "",
+        "| 预设对比 | 风险分级差异 PR（占比） | 得分变化 PR（占比） | 平均绝对分差 | 最大分差 |",
+        "| :--- | :---: | :---: | :---: | :---: |",
+    ])
+    for pair in pd["pairwise"]:
+        lines.append(
+            f"| `{pair['preset_a']}` vs `{pair['preset_b']}` | "
+            f"{pair['level_diff_prs']} (**{_fmt_rate(pair['level_diff_rate'])}**) | "
+            f"{pair['score_diff_prs']} ({_fmt_rate(pair['score_diff_rate'])}) | "
+            f"{pair['mean_abs_score_delta']} | {pair['max_abs_score_delta']} |"
+        )
+    lines.append("")
+
+    # Section 5: 21 New FastAPI-ecosystem rules spotlight
+    lines.extend([
+        "## 5. 21 条 FastAPI 生态新规则专项体检",
+        "",
+        "| Rule ID | Pack | 语义标签 | 生命周期 | 激活 PR | Hit PR（Findings） | 随机命中率 | 靶向 Hit | NotFound | Unanalyzed（未涉及 / 边界） | 分仓命中 |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |",
+    ])
+    new_rules = [r for r in report["per_rule"] if r["is_v22_new"]]
+    for row in sorted(new_rules, key=lambda x: (-x["all_hit_prs"], -x["all_findings"], x["pack"], x["rule_id"])):
+        repo_str = ", ".join(f"{k.split('/')[-1]}:{v}" for k, v in row["by_repo_hit_prs"].items()) or "—"
+        lines.append(
+            f"| `{row['rule_id']}` | `{row['pack']}` | `{row['quality_attr']}`·`{row['breaking_impact']}` | "
+            f"`{row['lifecycle']}` | {row['active_prs']} | {row['all_hit_prs']} ({row['all_findings']}) | "
+            f"{_fmt_rate(row['random_hit_rate'])} | {row['targeted_hit_prs']} | {row['not_found_prs']} | "
+            f"{row['unanalyzed_prs']} ({row['unanalyzed_context_not_established_prs']}/{row['unanalyzed_static_boundary_prs']}) | {repo_str} |"
+        )
+    lines.append("")
+
+    # Section 6: All active stack rules summary (excluding never-active django/drf rules)
+    lines.extend([
+        "## 6. 激活栈全部规则命中总览（含 `python` + `workflow` 通用层）",
+        "",
+        "| Rule ID | Pack | 新规则 | 激活 PR | Hit PR | Findings | 随机命中率 | 靶向 Hit | NotFound | Unanalyzed（未涉及 / 边界） |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ])
+    active_rules = [r for r in report["per_rule"] if r["active_prs"] > 0]
+    for row in sorted(active_rules, key=lambda x: (-x["all_hit_prs"], -x["all_findings"], x["rule_id"])):
+        new_flag = "v2.2" if row["is_v22_new"] else "—"
+        lines.append(
+            f"| `{row['rule_id']}` | `{row['pack']}` | {new_flag} | {row['active_prs']} | "
+            f"{row['all_hit_prs']} | {row['all_findings']} | {_fmt_rate(row['random_hit_rate'])} | "
+            f"{row['targeted_hit_prs']} | {row['not_found_prs']} | "
+            f"{row['unanalyzed_prs']} ({row['unanalyzed_context_not_established_prs']}/{row['unanalyzed_static_boundary_prs']}) |"
+        )
+    lines.append("")
+
+    # Section 7: Cross-paradigm comparison against frozen formal-v2.0 DRF baseline
+    cp = report.get("cross_paradigm_comparison")
+    if isinstance(cp, dict):
+        fa_s = cp["score_summary"]["fastapi"]
+        drf_s = cp["score_summary"]["drf"]
+        lines.extend([
+            "## 7. 跨范式对照：FastAPI（`formal-v2.2`）vs DRF（冻结 `formal-v2.0`）",
+            "",
+            "| 指标维度 | FastAPI（`formal-v2.2`，n=" + str(cp["fastapi_ok_prs"]) + "） | DRF（`formal-v2.0`，n=" + str(cp["drf_ok_prs"]) + "） |",
+            "| :--- | :---: | :---: |",
+            f"| 零分 PR 占比 | {_fmt_rate(fa_s['zero_rate'])} | {_fmt_rate(drf_s['zero_rate'])} |",
+            f"| Mean / P50 / P90 / Max | {fa_s['mean']} / {fa_s['median']} / {fa_s['p90']} / {fa_s['max']} | {drf_s['mean']} / {drf_s['median']} / {drf_s['p90']} / {drf_s['max']} |",
+            f"| `Med+High` 重点复核占比 | {_fmt_rate(fa_s['med_high_rate'])} ({fa_s['med_high_prs']}/{cp['fastapi_ok_prs']}) | {_fmt_rate(drf_s['med_high_rate'])} ({drf_s['med_high_prs']}/{cp['drf_ok_prs']}) |",
+            f"| 跨文件自动解析基类数 (`resolved_in_repo`) | {cp['framework_resolution']['fastapi']['resolved_in_repo']} / {cp['framework_resolution']['fastapi']['total_classes']} 类 | {cp['framework_resolution']['drf']['resolved_in_repo']} / {cp['framework_resolution']['drf']['total_classes']} 类 |",
+            "",
+            "### 7.1 通用层（`python` 12 + `workflow` 1）跨范式复用对比",
+            "",
+            "| Rule ID | FastAPI Hit PR（命中率 / Findings） | DRF Hit PR（命中率 / Findings） |",
+            "| :--- | :---: | :---: |",
+        ])
+        for row in sorted(
+            cp["general_layer_rules"],
+            key=lambda x: (-(x["fastapi"]["hit_prs"] + x["drf"]["hit_prs"]), x["rule_id"]),
+        ):
+            fa = row["fastapi"]
+            dr = row["drf"]
+            lines.append(
+                f"| `{row['rule_id']}` | {fa['hit_prs']} ({_fmt_rate(fa['hit_rate'])} / {fa['findings']}) | "
+                f"{dr['hit_prs']} ({_fmt_rate(dr['hit_rate'])} / {dr['findings']}) |"
+            )
+        lines.extend([
+            "",
+            "### 7.2 `Unanalyzed` 原因构成跨范式对比",
+            "",
+            "| 原因码 (`reason`) | FastAPI 规则×PR（占比） | DRF 规则×PR（占比） |",
+            "| :--- | :---: | :---: |",
+        ])
+        for row in cp["unanalyzed_reasons"]["by_reason"]:
+            lines.append(
+                f"| `{row['reason']}` | {row['fastapi_count']} ({_fmt_rate(row['fastapi_share'])}) | "
+                f"{row['drf_count']} ({_fmt_rate(row['drf_share'])}) |"
+            )
+        lines.append("")
+
     return "\n".join(lines).rstrip() + "\n"

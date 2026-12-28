@@ -20,7 +20,7 @@ from ...core.base import (
 
 
 _ALEMBIC_VERSION_PATH_RE = re.compile(
-    r"(?:^|/)(?:[a-z0-9_]+_)?(?:alembic|migrations)/versions/[^/]+\.py$",
+    r"(?:^|/)(?:[a-z0-9_]+_)?(?:alembic|migrations|revisions)(?:/[^/]+)?/versions/[^/]+\.py$",
     re.I,
 )
 
@@ -88,7 +88,7 @@ def class_header_untouched(klass: dict[str, Any]) -> bool:
     return start not in set(klass.get("changed_lines") or [])
 
 
-def _class_member_names(klass: dict[str, Any]) -> set[str]:
+def class_member_names(klass: dict[str, Any]) -> set[str]:
     details = klass.get("details") if isinstance(klass.get("details"), dict) else {}
     recorded = details.get("member_names")
     if isinstance(recorded, list):
@@ -107,6 +107,9 @@ def _class_member_names(klass: dict[str, Any]) -> set[str]:
         elif isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
             names.add(stmt.target.id)
     return names
+
+
+_class_member_names = class_member_names
 
 
 def _class_has_column_signals(klass: dict[str, Any], file_item: dict[str, Any], side: str) -> bool:

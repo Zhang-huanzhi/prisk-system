@@ -326,6 +326,94 @@ class FastApiPackTests(unittest.TestCase):
         report = self._run_pair(base, head)
         self.assertEqual(self._rule_outcome(report, "auth.fastapi_router_dependencies_weakened")["state"], "Hit")
 
+    def test_annotated_dependency_alias_refactor_avoids_false_positives_and_gatekeeper_misfire(self) -> None:
+        base = {
+            "app/views.py": (
+                "from fastapi import APIRouter, Depends\n"
+                "router = APIRouter()\n"
+                "@router.get('/me')\n"
+                "def get_me(db_session: Session = Depends(get_db), current_user: User = Depends(get_current_user)):\n"
+                "    return current_user\n"
+            )
+        }
+        head = {
+            "app/views.py": (
+                "from fastapi import APIRouter\n"
+                "from app.deps import CurrentUser, DbSession\n"
+                "router = APIRouter()\n"
+                "@router.get('/me')\n"
+                "def get_me(db_session: DbSession, current_user: CurrentUser):\n"
+                "    return current_user\n"
+            )
+        }
+        report = self._run_pair(base, head)
+        self.assertEqual(self._rule_outcome(report, "api.fastapi_route_contract_changed")["state"], "NotFound")
+        self.assertEqual(self._rule_outcome(report, "auth.fastapi_auth_dependency_removed")["state"], "NotFound")
+        self.assertFalse(report["score_basis"]["gatekeeper_lift"])
+
+    def test_delete_no_body_and_raw_http_response_allow_response_model_none_and_broker_middleware_ignored(self) -> None:
+        base = {
+            "app/views.py": (
+                "from fastapi import APIRouter\n"
+                "router = APIRouter()\n"
+                "@router.delete('/items/{item_id}')\n"
+                "def delete_item(item_id: int):\n"
+                "    remove(item_id)\n"
+            ),
+            "app/worker.py": (
+                "import dramatiq\n"
+                "broker = dramatiq.get_broker()\n"
+                "broker.add_middleware(AsyncIO())\n"
+            ),
+        }
+        head = {
+            "app/views.py": (
+                "from fastapi import APIRouter\n"
+                "router = APIRouter()\n"
+                "@router.delete('/items/{item_id}', response_model=None)\n"
+                "def delete_item(item_id: int):\n"
+                "    remove(item_id)\n\n"
+                "@router.post('/redirect', response_model=None)\n"
+                "async def do_redirect() -> HXRedirectResponse | None:\n"
+                "    return HXRedirectResponse('/')\n"
+            ),
+            "app/worker.py": (
+                "import dramatiq\n"
+                "broker = dramatiq.get_broker()\n"
+            ),
+        }
+        report = self._run_pair(base, head)
+        self.assertEqual(self._rule_outcome(report, "api.fastapi_response_model_removed")["state"], "NotFound")
+        self.assertEqual(self._rule_outcome(report, "api.fastapi_router_or_middleware_removed")["state"], "Unanalyzed")
+
+    def test_renamed_auth_alias_and_deleted_route_do_not_trigger_auth_removal_gatekeeper(self) -> None:
+        base = {
+            "app/views.py": (
+                "from fastapi import APIRouter, Depends\n"
+                "router = APIRouter()\n\n"
+                "@router.get('/issue')\n"
+                "async def get_issue(backoffice_user=Depends(get_backoffice_user)):\n"
+                "    return {}\n\n"
+                "@router.delete('/signal', dependencies=[Depends(PermissionsDependency([AdminPerm]))])\n"
+                "def delete_signal(signal_id: int):\n"
+                "    return None\n"
+            )
+        }
+        head = {
+            "app/views.py": (
+                "from fastapi import APIRouter, Depends\n"
+                "from app.auth import AdminUser\n"
+                "router = APIRouter()\n\n"
+                "@router.get('/issue')\n"
+                "async def get_issue(auth_subject: AdminUser):\n"
+                "    return {}\n"
+            )
+        }
+        report = self._run_pair(base, head)
+        self.assertEqual(self._rule_outcome(report, "auth.fastapi_auth_dependency_removed")["state"], "NotFound")
+        self.assertFalse(report["score_basis"]["gatekeeper_lift"])
+        self.assertEqual(self._rule_outcome(report, "api.fastapi_route_contract_changed")["state"], "Hit")
+
 
 if __name__ == "__main__":
     unittest.main()

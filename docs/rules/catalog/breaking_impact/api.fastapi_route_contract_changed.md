@@ -1,6 +1,6 @@
 # 规则说明卡片：`api.fastapi_route_contract_changed`
 
-> 本卡片同时服务于工程登记和研究追溯。生命周期为 `implemented`（Task 060 通过 `PackManifest` 接入 `fastapi` 规则包、单元测试与端到端闭集黄金基准，待公开 FastAPI 仓库实证后评估晋升 `validated`）。
+> 本卡片同时服务于工程登记和研究追溯。生命周期为 `validated`（Task 063 120 条公开 FastAPI 隔离 PR 实证获 3 PR / 6 条真实路由契约破坏切片（0 机械误报））。
 
 ## 1. 基础信息
 
@@ -10,7 +10,7 @@
 | 规则名称 | FastAPI 路由路径、方法或参数契约破坏 |
 | 版本 | `v1` |
 | 规则阵营 | `breaking_impact` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 ## 2. 分类标签

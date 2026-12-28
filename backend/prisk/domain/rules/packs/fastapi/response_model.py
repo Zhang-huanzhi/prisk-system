@@ -14,6 +14,7 @@ from ...core.base import (
     make_finding as _finding,
     nodes_by_side as _nodes,
     parse_expr as _parse_expr,
+    parse_module as _parse_module,
     record_path as _path,
 )
 from .common import (
@@ -28,6 +29,100 @@ from .common import (
 RESPONSE_MODEL_REMOVED_ID = "api.fastapi_response_model_removed"
 
 _WEAK_RETURN_ANNOTATIONS: frozenset[str] = frozenset({"None", "Any", "dict", "object", "Response", "JSONResponse"})
+
+_HTTP_RESPONSE_EXACT: frozenset[str] = frozenset({
+    "Response",
+    "HTMLResponse",
+    "PlainTextResponse",
+    "JSONResponse",
+    "ORJSONResponse",
+    "UJSONResponse",
+    "RedirectResponse",
+    "StreamingResponse",
+    "FileResponse",
+    "EventSourceResponse",
+    "HXRedirectResponse",
+})
+_HTTP_RESPONSE_SUFFIXES: tuple[str, ...] = (
+    "RedirectResponse",
+    "StreamingResponse",
+    "HTMLResponse",
+    "FileResponse",
+    "PlainTextResponse",
+)
+_NO_BODY_METHODS: frozenset[str] = frozenset({"DELETE", "HEAD", "OPTIONS"})
+
+
+def _is_raw_http_response_type(node: ast.AST) -> bool:
+    if isinstance(node, ast.Constant) and node.value is None:
+        return True
+    if isinstance(node, (ast.Name, ast.Attribute)):
+        seg = _expr_last_segment(node) or ""
+        return seg in _HTTP_RESPONSE_EXACT or seg.endswith(_HTTP_RESPONSE_SUFFIXES)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+        return _is_raw_http_response_type(node.left) and _is_raw_http_response_type(node.right)
+    if isinstance(node, ast.Subscript):
+        head = _expr_last_segment(node.value) or ""
+        if head in {"Optional", "Union"}:
+            elts = list(node.slice.elts) if isinstance(node.slice, ast.Tuple) else [node.slice]
+            return bool(elts) and all(_is_raw_http_response_type(e) for e in elts)
+    return False
+
+
+def _route_is_204_or_no_body_method(routes: list[dict[str, Any]]) -> bool:
+    if not routes:
+        return False
+    all_no_body = True
+    for route in routes:
+        methods = set(route.get("methods") or [])
+        kw_map = route.get("keywords") or {}
+        sc_node = kw_map.get("status_code")
+        is_204 = (
+            (isinstance(sc_node, ast.Constant) and sc_node.value == 204)
+            or (isinstance(sc_node, (ast.Name, ast.Attribute)) and (_expr_last_segment(sc_node) or "") == "HTTP_204_NO_CONTENT")
+        )
+        if not (is_204 or (methods and methods.issubset(_NO_BODY_METHODS))):
+            all_no_body = False
+            break
+    return all_no_body
+
+
+def _function_returns_no_value(func_node: dict[str, Any] | None) -> bool:
+    """True when an untruncated function body has no ``return <non-None>`` statement."""
+    if func_node is None or func_node.get("source_segment_truncated"):
+        return False
+    tree = _parse_module(func_node.get("source_segment") if isinstance(func_node.get("source_segment"), str) else None)
+    if tree is None or not tree.body or not isinstance(tree.body[0], (ast.FunctionDef, ast.AsyncFunctionDef)):
+        return False
+    fn = tree.body[0]
+
+    def _has_value_return(stmts: list[ast.stmt]) -> bool:
+        for stmt in stmts:
+            if isinstance(stmt, ast.Return):
+                if stmt.value is not None and not (isinstance(stmt.value, ast.Constant) and stmt.value.value is None):
+                    return True
+            elif isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                continue
+            else:
+                for child in ast.iter_child_nodes(stmt):
+                    if isinstance(child, ast.stmt) and _has_value_return([child]):
+                        return True
+        return False
+
+    return not _has_value_return(list(fn.body))
+
+
+def _is_non_serialized_response_endpoint(routes: list[dict[str, Any]], func_node: dict[str, Any] | None) -> bool:
+    """True when FastAPI requires ``response_model=None`` (raw HTTP Response return type or no-body DELETE/204)."""
+    if func_node is not None:
+        returns = ((func_node.get("details") or {}).get("signature") or {}).get("returns")
+        if isinstance(returns, str) and returns.strip():
+            tree = _parse_expr(returns)
+            if tree is not None and _is_raw_http_response_type(tree):
+                return True
+    if _route_is_204_or_no_body_method(routes) and _function_returns_no_value(func_node):
+        return True
+    return False
 
 
 def _classify_response_model_kw(route: dict[str, Any]) -> dict[str, Any]:
@@ -86,6 +181,10 @@ def _evaluate_route_pair(
     head_explicit_none = any(s["status"] == "explicit_none" for s in head_states)
 
     if head_explicit_none and (base_present or not any(s["status"] == "explicit_none" for s in base_states)):
+        if _is_non_serialized_response_endpoint(head_routes, head_fn):
+            return "ok", {}
+        if not base_present and _route_is_204_or_no_body_method(head_routes):
+            return "ok", {}
         return "hit", {
             "removal_kind": "explicit_none",
             "base_response_models": base_present,

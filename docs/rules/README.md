@@ -4,7 +4,7 @@
 
 本手册由运行时唯一数据源 `RuleRegistry`（`RuleSpec`）与 `PRESETS` 自动生成，与代码检测器、`/api/v1/rules/catalog` 和 `backend/data/rules/rule-registry.json` 保持 1:1 严格同步。
 
-- **活跃规则规模**：**57 条**（`34 validated` / `23 implemented`，覆盖 `api` / `auth` / `data` / `config` / `code` / `workflow` 六大关注域）。
+- **活跃规则规模**：**57 条**（`51 validated` / `6 implemented`，覆盖 `api` / `auth` / `data` / `config` / `code` / `workflow` 六大关注域）。
 - **三态终态契约**：每次分析为全部已启用规则显式记录 `Hit`（产出可定位证据）、`NotFound`（上下文成立且完整扫描未发现问题）或 `Unanalyzed`（上下文缺失或静态不可判定，不计分也不代表安全通过）。
 - **Gatekeeper 一票抬升**：`data.alembic_destructive_migration`、`data.django_destructive_migration`、`config.drf_global_settings_weakened`、`auth.drf_permission_policy_downgrade`、`auth.fastapi_auth_dependency_removed` 共 5 条规则启用 Gatekeeper 门控；当对应规则已启用且满足抬升条件时，强制将复核等级抬升至 `high`。
 - **相关规范**：[规则索引与卡片框架](index.md) · [Django / DRF 基类零配置解析规范](known-framework-bases.md) · [规则卡片模板](rule-card-template.md) · [元数据 Schema](../schemas/rule-metadata.schema.json)
@@ -38,12 +38,12 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 | [`api.drf_public_parameter_removed`](catalog/backend_contract/api.drf_public_parameter_removed.md) · `validated` | 公有接口删除既有参数 | `High` | — | `3 / — / 5 / —` | — |
 | [`api.drf_serializer_fields_all_exposed`](catalog/backend_contract/api.drf_serializer_fields_all_exposed.md) · `validated` | Serializer 全字段暴露 | `High` | — | `4 / 5 / 4 / 3` | — |
 | [`api.drf_pagination_disabled`](catalog/backend_contract/api.drf_pagination_disabled.md) · `validated` | DRF 列表视图显式关闭分页 | `Medium` | — | `3 / 3 / 4 / 3` | — |
-| [`api.fastapi_route_contract_changed`](catalog/breaking_impact/api.fastapi_route_contract_changed.md) · `implemented` | FastAPI 路由路径、方法或参数契约破坏 | `High` | — | `4 / — / 4 / —` | — |
-| [`api.fastapi_response_model_removed`](catalog/backend_contract/api.fastapi_response_model_removed.md) · `implemented` | FastAPI 路由移除 response_model 出参裁剪 | `High` | — | `4 / 4 / — / —` | — |
-| [`api.fastapi_router_or_middleware_removed`](catalog/breaking_impact/api.fastapi_router_or_middleware_removed.md) · `implemented` | FastAPI 路由挂载或中间件移除及前缀变更 | `High` | — | `4 / — / 4 / —` | — |
-| [`api.pydantic_required_field_added`](catalog/breaking_impact/api.pydantic_required_field_added.md) · `implemented` | Pydantic 模型新增必填字段或收紧为必填 | `High` | — | `4 / — / 4 / —` | — |
-| [`api.pydantic_field_removed_or_type_changed`](catalog/breaking_impact/api.pydantic_field_removed_or_type_changed.md) · `implemented` | Pydantic 模型删除字段或变更字段类型 | `High` | — | `4 / — / 4 / —` | — |
-| [`api.pydantic_validator_removed_or_weakened`](catalog/backend_contract/api.pydantic_validator_removed_or_weakened.md) · `implemented` | Pydantic 校验器或 Field 约束移除/放宽 | `Medium` | — | `3 / — / — / —` | — |
+| [`api.fastapi_route_contract_changed`](catalog/breaking_impact/api.fastapi_route_contract_changed.md) · `validated` | FastAPI 路由路径、方法或参数契约破坏 | `High` | — | `4 / — / 4 / —` | — |
+| [`api.fastapi_response_model_removed`](catalog/backend_contract/api.fastapi_response_model_removed.md) · `validated` | FastAPI 路由移除 response_model 出参裁剪 | `High` | — | `4 / 4 / — / —` | — |
+| [`api.fastapi_router_or_middleware_removed`](catalog/breaking_impact/api.fastapi_router_or_middleware_removed.md) · `validated` | FastAPI 路由挂载或中间件移除及前缀变更 | `High` | — | `4 / — / 4 / —` | — |
+| [`api.pydantic_required_field_added`](catalog/breaking_impact/api.pydantic_required_field_added.md) · `validated` | Pydantic 模型新增必填字段或收紧为必填 | `High` | — | `4 / — / 4 / —` | — |
+| [`api.pydantic_field_removed_or_type_changed`](catalog/breaking_impact/api.pydantic_field_removed_or_type_changed.md) · `validated` | Pydantic 模型删除字段或变更字段类型 | `High` | — | `4 / — / 4 / —` | — |
+| [`api.pydantic_validator_removed_or_weakened`](catalog/backend_contract/api.pydantic_validator_removed_or_weakened.md) · `validated` | Pydantic 校验器或 Field 约束移除/放宽 | `Medium` | — | `3 / — / — / —` | — |
 
 ### 认证与权限 (`auth` · 10 条)
 
@@ -56,18 +56,18 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 | [`auth.drf_authentication_bypassed`](catalog/backend_contract/auth.drf_authentication_bypassed.md) · `validated` | DRF 视图显式禁用认证 | `High` | — | `4 / 5 / — / 3` | — |
 | [`auth.drf_throttle_bypassed`](catalog/backend_contract/auth.drf_throttle_bypassed.md) · `implemented` | DRF 视图显式禁用限流 | `Medium` | — | `3 / 4 / — / —` | — |
 | [`auth.drf_serializer_readonly_relaxed`](catalog/backend_contract/auth.drf_serializer_readonly_relaxed.md) · `validated` | Serializer 只读保护撤销 | `High` | — | `4 / 5 / — / 3` | — |
-| [`auth.fastapi_auth_dependency_removed`](catalog/backend_contract/auth.fastapi_auth_dependency_removed.md) · `implemented` | FastAPI 路由鉴权依赖移除或降级 | `High` | 是 | `4 / 4 / 4 / —` | — |
-| [`auth.fastapi_router_dependencies_weakened`](catalog/backend_contract/auth.fastapi_router_dependencies_weakened.md) · `implemented` | FastAPI 路由组依赖列表缩减或清空 | `High` | — | `4 / 4 / — / —` | — |
+| [`auth.fastapi_auth_dependency_removed`](catalog/backend_contract/auth.fastapi_auth_dependency_removed.md) · `validated` | FastAPI 路由鉴权依赖移除或降级 | `High` | 是 | `4 / 4 / 4 / —` | — |
+| [`auth.fastapi_router_dependencies_weakened`](catalog/backend_contract/auth.fastapi_router_dependencies_weakened.md) · `validated` | FastAPI 路由组依赖列表缩减或清空 | `High` | — | `4 / 4 / — / —` | — |
 | [`auth.pydantic_sensitive_field_exposed`](catalog/backend_contract/auth.pydantic_sensitive_field_exposed.md) · `implemented` | Pydantic 响应模型暴露敏感字段 | `High` | — | `4 / 4 / — / —` | — |
 
 ### 数据与持久化 (`data` · 17 条)
 
 | 规则 ID · 生命周期 | 规则名称 | 严重度 | Gatekeeper | 预设权重 (`B / S / R / D`) | 可调参数 |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| [`data.alembic_destructive_migration`](catalog/breaking_impact/data.alembic_destructive_migration.md) · `implemented` | Alembic 破坏性数据库迁移操作（删表/删列） | `Critical` | 是 | `5 / — / 5 / —` | — |
-| [`data.alembic_irreversible_migration`](catalog/breaking_impact/data.alembic_irreversible_migration.md) · `implemented` | Alembic 不可逆迁移（空或未实现的 downgrade） | `Medium` | — | `3 / — / 3 / —` | — |
-| [`data.alembic_non_null_constraint_tightened`](catalog/breaking_impact/data.alembic_non_null_constraint_tightened.md) · `implemented` | Alembic 迁移非空约束收紧且无 server_default | `High` | — | `4 / — / 4 / —` | — |
-| [`data.alembic_raw_sql_or_unique_lock`](catalog/breaking_impact/data.alembic_raw_sql_or_unique_lock.md) · `implemented` | Alembic 迁移原生 SQL 或已有表唯一约束锁表风险 | `High` | — | `4 / — / 4 / —` | — |
+| [`data.alembic_destructive_migration`](catalog/breaking_impact/data.alembic_destructive_migration.md) · `validated` | Alembic 破坏性数据库迁移操作（删表/删列） | `Critical` | 是 | `5 / — / 5 / —` | — |
+| [`data.alembic_irreversible_migration`](catalog/breaking_impact/data.alembic_irreversible_migration.md) · `validated` | Alembic 不可逆迁移（空或未实现的 downgrade） | `Medium` | — | `3 / — / 3 / —` | — |
+| [`data.alembic_non_null_constraint_tightened`](catalog/breaking_impact/data.alembic_non_null_constraint_tightened.md) · `validated` | Alembic 迁移非空约束收紧且无 server_default | `High` | — | `4 / — / 4 / —` | — |
+| [`data.alembic_raw_sql_or_unique_lock`](catalog/breaking_impact/data.alembic_raw_sql_or_unique_lock.md) · `validated` | Alembic 迁移原生 SQL 或已有表唯一约束锁表风险 | `High` | — | `4 / — / 4 / —` | — |
 | [`data.django_raw_sql_execution`](catalog/backend_contract/data.django_raw_sql_execution.md) · `validated` | 绕过 ORM 的原生 SQL | `High` | — | `4 / 5 / 3 / 3` | — |
 | [`data.django_destructive_migration`](catalog/breaking_impact/data.django_destructive_migration.md) · `validated` | 破坏性数据库迁移风险 | `Critical` | 是 | `5 / — / 5 / —` | — |
 | [`data.django_non_null_constraint_tightened`](catalog/breaking_impact/data.django_non_null_constraint_tightened.md) · `validated` | 非空约束收紧 | `High` | — | `3 / — / 4 / —` | — |
@@ -76,11 +76,11 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 | [`data.django_irreversible_migration`](catalog/breaking_impact/data.django_irreversible_migration.md) · `validated` | 不可逆数据迁移操作 | `Medium` | — | `3 / — / 4 / —` | — |
 | [`data.django_unique_constraint_added`](catalog/breaking_impact/data.django_unique_constraint_added.md) · `validated` | 已有表新增唯一约束 | `High` | — | `4 / — / 5 / —` | — |
 | [`data.django_cascade_delete_introduced`](catalog/breaking_impact/data.django_cascade_delete_introduced.md) · `validated` | 已有外键保护策略降级为级联删除 | `High` | — | `4 / — / 5 / —` | — |
-| [`data.sqlalchemy_raw_sql_execution`](catalog/backend_contract/data.sqlalchemy_raw_sql_execution.md) · `implemented` | SQLAlchemy 动态原生 SQL 拼接执行 | `High` | — | `4 / 4 / 4 / —` | — |
-| [`data.sqlalchemy_non_null_tightened`](catalog/breaking_impact/data.sqlalchemy_non_null_tightened.md) · `implemented` | SQLAlchemy ORM 非空列约束收紧且无 server_default | `High` | — | `4 / — / 4 / —` | — |
-| [`data.sqlalchemy_cascade_delete_introduced`](catalog/breaking_impact/data.sqlalchemy_cascade_delete_introduced.md) · `implemented` | SQLAlchemy 模型外键引入或降级为 CASCADE 级联删除 | `High` | — | `4 / — / 4 / —` | — |
-| [`data.sqlalchemy_unique_constraint_added`](catalog/breaking_impact/data.sqlalchemy_unique_constraint_added.md) · `implemented` | SQLAlchemy 既有模型新增唯一约束或唯一索引 | `High` | — | `4 / — / 4 / —` | — |
-| [`data.sqlalchemy_column_removed_or_renamed`](catalog/breaking_impact/data.sqlalchemy_column_removed_or_renamed.md) · `implemented` | SQLAlchemy 模型列删除或改名未保留原列名 | `High` | — | `4 / — / 4 / —` | — |
+| [`data.sqlalchemy_raw_sql_execution`](catalog/backend_contract/data.sqlalchemy_raw_sql_execution.md) · `validated` | SQLAlchemy 动态原生 SQL 拼接执行 | `High` | — | `4 / 4 / 4 / —` | — |
+| [`data.sqlalchemy_non_null_tightened`](catalog/breaking_impact/data.sqlalchemy_non_null_tightened.md) · `validated` | SQLAlchemy ORM 非空列约束收紧且无 server_default | `High` | — | `4 / — / 4 / —` | — |
+| [`data.sqlalchemy_cascade_delete_introduced`](catalog/breaking_impact/data.sqlalchemy_cascade_delete_introduced.md) · `validated` | SQLAlchemy 模型外键引入或降级为 CASCADE 级联删除 | `High` | — | `4 / — / 4 / —` | — |
+| [`data.sqlalchemy_unique_constraint_added`](catalog/breaking_impact/data.sqlalchemy_unique_constraint_added.md) · `validated` | SQLAlchemy 既有模型新增唯一约束或唯一索引 | `High` | — | `4 / — / 4 / —` | — |
+| [`data.sqlalchemy_column_removed_or_renamed`](catalog/breaking_impact/data.sqlalchemy_column_removed_or_renamed.md) · `validated` | SQLAlchemy 模型列删除或改名未保留原列名 | `High` | — | `4 / — / 4 / —` | — |
 
 ### 应用配置 (`config` · 4 条)
 
@@ -171,7 +171,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `api.fastapi_route_contract_changed` — FastAPI 路由路径、方法或参数契约破坏
 
-- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/api.fastapi_route_contract_changed.md)
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/api.fastapi_route_contract_changed.md)
 - **适用范围**：既有 FastAPI 路由端点（def / async def）的路由装饰器路径/HTTP 方法及外部请求参数
 - **触发条件**：既有路由被删除、路径或 HTTP 方法丢失、删除既有外部参数、新增无默认必填参数（含 Query(...)/Path(...) 等必填标记）或可选参数收紧为必填时触发 Hit。
 - **复核建议**：复核路由路径、HTTP 方法或请求参数变化是否影响外部客户端，确认是否需要版本兼容、默认值或发布说明。
@@ -179,7 +179,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `api.fastapi_response_model_removed` — FastAPI 路由移除 response_model 出参裁剪
 
-- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 4 / — / —` · [完整设计卡片](catalog/backend_contract/api.fastapi_response_model_removed.md)
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 4 / — / —` · [完整设计卡片](catalog/backend_contract/api.fastapi_response_model_removed.md)
 - **适用范围**：FastAPI 路由装饰器中的 response_model 关键字参数
 - **触发条件**：既有路由将 response_model 显式改为 None，或移除有效 response_model（含泛型 Subscript）且端点函数未同步提供强类型返回模型注解时触发 Hit。
 - **复核建议**：保留显式 response_model（含泛型响应模型）或强类型出参模型注解，防止底层 ORM/内部敏感字段意外序列化暴露。
@@ -187,7 +187,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `api.fastapi_router_or_middleware_removed` — FastAPI 路由挂载或中间件移除及前缀变更
 
-- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/api.fastapi_router_or_middleware_removed.md)
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/api.fastapi_router_or_middleware_removed.md)
 - **适用范围**：include_router(...)、add_middleware(...) 调用与 @app.middleware(...) 装饰器
 - **触发条件**：base→head 差分中移除既有 include_router/add_middleware/@app.middleware 挂载，或变更既有 include_router 的 prefix 字面量时触发 Hit。
 - **复核建议**：复核被移除的 include_router / 中间件或变更后的 prefix 是否有意，确认不影响对外接口路径与全局安全/观测中间件。
@@ -195,7 +195,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `api.pydantic_required_field_added` — Pydantic 模型新增必填字段或收紧为必填
 
-- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/api.pydantic_required_field_added.md)
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/api.pydantic_required_field_added.md)
 - **适用范围**：既有 Pydantic BaseModel 子类的注解字段与 Field(...) 默认值声明
 - **触发条件**：既有 BaseModel 新增无默认值/Field(...) 必填字段，或将原有可选字段改为必填时触发 Hit（自动排除 ClassVar、model_config 与下划线私有属性）。
 - **复核建议**：为新增请求模型字段提供向后兼容默认值或 default_factory，并在确需必填时同步通知调用方与 API 文档。
@@ -203,7 +203,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `api.pydantic_field_removed_or_type_changed` — Pydantic 模型删除字段或变更字段类型
 
-- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/api.pydantic_field_removed_or_type_changed.md)
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/api.pydantic_field_removed_or_type_changed.md)
 - **适用范围**：既有 Pydantic BaseModel 子类的字段名称与类型注解
 - **触发条件**：既有 BaseModel 删除字段，或修改既有字段类型注解（排除纯 T → Optional[T] / T | None 可空扩宽）时触发 Hit。
 - **复核建议**：复核该 BaseModel 是否作为外部请求/响应契约使用，确认删除字段或变更类型是否需要兼容过渡期。
@@ -211,7 +211,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `api.pydantic_validator_removed_or_weakened` — Pydantic 校验器或 Field 约束移除/放宽
 
-- **属性**：生命周期 `implemented` · 严重度 `Medium` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `3 / — / — / —` · [完整设计卡片](catalog/backend_contract/api.pydantic_validator_removed_or_weakened.md)
+- **属性**：生命周期 `validated` · 严重度 `Medium` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `3 / — / — / —` · [完整设计卡片](catalog/backend_contract/api.pydantic_validator_removed_or_weakened.md)
 - **适用范围**：既有 Pydantic 模型的 validator 装饰方法与字段 Field(...) 约束参数
 - **触发条件**：移除 validator 方法/删减目标字段、移除 Field 边界/正则约束、下界（min_length/ge/gt/min_items）减小、上界（max_length/le/lt/max_items）增大，或 pattern 退化为通配（.* / .+）时触发 Hit。
 - **复核建议**：复核被移除的 validator 或放宽的 Field 边界约束是否有下游替代校验，防止非法/超长输入穿透业务层。
@@ -278,7 +278,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `auth.fastapi_auth_dependency_removed` — FastAPI 路由鉴权依赖移除或降级
 
-- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · **Gatekeeper** · 预设权重 (`B / S / R / D`) `4 / 4 / 4 / —` · [完整设计卡片](catalog/backend_contract/auth.fastapi_auth_dependency_removed.md)
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · **Gatekeeper** · 预设权重 (`B / S / R / D`) `4 / 4 / 4 / —` · [完整设计卡片](catalog/backend_contract/auth.fastapi_auth_dependency_removed.md)
 - **适用范围**：FastAPI 路由函数（def / async def）的参数级与装饰器级 Depends / Security 鉴权依赖
 - **触发条件**：既有路由在 base→head 差分中减少必选鉴权依赖数量（含降级为 optional 命名依赖）且未以等价必选鉴权依赖替代时触发 Hit。
 - **Gatekeeper 抬升条件**：既有 FastAPI 路由端点（同步 def 或异步 async def）在 base→head 差分中移除鉴权/权限/CSRF 类 Depends(...) 或 Security(...) 依赖，或将其降级为 optional 鉴权依赖
@@ -287,7 +287,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `auth.fastapi_router_dependencies_weakened` — FastAPI 路由组依赖列表缩减或清空
 
-- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 4 / — / —` · [完整设计卡片](catalog/backend_contract/auth.fastapi_router_dependencies_weakened.md)
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 4 / — / —` · [完整设计卡片](catalog/backend_contract/auth.fastapi_router_dependencies_weakened.md)
 - **适用范围**：APIRouter(...) 构造调用与 include_router(...) 挂载调用中的 dependencies=[...] 参数
 - **触发条件**：既有调用在 base→head 差分中移除 dependencies 参数、置空列表/元组，或删减原有 Depends/Security 项且未以新项替换时触发 Hit。
 - **复核建议**：复核 APIRouter / include_router 被移除的路由级依赖是否已下沉到各子端点或由网关/中间件兜底。
@@ -305,7 +305,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `data.alembic_destructive_migration` — Alembic 破坏性数据库迁移操作（删表/删列）
 
-- **属性**：生命周期 `implemented` · 严重度 `Critical` · 阵营 变更破坏冲击 (`breaking_impact`) · **Gatekeeper** · 预设权重 (`B / S / R / D`) `5 / — / 5 / —` · [完整设计卡片](catalog/breaking_impact/data.alembic_destructive_migration.md)
+- **属性**：生命周期 `validated` · 严重度 `Critical` · 阵营 变更破坏冲击 (`breaking_impact`) · **Gatekeeper** · 预设权重 (`B / S / R / D`) `5 / — / 5 / —` · [完整设计卡片](catalog/breaking_impact/data.alembic_destructive_migration.md)
 - **适用范围**：Alembic 迁移文件（alembic/versions/ 或 migrations/versions/）upgrade() 作用域内的 op/batch_op 删除调用
 - **触发条件**：Alembic 迁移文件 upgrade() 函数体中变更的调用命中 op.drop_table(...)、op.drop_column(...) 或 with op.batch_alter_table(...) 上下文中的 batch_op.drop_column(...) 时触发 Hit 并执行 Gatekeeper 抬升。
 - **Gatekeeper 抬升条件**：Alembic 迁移文件（alembic/versions/ 或 migrations/versions/）的 upgrade() 函数体中新增或变更 op.drop_table(...) / op.drop_column(...)（含 batch_alter_table 上下文中的 batch_op.drop_column(...)）调用；不含 downgrade() 中的回滚删表/删列操作
@@ -314,7 +314,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `data.alembic_irreversible_migration` — Alembic 不可逆迁移（空或未实现的 downgrade）
 
-- **属性**：生命周期 `implemented` · 严重度 `Medium` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `3 / — / 3 / —` · [完整设计卡片](catalog/breaking_impact/data.alembic_irreversible_migration.md)
+- **属性**：生命周期 `validated` · 严重度 `Medium` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `3 / — / 3 / —` · [完整设计卡片](catalog/breaking_impact/data.alembic_irreversible_migration.md)
 - **适用范围**：Alembic 迁移文件（alembic/versions/ 或 migrations/versions/）中的 downgrade() 函数定义
 - **触发条件**：Alembic 迁移文件变更了 downgrade() 且其忽略文档字符串后仅为 pass/.../return None/raise NotImplementedError（且 upgrade() 非空），或变更了非空 upgrade() 而模块缺失 downgrade() 时触发 Hit。
 - **复核建议**：在 downgrade() 中补齐对称回滚操作，或在确属不可逆数据变更时记录备份与应急回退预案。
@@ -322,7 +322,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `data.alembic_non_null_constraint_tightened` — Alembic 迁移非空约束收紧且无 server_default
 
-- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.alembic_non_null_constraint_tightened.md)
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.alembic_non_null_constraint_tightened.md)
 - **适用范围**：Alembic 迁移文件 upgrade() 作用域内的 op/batch_op.alter_column 与 add_column 调用
 - **触发条件**：upgrade() 中对非新建表执行 alter_column(..., nullable=False)（无 server_default 且 existing_nullable 不为 False）或 add_column(..., Column(..., nullable=False))（无 server_default 且非主键）时触发 Hit。
 - **复核建议**：为新增或收紧的 NOT NULL 列配置 server_default，或拆分为先加可空列、回填历史数据后再收紧约束的两步迁移。
@@ -330,7 +330,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `data.alembic_raw_sql_or_unique_lock` — Alembic 迁移原生 SQL 或已有表唯一约束锁表风险
 
-- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.alembic_raw_sql_or_unique_lock.md)
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.alembic_raw_sql_or_unique_lock.md)
 - **适用范围**：Alembic 迁移文件 upgrade() 作用域内的 op.execute / create_unique_constraint / create_index 调用
 - **触发条件**：upgrade() 中出现变更的 op.execute(...)、op.get_bind().execute(...)，或在非本次 create_table 新建表上执行 create_unique_constraint(...) / create_index(..., unique=True)（含 batch_op）时触发 Hit。
 - **复核建议**：人工复核 op.execute 原生 SQL 的幂等性与锁范围；对已有表创建唯一索引/约束前先排查重复数据并评估在线建索引（如 CONCURRENTLY）窗口。
@@ -403,7 +403,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `data.sqlalchemy_raw_sql_execution` — SQLAlchemy 动态原生 SQL 拼接执行
 
-- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 4 / 4 / —` · [完整设计卡片](catalog/backend_contract/data.sqlalchemy_raw_sql_execution.md)
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 4 / 4 / —` · [完整设计卡片](catalog/backend_contract/data.sqlalchemy_raw_sql_execution.md)
 - **适用范围**：SQLAlchemy 原生 SQL 入口调用（text / exec_driver_sql / 裸字符串 execute·scalar·scalars）
 - **触发条件**：新增或修改的 text(...)、exec_driver_sql(...) 或裸字符串 execute/scalar/scalars(...) 调用首参为 f-string、字符串 +/% 拼接或 .format/.join 动态构造时触发 Hit。
 - **复核建议**：改用 SQLAlchemy 参数绑定（text('... :param') + params 字典）或 ORM select()/where() 表达式，避免将外部输入直接拼接进 SQL 字符串。
@@ -411,7 +411,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `data.sqlalchemy_non_null_tightened` — SQLAlchemy ORM 非空列约束收紧且无 server_default
 
-- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.sqlalchemy_non_null_tightened.md)
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.sqlalchemy_non_null_tightened.md)
 - **适用范围**：既有 SQLAlchemy ORM 模型类中的 Column / mapped_column / Mapped[...] 列定义
 - **触发条件**：既有表模型新增无 server_default 的非空列（显式 nullable=False 或非可选 Mapped[T]，非 primary_key），或将既有可空列收紧为非空且无 server_default 时触发 Hit。
 - **复核建议**：为新增或收紧的非空列补充数据库级 server_default，或采用先加可空列 → 回填历史数据 → 再加 NOT NULL 的两阶段迁移方案。
@@ -419,7 +419,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `data.sqlalchemy_cascade_delete_introduced` — SQLAlchemy 模型外键引入或降级为 CASCADE 级联删除
 
-- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.sqlalchemy_cascade_delete_introduced.md)
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.sqlalchemy_cascade_delete_introduced.md)
 - **适用范围**：既有 SQLAlchemy ORM 模型列中的 ForeignKey(..., ondelete=...) 定义
 - **触发条件**：既有表模型列将 ForeignKey 的 ondelete 从非 CASCADE 保护策略改为 CASCADE（忽略大小写），或既有表模型新增含 ForeignKey(..., ondelete='CASCADE') 的列时触发 Hit。
 - **复核建议**：确认将外键删除策略设为 CASCADE 是否有意，核实父记录删除时是否允许自动级联清理全部关联子表数据。
@@ -427,7 +427,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `data.sqlalchemy_unique_constraint_added` — SQLAlchemy 既有模型新增唯一约束或唯一索引
 
-- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.sqlalchemy_unique_constraint_added.md)
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.sqlalchemy_unique_constraint_added.md)
 - **适用范围**：既有 SQLAlchemy ORM 模型列与 __table_args__ 约束声明
 - **触发条件**：既有表模型新增 unique=True 列（非 primary_key）、将既有列由非唯一改为 unique=True，或在 __table_args__ 中新增 UniqueConstraint(...) / Index(..., unique=True) 时触发 Hit。
 - **复核建议**：上线前核查生产表是否存在重复历史数据，并评估大表创建唯一索引的锁表窗口或并发建索引方案。
@@ -435,7 +435,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `data.sqlalchemy_column_removed_or_renamed` — SQLAlchemy 模型列删除或改名未保留原列名
 
-- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.sqlalchemy_column_removed_or_renamed.md)
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 变更破坏冲击 (`breaking_impact`) · 预设权重 (`B / S / R / D`) `4 / — / 4 / —` · [完整设计卡片](catalog/breaking_impact/data.sqlalchemy_column_removed_or_renamed.md)
 - **适用范围**：既有 SQLAlchemy ORM 模型类在 base 与 head 中的列属性与有效数据库列名集合
 - **触发条件**：既有表模型删除列属性且 head 中无任何列保留该有效数据库列名，或修改既有列的显式数据库列名参数时触发 Hit。
 - **复核建议**：若仅重命名 Python 属性，请通过 mapped_column('old_name', ...) 保留原数据库列名；若确需删列，请确认滚动发布期间旧版本代码不再读取该列。

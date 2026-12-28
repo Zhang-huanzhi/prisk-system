@@ -189,6 +189,87 @@ class PydanticPackTests(unittest.TestCase):
         self.assertEqual(self._rule_outcome(report, "api.pydantic_field_removed_or_type_changed")["state"], "Hit")
         self.assertEqual(self._rule_outcome(report, "api.pydantic_validator_removed_or_weakened")["state"], "Hit")
 
+    def test_pep604_and_pep585_equivalent_type_syntax_is_not_breaking_change(self) -> None:
+        base = {
+            "app/schemas.py": (
+                "from datetime import datetime\n"
+                "from typing import List, Optional\n"
+                "from pydantic import BaseModel\n\n"
+                "class EventOut(BaseModel):\n"
+                "    ended_at: Optional[datetime] = None\n"
+                "    tags: Optional[List[str]] = []\n"
+            )
+        }
+        head = {
+            "app/schemas.py": (
+                "from datetime import datetime\n"
+                "from pydantic import BaseModel\n\n"
+                "class EventOut(BaseModel):\n"
+                "    ended_at: datetime | None = None\n"
+                "    tags: list[str] | None = []\n"
+            )
+        }
+        report = self._run_pair(base, head)
+        self.assertEqual(self._rule_outcome(report, "api.pydantic_field_removed_or_type_changed")["state"], "NotFound")
+        self.assertEqual(self._rule_outcome(report, "code.global_mutable_state")["state"], "NotFound")
+
+    def test_csrf_token_response_is_exempt_while_csrf_secret_still_triggers(self) -> None:
+        base = {
+            "app/auth_schemas.py": (
+                "from pydantic import BaseModel\n\n"
+                "class UserOut(BaseModel):\n"
+                "    id: int\n"
+            )
+        }
+        head_csrf_token = {
+            "app/auth_schemas.py": (
+                "from pydantic import BaseModel\n\n"
+                "class UserOut(BaseModel):\n"
+                "    id: int\n\n"
+                "class CsrfResponse(BaseModel):\n"
+                "    csrf_token: str\n\n"
+                "class LoginResponse(BaseModel):\n"
+                "    user: UserOut\n"
+                "    csrf_token: str\n"
+            )
+        }
+        report_token = self._run_pair(base, head_csrf_token)
+        self.assertEqual(self._rule_outcome(report_token, "auth.pydantic_sensitive_field_exposed")["state"], "NotFound")
+
+        head_csrf_secret = {
+            "app/auth_schemas.py": (
+                "from pydantic import BaseModel\n\n"
+                "class UserOut(BaseModel):\n"
+                "    id: int\n\n"
+                "class CsrfResponse(BaseModel):\n"
+                "    csrf_secret: str\n"
+            )
+        }
+        report_secret = self._run_pair(base, head_csrf_secret)
+        self.assertEqual(self._rule_outcome(report_secret, "auth.pydantic_sensitive_field_exposed")["state"], "Hit")
+
+    def test_str_enum_class_does_not_emit_missing_framework_context(self) -> None:
+        base = {
+            "app/enums.py": (
+                "from enum import Enum\n\n"
+                "class QAStatus(str, Enum):\n"
+                "    UNANSWERED = 'unanswered'\n"
+            )
+        }
+        head = {
+            "app/enums.py": (
+                "from enum import Enum\n\n"
+                "class QAStatus(str, Enum):\n"
+                "    UNANSWERED = 'unanswered'\n"
+                "    ANSWERED = 'answered'\n"
+            )
+        }
+        report = self._run_pair(base, head)
+        outcome = self._rule_outcome(report, "api.pydantic_required_field_added")
+        self.assertEqual(outcome["state"], "Unanalyzed")
+        reasons = {r.get("reason") for r in outcome.get("reasons") or []}
+        self.assertEqual(reasons, {"context_not_established"})
+
 
 if __name__ == "__main__":
     unittest.main()

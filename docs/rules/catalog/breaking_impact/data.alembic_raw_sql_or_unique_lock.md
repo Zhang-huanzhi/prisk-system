@@ -1,6 +1,6 @@
 # 规则说明卡片：`data.alembic_raw_sql_or_unique_lock`
 
-> 本卡片同时服务于工程登记和研究追溯。生命周期为 `implemented`（Task 061 通过 `PackManifest` 接入 `alembic` 规则包、单元测试与端到端闭集黄金基准，待公开 FastAPI 仓库实证后评估晋升 `validated`）。
+> 本卡片同时服务于工程登记和研究追溯。生命周期为 `validated`（Task 063 120 条公开 FastAPI 隔离 PR 实证获 5 PR / 5 条真实 op.execute 原生 SQL 迁移切片）。
 
 ## 1. 基础信息
 
@@ -10,7 +10,7 @@
 | 规则名称 | Alembic 迁移原生 SQL 或已有表唯一约束锁表风险 |
 | 版本 | `v1` |
 | 规则阵营 | `breaking_impact` |
-| 生命周期 | `implemented` |
+| 生命周期 | `validated` |
 | 负责人 | `Prisk-System` |
 
 ## 2. 分类标签
