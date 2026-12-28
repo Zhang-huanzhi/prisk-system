@@ -120,7 +120,6 @@ class RuleRegistryTests(unittest.TestCase):
             [
                 "auth.drf_throttle_bypassed",
                 "code.tls_verification_disabled",
-                "code.fastapi_blocking_call_in_async_route",
                 "config.fastapi_cors_wildcard_credentials",
                 "auth.pydantic_sensitive_field_exposed",
                 "config.pydantic_settings_weakened",
@@ -167,6 +166,7 @@ class RuleRegistryTests(unittest.TestCase):
                 "auth.fastapi_router_dependencies_weakened",
                 "api.fastapi_route_contract_changed",
                 "api.fastapi_response_model_removed",
+                "code.fastapi_blocking_call_in_async_route",
                 "api.fastapi_router_or_middleware_removed",
                 "api.pydantic_required_field_added",
                 "api.pydantic_field_removed_or_type_changed",
@@ -281,11 +281,11 @@ class LifecycleFieldConsistencyTests(unittest.TestCase):
         self.assertIsNone(rule["classification"]["gatekeeper_condition"])
         self.assertEqual(rule["definition"]["impact_type"], "pr_intrinsic_risk")
         lifecycles = [item["lifecycle"] for item in self.registry["rules"]]
-        # 51 validated (34 v2.0 + 17 Task 063) + 6 implemented (2 rare Task 044 + 4 rare Task 063) + 5 drafts.
+        # 52 validated (34 v2.0 + 17 Task 063 + 1 Task 064) + 5 implemented (2 rare Task 044 + 3 rare v2.2) + 5 drafts.
         self.assertEqual(lifecycles.count("draft"), 5)
-        self.assertEqual(lifecycles.count("implemented"), 6)
+        self.assertEqual(lifecycles.count("implemented"), 5)
         self.assertEqual(lifecycles.count("registered"), 0)
-        self.assertEqual(lifecycles.count("validated"), 51)
+        self.assertEqual(lifecycles.count("validated"), 52)
         self.assertEqual(lifecycles.count("deprecated"), 0)
 
         card = (KNOWLEDGE_BASE / "catalog/breaking_impact/workflow.large_change_scope.md").read_text(encoding="utf-8")

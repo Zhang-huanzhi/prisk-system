@@ -63,11 +63,11 @@ const REASON_META: Record<string, { category: CoverageReasonCategory; descriptio
   },
   unsupported_structure_details: {
     category: "structure",
-    description: "存在动态解包、运行时表达式或截断切片等静态无法确定语义的结构，引擎保守跳过。",
+    description: "存在动态解包、运行时表达式或截断代码段等静态无法确定语义的结构，引擎保守跳过。",
   },
   path_classification_unavailable: {
     category: "path",
-    description: "路径不属于内置生产/测试/非生产资源后缀闭集，测试协同规则无法归类。",
+    description: "路径不属于内置生产/测试/非生产资源后缀列表，测试协同规则无法归类。",
   },
   diff_stats_unavailable: {
     category: "path",
@@ -415,7 +415,7 @@ export function summarizeCoverageGaps(
       const paths = Array.from(info.paths);
       const meta = REASON_META[reason] ?? {
         category: "structure" as CoverageReasonCategory,
-        description: "该对象超出当前静态规则闭集，引擎按三态原则保守跳过。",
+        description: "该对象超出当前静态规则支持范围，引擎按三态原则保守跳过。",
       };
       return {
         reason,

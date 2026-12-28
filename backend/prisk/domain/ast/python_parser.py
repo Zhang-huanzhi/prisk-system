@@ -610,16 +610,21 @@ class _StructureVisitor(ast.NodeVisitor):
         base_expressions = [_expr_text(self.source, base) for base in node.bases]
         base_resolution = resolve_class_bases(base_expressions)
         member_names: list[str] = []
+        method_names: list[str] = []
         for stmt in node.body:
             if isinstance(stmt, (ast.Assign, ast.AnnAssign)):
                 for target in self._field_targets(stmt):
                     if target.id not in member_names:
                         member_names.append(target.id)
+            elif isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if stmt.name not in method_names:
+                    method_names.append(stmt.name)
         class_details: dict[str, Any] = {
             "bases": base_expressions,
             "decorators": decorators,
             "decorator_summaries": decorator_summaries,
             "member_names": member_names,
+            "method_names": method_names,
             **base_resolution,
         }
         if node.name == "Meta":

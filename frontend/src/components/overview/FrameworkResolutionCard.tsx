@@ -59,7 +59,7 @@ export function FrameworkResolutionCard({ resolution, embedded = false }: Props)
               框架基类静态解析（Django / DRF / Pydantic / SQLAlchemy）
             </h3>
             <p className="text-[11px] text-[#59636e]">
-              基于仓内静态继承链与原生闭集自动识别自定义基类，不做类名后缀猜测
+              基于仓内静态继承链与内置框架基类列表自动识别自定义基类，不做类名后缀猜测
             </p>
           </div>
         </div>
@@ -90,7 +90,7 @@ export function FrameworkResolutionCard({ resolution, embedded = false }: Props)
             <strong className="mt-0.5 block font-mono text-lg font-bold text-[#1a7f37]">{configuredCount}</strong>
           </div>
           <div className="rounded-md border border-[#d8dee4] bg-[#f6f8fa] px-3 py-2">
-            <span className="text-[11px] text-[#59636e]">未解析（诚实降级）</span>
+            <span className="text-[11px] text-[#59636e]">未解析（保守跳过）</span>
             <strong
               className={`mt-0.5 block font-mono text-lg font-bold ${
                 unresolvedCount > 0 ? "text-[#9a6700]" : "text-[#1f2328]"

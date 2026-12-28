@@ -295,7 +295,7 @@ export function severityLabel(value: string): string {
 
 export function cohortLabel(cohort?: string | null): string {
   if (!cohort) return "";
-  if (cohort.endsWith("_targeted")) return "靶向高危";
+  if (cohort.endsWith("_targeted")) return "定向抽样";
   if (cohort.endsWith("_random")) return "随机抽样";
   if (cohort === "defectdojo_drf") return "DefectDojo DRF";
   if (cohort === "inventree_drf") return "InvenTree DRF";

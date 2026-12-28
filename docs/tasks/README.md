@@ -27,7 +27,7 @@
 
 ## 2. 新建与维护流程
 
-1. **确认编号**：在下方「当前活动任务表」中确认下一个未使用的三位任务编号（当前为 **064**）。任务编号跨版本全局唯一，不重编、不复用。
+1. **确认编号**：在下方「当前活动任务表」中确认下一个未使用的三位任务编号（当前为 **065**）。任务编号跨版本全局唯一，不重编、不复用。
 2. **复制模板**：复制 [`_task-template.md`](_task-template.md) 为 `docs/tasks/NNN-short-name.md`，并按 [`branching-and-tasks.md`](../standards/branching-and-tasks.md) 创建同名一对一分支 `<type>/NNN-short-name`（`<type>` 限 `feat`、`fix`、`docs`、`refactor`、`exp`、`chore`）。
 3. **两段式填写（开工门禁）**：
    - YAML 前言必填 `task_id`、`target_version`、`title`、`status`（`Proposed` / `In Progress` / `Accepted`）、`branch`、`date`。
@@ -69,5 +69,6 @@
 | 061 | v2.2.0 | Accepted | `feat/061-sqlalchemy-and-alembic-packs` | [新增 sqlalchemy 与 alembic 规则包及数据迁移层支持](061-sqlalchemy-and-alembic-packs.md) |
 | 062 | v2.2.0 | Accepted | `feat/062-kb-pack-filters-and-ui-transparency` | [规则知识库三轴正交筛选、工作台栈透明化与 OpenAPI/前端契约刷新](062-kb-pack-filters-and-ui-transparency.md) |
 | 063 | v2.2.0 | Accepted | `exp/063-public-fastapi-evaluation-and-dogfooding` | [公开 FastAPI 开源仓独立实证与 eiheizone 真实项目试跑](063-public-fastapi-evaluation-and-dogfooding.md) |
+| 064 | v2.2.0 | Accepted | `feat/064-fastapi-heldout-eval-and-validation-view` | [FastAPI 第三仓样本外盲测增强与前端实证验证模块](064-fastapi-heldout-eval-and-validation-view.md) |
 
-> 下一个未使用的任务编号为 **064**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。
+> 下一个未使用的任务编号为 **065**。任何新变更均须基于 [`_task-template.md`](_task-template.md) 创建新编号任务并建立一对一分支。

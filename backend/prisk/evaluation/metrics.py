@@ -217,6 +217,12 @@ def infer_cohort_label(repo: str, track: str | None) -> str:
         if track == "track_b_targeted":
             return "polar_targeted"
         return "polar_fastapi"
+    if repo_low == "mealie-recipes/mealie":
+        if track == "track_a_random":
+            return "mealie_random"
+        if track == "track_b_targeted":
+            return "mealie_targeted"
+        return "mealie_fastapi"
     return f"{track or 'unknown'}:{repo.strip()}"
 
 

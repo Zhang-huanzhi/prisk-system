@@ -270,6 +270,86 @@ class PydanticPackTests(unittest.TestCase):
         reasons = {r.get("reason") for r in outcome.get("reasons") or []}
         self.assertEqual(reasons, {"context_not_established"})
 
+    def test_serialize_as_any_wrapper_is_not_breaking_type_change(self) -> None:
+        base = {
+            "app/events.py": (
+                "from pydantic import BaseModel, SerializeAsAny\n\n"
+                "class PayloadBase(BaseModel):\n"
+                "    kind: str\n\n"
+                "class Event(BaseModel):\n"
+                "    document_data: PayloadBase\n"
+            )
+        }
+        head = {
+            "app/events.py": (
+                "from pydantic import BaseModel, SerializeAsAny\n\n"
+                "class PayloadBase(BaseModel):\n"
+                "    kind: str\n\n"
+                "class Event(BaseModel):\n"
+                "    document_data: SerializeAsAny[PayloadBase]\n"
+            )
+        }
+        report = self._run_pair(base, head)
+        self.assertEqual(self._rule_outcome(report, "api.pydantic_field_removed_or_type_changed")["state"], "NotFound")
+
+    def test_large_truncated_settings_and_model_fallback_detects_real_changes(self) -> None:
+        filler = "\n".join(
+            f"    setting_item_{i:02d}: str = 'configuration documentation filler value number {i:02d}'"
+            for i in range(38)
+        )
+        base_settings = (
+            "from pydantic_settings import BaseSettings\n\n"
+            "class LargeSettings(BaseSettings):\n"
+            f"{filler}\n"
+            "    cookie_secure: bool = True\n"
+        )
+        head_settings = base_settings.replace("cookie_secure: bool = True", "cookie_secure: bool = False")
+        self.assertGreater(len(base_settings), 2500)
+        settings_report = self._run_pair({"app/config.py": base_settings}, {"app/config.py": head_settings})
+        self.assertEqual(self._rule_outcome(settings_report, "config.pydantic_settings_weakened")["state"], "Hit")
+
+        model_filler = "\n".join(
+            f"    attr_{i:02d}: str = 'large pydantic schema field description filler {i:02d}'"
+            for i in range(38)
+        )
+        base_model = (
+            "from pydantic import BaseModel\n\n"
+            "class LargeRecipe(BaseModel):\n"
+            f"{model_filler}\n"
+            "    legacy_tag: str = ''\n"
+        )
+        head_model = base_model.replace("    legacy_tag: str = ''\n", "    required_slug: str\n")
+        self.assertGreater(len(base_model), 2500)
+        model_report = self._run_pair({"app/schemas.py": base_model}, {"app/schemas.py": head_model})
+        self.assertEqual(self._rule_outcome(model_report, "api.pydantic_required_field_added")["state"], "Hit")
+        self.assertEqual(self._rule_outcome(model_report, "api.pydantic_field_removed_or_type_changed")["state"], "Hit")
+
+        # Growing a class past the 2000-char boundary must NOT falsely flag an untouched @field_validator as removed.
+        medium_filler = "\n".join(
+            f"    cfg_{i:02d}: str = 'configuration documentation filler string {i:02d}'"
+            for i in range(25)
+        )
+        base_grow = (
+            "from pydantic import field_validator\n"
+            "from pydantic_settings import BaseSettings\n\n"
+            "class GrowingSettings(BaseSettings):\n"
+            f"{medium_filler}\n"
+            "    app_timezone: str = 'UTC'\n\n"
+            "    @field_validator('app_timezone')\n"
+            "    @classmethod\n"
+            "    def validate_timezone(cls, v: str) -> str:\n"
+            "        return v\n"
+        )
+        extra_fields = "\n".join(
+            f"    auth_cfg_{i:02d}: str = 'extra auth setting documentation filler {i:02d}'"
+            for i in range(15)
+        )
+        head_grow = base_grow.replace("    app_timezone: str = 'UTC'\n", f"    app_timezone: str = 'UTC'\n{extra_fields}\n")
+        self.assertLess(len(base_grow), 2000)
+        self.assertGreater(len(head_grow), 2000)
+        grow_report = self._run_pair({"app/config.py": base_grow}, {"app/config.py": head_grow})
+        self.assertEqual(self._rule_outcome(grow_report, "api.pydantic_validator_removed_or_weakened")["state"], "NotFound")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,3772 @@
+{
+  "schema_version": "prisk.eval.v22-validation.v1",
+  "total_prs": 240,
+  "ok_prs": 240,
+  "error_prs": 0,
+  "catalog_rule_count": 57,
+  "active_stack_rule_count": 34,
+  "triggered_active_rule_count": 21,
+  "v22_new_rule_count": 21,
+  "v22_new_triggered_count": 13,
+  "v22_new_zero_hit_rules": [
+    "auth.fastapi_auth_dependency_removed",
+    "auth.fastapi_router_dependencies_weakened",
+    "code.fastapi_blocking_call_in_async_route",
+    "config.fastapi_cors_wildcard_credentials",
+    "auth.pydantic_sensitive_field_exposed",
+    "config.pydantic_settings_weakened",
+    "data.sqlalchemy_raw_sql_execution",
+    "data.sqlalchemy_unique_constraint_added"
+  ],
+  "corpus_by_repo": {
+    "Netflix/dispatch": {
+      "total_prs": 60,
+      "ok_prs": 60,
+      "error_prs": 0,
+      "random_ok_prs": 45,
+      "targeted_ok_prs": 15
+    },
+    "mealie-recipes/mealie": {
+      "total_prs": 120,
+      "ok_prs": 120,
+      "error_prs": 0,
+      "random_ok_prs": 90,
+      "targeted_ok_prs": 30
+    },
+    "polarsource/polar": {
+      "total_prs": 60,
+      "ok_prs": 60,
+      "error_prs": 0,
+      "random_ok_prs": 45,
+      "targeted_ok_prs": 15
+    }
+  },
+  "stack_detection": {
+    "overall": {
+      "ok_prs": 240,
+      "pack_combinations": {
+        "alembic,fastapi,pydantic,python,sqlalchemy,workflow": 240
+      },
+      "sources": {
+        "manifest": 240
+      },
+      "manifest_files": {
+        "pyproject.toml": 180,
+        "requirements-base.txt": 60,
+        "requirements-dev.txt": 60,
+        "setup.cfg": 60,
+        "server/pyproject.toml": 60,
+        "docs/requirements.txt": 15,
+        "docs/pyproject.toml": 5,
+        "dev/cli/pyproject.toml": 1,
+        "lambda/image-resizer/pyproject.toml": 1
+      },
+      "top_unsupported_deps": [
+        {
+          "package": "uvicorn",
+          "pr_count": 240
+        },
+        {
+          "package": "httpx",
+          "pr_count": 225
+        },
+        {
+          "package": "python-dateutil",
+          "pr_count": 225
+        },
+        {
+          "package": "python-multipart",
+          "pr_count": 225
+        },
+        {
+          "package": "python-slugify",
+          "pr_count": 225
+        },
+        {
+          "package": "jinja2",
+          "pr_count": 223
+        },
+        {
+          "package": "pyjwt",
+          "pr_count": 219
+        },
+        {
+          "package": "psycopg2-binary",
+          "pr_count": 208
+        },
+        {
+          "package": "bcrypt",
+          "pr_count": 180
+        },
+        {
+          "package": "lxml",
+          "pr_count": 180
+        },
+        {
+          "package": "pyyaml",
+          "pr_count": 180
+        },
+        {
+          "package": "requests",
+          "pr_count": 180
+        },
+        {
+          "package": "text-unidecode",
+          "pr_count": 180
+        },
+        {
+          "package": "typing-extensions",
+          "pr_count": 153
+        },
+        {
+          "package": "authlib",
+          "pr_count": 152
+        }
+      ],
+      "mean_enabled_rule_count": 34,
+      "mean_excluded_by_stack_count": 23
+    },
+    "by_repo": {
+      "Netflix/dispatch": {
+        "ok_prs": 60,
+        "pack_combinations": {
+          "alembic,fastapi,pydantic,python,sqlalchemy,workflow": 60
+        },
+        "sources": {
+          "manifest": 60
+        },
+        "manifest_files": {
+          "pyproject.toml": 60,
+          "requirements-base.txt": 60,
+          "requirements-dev.txt": 60,
+          "setup.cfg": 60
+        },
+        "top_unsupported_deps": [
+          {
+            "package": "aiofiles",
+            "pr_count": 60
+          },
+          {
+            "package": "aiohttp",
+            "pr_count": 60
+          },
+          {
+            "package": "aiosignal",
+            "pr_count": 60
+          },
+          {
+            "package": "anyio",
+            "pr_count": 60
+          },
+          {
+            "package": "attrs",
+            "pr_count": 60
+          },
+          {
+            "package": "bcrypt",
+            "pr_count": 60
+          },
+          {
+            "package": "blis",
+            "pr_count": 60
+          },
+          {
+            "package": "cachetools",
+            "pr_count": 60
+          },
+          {
+            "package": "catalogue",
+            "pr_count": 60
+          },
+          {
+            "package": "certifi",
+            "pr_count": 60
+          },
+          {
+            "package": "cffi",
+            "pr_count": 60
+          },
+          {
+            "package": "chardet",
+            "pr_count": 60
+          },
+          {
+            "package": "charset-normalizer",
+            "pr_count": 60
+          },
+          {
+            "package": "click",
+            "pr_count": 60
+          },
+          {
+            "package": "colorama",
+            "pr_count": 60
+          }
+        ],
+        "mean_enabled_rule_count": 34,
+        "mean_excluded_by_stack_count": 23
+      },
+      "mealie-recipes/mealie": {
+        "ok_prs": 120,
+        "pack_combinations": {
+          "alembic,fastapi,pydantic,python,sqlalchemy,workflow": 120
+        },
+        "sources": {
+          "manifest": 120
+        },
+        "manifest_files": {
+          "pyproject.toml": 120
+        },
+        "top_unsupported_deps": [
+          {
+            "package": "apprise",
+            "pr_count": 120
+          },
+          {
+            "package": "bcrypt",
+            "pr_count": 120
+          },
+          {
+            "package": "beautifulsoup4",
+            "pr_count": 120
+          },
+          {
+            "package": "extruct",
+            "pr_count": 120
+          },
+          {
+            "package": "httpx",
+            "pr_count": 120
+          },
+          {
+            "package": "isodate",
+            "pr_count": 120
+          },
+          {
+            "package": "jinja2",
+            "pr_count": 120
+          },
+          {
+            "package": "lxml",
+            "pr_count": 120
+          },
+          {
+            "package": "orjson",
+            "pr_count": 120
+          },
+          {
+            "package": "pillow",
+            "pr_count": 120
+          },
+          {
+            "package": "psycopg2-binary",
+            "pr_count": 120
+          },
+          {
+            "package": "pyhumps",
+            "pr_count": 120
+          },
+          {
+            "package": "python-dateutil",
+            "pr_count": 120
+          },
+          {
+            "package": "python-dotenv",
+            "pr_count": 120
+          },
+          {
+            "package": "python-ldap",
+            "pr_count": 120
+          }
+        ],
+        "mean_enabled_rule_count": 34,
+        "mean_excluded_by_stack_count": 23
+      },
+      "polarsource/polar": {
+        "ok_prs": 60,
+        "pack_combinations": {
+          "alembic,fastapi,pydantic,python,sqlalchemy,workflow": 60
+        },
+        "sources": {
+          "manifest": 60
+        },
+        "manifest_files": {
+          "server/pyproject.toml": 60,
+          "docs/requirements.txt": 15,
+          "docs/pyproject.toml": 5,
+          "dev/cli/pyproject.toml": 1,
+          "lambda/image-resizer/pyproject.toml": 1
+        },
+        "top_unsupported_deps": [
+          {
+            "package": "asyncpg",
+            "pr_count": 60
+          },
+          {
+            "package": "githubkit",
+            "pr_count": 60
+          },
+          {
+            "package": "greenlet",
+            "pr_count": 60
+          },
+          {
+            "package": "httpx-oauth",
+            "pr_count": 60
+          },
+          {
+            "package": "pyjwt",
+            "pr_count": 60
+          },
+          {
+            "package": "redis",
+            "pr_count": 60
+          },
+          {
+            "package": "sentry-sdk",
+            "pr_count": 60
+          },
+          {
+            "package": "sse-starlette",
+            "pr_count": 60
+          },
+          {
+            "package": "stripe",
+            "pr_count": 60
+          },
+          {
+            "package": "structlog",
+            "pr_count": 60
+          },
+          {
+            "package": "uvicorn",
+            "pr_count": 60
+          },
+          {
+            "package": "posthog",
+            "pr_count": 56
+          },
+          {
+            "package": "babel",
+            "pr_count": 45
+          },
+          {
+            "package": "email-validator",
+            "pr_count": 45
+          },
+          {
+            "package": "httpx",
+            "pr_count": 45
+          }
+        ],
+        "mean_enabled_rule_count": 34,
+        "mean_excluded_by_stack_count": 23
+      }
+    },
+    "zero_misactivation": {
+      "forbidden_packs": [
+        "django",
+        "drf"
+      ],
+      "forbidden_rule_outcomes_count": 0,
+      "forbidden_findings_count": 0,
+      "misactivated_prs": [],
+      "passed": true
+    },
+    "four_layer_conservation": {
+      "checked_prs": 240,
+      "passed_prs": 240,
+      "violations": [],
+      "passed": true
+    }
+  },
+  "framework_resolution": {
+    "overall": {
+      "prs_with_telemetry": 240,
+      "prs_with_classes": 159,
+      "prs_with_in_repo_resolution": 93,
+      "total_classes": 849,
+      "native_direct": 27,
+      "resolved_in_repo": 437,
+      "resolved_by_config": 0,
+      "non_framework": 336,
+      "unlisted": 49,
+      "auto_resolved_share_of_custom": 0.8992,
+      "unlisted_rate_of_classes": 0.0577,
+      "top_resolved_chains": [
+        {
+          "chain": "MealieModel → BaseModel",
+          "count": 52
+        },
+        {
+          "chain": "SqlAlchemyBase → DeclarativeBase",
+          "count": 43
+        },
+        {
+          "chain": "Base → DeclarativeBase",
+          "count": 41
+        },
+        {
+          "chain": "DispatchBase → BaseModel",
+          "count": 35
+        },
+        {
+          "chain": "CaseBase → DispatchBase → BaseModel",
+          "count": 25
+        },
+        {
+          "chain": "SqlAlchemyBase → orm.DeclarativeBase → DeclarativeBase",
+          "count": 13
+        },
+        {
+          "chain": "Schema → BaseModel",
+          "count": 7
+        },
+        {
+          "chain": "AppLoggingSettings → BaseSettings",
+          "count": 7
+        },
+        {
+          "chain": "NotificationPayloadBase → BaseModel",
+          "count": 6
+        },
+        {
+          "chain": "RecordModel → TimestampedModel → Model → DeclarativeBase",
+          "count": 5
+        },
+        {
+          "chain": "RecipeSummary → MealieModel → BaseModel",
+          "count": 4
+        },
+        {
+          "chain": "ServiceFeedbackBase → DispatchBase → BaseModel",
+          "count": 3
+        }
+      ],
+      "top_unlisted_bases": [
+        {
+          "base": "ConversationPlugin",
+          "count": 8
+        },
+        {
+          "base": "BaseRecipeController",
+          "count": 7
+        },
+        {
+          "base": "BaseFactory",
+          "count": 4
+        },
+        {
+          "base": "local",
+          "count": 2
+        },
+        {
+          "base": "Plugin",
+          "count": 2
+        },
+        {
+          "base": "OncallPlugin",
+          "count": 1
+        },
+        {
+          "base": "MultiFactorAuthenticationPlugin",
+          "count": 1
+        },
+        {
+          "base": "WebClient",
+          "count": 1
+        },
+        {
+          "base": "SignalConsumerPlugin",
+          "count": 1
+        },
+        {
+          "base": "DocumentResolverPlugin",
+          "count": 1
+        },
+        {
+          "base": "ParticipantPlugin",
+          "count": 1
+        },
+        {
+          "base": "ArtificialIntelligencePlugin",
+          "count": 1
+        }
+      ]
+    },
+    "by_repo": {
+      "Netflix/dispatch": {
+        "prs_with_telemetry": 60,
+        "prs_with_classes": 34,
+        "prs_with_in_repo_resolution": 29,
+        "total_classes": 381,
+        "native_direct": 6,
+        "resolved_in_repo": 232,
+        "resolved_by_config": 0,
+        "non_framework": 109,
+        "unlisted": 34,
+        "auto_resolved_share_of_custom": 0.8722,
+        "unlisted_rate_of_classes": 0.0892,
+        "top_resolved_chains": [
+          {
+            "chain": "Base → DeclarativeBase",
+            "count": 41
+          },
+          {
+            "chain": "DispatchBase → BaseModel",
+            "count": 35
+          },
+          {
+            "chain": "CaseBase → DispatchBase → BaseModel",
+            "count": 25
+          },
+          {
+            "chain": "ServiceFeedbackBase → DispatchBase → BaseModel",
+            "count": 3
+          },
+          {
+            "chain": "FormsBase → DispatchBase → BaseModel",
+            "count": 3
+          },
+          {
+            "chain": "CostModelActivityBase → DispatchBase → BaseModel",
+            "count": 3
+          },
+          {
+            "chain": "CostModelBase → DispatchBase → BaseModel",
+            "count": 3
+          },
+          {
+            "chain": "DuplicationRuleBase → DispatchBase → BaseModel",
+            "count": 3
+          },
+          {
+            "chain": "SignalBase → DispatchBase → BaseModel",
+            "count": 3
+          },
+          {
+            "chain": "CaseTypeBase → DispatchBase → BaseModel",
+            "count": 3
+          },
+          {
+            "chain": "ConversationBase → ResourceBase → DispatchBase → BaseModel",
+            "count": 2
+          },
+          {
+            "chain": "SubjectMetadata → BaseModel",
+            "count": 2
+          }
+        ],
+        "top_unlisted_bases": [
+          {
+            "base": "ConversationPlugin",
+            "count": 8
+          },
+          {
+            "base": "BaseFactory",
+            "count": 4
+          },
+          {
+            "base": "local",
+            "count": 2
+          },
+          {
+            "base": "Plugin",
+            "count": 2
+          },
+          {
+            "base": "OncallPlugin",
+            "count": 1
+          },
+          {
+            "base": "MultiFactorAuthenticationPlugin",
+            "count": 1
+          },
+          {
+            "base": "WebClient",
+            "count": 1
+          },
+          {
+            "base": "SignalConsumerPlugin",
+            "count": 1
+          },
+          {
+            "base": "DocumentResolverPlugin",
+            "count": 1
+          },
+          {
+            "base": "ParticipantPlugin",
+            "count": 1
+          },
+          {
+            "base": "ArtificialIntelligencePlugin",
+            "count": 1
+          }
+        ]
+      },
+      "mealie-recipes/mealie": {
+        "prs_with_telemetry": 120,
+        "prs_with_classes": 93,
+        "prs_with_in_repo_resolution": 48,
+        "total_classes": 407,
+        "native_direct": 20,
+        "resolved_in_repo": 174,
+        "resolved_by_config": 0,
+        "non_framework": 205,
+        "unlisted": 8,
+        "auto_resolved_share_of_custom": 0.956,
+        "unlisted_rate_of_classes": 0.0197,
+        "top_resolved_chains": [
+          {
+            "chain": "MealieModel → BaseModel",
+            "count": 52
+          },
+          {
+            "chain": "SqlAlchemyBase → DeclarativeBase",
+            "count": 43
+          },
+          {
+            "chain": "SqlAlchemyBase → orm.DeclarativeBase → DeclarativeBase",
+            "count": 13
+          },
+          {
+            "chain": "AppLoggingSettings → BaseSettings",
+            "count": 7
+          },
+          {
+            "chain": "RecipeSummary → MealieModel → BaseModel",
+            "count": 4
+          },
+          {
+            "chain": "UserOut → UserBase → MealieModel → BaseModel",
+            "count": 3
+          },
+          {
+            "chain": "EventDocumentDataBase → MealieModel → BaseModel",
+            "count": 3
+          },
+          {
+            "chain": "HouseholdRecipeBase → MealieModel → BaseModel",
+            "count": 3
+          },
+          {
+            "chain": "RecipeToolCreate → MealieModel → BaseModel",
+            "count": 3
+          },
+          {
+            "chain": "PaginationBase → BaseModel",
+            "count": 2
+          },
+          {
+            "chain": "OpenAIAttachment → BaseModel",
+            "count": 2
+          },
+          {
+            "chain": "RecipeTagIn → MealieModel → BaseModel",
+            "count": 2
+          }
+        ],
+        "top_unlisted_bases": [
+          {
+            "base": "BaseRecipeController",
+            "count": 7
+          },
+          {
+            "base": "AsyncBaseTransport",
+            "count": 1
+          }
+        ]
+      },
+      "polarsource/polar": {
+        "prs_with_telemetry": 60,
+        "prs_with_classes": 32,
+        "prs_with_in_repo_resolution": 16,
+        "total_classes": 61,
+        "native_direct": 1,
+        "resolved_in_repo": 31,
+        "resolved_by_config": 0,
+        "non_framework": 22,
+        "unlisted": 7,
+        "auto_resolved_share_of_custom": 0.8158,
+        "unlisted_rate_of_classes": 0.1148,
+        "top_resolved_chains": [
+          {
+            "chain": "Schema → BaseModel",
+            "count": 7
+          },
+          {
+            "chain": "NotificationPayloadBase → BaseModel",
+            "count": 6
+          },
+          {
+            "chain": "RecordModel → TimestampedModel → Model → DeclarativeBase",
+            "count": 5
+          },
+          {
+            "chain": "TimestampedSchema → Schema → BaseModel",
+            "count": 3
+          },
+          {
+            "chain": "IDSchema → Schema → BaseModel",
+            "count": 3
+          },
+          {
+            "chain": "MetadataOutputMixin → BaseModel",
+            "count": 3
+          },
+          {
+            "chain": "forms.BaseForm → BaseForm → BaseModel",
+            "count": 2
+          },
+          {
+            "chain": "EventCreateBase → Schema → BaseModel",
+            "count": 1
+          },
+          {
+            "chain": "CustomFieldDataOutputMixin → BaseModel",
+            "count": 1
+          },
+          {
+            "chain": "Model → DeclarativeBase",
+            "count": 1
+          },
+          {
+            "chain": "IssueAndPullRequestBase → Base → Schema → BaseModel",
+            "count": 1
+          },
+          {
+            "chain": "RecordModel → IDModel → Model → DeclarativeBase",
+            "count": 1
+          }
+        ],
+        "top_unlisted_bases": [
+          {
+            "base": "Screen",
+            "count": 1
+          },
+          {
+            "base": "Widget",
+            "count": 1
+          },
+          {
+            "base": "AsyncIO",
+            "count": 1
+          },
+          {
+            "base": "HttpUser",
+            "count": 1
+          },
+          {
+            "base": "TaskSet",
+            "count": 1
+          }
+        ]
+      }
+    }
+  },
+  "triage_balanced": {
+    "overall": {
+      "ok_prs": 240,
+      "distribution": {
+        "n": 240,
+        "zero_count": 84,
+        "zero_rate": 0.35,
+        "mean": 13.6,
+        "std": 18.11,
+        "median": 8.0,
+        "p75": 15.0,
+        "p90": 39.0,
+        "p95": 53.0,
+        "max": 89,
+        "skewness": 1.869,
+        "excess_kurtosis": 3.187,
+        "bins": {
+          "0": 84,
+          "1-5": 0,
+          "6-15": 96,
+          "16-30": 26,
+          "31+": 34
+        }
+      },
+      "risk_level_counts": {
+        "low": 206,
+        "medium": 25,
+        "high": 9
+      },
+      "without_gatekeeper_levels": {
+        "low": 206,
+        "medium": 26,
+        "high": 8
+      },
+      "med_high_prs": 34,
+      "med_high_rate": 0.1417,
+      "gatekeeper_triggered_prs": 4,
+      "gatekeeper_net_upgraded_prs": 1
+    },
+    "random": {
+      "ok_prs": 180,
+      "distribution": {
+        "n": 180,
+        "zero_count": 64,
+        "zero_rate": 0.3556,
+        "mean": 13.4,
+        "std": 18.37,
+        "median": 8.0,
+        "p75": 15.0,
+        "p90": 39.0,
+        "p95": 53.0,
+        "max": 89,
+        "skewness": 1.971,
+        "excess_kurtosis": 3.635,
+        "bins": {
+          "0": 64,
+          "1-5": 0,
+          "6-15": 73,
+          "16-30": 18,
+          "31+": 25
+        }
+      },
+      "risk_level_counts": {
+        "low": 155,
+        "medium": 18,
+        "high": 7
+      },
+      "without_gatekeeper_levels": {
+        "low": 155,
+        "medium": 18,
+        "high": 7
+      },
+      "med_high_prs": 25,
+      "med_high_rate": 0.1389,
+      "gatekeeper_triggered_prs": 2,
+      "gatekeeper_net_upgraded_prs": 0
+    },
+    "targeted": {
+      "ok_prs": 60,
+      "distribution": {
+        "n": 60,
+        "zero_count": 20,
+        "zero_rate": 0.3333,
+        "mean": 14.2,
+        "std": 17.32,
+        "median": 8.0,
+        "p75": 22.0,
+        "p90": 34.0,
+        "p95": 53.0,
+        "max": 66,
+        "skewness": 1.515,
+        "excess_kurtosis": 1.543,
+        "bins": {
+          "0": 20,
+          "1-5": 0,
+          "6-15": 23,
+          "16-30": 8,
+          "31+": 9
+        }
+      },
+      "risk_level_counts": {
+        "low": 51,
+        "medium": 7,
+        "high": 2
+      },
+      "without_gatekeeper_levels": {
+        "low": 51,
+        "medium": 8,
+        "high": 1
+      },
+      "med_high_prs": 9,
+      "med_high_rate": 0.15,
+      "gatekeeper_triggered_prs": 2,
+      "gatekeeper_net_upgraded_prs": 1
+    },
+    "targeted_vs_random_lift": 1.08,
+    "two_proportion_z": {
+      "k1": 9,
+      "n1": 60,
+      "k2": 25,
+      "n2": 180,
+      "rate1": 0.15,
+      "rate2": 0.1389,
+      "z": 0.214,
+      "p_value": 0.830744
+    },
+    "mann_whitney": {
+      "n_a": 60,
+      "n_b": 180,
+      "u_a": 5654.5,
+      "u_b": 5145.5,
+      "z": 0.572,
+      "p_value": 0.567528,
+      "cliffs_delta": 0.0471,
+      "effect_magnitude": "negligible"
+    },
+    "by_repo": {
+      "Netflix/dispatch": {
+        "all": {
+          "ok_prs": 60,
+          "distribution": {
+            "n": 60,
+            "zero_count": 4,
+            "zero_rate": 0.0667,
+            "mean": 18.45,
+            "std": 19.44,
+            "median": 8.0,
+            "p75": 22.0,
+            "p90": 53.0,
+            "p95": 63.0,
+            "max": 79,
+            "skewness": 1.726,
+            "excess_kurtosis": 2.004,
+            "bins": {
+              "0": 4,
+              "1-5": 0,
+              "6-15": 39,
+              "16-30": 4,
+              "31+": 13
+            }
+          },
+          "risk_level_counts": {
+            "low": 47,
+            "medium": 9,
+            "high": 4
+          },
+          "without_gatekeeper_levels": {
+            "low": 47,
+            "medium": 10,
+            "high": 3
+          },
+          "med_high_prs": 13,
+          "med_high_rate": 0.2167,
+          "gatekeeper_triggered_prs": 2,
+          "gatekeeper_net_upgraded_prs": 1
+        },
+        "random": {
+          "ok_prs": 45,
+          "distribution": {
+            "n": 45,
+            "zero_count": 1,
+            "zero_rate": 0.0222,
+            "mean": 18.47,
+            "std": 19.67,
+            "median": 8.0,
+            "p75": 22.0,
+            "p90": 53.0,
+            "p95": 69.0,
+            "max": 79,
+            "skewness": 1.891,
+            "excess_kurtosis": 2.485,
+            "bins": {
+              "0": 1,
+              "1-5": 0,
+              "6-15": 32,
+              "16-30": 3,
+              "31+": 9
+            }
+          },
+          "risk_level_counts": {
+            "low": 36,
+            "medium": 6,
+            "high": 3
+          },
+          "without_gatekeeper_levels": {
+            "low": 36,
+            "medium": 6,
+            "high": 3
+          },
+          "med_high_prs": 9,
+          "med_high_rate": 0.2,
+          "gatekeeper_triggered_prs": 1,
+          "gatekeeper_net_upgraded_prs": 0
+        },
+        "targeted": {
+          "ok_prs": 15,
+          "distribution": {
+            "n": 15,
+            "zero_count": 3,
+            "zero_rate": 0.2,
+            "mean": 18.4,
+            "std": 18.74,
+            "median": 8.0,
+            "p75": 34.0,
+            "p90": 53.0,
+            "p95": 63.0,
+            "max": 63,
+            "skewness": 1.149,
+            "excess_kurtosis": 0.198,
+            "bins": {
+              "0": 3,
+              "1-5": 0,
+              "6-15": 7,
+              "16-30": 1,
+              "31+": 4
+            }
+          },
+          "risk_level_counts": {
+            "low": 11,
+            "medium": 3,
+            "high": 1
+          },
+          "without_gatekeeper_levels": {
+            "low": 11,
+            "medium": 4,
+            "high": 0
+          },
+          "med_high_prs": 4,
+          "med_high_rate": 0.2667,
+          "gatekeeper_triggered_prs": 1,
+          "gatekeeper_net_upgraded_prs": 1
+        },
+        "targeted_vs_random_lift": 1.33
+      },
+      "mealie-recipes/mealie": {
+        "all": {
+          "ok_prs": 120,
+          "distribution": {
+            "n": 120,
+            "zero_count": 66,
+            "zero_rate": 0.55,
+            "mean": 11.36,
+            "std": 17.98,
+            "median": 0.0,
+            "p75": 15.0,
+            "p90": 34.0,
+            "p95": 49.0,
+            "max": 89,
+            "skewness": 1.93,
+            "excess_kurtosis": 3.583,
+            "bins": {
+              "0": 66,
+              "1-5": 0,
+              "6-15": 25,
+              "16-30": 15,
+              "31+": 14
+            }
+          },
+          "risk_level_counts": {
+            "low": 106,
+            "medium": 11,
+            "high": 3
+          },
+          "without_gatekeeper_levels": {
+            "low": 106,
+            "medium": 11,
+            "high": 3
+          },
+          "med_high_prs": 14,
+          "med_high_rate": 0.1167,
+          "gatekeeper_triggered_prs": 1,
+          "gatekeeper_net_upgraded_prs": 0
+        },
+        "random": {
+          "ok_prs": 90,
+          "distribution": {
+            "n": 90,
+            "zero_count": 50,
+            "zero_rate": 0.5556,
+            "mean": 11.72,
+            "std": 18.62,
+            "median": 0.0,
+            "p75": 22.0,
+            "p90": 39.0,
+            "p95": 49.0,
+            "max": 89,
+            "skewness": 1.927,
+            "excess_kurtosis": 3.568,
+            "bins": {
+              "0": 50,
+              "1-5": 0,
+              "6-15": 17,
+              "16-30": 12,
+              "31+": 11
+            }
+          },
+          "risk_level_counts": {
+            "low": 79,
+            "medium": 8,
+            "high": 3
+          },
+          "without_gatekeeper_levels": {
+            "low": 79,
+            "medium": 8,
+            "high": 3
+          },
+          "med_high_prs": 11,
+          "med_high_rate": 0.1222,
+          "gatekeeper_triggered_prs": 1,
+          "gatekeeper_net_upgraded_prs": 0
+        },
+        "targeted": {
+          "ok_prs": 30,
+          "distribution": {
+            "n": 30,
+            "zero_count": 16,
+            "zero_rate": 0.5333,
+            "mean": 10.27,
+            "std": 15.86,
+            "median": 0.0,
+            "p75": 15.0,
+            "p90": 28.0,
+            "p95": 49.0,
+            "max": 63,
+            "skewness": 1.817,
+            "excess_kurtosis": 2.672,
+            "bins": {
+              "0": 16,
+              "1-5": 0,
+              "6-15": 8,
+              "16-30": 3,
+              "31+": 3
+            }
+          },
+          "risk_level_counts": {
+            "low": 27,
+            "medium": 3,
+            "high": 0
+          },
+          "without_gatekeeper_levels": {
+            "low": 27,
+            "medium": 3,
+            "high": 0
+          },
+          "med_high_prs": 3,
+          "med_high_rate": 0.1,
+          "gatekeeper_triggered_prs": 0,
+          "gatekeeper_net_upgraded_prs": 0
+        },
+        "targeted_vs_random_lift": 0.82
+      },
+      "polarsource/polar": {
+        "all": {
+          "ok_prs": 60,
+          "distribution": {
+            "n": 60,
+            "zero_count": 14,
+            "zero_rate": 0.2333,
+            "mean": 13.23,
+            "std": 15.93,
+            "median": 8.0,
+            "p75": 15.0,
+            "p90": 34.0,
+            "p95": 44.0,
+            "max": 76,
+            "skewness": 2.06,
+            "excess_kurtosis": 4.226,
+            "bins": {
+              "0": 14,
+              "1-5": 0,
+              "6-15": 32,
+              "16-30": 7,
+              "31+": 7
+            }
+          },
+          "risk_level_counts": {
+            "low": 53,
+            "medium": 5,
+            "high": 2
+          },
+          "without_gatekeeper_levels": {
+            "low": 53,
+            "medium": 5,
+            "high": 2
+          },
+          "med_high_prs": 7,
+          "med_high_rate": 0.1167,
+          "gatekeeper_triggered_prs": 1,
+          "gatekeeper_net_upgraded_prs": 0
+        },
+        "random": {
+          "ok_prs": 45,
+          "distribution": {
+            "n": 45,
+            "zero_count": 13,
+            "zero_rate": 0.2889,
+            "mean": 11.69,
+            "std": 15.31,
+            "median": 8.0,
+            "p75": 8.0,
+            "p90": 34.0,
+            "p95": 44.0,
+            "max": 76,
+            "skewness": 2.297,
+            "excess_kurtosis": 5.624,
+            "bins": {
+              "0": 13,
+              "1-5": 0,
+              "6-15": 24,
+              "16-30": 3,
+              "31+": 5
+            }
+          },
+          "risk_level_counts": {
+            "low": 40,
+            "medium": 4,
+            "high": 1
+          },
+          "without_gatekeeper_levels": {
+            "low": 40,
+            "medium": 4,
+            "high": 1
+          },
+          "med_high_prs": 5,
+          "med_high_rate": 0.1111,
+          "gatekeeper_triggered_prs": 0,
+          "gatekeeper_net_upgraded_prs": 0
+        },
+        "targeted": {
+          "ok_prs": 15,
+          "distribution": {
+            "n": 15,
+            "zero_count": 1,
+            "zero_rate": 0.0667,
+            "mean": 17.87,
+            "std": 16.84,
+            "median": 8.0,
+            "p75": 22.0,
+            "p90": 44.0,
+            "p95": 66.0,
+            "max": 66,
+            "skewness": 1.638,
+            "excess_kurtosis": 1.998,
+            "bins": {
+              "0": 1,
+              "1-5": 0,
+              "6-15": 8,
+              "16-30": 4,
+              "31+": 2
+            }
+          },
+          "risk_level_counts": {
+            "low": 13,
+            "medium": 1,
+            "high": 1
+          },
+          "without_gatekeeper_levels": {
+            "low": 13,
+            "medium": 1,
+            "high": 1
+          },
+          "med_high_prs": 2,
+          "med_high_rate": 0.1333,
+          "gatekeeper_triggered_prs": 1,
+          "gatekeeper_net_upgraded_prs": 0
+        },
+        "targeted_vs_random_lift": 1.2
+      }
+    },
+    "gatekeeper_by_rule": {
+      "data.alembic_destructive_migration": 4
+    },
+    "gatekeeper_details": [
+      {
+        "repo": "Netflix/dispatch",
+        "pr_number": 2800,
+        "track": "track_a_random",
+        "title": "Add participants to the Case model and add Case permissions",
+        "url": "https://github.com/Netflix/dispatch/pull/2800",
+        "score": 76,
+        "level_without_gatekeeper": "high",
+        "level_with_gatekeeper": "high",
+        "net_upgraded": false,
+        "gatekeeper_rule_ids": [
+          "data.alembic_destructive_migration"
+        ],
+        "found_rule_ids": [
+          "api.pydantic_field_removed_or_type_changed",
+          "api.pydantic_required_field_added",
+          "data.alembic_destructive_migration",
+          "data.sqlalchemy_cascade_delete_introduced"
+        ]
+      },
+      {
+        "repo": "Netflix/dispatch",
+        "pr_number": 2913,
+        "track": "track_b_targeted",
+        "title": "Enhancement/case search filters",
+        "url": "https://github.com/Netflix/dispatch/pull/2913",
+        "score": 63,
+        "level_without_gatekeeper": "medium",
+        "level_with_gatekeeper": "high",
+        "net_upgraded": true,
+        "gatekeeper_rule_ids": [
+          "data.alembic_destructive_migration"
+        ],
+        "found_rule_ids": [
+          "code.deep_control_flow",
+          "data.alembic_destructive_migration",
+          "data.alembic_raw_sql_or_unique_lock",
+          "workflow.test_collaboration_gap"
+        ]
+      },
+      {
+        "repo": "mealie-recipes/mealie",
+        "pr_number": 3345,
+        "track": "track_a_random",
+        "title": "feat: User-specific Recipe Ratings",
+        "url": "https://github.com/mealie-recipes/mealie/pull/3345",
+        "score": 89,
+        "level_without_gatekeeper": "high",
+        "level_with_gatekeeper": "high",
+        "net_upgraded": false,
+        "gatekeeper_rule_ids": [
+          "data.alembic_destructive_migration"
+        ],
+        "found_rule_ids": [
+          "api.fastapi_route_contract_changed",
+          "api.fastapi_router_or_middleware_removed",
+          "api.pydantic_field_removed_or_type_changed",
+          "api.pydantic_validator_removed_or_weakened",
+          "code.swallowed_exception",
+          "data.alembic_destructive_migration",
+          "data.alembic_raw_sql_or_unique_lock"
+        ]
+      },
+      {
+        "repo": "polarsource/polar",
+        "pr_number": 1237,
+        "track": "track_b_targeted",
+        "title": "Rename default embed badge label",
+        "url": "https://github.com/polarsource/polar/pull/1237",
+        "score": 66,
+        "level_without_gatekeeper": "high",
+        "level_with_gatekeeper": "high",
+        "net_upgraded": false,
+        "gatekeeper_rule_ids": [
+          "data.alembic_destructive_migration"
+        ],
+        "found_rule_ids": [
+          "api.pydantic_field_removed_or_type_changed",
+          "data.alembic_destructive_migration",
+          "data.sqlalchemy_column_removed_or_renamed"
+        ]
+      }
+    ],
+    "high_noise_watch": [
+      {
+        "rule_id": "workflow.test_collaboration_gap",
+        "pack": "workflow",
+        "random_hit_prs": 80,
+        "random_hit_rate": 0.4444,
+        "all_hit_prs": 107,
+        "all_findings": 107,
+        "mean_findings_per_active_pr": 0.45
+      }
+    ]
+  },
+  "preset_distinction": {
+    "presets": {
+      "balanced": {
+        "preset": "balanced",
+        "preset_name": "均衡全量基线",
+        "enabled_rule_count_mode": 34,
+        "enabled_rule_count_min": 34,
+        "enabled_rule_count_max": 34,
+        "thresholds": {
+          "medium": 30,
+          "high": 65
+        },
+        "risk_level_counts": {
+          "low": 206,
+          "medium": 25,
+          "high": 9
+        },
+        "med_high_rate": 0.1417,
+        "gatekeeper_lift_prs": 4,
+        "distribution": {
+          "n": 240,
+          "zero_count": 84,
+          "zero_rate": 0.35,
+          "mean": 13.6,
+          "std": 18.11,
+          "median": 8.0,
+          "p75": 15.0,
+          "p90": 39.0,
+          "p95": 53.0,
+          "max": 89,
+          "skewness": 1.869,
+          "excess_kurtosis": 3.187,
+          "bins": {
+            "0": 84,
+            "1-5": 0,
+            "6-15": 96,
+            "16-30": 26,
+            "31+": 34
+          }
+        }
+      },
+      "security_focus": {
+        "preset": "security_focus",
+        "preset_name": "安全与鉴权专项",
+        "enabled_rule_count_mode": 13,
+        "enabled_rule_count_min": 13,
+        "enabled_rule_count_max": 13,
+        "thresholds": {
+          "medium": 25,
+          "high": 55
+        },
+        "risk_level_counts": {
+          "low": 238,
+          "medium": 2,
+          "high": 0
+        },
+        "med_high_rate": 0.0083,
+        "gatekeeper_lift_prs": 0,
+        "distribution": {
+          "n": 240,
+          "zero_count": 236,
+          "zero_rate": 0.9833,
+          "mean": 0.44,
+          "std": 3.45,
+          "median": 0.0,
+          "p75": 0.0,
+          "p90": 0.0,
+          "p95": 0.0,
+          "max": 34,
+          "skewness": 7.97,
+          "excess_kurtosis": 63.756,
+          "bins": {
+            "0": 236,
+            "1-5": 0,
+            "6-15": 0,
+            "16-30": 3,
+            "31+": 1
+          }
+        }
+      },
+      "release_migration": {
+        "preset": "release_migration",
+        "preset_name": "发布兼容与迁移护航",
+        "enabled_rule_count_mode": 16,
+        "enabled_rule_count_min": 16,
+        "enabled_rule_count_max": 16,
+        "thresholds": {
+          "medium": 30,
+          "high": 60
+        },
+        "risk_level_counts": {
+          "low": 221,
+          "medium": 9,
+          "high": 10
+        },
+        "med_high_rate": 0.0792,
+        "gatekeeper_lift_prs": 4,
+        "distribution": {
+          "n": 240,
+          "zero_count": 193,
+          "zero_rate": 0.8042,
+          "mean": 7.84,
+          "std": 17.5,
+          "median": 0.0,
+          "p75": 0.0,
+          "p90": 28.0,
+          "p95": 49.0,
+          "max": 83,
+          "skewness": 2.288,
+          "excess_kurtosis": 4.529,
+          "bins": {
+            "0": 193,
+            "1-5": 0,
+            "6-15": 0,
+            "16-30": 28,
+            "31+": 19
+          }
+        }
+      },
+      "daily_review": {
+        "preset": "daily_review",
+        "preset_name": "日常研发与代码健康",
+        "enabled_rule_count_mode": 14,
+        "enabled_rule_count_min": 14,
+        "enabled_rule_count_max": 14,
+        "thresholds": {
+          "medium": 35,
+          "high": 65
+        },
+        "risk_level_counts": {
+          "low": 225,
+          "medium": 14,
+          "high": 1
+        },
+        "med_high_rate": 0.0625,
+        "gatekeeper_lift_prs": 0,
+        "distribution": {
+          "n": 240,
+          "zero_count": 112,
+          "zero_rate": 0.4667,
+          "mean": 13.51,
+          "std": 14.03,
+          "median": 22.0,
+          "p75": 22.0,
+          "p90": 28.0,
+          "p95": 39.0,
+          "max": 71,
+          "skewness": 0.715,
+          "excess_kurtosis": 0.453,
+          "bins": {
+            "0": 112,
+            "1-5": 0,
+            "6-15": 0,
+            "16-30": 113,
+            "31+": 15
+          }
+        }
+      }
+    },
+    "pairwise": [
+      {
+        "preset_a": "balanced",
+        "preset_b": "security_focus",
+        "level_diff_prs": 33,
+        "level_diff_rate": 0.1375,
+        "score_diff_prs": 155,
+        "score_diff_rate": 0.6458,
+        "mean_abs_score_delta": 13.16,
+        "max_abs_score_delta": 89
+      },
+      {
+        "preset_a": "balanced",
+        "preset_b": "release_migration",
+        "level_diff_prs": 17,
+        "level_diff_rate": 0.0708,
+        "score_diff_prs": 130,
+        "score_diff_rate": 0.5417,
+        "mean_abs_score_delta": 5.76,
+        "max_abs_score_delta": 41
+      },
+      {
+        "preset_a": "balanced",
+        "preset_b": "daily_review",
+        "level_diff_prs": 38,
+        "level_diff_rate": 0.1583,
+        "score_diff_prs": 156,
+        "score_diff_rate": 0.65,
+        "mean_abs_score_delta": 12.8,
+        "max_abs_score_delta": 79
+      },
+      {
+        "preset_a": "security_focus",
+        "preset_b": "release_migration",
+        "level_diff_prs": 21,
+        "level_diff_rate": 0.0875,
+        "score_diff_prs": 50,
+        "score_diff_rate": 0.2083,
+        "mean_abs_score_delta": 8.05,
+        "max_abs_score_delta": 83
+      },
+      {
+        "preset_a": "security_focus",
+        "preset_b": "daily_review",
+        "level_diff_prs": 16,
+        "level_diff_rate": 0.0667,
+        "score_diff_prs": 128,
+        "score_diff_rate": 0.5333,
+        "mean_abs_score_delta": 13.12,
+        "max_abs_score_delta": 60
+      },
+      {
+        "preset_a": "release_migration",
+        "preset_b": "daily_review",
+        "level_diff_prs": 31,
+        "level_diff_rate": 0.1292,
+        "score_diff_prs": 154,
+        "score_diff_rate": 0.6417,
+        "mean_abs_score_delta": 17.25,
+        "max_abs_score_delta": 76
+      }
+    ]
+  },
+  "per_rule": [
+    {
+      "rule_id": "code.swallowed_exception",
+      "name": "静默吞异常模式",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 7,
+      "all_findings": 8,
+      "all_hit_rate": 0.0292,
+      "random_hit_prs": 5,
+      "random_hit_rate": 0.0278,
+      "targeted_hit_prs": 2,
+      "targeted_hit_rate": 0.0333,
+      "not_found_prs": 53,
+      "unanalyzed_prs": 180,
+      "unanalyzed_context_not_established_prs": 180,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 180
+      },
+      "by_repo_hit_prs": {
+        "mealie-recipes/mealie": 5,
+        "polarsource/polar": 2
+      }
+    },
+    {
+      "rule_id": "code.bare_exception",
+      "name": "宽泛或裸异常捕获",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 60,
+      "unanalyzed_prs": 180,
+      "unanalyzed_context_not_established_prs": 180,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 180
+      },
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "code.dynamic_execution",
+      "name": "动态代码执行调用",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 208,
+      "unanalyzed_prs": 32,
+      "unanalyzed_context_not_established_prs": 32,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 32
+      },
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "code.unmanaged_open",
+      "name": "未用 with 管理的 open",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 1,
+      "all_findings": 1,
+      "all_hit_rate": 0.0042,
+      "random_hit_prs": 1,
+      "random_hit_rate": 0.0056,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 203,
+      "unanalyzed_prs": 36,
+      "unanalyzed_context_not_established_prs": 32,
+      "unanalyzed_static_boundary_prs": 4,
+      "unanalyzed_reasons": {
+        "context_not_established": 32,
+        "unsupported_structure_details": 4
+      },
+      "by_repo_hit_prs": {
+        "mealie-recipes/mealie": 1
+      }
+    },
+    {
+      "rule_id": "code.deep_control_flow",
+      "name": "深层控制流嵌套",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "maintainability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 15,
+      "all_findings": 42,
+      "all_hit_rate": 0.0625,
+      "random_hit_prs": 9,
+      "random_hit_rate": 0.05,
+      "targeted_hit_prs": 6,
+      "targeted_hit_rate": 0.1,
+      "not_found_prs": 158,
+      "unanalyzed_prs": 67,
+      "unanalyzed_context_not_established_prs": 67,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 67
+      },
+      "by_repo_hit_prs": {
+        "Netflix/dispatch": 7,
+        "mealie-recipes/mealie": 5,
+        "polarsource/polar": 3
+      }
+    },
+    {
+      "rule_id": "code.hardcoded_secret",
+      "name": "硬编码敏感字面量",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 1,
+      "all_findings": 1,
+      "all_hit_rate": 0.0042,
+      "random_hit_prs": 1,
+      "random_hit_rate": 0.0056,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 222,
+      "unanalyzed_prs": 17,
+      "unanalyzed_context_not_established_prs": 17,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 17
+      },
+      "by_repo_hit_prs": {
+        "Netflix/dispatch": 1
+      }
+    },
+    {
+      "rule_id": "code.global_mutable_state",
+      "name": "全局可变状态",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 13,
+      "all_findings": 19,
+      "all_hit_rate": 0.0542,
+      "random_hit_prs": 12,
+      "random_hit_rate": 0.0667,
+      "targeted_hit_prs": 1,
+      "targeted_hit_rate": 0.0167,
+      "not_found_prs": 198,
+      "unanalyzed_prs": 29,
+      "unanalyzed_context_not_established_prs": 29,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 29
+      },
+      "by_repo_hit_prs": {
+        "Netflix/dispatch": 4,
+        "mealie-recipes/mealie": 7,
+        "polarsource/polar": 2
+      }
+    },
+    {
+      "rule_id": "code.assert_in_production",
+      "name": "生产代码中的 assert",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 2,
+      "all_findings": 2,
+      "all_hit_rate": 0.0083,
+      "random_hit_prs": 1,
+      "random_hit_rate": 0.0056,
+      "targeted_hit_prs": 1,
+      "targeted_hit_rate": 0.0167,
+      "not_found_prs": 73,
+      "unanalyzed_prs": 165,
+      "unanalyzed_context_not_established_prs": 165,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 165
+      },
+      "by_repo_hit_prs": {
+        "polarsource/polar": 2
+      }
+    },
+    {
+      "rule_id": "code.mutable_default_argument",
+      "name": "函数默认参数中的可变对象",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 1,
+      "all_findings": 1,
+      "all_hit_rate": 0.0042,
+      "random_hit_prs": 1,
+      "random_hit_rate": 0.0056,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 61,
+      "unanalyzed_prs": 178,
+      "unanalyzed_context_not_established_prs": 178,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 178
+      },
+      "by_repo_hit_prs": {
+        "Netflix/dispatch": 1
+      }
+    },
+    {
+      "rule_id": "code.http_request_without_timeout",
+      "name": "外部 HTTP 请求缺少超时配置",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 110,
+      "unanalyzed_prs": 130,
+      "unanalyzed_context_not_established_prs": 129,
+      "unanalyzed_static_boundary_prs": 1,
+      "unanalyzed_reasons": {
+        "context_not_established": 129,
+        "unsupported_structure_details": 1
+      },
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "code.tls_verification_disabled",
+      "name": "显式禁用 TLS 证书校验",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "implemented",
+      "is_v22_new": false,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 111,
+      "unanalyzed_prs": 129,
+      "unanalyzed_context_not_established_prs": 129,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 129
+      },
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "code.unsafe_subprocess_or_deserialization",
+      "name": "危险命令执行或不安全反序列化",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "critical",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 110,
+      "unanalyzed_prs": 130,
+      "unanalyzed_context_not_established_prs": 130,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 130
+      },
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "workflow.test_collaboration_gap",
+      "name": "业务变更缺少测试协同",
+      "pack": "workflow",
+      "domain": "workflow",
+      "quality_attr": "process",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 107,
+      "all_findings": 107,
+      "all_hit_rate": 0.4458,
+      "random_hit_prs": 80,
+      "random_hit_rate": 0.4444,
+      "targeted_hit_prs": 27,
+      "targeted_hit_rate": 0.45,
+      "not_found_prs": 77,
+      "unanalyzed_prs": 56,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 56,
+      "unanalyzed_reasons": {
+        "path_classification_unavailable": 56
+      },
+      "by_repo_hit_prs": {
+        "Netflix/dispatch": 44,
+        "mealie-recipes/mealie": 27,
+        "polarsource/polar": 36
+      }
+    },
+    {
+      "rule_id": "data.alembic_destructive_migration",
+      "name": "Alembic 破坏性数据库迁移操作（删表/删列）",
+      "pack": "alembic",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "breaking",
+      "severity": "critical",
+      "gatekeeper": true,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 4,
+      "all_findings": 4,
+      "all_hit_rate": 0.0167,
+      "random_hit_prs": 2,
+      "random_hit_rate": 0.0111,
+      "targeted_hit_prs": 2,
+      "targeted_hit_rate": 0.0333,
+      "not_found_prs": 37,
+      "unanalyzed_prs": 199,
+      "unanalyzed_context_not_established_prs": 199,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 199
+      },
+      "by_repo_hit_prs": {
+        "Netflix/dispatch": 2,
+        "mealie-recipes/mealie": 1,
+        "polarsource/polar": 1
+      }
+    },
+    {
+      "rule_id": "data.alembic_irreversible_migration",
+      "name": "Alembic 不可逆迁移（空或未实现的 downgrade）",
+      "pack": "alembic",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "breaking",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 5,
+      "all_findings": 5,
+      "all_hit_rate": 0.0208,
+      "random_hit_prs": 3,
+      "random_hit_rate": 0.0167,
+      "targeted_hit_prs": 2,
+      "targeted_hit_rate": 0.0333,
+      "not_found_prs": 39,
+      "unanalyzed_prs": 196,
+      "unanalyzed_context_not_established_prs": 196,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 196
+      },
+      "by_repo_hit_prs": {
+        "Netflix/dispatch": 1,
+        "mealie-recipes/mealie": 2,
+        "polarsource/polar": 2
+      }
+    },
+    {
+      "rule_id": "data.alembic_non_null_constraint_tightened",
+      "name": "Alembic 迁移非空约束收紧且无 server_default",
+      "pack": "alembic",
+      "domain": "data",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 2,
+      "all_findings": 2,
+      "all_hit_rate": 0.0083,
+      "random_hit_prs": 1,
+      "random_hit_rate": 0.0056,
+      "targeted_hit_prs": 1,
+      "targeted_hit_rate": 0.0167,
+      "not_found_prs": 33,
+      "unanalyzed_prs": 205,
+      "unanalyzed_context_not_established_prs": 205,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 205
+      },
+      "by_repo_hit_prs": {
+        "mealie-recipes/mealie": 1,
+        "polarsource/polar": 1
+      }
+    },
+    {
+      "rule_id": "data.alembic_raw_sql_or_unique_lock",
+      "name": "Alembic 迁移原生 SQL 或已有表唯一约束锁表风险",
+      "pack": "alembic",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 8,
+      "all_findings": 9,
+      "all_hit_rate": 0.0333,
+      "random_hit_prs": 5,
+      "random_hit_rate": 0.0278,
+      "targeted_hit_prs": 3,
+      "targeted_hit_rate": 0.05,
+      "not_found_prs": 12,
+      "unanalyzed_prs": 220,
+      "unanalyzed_context_not_established_prs": 220,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 220
+      },
+      "by_repo_hit_prs": {
+        "Netflix/dispatch": 2,
+        "mealie-recipes/mealie": 3,
+        "polarsource/polar": 3
+      }
+    },
+    {
+      "rule_id": "api.django_url_pattern_changed",
+      "name": "路由映射变化",
+      "pack": "django",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "auth.django_csrf_exempt_added",
+      "name": "新增的 Django CSRF 豁免",
+      "pack": "django",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "data.django_raw_sql_execution",
+      "name": "绕过 ORM 的原生 SQL",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "data.django_destructive_migration",
+      "name": "破坏性数据库迁移风险",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "breaking",
+      "severity": "critical",
+      "gatekeeper": true,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "data.django_non_null_constraint_tightened",
+      "name": "非空约束收紧",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "data.django_signal_receiver_leak",
+      "name": "Django 信号接收器缺少 dispatch_uid",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "data.django_field_rename_without_db_column",
+      "name": "模型字段改名缺少 db_column",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "data.django_irreversible_migration",
+      "name": "不可逆数据迁移操作",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "breaking",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "data.django_unique_constraint_added",
+      "name": "已有表新增唯一约束",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "data.django_cascade_delete_introduced",
+      "name": "已有外键保护策略降级为级联删除",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "config.django_sensitive_settings_changed",
+      "name": "敏感配置变化",
+      "pack": "django",
+      "domain": "config",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "config.drf_global_settings_weakened",
+      "name": "DRF 全局与跨域安全配置放宽",
+      "pack": "django",
+      "domain": "config",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "critical",
+      "gatekeeper": true,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "api.drf_viewset_action_changed",
+      "name": "ViewSet 暴露动作变化",
+      "pack": "drf",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "api.drf_public_parameter_added",
+      "name": "公有接口新增必填参数",
+      "pack": "drf",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "api.drf_public_parameter_removed",
+      "name": "公有接口删除既有参数",
+      "pack": "drf",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "api.drf_serializer_fields_all_exposed",
+      "name": "Serializer 全字段暴露",
+      "pack": "drf",
+      "domain": "api",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "api.drf_pagination_disabled",
+      "name": "DRF 列表视图显式关闭分页",
+      "pack": "drf",
+      "domain": "api",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "auth.drf_permission_decorator_removed",
+      "name": "权限装饰器被移除",
+      "pack": "drf",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "auth.drf_permission_policy_downgrade",
+      "name": "DRF 权限策略显式降级",
+      "pack": "drf",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": true,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "auth.drf_queryset_scope_tighten_bypassed",
+      "name": "DRF 查询集收紧被绕过",
+      "pack": "drf",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "auth.drf_authentication_bypassed",
+      "name": "DRF 视图显式禁用认证",
+      "pack": "drf",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "auth.drf_throttle_bypassed",
+      "name": "DRF 视图显式禁用限流",
+      "pack": "drf",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "implemented",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "auth.drf_serializer_readonly_relaxed",
+      "name": "Serializer 只读保护撤销",
+      "pack": "drf",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "active_prs": 0,
+      "excluded_by_stack_prs": 240,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 0,
+      "unanalyzed_context_not_established_prs": 0,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {},
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "auth.fastapi_auth_dependency_removed",
+      "name": "FastAPI 路由鉴权依赖移除或降级",
+      "pack": "fastapi",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": true,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 64,
+      "unanalyzed_prs": 176,
+      "unanalyzed_context_not_established_prs": 175,
+      "unanalyzed_static_boundary_prs": 1,
+      "unanalyzed_reasons": {
+        "context_not_established": 175,
+        "unsupported_structure_details": 1
+      },
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "auth.fastapi_router_dependencies_weakened",
+      "name": "FastAPI 路由组依赖列表缩减或清空",
+      "pack": "fastapi",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 8,
+      "unanalyzed_prs": 232,
+      "unanalyzed_context_not_established_prs": 232,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 232
+      },
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "api.fastapi_route_contract_changed",
+      "name": "FastAPI 路由路径、方法或参数契约破坏",
+      "pack": "fastapi",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 9,
+      "all_findings": 22,
+      "all_hit_rate": 0.0375,
+      "random_hit_prs": 7,
+      "random_hit_rate": 0.0389,
+      "targeted_hit_prs": 2,
+      "targeted_hit_rate": 0.0333,
+      "not_found_prs": 58,
+      "unanalyzed_prs": 173,
+      "unanalyzed_context_not_established_prs": 173,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 173
+      },
+      "by_repo_hit_prs": {
+        "Netflix/dispatch": 2,
+        "mealie-recipes/mealie": 6,
+        "polarsource/polar": 1
+      }
+    },
+    {
+      "rule_id": "api.fastapi_response_model_removed",
+      "name": "FastAPI 路由移除 response_model 出参裁剪",
+      "pack": "fastapi",
+      "domain": "api",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 1,
+      "all_findings": 1,
+      "all_hit_rate": 0.0042,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 1,
+      "targeted_hit_rate": 0.0167,
+      "not_found_prs": 64,
+      "unanalyzed_prs": 175,
+      "unanalyzed_context_not_established_prs": 175,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 175
+      },
+      "by_repo_hit_prs": {
+        "Netflix/dispatch": 1
+      }
+    },
+    {
+      "rule_id": "code.fastapi_blocking_call_in_async_route",
+      "name": "FastAPI 异步路由内同步阻塞调用",
+      "pack": "fastapi",
+      "domain": "code",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 62,
+      "unanalyzed_prs": 178,
+      "unanalyzed_context_not_established_prs": 178,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 178
+      },
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "config.fastapi_cors_wildcard_credentials",
+      "name": "FastAPI CORS 通配符源与凭据同时开启",
+      "pack": "fastapi",
+      "domain": "config",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "critical",
+      "gatekeeper": false,
+      "lifecycle": "implemented",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 0,
+      "unanalyzed_prs": 240,
+      "unanalyzed_context_not_established_prs": 239,
+      "unanalyzed_static_boundary_prs": 1,
+      "unanalyzed_reasons": {
+        "context_not_established": 239,
+        "unsupported_structure_details": 1
+      },
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "api.fastapi_router_or_middleware_removed",
+      "name": "FastAPI 路由挂载或中间件移除及前缀变更",
+      "pack": "fastapi",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 4,
+      "all_findings": 4,
+      "all_hit_rate": 0.0167,
+      "random_hit_prs": 3,
+      "random_hit_rate": 0.0167,
+      "targeted_hit_prs": 1,
+      "targeted_hit_rate": 0.0167,
+      "not_found_prs": 6,
+      "unanalyzed_prs": 230,
+      "unanalyzed_context_not_established_prs": 229,
+      "unanalyzed_static_boundary_prs": 1,
+      "unanalyzed_reasons": {
+        "context_not_established": 229,
+        "unsupported_structure_details": 1
+      },
+      "by_repo_hit_prs": {
+        "mealie-recipes/mealie": 4
+      }
+    },
+    {
+      "rule_id": "api.pydantic_required_field_added",
+      "name": "Pydantic 模型新增必填字段或收紧为必填",
+      "pack": "pydantic",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 22,
+      "all_findings": 29,
+      "all_hit_rate": 0.0917,
+      "random_hit_prs": 18,
+      "random_hit_rate": 0.1,
+      "targeted_hit_prs": 4,
+      "targeted_hit_rate": 0.0667,
+      "not_found_prs": 42,
+      "unanalyzed_prs": 176,
+      "unanalyzed_context_not_established_prs": 158,
+      "unanalyzed_static_boundary_prs": 18,
+      "unanalyzed_reasons": {
+        "context_not_established": 158,
+        "missing_framework_context": 18
+      },
+      "by_repo_hit_prs": {
+        "Netflix/dispatch": 9,
+        "mealie-recipes/mealie": 10,
+        "polarsource/polar": 3
+      }
+    },
+    {
+      "rule_id": "api.pydantic_field_removed_or_type_changed",
+      "name": "Pydantic 模型删除字段或变更字段类型",
+      "pack": "pydantic",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 14,
+      "all_findings": 46,
+      "all_hit_rate": 0.0583,
+      "random_hit_prs": 13,
+      "random_hit_rate": 0.0722,
+      "targeted_hit_prs": 1,
+      "targeted_hit_rate": 0.0167,
+      "not_found_prs": 54,
+      "unanalyzed_prs": 172,
+      "unanalyzed_context_not_established_prs": 154,
+      "unanalyzed_static_boundary_prs": 18,
+      "unanalyzed_reasons": {
+        "context_not_established": 154,
+        "missing_framework_context": 18
+      },
+      "by_repo_hit_prs": {
+        "Netflix/dispatch": 4,
+        "mealie-recipes/mealie": 6,
+        "polarsource/polar": 4
+      }
+    },
+    {
+      "rule_id": "auth.pydantic_sensitive_field_exposed",
+      "name": "Pydantic 响应模型暴露敏感字段",
+      "pack": "pydantic",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "implemented",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 62,
+      "unanalyzed_prs": 178,
+      "unanalyzed_context_not_established_prs": 158,
+      "unanalyzed_static_boundary_prs": 20,
+      "unanalyzed_reasons": {
+        "context_not_established": 158,
+        "missing_framework_context": 20
+      },
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "api.pydantic_validator_removed_or_weakened",
+      "name": "Pydantic 校验器或 Field 约束移除/放宽",
+      "pack": "pydantic",
+      "domain": "api",
+      "quality_attr": "reliability",
+      "breaking_impact": "contract_change",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 4,
+      "all_findings": 5,
+      "all_hit_rate": 0.0167,
+      "random_hit_prs": 4,
+      "random_hit_rate": 0.0222,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 70,
+      "unanalyzed_prs": 166,
+      "unanalyzed_context_not_established_prs": 146,
+      "unanalyzed_static_boundary_prs": 20,
+      "unanalyzed_reasons": {
+        "context_not_established": 146,
+        "missing_framework_context": 20
+      },
+      "by_repo_hit_prs": {
+        "Netflix/dispatch": 1,
+        "mealie-recipes/mealie": 3
+      }
+    },
+    {
+      "rule_id": "config.pydantic_settings_weakened",
+      "name": "Pydantic BaseSettings 安全配置默认值放宽",
+      "pack": "pydantic",
+      "domain": "config",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "implemented",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 12,
+      "unanalyzed_prs": 228,
+      "unanalyzed_context_not_established_prs": 208,
+      "unanalyzed_static_boundary_prs": 20,
+      "unanalyzed_reasons": {
+        "context_not_established": 208,
+        "missing_framework_context": 20
+      },
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "data.sqlalchemy_raw_sql_execution",
+      "name": "SQLAlchemy 动态原生 SQL 拼接执行",
+      "pack": "sqlalchemy",
+      "domain": "data",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 10,
+      "unanalyzed_prs": 230,
+      "unanalyzed_context_not_established_prs": 230,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 230
+      },
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "data.sqlalchemy_non_null_tightened",
+      "name": "SQLAlchemy ORM 非空列约束收紧且无 server_default",
+      "pack": "sqlalchemy",
+      "domain": "data",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 6,
+      "all_findings": 12,
+      "all_hit_rate": 0.025,
+      "random_hit_prs": 3,
+      "random_hit_rate": 0.0167,
+      "targeted_hit_prs": 3,
+      "targeted_hit_rate": 0.05,
+      "not_found_prs": 42,
+      "unanalyzed_prs": 192,
+      "unanalyzed_context_not_established_prs": 192,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 192
+      },
+      "by_repo_hit_prs": {
+        "mealie-recipes/mealie": 5,
+        "polarsource/polar": 1
+      }
+    },
+    {
+      "rule_id": "data.sqlalchemy_cascade_delete_introduced",
+      "name": "SQLAlchemy 模型外键引入或降级为 CASCADE 级联删除",
+      "pack": "sqlalchemy",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 3,
+      "all_findings": 3,
+      "all_hit_rate": 0.0125,
+      "random_hit_prs": 3,
+      "random_hit_rate": 0.0167,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 45,
+      "unanalyzed_prs": 192,
+      "unanalyzed_context_not_established_prs": 192,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 192
+      },
+      "by_repo_hit_prs": {
+        "Netflix/dispatch": 3
+      }
+    },
+    {
+      "rule_id": "data.sqlalchemy_unique_constraint_added",
+      "name": "SQLAlchemy 既有模型新增唯一约束或唯一索引",
+      "pack": "sqlalchemy",
+      "domain": "data",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 0,
+      "all_findings": 0,
+      "all_hit_rate": 0.0,
+      "random_hit_prs": 0,
+      "random_hit_rate": 0.0,
+      "targeted_hit_prs": 0,
+      "targeted_hit_rate": 0.0,
+      "not_found_prs": 46,
+      "unanalyzed_prs": 194,
+      "unanalyzed_context_not_established_prs": 194,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 194
+      },
+      "by_repo_hit_prs": {}
+    },
+    {
+      "rule_id": "data.sqlalchemy_column_removed_or_renamed",
+      "name": "SQLAlchemy 模型列删除或改名未保留原列名",
+      "pack": "sqlalchemy",
+      "domain": "data",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "active_prs": 240,
+      "excluded_by_stack_prs": 0,
+      "all_hit_prs": 3,
+      "all_findings": 3,
+      "all_hit_rate": 0.0125,
+      "random_hit_prs": 2,
+      "random_hit_rate": 0.0111,
+      "targeted_hit_prs": 1,
+      "targeted_hit_rate": 0.0167,
+      "not_found_prs": 46,
+      "unanalyzed_prs": 191,
+      "unanalyzed_context_not_established_prs": 191,
+      "unanalyzed_static_boundary_prs": 0,
+      "unanalyzed_reasons": {
+        "context_not_established": 191
+      },
+      "by_repo_hit_prs": {
+        "Netflix/dispatch": 2,
+        "polarsource/polar": 1
+      }
+    }
+  ],
+  "cross_paradigm_comparison": {
+    "fastapi_ok_prs": 240,
+    "drf_ok_prs": 240,
+    "score_summary": {
+      "fastapi": {
+        "n": 240,
+        "zero_count": 84,
+        "zero_rate": 0.35,
+        "mean": 13.6,
+        "std": 18.11,
+        "median": 8.0,
+        "p75": 15.0,
+        "p90": 39.0,
+        "p95": 53.0,
+        "max": 89,
+        "skewness": 1.869,
+        "excess_kurtosis": 3.187,
+        "bins": {
+          "0": 84,
+          "1-5": 0,
+          "6-15": 96,
+          "16-30": 26,
+          "31+": 34
+        },
+        "med_high_prs": 34,
+        "med_high_rate": 0.1417
+      },
+      "drf": {
+        "n": 240,
+        "zero_count": 97,
+        "zero_rate": 0.4042,
+        "mean": 11.72,
+        "std": 15.41,
+        "median": 8.0,
+        "p75": 15.0,
+        "p90": 34.0,
+        "p95": 49.0,
+        "max": 71,
+        "skewness": 1.694,
+        "excess_kurtosis": 2.362,
+        "bins": {
+          "0": 97,
+          "1-5": 0,
+          "6-15": 95,
+          "16-30": 17,
+          "31+": 31
+        },
+        "med_high_prs": 31,
+        "med_high_rate": 0.1292
+      }
+    },
+    "general_layer_rules": [
+      {
+        "rule_id": "code.assert_in_production",
+        "fastapi": {
+          "hit_prs": 2,
+          "hit_rate": 0.0083,
+          "findings": 2,
+          "unanalyzed_prs": 165
+        },
+        "drf": {
+          "hit_prs": 0,
+          "hit_rate": 0.0,
+          "findings": 0,
+          "unanalyzed_prs": 239
+        }
+      },
+      {
+        "rule_id": "code.bare_exception",
+        "fastapi": {
+          "hit_prs": 0,
+          "hit_rate": 0.0,
+          "findings": 0,
+          "unanalyzed_prs": 180
+        },
+        "drf": {
+          "hit_prs": 6,
+          "hit_rate": 0.025,
+          "findings": 13,
+          "unanalyzed_prs": 180
+        }
+      },
+      {
+        "rule_id": "code.deep_control_flow",
+        "fastapi": {
+          "hit_prs": 15,
+          "hit_rate": 0.0625,
+          "findings": 42,
+          "unanalyzed_prs": 67
+        },
+        "drf": {
+          "hit_prs": 27,
+          "hit_rate": 0.1125,
+          "findings": 107,
+          "unanalyzed_prs": 63
+        }
+      },
+      {
+        "rule_id": "code.dynamic_execution",
+        "fastapi": {
+          "hit_prs": 0,
+          "hit_rate": 0.0,
+          "findings": 0,
+          "unanalyzed_prs": 32
+        },
+        "drf": {
+          "hit_prs": 0,
+          "hit_rate": 0.0,
+          "findings": 0,
+          "unanalyzed_prs": 24
+        }
+      },
+      {
+        "rule_id": "code.global_mutable_state",
+        "fastapi": {
+          "hit_prs": 13,
+          "hit_rate": 0.0542,
+          "findings": 19,
+          "unanalyzed_prs": 29
+        },
+        "drf": {
+          "hit_prs": 11,
+          "hit_rate": 0.0458,
+          "findings": 14,
+          "unanalyzed_prs": 30
+        }
+      },
+      {
+        "rule_id": "code.hardcoded_secret",
+        "fastapi": {
+          "hit_prs": 1,
+          "hit_rate": 0.0042,
+          "findings": 1,
+          "unanalyzed_prs": 17
+        },
+        "drf": {
+          "hit_prs": 0,
+          "hit_rate": 0.0,
+          "findings": 0,
+          "unanalyzed_prs": 6
+        }
+      },
+      {
+        "rule_id": "code.http_request_without_timeout",
+        "fastapi": {
+          "hit_prs": 0,
+          "hit_rate": 0.0,
+          "findings": 0,
+          "unanalyzed_prs": 130
+        },
+        "drf": {
+          "hit_prs": 2,
+          "hit_rate": 0.0083,
+          "findings": 2,
+          "unanalyzed_prs": 113
+        }
+      },
+      {
+        "rule_id": "code.mutable_default_argument",
+        "fastapi": {
+          "hit_prs": 1,
+          "hit_rate": 0.0042,
+          "findings": 1,
+          "unanalyzed_prs": 178
+        },
+        "drf": {
+          "hit_prs": 3,
+          "hit_rate": 0.0125,
+          "findings": 4,
+          "unanalyzed_prs": 228
+        }
+      },
+      {
+        "rule_id": "code.swallowed_exception",
+        "fastapi": {
+          "hit_prs": 7,
+          "hit_rate": 0.0292,
+          "findings": 8,
+          "unanalyzed_prs": 180
+        },
+        "drf": {
+          "hit_prs": 15,
+          "hit_rate": 0.0625,
+          "findings": 42,
+          "unanalyzed_prs": 180
+        }
+      },
+      {
+        "rule_id": "code.tls_verification_disabled",
+        "fastapi": {
+          "hit_prs": 0,
+          "hit_rate": 0.0,
+          "findings": 0,
+          "unanalyzed_prs": 129
+        },
+        "drf": {
+          "hit_prs": 0,
+          "hit_rate": 0.0,
+          "findings": 0,
+          "unanalyzed_prs": 113
+        }
+      },
+      {
+        "rule_id": "code.unmanaged_open",
+        "fastapi": {
+          "hit_prs": 1,
+          "hit_rate": 0.0042,
+          "findings": 1,
+          "unanalyzed_prs": 36
+        },
+        "drf": {
+          "hit_prs": 15,
+          "hit_rate": 0.0625,
+          "findings": 38,
+          "unanalyzed_prs": 31
+        }
+      },
+      {
+        "rule_id": "code.unsafe_subprocess_or_deserialization",
+        "fastapi": {
+          "hit_prs": 0,
+          "hit_rate": 0.0,
+          "findings": 0,
+          "unanalyzed_prs": 130
+        },
+        "drf": {
+          "hit_prs": 0,
+          "hit_rate": 0.0,
+          "findings": 0,
+          "unanalyzed_prs": 113
+        }
+      },
+      {
+        "rule_id": "workflow.test_collaboration_gap",
+        "fastapi": {
+          "hit_prs": 107,
+          "hit_rate": 0.4458,
+          "findings": 107,
+          "unanalyzed_prs": 56
+        },
+        "drf": {
+          "hit_prs": 73,
+          "hit_rate": 0.3042,
+          "findings": 73,
+          "unanalyzed_prs": 92
+        }
+      }
+    ],
+    "unanalyzed_reasons": {
+      "fastapi_total": 5472,
+      "drf_total": 6354,
+      "by_reason": [
+        {
+          "reason": "context_not_established",
+          "fastapi_count": 5312,
+          "fastapi_share": 0.9708,
+          "drf_count": 5615,
+          "drf_share": 0.8837
+        },
+        {
+          "reason": "missing_framework_context",
+          "fastapi_count": 96,
+          "fastapi_share": 0.0175,
+          "drf_count": 473,
+          "drf_share": 0.0744
+        },
+        {
+          "reason": "path_classification_unavailable",
+          "fastapi_count": 56,
+          "fastapi_share": 0.0102,
+          "drf_count": 92,
+          "drf_share": 0.0145
+        },
+        {
+          "reason": "unsupported_structure_details",
+          "fastapi_count": 8,
+          "fastapi_share": 0.0015,
+          "drf_count": 174,
+          "drf_share": 0.0274
+        }
+      ]
+    },
+    "framework_resolution": {
+      "fastapi": {
+        "prs_with_telemetry": 240,
+        "prs_with_classes": 159,
+        "prs_with_in_repo_resolution": 93,
+        "total_classes": 849,
+        "native_direct": 27,
+        "resolved_in_repo": 437,
+        "resolved_by_config": 0,
+        "non_framework": 336,
+        "unlisted": 49,
+        "auto_resolved_share_of_custom": 0.8992,
+        "unlisted_rate_of_classes": 0.0577,
+        "top_resolved_chains": [
+          {
+            "chain": "MealieModel → BaseModel",
+            "count": 52
+          },
+          {
+            "chain": "SqlAlchemyBase → DeclarativeBase",
+            "count": 43
+          },
+          {
+            "chain": "Base → DeclarativeBase",
+            "count": 41
+          },
+          {
+            "chain": "DispatchBase → BaseModel",
+            "count": 35
+          },
+          {
+            "chain": "CaseBase → DispatchBase → BaseModel",
+            "count": 25
+          },
+          {
+            "chain": "SqlAlchemyBase → orm.DeclarativeBase → DeclarativeBase",
+            "count": 13
+          },
+          {
+            "chain": "Schema → BaseModel",
+            "count": 7
+          },
+          {
+            "chain": "AppLoggingSettings → BaseSettings",
+            "count": 7
+          },
+          {
+            "chain": "NotificationPayloadBase → BaseModel",
+            "count": 6
+          },
+          {
+            "chain": "RecordModel → TimestampedModel → Model → DeclarativeBase",
+            "count": 5
+          },
+          {
+            "chain": "RecipeSummary → MealieModel → BaseModel",
+            "count": 4
+          },
+          {
+            "chain": "ServiceFeedbackBase → DispatchBase → BaseModel",
+            "count": 3
+          }
+        ],
+        "top_unlisted_bases": [
+          {
+            "base": "ConversationPlugin",
+            "count": 8
+          },
+          {
+            "base": "BaseRecipeController",
+            "count": 7
+          },
+          {
+            "base": "BaseFactory",
+            "count": 4
+          },
+          {
+            "base": "local",
+            "count": 2
+          },
+          {
+            "base": "Plugin",
+            "count": 2
+          },
+          {
+            "base": "OncallPlugin",
+            "count": 1
+          },
+          {
+            "base": "MultiFactorAuthenticationPlugin",
+            "count": 1
+          },
+          {
+            "base": "WebClient",
+            "count": 1
+          },
+          {
+            "base": "SignalConsumerPlugin",
+            "count": 1
+          },
+          {
+            "base": "DocumentResolverPlugin",
+            "count": 1
+          },
+          {
+            "base": "ParticipantPlugin",
+            "count": 1
+          },
+          {
+            "base": "ArtificialIntelligencePlugin",
+            "count": 1
+          }
+        ]
+      },
+      "drf": {
+        "prs_with_telemetry": 240,
+        "prs_with_classes": 208,
+        "prs_with_in_repo_resolution": 77,
+        "total_classes": 2191,
+        "native_direct": 247,
+        "resolved_in_repo": 415,
+        "resolved_by_config": 0,
+        "non_framework": 823,
+        "unlisted": 706,
+        "auto_resolved_share_of_custom": 0.3702,
+        "unlisted_rate_of_classes": 0.3222,
+        "top_resolved_chains": [
+          {
+            "chain": "InvenTreeModelSerializer → serializers.ModelSerializer → ModelSerializer",
+            "count": 31
+          },
+          {
+            "chain": "PrefetchDojoModelViewSet → DojoModelViewSet → viewsets.ModelViewSet → ModelViewSet",
+            "count": 14
+          },
+          {
+            "chain": "ChangeLoggedModel → models.Model → Model",
+            "count": 12
+          },
+          {
+            "chain": "NetBoxModel → models.Model → Model",
+            "count": 10
+          },
+          {
+            "chain": "TaggitSerializer → serializers.Serializer → Serializer",
+            "count": 10
+          },
+          {
+            "chain": "PrimaryModel → NetBoxModel → models.Model → Model",
+            "count": 9
+          },
+          {
+            "chain": "DojoModelViewSet → viewsets.ModelViewSet → ModelViewSet",
+            "count": 9
+          },
+          {
+            "chain": "MetadataMixin → models.Model → Model",
+            "count": 9
+          },
+          {
+            "chain": "WritableNestedSerializer → BaseModelSerializer → serializers.ModelSerializer → ModelSerializer",
+            "count": 7
+          },
+          {
+            "chain": "OrganizationalModel → ChangeLoggingMixin → models.Model → Model",
+            "count": 6
+          },
+          {
+            "chain": "ContactsMixin → models.Model → Model",
+            "count": 6
+          },
+          {
+            "chain": "Order → models.Model → Model",
+            "count": 6
+          }
+        ],
+        "top_unlisted_bases": [
+          {
+            "base": "InvenTreeAPITestCase",
+            "count": 10
+          },
+          {
+            "base": "MigratorTestCase",
+            "count": 9
+          },
+          {
+            "base": "BaseMultiObjectView",
+            "count": 8
+          },
+          {
+            "base": "MPTTModel",
+            "count": 8
+          },
+          {
+            "base": "APIViewTestCase",
+            "count": 7
+          },
+          {
+            "base": "NetBoxTable",
+            "count": 7
+          },
+          {
+            "base": "FilterSet",
+            "count": 7
+          },
+          {
+            "base": "BaseFilterSet",
+            "count": 6
+          },
+          {
+            "base": "ObjectView",
+            "count": 6
+          },
+          {
+            "base": "PrimaryObjectViewTestCase",
+            "count": 6
+          },
+          {
+            "base": "AjaxView",
+            "count": 6
+          },
+          {
+            "base": "InvenTreeModelSerializer",
+            "count": 6
+          }
+        ]
+      }
+    }
+  }
+}

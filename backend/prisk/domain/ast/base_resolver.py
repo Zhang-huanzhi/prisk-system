@@ -697,6 +697,34 @@ class BaseResolutionEngine:
                 "source": "standard_non_target" if name in UNAMBIGUOUS_NON_TARGET_BARE_BASES else "builtin",
                 "chain": list(chain),
             }
+        # Follow local in-repo barrel re-exports inside package `__init__.py` (e.g. `from .base_controllers import *`).
+        if summary.wildcard_modules and (summary.path == "__init__.py" or summary.path.endswith("/__init__.py")):
+            barrel_matches: list[tuple[_ModuleSummary, tuple[str, str]]] = []
+            for w_level, w_module in summary.wildcard_modules:
+                visit_key = (summary.path, f"wildcard:{w_level}:{w_module}:{name}")
+                if visit_key in visited:
+                    continue
+                sub_summary, _ = self._find_module(summary.path, w_level, w_module)
+                if sub_summary is None:
+                    continue
+                if (
+                    name in sub_summary.classes
+                    or name in sub_summary.aliases
+                    or name in sub_summary.factory_natives
+                    or name in sub_summary.imports
+                ):
+                    barrel_matches.append((sub_summary, visit_key))
+            if len(barrel_matches) == 1:
+                sub_summary, visit_key = barrel_matches[0]
+                resolved = self._resolve_expression(
+                    name,
+                    sub_summary,
+                    depth=depth + 1,
+                    visited=visited | {visit_key},
+                    chain=chain,
+                )
+                return self._finalize_imported_result(name, resolved)
+
         detail = "wildcard_import" if summary.wildcard_modules else "unresolved_name"
         return {
             "status": "unlisted",

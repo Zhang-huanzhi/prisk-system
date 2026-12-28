@@ -17,6 +17,7 @@ from ...core.base import (
 )
 from .common import (
     class_header_untouched,
+    class_member_names,
     classify_pydantic_class,
     collect_side_classes,
     extract_class_model_inventory,
@@ -104,8 +105,8 @@ def _collect_validator_weakened(
             examined += 1
             continue
 
-        base_inv = extract_class_model_inventory(base_cls)
-        head_inv = extract_class_model_inventory(head_cls)
+        base_inv = extract_class_model_inventory(base_cls, file_item, "base")
+        head_inv = extract_class_model_inventory(head_cls, file_item, "head")
         if base_inv["status"] != "ok" or head_inv["status"] != "ok":
             gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
             continue
@@ -116,9 +117,12 @@ def _collect_validator_weakened(
         # 1. Check validator decorator methods (@field_validator / @model_validator / @validator / @root_validator).
         base_vals = base_inv["validators"]
         head_vals = head_inv["validators"]
+        head_members = set() if head_inv["complete"] else class_member_names(head_cls)
         for mname, b_val in sorted(base_vals.items()):
             h_val = head_vals.get(mname)
             if h_val is None:
+                if not head_inv["complete"] and mname in head_members:
+                    continue
                 weakened_reasons.append(f"移除校验方法 @{b_val['decorator']} {mname}")
                 continue
             if b_val["targets_status"] == "unsupported" or h_val["targets_status"] == "unsupported":
@@ -180,7 +184,7 @@ def _collect_validator_weakened(
             continue
         if status["status"] != "applicable":
             continue
-        base_inv = extract_class_model_inventory(base_cls)
+        base_inv = extract_class_model_inventory(base_cls, file_item, "base")
         if base_inv["status"] != "ok":
             gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
             continue

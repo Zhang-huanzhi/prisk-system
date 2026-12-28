@@ -214,7 +214,7 @@ def _collect_settings_weakened(
         if status["status"] != "applicable":
             continue
 
-        head_inv = extract_class_model_inventory(head_cls)
+        head_inv = extract_class_model_inventory(head_cls, file_item, "head")
         if head_inv["status"] != "ok":
             gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
             continue
@@ -222,7 +222,7 @@ def _collect_settings_weakened(
         base_fields: dict[str, dict[str, Any]] = {}
         base_cls = base_classes.get(qname)
         if base_cls is not None:
-            base_inv = extract_class_model_inventory(base_cls)
+            base_inv = extract_class_model_inventory(base_cls, file_item, "base")
             if base_inv["status"] != "ok":
                 gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
                 continue
@@ -230,7 +230,7 @@ def _collect_settings_weakened(
 
         candidate_fields = (
             changed_head_field_names(file_item, qname)
-            if base_cls is None and class_header_untouched(head_cls)
+            if (base_cls is None and class_header_untouched(head_cls)) or not head_inv["complete"]
             else set(head_inv["fields"])
         )
         weakened: list[str] = []

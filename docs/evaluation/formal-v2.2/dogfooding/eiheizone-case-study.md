@@ -2,7 +2,7 @@
 
 > **物理隔离与脱敏声明**
 >
-> - 本案例是对自有生产风格 FastAPI Monorepo 项目（公开 Git 仓库 `Zhang-huanzhi/EiheiZone` 的临时只读 `--bare` 克隆快照）开展的**真实开发场景可用性试跑（Dogfooding）**，其样本与指标**完全独立**于 [`runs/v2.2-public-fastapi/`](../runs/v2.2-public-fastapi/v22-empirical-report.md) 的公开 120 PR 外部无偏实证，绝不混入公开实证统计。
+> - 本案例是对自有生产风格 FastAPI Monorepo 项目（公开 Git 仓库 `Zhang-huanzhi/EiheiZone` 的临时只读 `--bare` 克隆快照）开展的**真实开发场景可用性试跑（Dogfooding）**，其样本与指标**完全独立**于 [`runs/v2.2-public-3repo-240/`](../runs/v2.2-public-3repo-240/v22-empirical-report-240.md) 的公开 240 PR 外部无偏实证，绝不混入公开实证统计。
 > - 全程以只读方式分析已提交历史，未修改目标仓库工作区或 Git 状态；本文仅记录脱敏后的相对路径、提交摘要、规则状态与结构化指标，不包含任何本机绝对路径、环境变量值、私有凭据或个人业务数据。
 
 ---
@@ -37,7 +37,7 @@
 | **泛型 `response_model=Page[T]`** | `10` 处泛型响应模型（含 `Page[PostResponse]`、`Page[QAResponse]`、`Page[ExpenditureResponse]`、`Page[PostCommentResponse]`、`list[MemberSummaryCardResponse]`、`dict[str, object]`），覆盖 `7` 笔历史提交 | `ast.Subscript` 泛型解析正常，`api.fastapi_response_model_removed` **0 误报** |
 | **自定义鉴权与 CSRF `Depends(...)`** | `require_family_access`（34 处）、`get_current_user`（5 处）、`require_owner`（5 处）、`get_current_user_optional`（2 处），覆盖 `13` 笔鉴权提交与 `17` 笔 CSRF 相关提交 | 正常加权与演进未产生假警，`auth.fastapi_auth_dependency_removed` **0 误报** |
 | **Alembic 迁移演进** | `backend/alembic/versions/` 共 `11` 个修订文件（10 笔增量建表/加列迁移 + 1 笔破坏性删列迁移） | 10 笔增量迁移全部静默 `NotFound`；1 笔真实删列迁移（`b2c3d4e5f6a7_multi_answer_qas.py`）精准触发 `data.alembic_destructive_migration` Gatekeeper 与 `data.alembic_raw_sql_or_unique_lock` |
-| **`BaseSettings` 配置演进** | `backend/app/core/config.py:Settings`（`150` 行 / `5,237` 字符），历史共 `9` 笔提交修改 | 因类体超过 2,000 字符截断上限，诚实记为 `Unanalyzed (unsupported_structure_details)` 而非静默误报 `NotFound`（见第 6 节边界记录） |
+| **`BaseSettings` 配置演进** | `backend/app/core/config.py:Settings`（`150` 行 / `5,237` 字符），历史共 `9` 笔提交修改 | Task `064` 补齐超 2,000 字符 Pydantic 大类逐字段回退后已全面解锁（`unsupported_structure_details` 由 `15 → 4`），并在 `145c956ed4` 精准检出 `cookie_secure=False` |
 
 ---
 
@@ -47,8 +47,8 @@
 
 | 预设 ID | 非零分提交数 | Low / Med / High | Gatekeeper 触发 | 审阅视角特征 |
 | :--- | :---: | :---: | :---: | :--- |
-| `balanced` | 11 / 30 | 29 / 0 / 1 | 1 (`58871ec51c`) | 综合均衡：仅将破坏性多表重构迁移置顶为 High |
-| `security_focus` | 0 / 30 | 30 / 0 / 0 | 0 | 安全审阅：零安全误报，合法 CSRF 令牌下发不被误伤 |
+| `balanced` | 12 / 30 | 29 / 0 / 1 | 1 (`58871ec51c`) | 综合均衡：仅将破坏性多表重构迁移置顶为 High |
+| `security_focus` | 1 / 30 | 29 / 1 / 0 | 0 | 安全审阅：合法 CSRF 令牌零误报，解锁超大 `Settings` 后精准检出 `145c956ed4` 的 `cookie_secure=False` |
 | `release_migration` | 3 / 30 | 29 / 0 / 1 | 1 (`58871ec51c`) | 发布/迁移护栏：仅聚焦 1 笔破坏性数据迁移与 2 笔 Schema 变更 |
 | `daily_review` | 9 / 30 | 29 / 1 / 0 | 0 | 日常可读性：凭借 `max_depth = 3` 额外检出深层控制流嵌套 |
 
@@ -58,7 +58,7 @@
 | :--- | :--- | :---: | :--- |
 | **`58871ec51c`** (`2026-11-11`) | 多回答问答主题重构（#36） | **`74 (H)`** / `0 (L)` / **`66 (H)`** / `0 (L)` *(GK)* | **全真阳性标杆案例**：单提交同时精准捕获 ① `data.alembic_destructive_migration`（Gatekeeper，3 处 `op.drop_column` 删除 `qas.answer`/`answered_by`/`answered_at`）；② `data.alembic_raw_sql_or_unique_lock`（1 处历史数据回填 `INSERT INTO qa_answers` + 3 处 `ALTER TABLE qas DROP CONSTRAINT` 原生 SQL）；③ `data.sqlalchemy_column_removed_or_renamed`（精确识别 `QA` 列变更 `['answer', 'answered_at', 'answered_by'] → ['is_proxy']`）；④ `api.pydantic_validator_removed_or_weakened`（`QAResponse.answered_by_display_name` 放宽移除 `min_length=1`）。且新建子表 `QAAnswer` 的 `ondelete="CASCADE"` 依设计不误报。 |
 | **`f2f1b2b8e9`** (`2026-10-29`) | 图片编辑与媒体自动清理（#28） | `15 (L)` / `0 (L)` / `0 (L)` / **`44 (M)`** | **预设阈值分流案例**：`balanced` 仅检出 `code.global_mutable_state`（`EVENT_TITLES` 字典常量）；`daily_review` 启用更严格的 `code.deep_control_flow`（`max_depth = 3`），额外捕获 `backend/app/modules/posts/image_service.py:279` 嵌套深度 4 的控制流，将其抬升至 `Medium` 供日常可读性复核。 |
-| **`145c956ed4`** (`2026-07-24`) | 会话认证与双提交 CSRF 实现 | `0 (L)` / `0 (L)` / `0 (L)` / `0 (L)` | **收敛复验案例**：初跑时 `CsrfResponse` 与 `LoginResponse` 返回客户端可读反 CSRF 令牌 `csrf_token` 触发 2 条 `auth.pydantic_sensitive_field_exposed`（使 `security_focus` 升至 `28 Med`）；完成通用 OWASP 令牌豁免后误报归零，4 套预设均落入 `0 (Low)`。 |
+| **`145c956ed4`** (`2026-07-24`) | 会话认证与双提交 CSRF 实现 | `28 (L)` / **`28 (M)`** / `0 (L)` / `0 (L)` | **收敛与增强复验案例**：OWASP `csrf_token` 豁免后 `CsrfResponse`/`LoginResponse` 2 条安全误报归零；Task `064` 解锁超 2,000 字符 `Settings` 大类解析后，准确检出新增的 `cookie_secure: bool = False`（`security_focus` 精准标为 `28 Med`），且未改动校验器 `validate_timezone` 0 误报。 |
 | **`2980b8fdc0`** (`2026-11-08`) / **`8de5b56fdc`** (`2026-08-09`) | 图库缩略图优化（#34）/ 帖子权限（#2） | `28 (L)` / `0 (L)` / `28 (L)` / `28 or 0 (L)` | 分别在 `MemberImageResponse` 新增 `thumbnail_url`、在 `PostResponse` 新增 `author_id`/`author_display_name`，触发 `api.pydantic_required_field_added`（属 `BaseModel` 构造契约提醒，未抬升至重点风险）。 |
 
 ---
@@ -77,6 +77,6 @@
 
 试跑同时暴露了 3 项客观存在的通用静态边界，刻意保留现状而非针对 `EiheiZone` 做特化补丁，供后续版本按通用机制演进：
 
-1. **超大 `BaseSettings` 类截断（`unsupported_structure_details`）**：`backend/app/core/config.py:Settings` 含 25+ 配置项与多段 `@field_validator`（超 5,200 字符），超出单节点 2,000 字符片段上限；目前 `pydantic` 包与 `sqlalchemy` 包不同，尚未实现“截断大类回退逐 `field` 节点解析”，因此诚实输出 `Unanalyzed (unsupported_structure_details)`（共 `15` 次静态边界中大部分源于此，其余为 `Image.open` 与非字面量常量 `MAX_TITLE_LENGTH`）。
+1. **非字面量字段约束与非标准资源打开（`unsupported_structure_details` = 4）**：Task `064` 补齐超 2,000 字符 Pydantic 大类逐字段回退后，`Settings` 类已全面解锁（`unsupported_structure_details` 由 `15 → 4`），剩余 4 项均属客观静态边界（非字面量常量 `Field(max_length=MAX_TITLE_LENGTH)` 与 Pillow `Image.open`）。
 2. **`BaseModel` 响应模型新增必填字段语义区分**：`api.pydantic_required_field_added` 目前统一覆盖所有 `BaseModel` 子类，在 `MemberImageResponse` / `PostResponse` 新增字段时给出 `Low (28)` 提醒（虽对内部 Python 构造调用方有契约影响，但对纯 JSON 消费端通常后向兼容）。
 3. **模块级只读配置字面量容器**：`code.global_mutable_state` 在 `7` 笔提交中命中 `10` 处模块级 `set`/`dict` 字面量（如 `ALLOWED_FORMATS`、`_HEIC_BRANDS`、`EVENT_TITLES`、`HTTP_ERROR_CODES`、`convention`），符合该规则“提示复核共享可变容器（可按需固化为 `frozenset`/`MappingProxyType`），不判断是否存在运行时写入”的既定语义，且均保持在 `Low (15)` 不干扰重点分流。

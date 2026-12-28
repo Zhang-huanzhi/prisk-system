@@ -1,0 +1,3127 @@
+{
+  "schema_version": "prisk.eval.frontend-summary.v1",
+  "generated_from": [
+    "backend/prisk/evaluation/golden_benchmark.py",
+    "backend/data/rules/rule-registry.json",
+    "docs/evaluation/formal-v2.0/runs/v2.0-multi-repo/v2-empirical-report.json",
+    "docs/evaluation/formal-v2.2/runs/v2.2-public-fastapi/v22-empirical-report.json",
+    "docs/evaluation/formal-v2.2/runs/v2.2-mealie-heldout/v22-mealie-blind-report.json",
+    "docs/evaluation/formal-v2.2/runs/v2.2-public-3repo-240/v22-empirical-report-240.json",
+    "docs/evaluation/formal-v2.2/runs/v2.2-public-3repo-240/rare-rules-existence-probe.json",
+    "docs/evaluation/formal-v2.2/dogfooding/eiheizone-summary.json"
+  ],
+  "core_engine_diff_lines": 0,
+  "golden_benchmark": {
+    "rules_covered": 57,
+    "total_cases": 183,
+    "passed_cases": 183,
+    "pass_rate": 1.0,
+    "by_family": {
+      "backend_contract": {
+        "rules": 25,
+        "cases": 79
+      },
+      "breaking_impact": {
+        "rules": 19,
+        "cases": 61
+      },
+      "code_smell": {
+        "rules": 13,
+        "cases": 43
+      }
+    },
+    "by_pack": {
+      "alembic": {
+        "rules": 4,
+        "cases": 13
+      },
+      "django": {
+        "rules": 12,
+        "cases": 41
+      },
+      "drf": {
+        "rules": 11,
+        "cases": 34
+      },
+      "fastapi": {
+        "rules": 7,
+        "cases": 22
+      },
+      "pydantic": {
+        "rules": 5,
+        "cases": 15
+      },
+      "python": {
+        "rules": 12,
+        "cases": 40
+      },
+      "sqlalchemy": {
+        "rules": 5,
+        "cases": 15
+      },
+      "workflow": {
+        "rules": 1,
+        "cases": 3
+      }
+    }
+  },
+  "drf_baseline": {
+    "repos": [
+      "DefectDojo/django-DefectDojo",
+      "inventree/InvenTree",
+      "netbox-community/netbox"
+    ],
+    "total_prs": 240,
+    "random_prs": 180,
+    "targeted_prs": 60,
+    "active_rule_count": 36,
+    "triggered_rule_count": 23,
+    "score_summary": {
+      "zero_rate": 0.4042,
+      "mean": 11.72,
+      "p50": 8.0,
+      "p75": 15.0,
+      "p90": 34.0,
+      "p95": 49.0,
+      "max": 71,
+      "skewness": 1.694,
+      "low": 209,
+      "medium": 22,
+      "high": 9,
+      "med_high_count": 31,
+      "med_high_rate": 0.1292,
+      "targeted_vs_random_lift": 1.65,
+      "two_proportion_z_p": 0.1486,
+      "mann_whitney_p": 0.0768,
+      "gatekeeper_triggered": 9,
+      "gatekeeper_net_lift": 8
+    },
+    "framework_resolution": {
+      "total_classes": 2191,
+      "resolved_in_repo": 415,
+      "native_direct": 247,
+      "non_framework": 823,
+      "unlisted": 706,
+      "auto_resolved_share_of_custom": 0.3702
+    },
+    "unanalyzed": {
+      "total": 6354,
+      "context_not_established": 5615,
+      "context_not_established_rate": 0.8837,
+      "missing_framework_context": 473,
+      "path_classification_unavailable": 92,
+      "unsupported_structure_details": 174,
+      "static_boundary_total": 739,
+      "static_boundary_rate": 0.1163
+    }
+  },
+  "fastapi_heldout_blind": {
+    "repo": "mealie-recipes/mealie",
+    "total_prs": 120,
+    "random_prs": 90,
+    "targeted_prs": 30,
+    "zero_config_matched": 120,
+    "django_drf_leaks": 0,
+    "four_layer_conservation_passed": true,
+    "total_findings": 124,
+    "triggered_active_rules": 15,
+    "v22_new_triggered": 10,
+    "score_summary": {
+      "zero_rate": 0.525,
+      "mean": 11.82,
+      "p50": 0.0,
+      "p75": 22.0,
+      "p90": 34.0,
+      "p95": 49.0,
+      "max": 89,
+      "skewness": 1.821,
+      "low": 106,
+      "medium": 12,
+      "high": 2,
+      "med_high_count": 14,
+      "med_high_rate": 0.1167,
+      "targeted_vs_random_lift": 0.82,
+      "two_proportion_z_p": 0.7426,
+      "mann_whitney_p": 0.7571,
+      "gatekeeper_triggered": 1,
+      "gatekeeper_net_lift": 0
+    },
+    "framework_resolution": {
+      "total_classes": 407,
+      "resolved_in_repo": 174,
+      "native_direct": 20,
+      "non_framework": 165,
+      "unlisted": 48,
+      "auto_resolved_share_of_custom": 0.7838
+    },
+    "unanalyzed": {
+      "total": 2653,
+      "context_not_established": 2425,
+      "context_not_established_rate": 0.9141,
+      "missing_framework_context": 138,
+      "path_classification_unavailable": 51,
+      "unsupported_structure_details": 39,
+      "static_boundary_total": 228,
+      "static_boundary_rate": 0.0859
+    }
+  },
+  "fastapi_3repo_final": {
+    "repos": [
+      {
+        "repo": "Netflix/dispatch",
+        "role": "convergence",
+        "total_prs": 60,
+        "random_prs": 45,
+        "targeted_prs": 15,
+        "manifest_files": [
+          "pyproject.toml",
+          "requirements-base.txt",
+          "requirements-dev.txt"
+        ],
+        "mean": 18.45,
+        "p50": 8.0,
+        "p90": 53.0,
+        "max": 79,
+        "random_med_high_rate": 0.2,
+        "targeted_med_high_rate": 0.2667,
+        "lift": 1.33,
+        "gatekeeper_triggered": 2,
+        "gatekeeper_net_lift": 1
+      },
+      {
+        "repo": "polarsource/polar",
+        "role": "convergence",
+        "total_prs": 60,
+        "random_prs": 45,
+        "targeted_prs": 15,
+        "manifest_files": [
+          "server/pyproject.toml",
+          "docs/requirements.txt",
+          "docs/pyproject.toml"
+        ],
+        "mean": 13.23,
+        "p50": 8.0,
+        "p90": 34.0,
+        "max": 76,
+        "random_med_high_rate": 0.1111,
+        "targeted_med_high_rate": 0.1333,
+        "lift": 1.2,
+        "gatekeeper_triggered": 1,
+        "gatekeeper_net_lift": 0
+      },
+      {
+        "repo": "mealie-recipes/mealie",
+        "role": "heldout_blind",
+        "total_prs": 120,
+        "random_prs": 90,
+        "targeted_prs": 30,
+        "manifest_files": [
+          "pyproject.toml"
+        ],
+        "mean": 11.36,
+        "p50": 0.0,
+        "p90": 34.0,
+        "max": 89,
+        "random_med_high_rate": 0.1222,
+        "targeted_med_high_rate": 0.1,
+        "lift": 0.82,
+        "gatekeeper_triggered": 1,
+        "gatekeeper_net_lift": 0
+      }
+    ],
+    "total_prs": 240,
+    "random_prs": 180,
+    "targeted_prs": 60,
+    "active_rule_count": 34,
+    "triggered_active_rules": 21,
+    "v22_new_rule_count": 21,
+    "v22_new_triggered_in_240": 13,
+    "v22_new_validated_count": 18,
+    "zero_misactivation_passed": true,
+    "four_layer_conservation_passed": true,
+    "total_findings": 326,
+    "score_summary": {
+      "zero_rate": 0.35,
+      "mean": 13.6,
+      "p50": 8.0,
+      "p75": 15.0,
+      "p90": 39.0,
+      "p95": 53.0,
+      "max": 89,
+      "skewness": 1.869,
+      "low": 206,
+      "medium": 25,
+      "high": 9,
+      "med_high_count": 34,
+      "med_high_rate": 0.1417,
+      "targeted_vs_random_lift": 1.08,
+      "two_proportion_z_p": 0.8307,
+      "mann_whitney_p": 0.5675,
+      "gatekeeper_triggered": 4,
+      "gatekeeper_net_lift": 1
+    },
+    "gatekeeper_details": [
+      {
+        "repo": "Netflix/dispatch",
+        "pr_number": 2800,
+        "track": "track_a_random",
+        "score": 76,
+        "level_without_gk": "high",
+        "level_with_gk": "high",
+        "net_lift": false,
+        "rule_ids": [
+          "data.alembic_destructive_migration"
+        ]
+      },
+      {
+        "repo": "Netflix/dispatch",
+        "pr_number": 2913,
+        "track": "track_b_targeted",
+        "score": 63,
+        "level_without_gk": "medium",
+        "level_with_gk": "high",
+        "net_lift": true,
+        "rule_ids": [
+          "data.alembic_destructive_migration"
+        ]
+      },
+      {
+        "repo": "mealie-recipes/mealie",
+        "pr_number": 3345,
+        "track": "track_a_random",
+        "score": 89,
+        "level_without_gk": "high",
+        "level_with_gk": "high",
+        "net_lift": false,
+        "rule_ids": [
+          "data.alembic_destructive_migration"
+        ]
+      },
+      {
+        "repo": "polarsource/polar",
+        "pr_number": 1237,
+        "track": "track_b_targeted",
+        "score": 66,
+        "level_without_gk": "high",
+        "level_with_gk": "high",
+        "net_lift": false,
+        "rule_ids": [
+          "data.alembic_destructive_migration"
+        ]
+      }
+    ],
+    "preset_distinction": {
+      "presets": [
+        {
+          "preset": "balanced",
+          "enabled_rule_count": 34,
+          "thresholds": {
+            "medium": 30,
+            "high": 65
+          },
+          "low": 206,
+          "medium": 25,
+          "high": 9,
+          "med_high_rate": 0.1417,
+          "mean": 13.6,
+          "p90": 39.0,
+          "max": 89,
+          "gatekeeper_applied": 4
+        },
+        {
+          "preset": "security_focus",
+          "enabled_rule_count": 13,
+          "thresholds": {
+            "medium": 25,
+            "high": 55
+          },
+          "low": 238,
+          "medium": 2,
+          "high": 0,
+          "med_high_rate": 0.0083,
+          "mean": 0.44,
+          "p90": 0.0,
+          "max": 34,
+          "gatekeeper_applied": 0
+        },
+        {
+          "preset": "release_migration",
+          "enabled_rule_count": 16,
+          "thresholds": {
+            "medium": 30,
+            "high": 60
+          },
+          "low": 221,
+          "medium": 9,
+          "high": 10,
+          "med_high_rate": 0.0792,
+          "mean": 7.84,
+          "p90": 28.0,
+          "max": 83,
+          "gatekeeper_applied": 4
+        },
+        {
+          "preset": "daily_review",
+          "enabled_rule_count": 14,
+          "thresholds": {
+            "medium": 35,
+            "high": 65
+          },
+          "low": 225,
+          "medium": 14,
+          "high": 1,
+          "med_high_rate": 0.0625,
+          "mean": 13.51,
+          "p90": 28.0,
+          "max": 71,
+          "gatekeeper_applied": 0
+        }
+      ],
+      "pairwise": [
+        {
+          "left": "balanced",
+          "right": "security_focus",
+          "level_diff_prs": 33,
+          "level_diff_rate": 0.1375,
+          "score_diff_prs": 155,
+          "score_diff_rate": 0.6458,
+          "mean_abs_delta": 13.16,
+          "max_abs_delta": 89
+        },
+        {
+          "left": "balanced",
+          "right": "release_migration",
+          "level_diff_prs": 17,
+          "level_diff_rate": 0.0708,
+          "score_diff_prs": 130,
+          "score_diff_rate": 0.5417,
+          "mean_abs_delta": 5.76,
+          "max_abs_delta": 41
+        },
+        {
+          "left": "balanced",
+          "right": "daily_review",
+          "level_diff_prs": 38,
+          "level_diff_rate": 0.1583,
+          "score_diff_prs": 156,
+          "score_diff_rate": 0.65,
+          "mean_abs_delta": 12.8,
+          "max_abs_delta": 79
+        },
+        {
+          "left": "security_focus",
+          "right": "release_migration",
+          "level_diff_prs": 21,
+          "level_diff_rate": 0.0875,
+          "score_diff_prs": 50,
+          "score_diff_rate": 0.2083,
+          "mean_abs_delta": 8.05,
+          "max_abs_delta": 83
+        },
+        {
+          "left": "security_focus",
+          "right": "daily_review",
+          "level_diff_prs": 16,
+          "level_diff_rate": 0.0667,
+          "score_diff_prs": 128,
+          "score_diff_rate": 0.5333,
+          "mean_abs_delta": 13.12,
+          "max_abs_delta": 60
+        },
+        {
+          "left": "release_migration",
+          "right": "daily_review",
+          "level_diff_prs": 31,
+          "level_diff_rate": 0.1292,
+          "score_diff_prs": 154,
+          "score_diff_rate": 0.6417,
+          "mean_abs_delta": 17.25,
+          "max_abs_delta": 76
+        }
+      ]
+    },
+    "framework_resolution": {
+      "total_classes": 849,
+      "resolved_in_repo": 437,
+      "native_direct": 27,
+      "non_framework": 336,
+      "unlisted": 49,
+      "auto_resolved_share_of_custom": 0.8992
+    },
+    "unanalyzed": {
+      "total": 5472,
+      "context_not_established": 5312,
+      "context_not_established_rate": 0.9708,
+      "missing_framework_context": 96,
+      "path_classification_unavailable": 56,
+      "unsupported_structure_details": 8,
+      "static_boundary_total": 160,
+      "static_boundary_rate": 0.0292
+    },
+    "general_layer_comparison": [
+      {
+        "rule_id": "workflow.test_collaboration_gap",
+        "pack": "workflow",
+        "fastapi_hit_prs": 107,
+        "fastapi_hit_rate": 0.4458,
+        "fastapi_findings": 107,
+        "drf_hit_prs": 73,
+        "drf_hit_rate": 0.3042,
+        "drf_findings": 73
+      },
+      {
+        "rule_id": "code.deep_control_flow",
+        "pack": "python",
+        "fastapi_hit_prs": 15,
+        "fastapi_hit_rate": 0.0625,
+        "fastapi_findings": 42,
+        "drf_hit_prs": 27,
+        "drf_hit_rate": 0.1125,
+        "drf_findings": 107
+      },
+      {
+        "rule_id": "code.global_mutable_state",
+        "pack": "python",
+        "fastapi_hit_prs": 13,
+        "fastapi_hit_rate": 0.0542,
+        "fastapi_findings": 19,
+        "drf_hit_prs": 11,
+        "drf_hit_rate": 0.0458,
+        "drf_findings": 14
+      },
+      {
+        "rule_id": "code.swallowed_exception",
+        "pack": "python",
+        "fastapi_hit_prs": 7,
+        "fastapi_hit_rate": 0.0292,
+        "fastapi_findings": 8,
+        "drf_hit_prs": 15,
+        "drf_hit_rate": 0.0625,
+        "drf_findings": 42
+      },
+      {
+        "rule_id": "code.assert_in_production",
+        "pack": "python",
+        "fastapi_hit_prs": 2,
+        "fastapi_hit_rate": 0.0083,
+        "fastapi_findings": 2,
+        "drf_hit_prs": 0,
+        "drf_hit_rate": 0.0,
+        "drf_findings": 0
+      },
+      {
+        "rule_id": "code.unmanaged_open",
+        "pack": "python",
+        "fastapi_hit_prs": 1,
+        "fastapi_hit_rate": 0.0042,
+        "fastapi_findings": 1,
+        "drf_hit_prs": 15,
+        "drf_hit_rate": 0.0625,
+        "drf_findings": 38
+      },
+      {
+        "rule_id": "code.mutable_default_argument",
+        "pack": "python",
+        "fastapi_hit_prs": 1,
+        "fastapi_hit_rate": 0.0042,
+        "fastapi_findings": 1,
+        "drf_hit_prs": 3,
+        "drf_hit_rate": 0.0125,
+        "drf_findings": 4
+      },
+      {
+        "rule_id": "code.hardcoded_secret",
+        "pack": "python",
+        "fastapi_hit_prs": 1,
+        "fastapi_hit_rate": 0.0042,
+        "fastapi_findings": 1,
+        "drf_hit_prs": 0,
+        "drf_hit_rate": 0.0,
+        "drf_findings": 0
+      },
+      {
+        "rule_id": "code.bare_exception",
+        "pack": "python",
+        "fastapi_hit_prs": 0,
+        "fastapi_hit_rate": 0.0,
+        "fastapi_findings": 0,
+        "drf_hit_prs": 6,
+        "drf_hit_rate": 0.025,
+        "drf_findings": 13
+      },
+      {
+        "rule_id": "code.http_request_without_timeout",
+        "pack": "python",
+        "fastapi_hit_prs": 0,
+        "fastapi_hit_rate": 0.0,
+        "fastapi_findings": 0,
+        "drf_hit_prs": 2,
+        "drf_hit_rate": 0.0083,
+        "drf_findings": 2
+      },
+      {
+        "rule_id": "code.dynamic_execution",
+        "pack": "python",
+        "fastapi_hit_prs": 0,
+        "fastapi_hit_rate": 0.0,
+        "fastapi_findings": 0,
+        "drf_hit_prs": 0,
+        "drf_hit_rate": 0.0,
+        "drf_findings": 0
+      },
+      {
+        "rule_id": "code.tls_verification_disabled",
+        "pack": "python",
+        "fastapi_hit_prs": 0,
+        "fastapi_hit_rate": 0.0,
+        "fastapi_findings": 0,
+        "drf_hit_prs": 0,
+        "drf_hit_rate": 0.0,
+        "drf_findings": 0
+      },
+      {
+        "rule_id": "code.unsafe_subprocess_or_deserialization",
+        "pack": "python",
+        "fastapi_hit_prs": 0,
+        "fastapi_hit_rate": 0.0,
+        "fastapi_findings": 0,
+        "drf_hit_prs": 0,
+        "drf_hit_rate": 0.0,
+        "drf_findings": 0
+      }
+    ]
+  },
+  "convergence": {
+    "stages": [
+      {
+        "stage_id": "task063_round1",
+        "label": "阶段 1 · 首轮双仓直跑（优化前）",
+        "scope": "dispatch + polar (120 PR)",
+        "total_prs": 120,
+        "total_findings": 470,
+        "missing_framework_context": 146,
+        "static_boundary_rate": 0.0535,
+        "note": "暴露了 Annotated 依赖别名、DELETE response_model=None、多分支迁移目录及 BaseModel 默认容器等误报来源。"
+      },
+      {
+        "stage_id": "task063_converged",
+        "label": "阶段 2 · 首轮规则边界优化（12 项）",
+        "scope": "dispatch + polar (120 PR)",
+        "total_prs": 120,
+        "total_findings": 202,
+        "missing_framework_context": 65,
+        "static_boundary_rate": 0.027,
+        "note": "总告警数下降 57.0%（470 → 202），缺少框架上下文次数下降 55.5%（146 → 65），核心引擎代码无改动。"
+      },
+      {
+        "stage_id": "task064_mealie_blind",
+        "label": "阶段 3 · 第三仓独立测试（未改动规则）",
+        "scope": "mealie-recipes/mealie (120 PR)",
+        "total_prs": 120,
+        "total_findings": 124,
+        "missing_framework_context": 138,
+        "static_boundary_rate": 0.0859,
+        "note": "未调整规则直接运行新仓库：120 / 120 自动识别技术栈，无 Django/DRF 规则误启用，风险分均值 11.82 与 DRF 基线 11.72 接近。"
+      },
+      {
+        "stage_id": "task064_mealie_enhanced",
+        "label": "阶段 4 · 通用解析增强后（+5 项）",
+        "scope": "mealie-recipes/mealie (120 PR)",
+        "total_prs": 120,
+        "total_findings": 123,
+        "missing_framework_context": 36,
+        "static_boundary_rate": 0.0359,
+        "note": "消除 query_expression 与 SerializeAsAny 共 5 条误报，并在超 2,000 字符大类中新增检出 4 处风险变更；缺少框架上下文次数下降 73.9%，结构解析受限降至 6 处。"
+      }
+    ],
+    "total_universal_fixes": 17,
+    "highlights": [
+      "支持 FastAPI 0.95+ Annotated 依赖别名，收紧端点移除判定条件（误报下降 96.4%，误触发红线抬升 15 → 0）",
+      "兼容 Alembic 多分支迁移目录（revisions/<branch>/versions/）与标准目录，检出 4 笔删表/删列变更",
+      "排除 SQLAlchemy query_expression 虚拟属性，消歧同名 text 符号，并改进超 2,000 字符大类的列集合对齐",
+      "支持 Pydantic 联合类型（PEP 604/585）与 SerializeAsAny，过滤 csrf_token 误报，并增加大类逐字段解析回退",
+      "补充内置类型及 Starlette/httpx/SQLAlchemy 常见非模型基类，支持 __init__.py 包内通配重导出解析"
+    ]
+  },
+  "dogfooding_isolated": {
+    "physically_isolated": true,
+    "repo": "Zhang-huanzhi/EiheiZone",
+    "manifest_path": "backend/pyproject.toml",
+    "commits_analyzed": 30,
+    "zero_config_matched": 30,
+    "django_drf_leaks": 0,
+    "conservation_passed": true,
+    "missing_framework_context": 0,
+    "unsupported_structure_details": 4,
+    "path_classification_unavailable": 12,
+    "cache_tier1_hits": 90,
+    "cache_tier1_total": 90,
+    "unsupported_deps": [
+      "psycopg",
+      "tzdata",
+      "pwdlib",
+      "pillow"
+    ],
+    "patterns_verified": {
+      "sync_routes": 62,
+      "async_routes": 1,
+      "generic_response_models": 10,
+      "alembic_revisions": 11,
+      "pydantic_models": 38,
+      "sqlalchemy_models": 17
+    },
+    "highlights": [
+      {
+        "commit": "58871ec51c",
+        "title": "多回答问答主题重构 (#36)",
+        "scores": "均衡 74（高）· 发布 66（高）· 安全 0（低）· 日常 0（低）· 触发红线",
+        "takeaway": "检出 3 处 op.drop_column 破坏性迁移、4 处原生 SQL、QA 模型删列与 QAResponse 校验放宽；新建子表的 CASCADE 外键未误报。"
+      },
+      {
+        "commit": "145c956ed4",
+        "title": "会话认证与双提交 CSRF 实现",
+        "scores": "均衡 28（低）· 安全 28（中）· 发布 0（低）· 日常 0（低）",
+        "takeaway": "过滤常见 csrf_token 字段后消除了 2 条安全误报；支持超过 2,000 字符的 Settings 类解析后，检出 cookie_secure=False 配置项。"
+      },
+      {
+        "commit": "f2f1b2b8e9",
+        "title": "图片编辑与媒体自动清理 (#28)",
+        "scores": "均衡 15（低）· 日常 44（中）· 安全 0（低）· 发布 0（低）",
+        "takeaway": "daily_review 预设按 max_depth=3 阈值，额外检出 image_service.py 中嵌套深度为 4 的代码块。"
+      }
+    ],
+    "known_boundaries": [
+      "api.pydantic_required_field_added 暂未区分 Request 与 *Response 模型，对响应模型新增必填字段给出 Low (28) 提醒。",
+      "code.global_mutable_state 对模块级只读 set/dict 字面量常量（如 ALLOWED_FORMATS、EVENT_TITLES）给出 Low (15) 共享状态复核提示。",
+      "非字面量常量约束（如 Field(max_length=MAX_TITLE_LENGTH)）与 Pillow Image.open 因静态分析边界记为无法分析（结构解析受限）。"
+    ]
+  },
+  "per_rule": [
+    {
+      "rule_id": "code.swallowed_exception",
+      "name": "静默吞异常模式",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 15,
+        "findings": 42,
+        "hit_rate": 0.0625
+      },
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 7,
+        "findings": 8,
+        "hit_rate": 0.0292,
+        "by_repo_hit_prs": {
+          "mealie-recipes/mealie": 5,
+          "polarsource/polar": 2
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 5,
+        "findings": 6
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240",
+        "fastapi_240",
+        "mealie_blind"
+      ]
+    },
+    {
+      "rule_id": "code.bare_exception",
+      "name": "宽泛或裸异常捕获",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 6,
+        "findings": 13,
+        "hit_rate": 0.025
+      },
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "code.dynamic_execution",
+      "name": "动态代码执行调用",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0
+      },
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden"
+      ]
+    },
+    {
+      "rule_id": "code.unmanaged_open",
+      "name": "未用 with 管理的 open",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 15,
+        "findings": 38,
+        "hit_rate": 0.0625
+      },
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 1,
+        "findings": 1,
+        "hit_rate": 0.0042,
+        "by_repo_hit_prs": {
+          "mealie-recipes/mealie": 1
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 1,
+        "findings": 1
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240",
+        "fastapi_240",
+        "mealie_blind"
+      ]
+    },
+    {
+      "rule_id": "code.deep_control_flow",
+      "name": "深层控制流嵌套",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "maintainability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 4,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 27,
+        "findings": 107,
+        "hit_rate": 0.1125
+      },
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 15,
+        "findings": 42,
+        "hit_rate": 0.0625,
+        "by_repo_hit_prs": {
+          "Netflix/dispatch": 7,
+          "mealie-recipes/mealie": 5,
+          "polarsource/polar": 3
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 5,
+        "findings": 9
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240",
+        "fastapi_240",
+        "mealie_blind"
+      ]
+    },
+    {
+      "rule_id": "code.hardcoded_secret",
+      "name": "硬编码敏感字面量",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 5,
+        "positive": 1,
+        "negative": 2,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0
+      },
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 1,
+        "findings": 1,
+        "hit_rate": 0.0042,
+        "by_repo_hit_prs": {
+          "Netflix/dispatch": 1
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "fastapi_240"
+      ]
+    },
+    {
+      "rule_id": "code.global_mutable_state",
+      "name": "全局可变状态",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 4,
+        "positive": 1,
+        "negative": 2,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 11,
+        "findings": 14,
+        "hit_rate": 0.0458
+      },
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 13,
+        "findings": 19,
+        "hit_rate": 0.0542,
+        "by_repo_hit_prs": {
+          "Netflix/dispatch": 4,
+          "mealie-recipes/mealie": 7,
+          "polarsource/polar": 2
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 7,
+        "findings": 9
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240",
+        "fastapi_240",
+        "mealie_blind"
+      ]
+    },
+    {
+      "rule_id": "code.assert_in_production",
+      "name": "生产代码中的 assert",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0
+      },
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 2,
+        "findings": 2,
+        "hit_rate": 0.0083,
+        "by_repo_hit_prs": {
+          "polarsource/polar": 2
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "fastapi_240"
+      ]
+    },
+    {
+      "rule_id": "code.mutable_default_argument",
+      "name": "函数默认参数中的可变对象",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 3,
+        "findings": 4,
+        "hit_rate": 0.0125
+      },
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 1,
+        "findings": 1,
+        "hit_rate": 0.0042,
+        "by_repo_hit_prs": {
+          "Netflix/dispatch": 1
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240",
+        "fastapi_240"
+      ]
+    },
+    {
+      "rule_id": "code.http_request_without_timeout",
+      "name": "外部 HTTP 请求缺少超时配置",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 2,
+        "findings": 2,
+        "hit_rate": 0.0083
+      },
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "code.tls_verification_disabled",
+      "name": "显式禁用 TLS 证书校验",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "implemented",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0
+      },
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden"
+      ]
+    },
+    {
+      "rule_id": "code.unsafe_subprocess_or_deserialization",
+      "name": "危险命令执行或不安全反序列化",
+      "pack": "python",
+      "domain": "code",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "critical",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0
+      },
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden"
+      ]
+    },
+    {
+      "rule_id": "workflow.test_collaboration_gap",
+      "name": "业务变更缺少测试协同",
+      "pack": "workflow",
+      "domain": "workflow",
+      "quality_attr": "process",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 73,
+        "findings": 73,
+        "hit_rate": 0.3042
+      },
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 107,
+        "findings": 107,
+        "hit_rate": 0.4458,
+        "by_repo_hit_prs": {
+          "Netflix/dispatch": 44,
+          "mealie-recipes/mealie": 27,
+          "polarsource/polar": 36
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 27,
+        "findings": 27
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240",
+        "fastapi_240",
+        "mealie_blind"
+      ]
+    },
+    {
+      "rule_id": "data.alembic_destructive_migration",
+      "name": "Alembic 破坏性数据库迁移操作（删表/删列）",
+      "pack": "alembic",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "breaking",
+      "severity": "critical",
+      "gatekeeper": true,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 4,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 4,
+        "findings": 4,
+        "hit_rate": 0.0167,
+        "by_repo_hit_prs": {
+          "Netflix/dispatch": 2,
+          "mealie-recipes/mealie": 1,
+          "polarsource/polar": 1
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 1,
+        "findings": 1
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "fastapi_240",
+        "mealie_blind"
+      ]
+    },
+    {
+      "rule_id": "data.alembic_irreversible_migration",
+      "name": "Alembic 不可逆迁移（空或未实现的 downgrade）",
+      "pack": "alembic",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "breaking",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 5,
+        "findings": 5,
+        "hit_rate": 0.0208,
+        "by_repo_hit_prs": {
+          "Netflix/dispatch": 1,
+          "mealie-recipes/mealie": 2,
+          "polarsource/polar": 2
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 2,
+        "findings": 2
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "fastapi_240",
+        "mealie_blind"
+      ]
+    },
+    {
+      "rule_id": "data.alembic_non_null_constraint_tightened",
+      "name": "Alembic 迁移非空约束收紧且无 server_default",
+      "pack": "alembic",
+      "domain": "data",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 2,
+        "findings": 2,
+        "hit_rate": 0.0083,
+        "by_repo_hit_prs": {
+          "mealie-recipes/mealie": 1,
+          "polarsource/polar": 1
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 1,
+        "findings": 1
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "fastapi_240",
+        "mealie_blind"
+      ]
+    },
+    {
+      "rule_id": "data.alembic_raw_sql_or_unique_lock",
+      "name": "Alembic 迁移原生 SQL 或已有表唯一约束锁表风险",
+      "pack": "alembic",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 8,
+        "findings": 9,
+        "hit_rate": 0.0333,
+        "by_repo_hit_prs": {
+          "Netflix/dispatch": 2,
+          "mealie-recipes/mealie": 3,
+          "polarsource/polar": 3
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 3,
+        "findings": 4
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "fastapi_240",
+        "mealie_blind"
+      ]
+    },
+    {
+      "rule_id": "api.django_url_pattern_changed",
+      "name": "路由映射变化",
+      "pack": "django",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 4,
+        "positive": 1,
+        "negative": 2,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 4,
+        "findings": 5,
+        "hit_rate": 0.0167
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "auth.django_csrf_exempt_added",
+      "name": "新增的 Django CSRF 豁免",
+      "pack": "django",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 1,
+        "findings": 1,
+        "hit_rate": 0.0042
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "data.django_raw_sql_execution",
+      "name": "绕过 ORM 的原生 SQL",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 2,
+        "findings": 2,
+        "hit_rate": 0.0083
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "data.django_destructive_migration",
+      "name": "破坏性数据库迁移风险",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "breaking",
+      "severity": "critical",
+      "gatekeeper": true,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 4,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 9,
+        "findings": 19,
+        "hit_rate": 0.0375
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "data.django_non_null_constraint_tightened",
+      "name": "非空约束收紧",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 5,
+        "positive": 1,
+        "negative": 3,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 3,
+        "findings": 3,
+        "hit_rate": 0.0125
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "data.django_signal_receiver_leak",
+      "name": "Django 信号接收器缺少 dispatch_uid",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 6,
+        "findings": 17,
+        "hit_rate": 0.025
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "data.django_field_rename_without_db_column",
+      "name": "模型字段改名缺少 db_column",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 2,
+        "findings": 2,
+        "hit_rate": 0.0083
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "data.django_irreversible_migration",
+      "name": "不可逆数据迁移操作",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "breaking",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 2,
+        "findings": 3,
+        "hit_rate": 0.0083
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "data.django_unique_constraint_added",
+      "name": "已有表新增唯一约束",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 8,
+        "findings": 14,
+        "hit_rate": 0.0333
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "data.django_cascade_delete_introduced",
+      "name": "已有外键保护策略降级为级联删除",
+      "pack": "django",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden"
+      ]
+    },
+    {
+      "rule_id": "config.django_sensitive_settings_changed",
+      "name": "敏感配置变化",
+      "pack": "django",
+      "domain": "config",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden"
+      ]
+    },
+    {
+      "rule_id": "config.drf_global_settings_weakened",
+      "name": "DRF 全局与跨域安全配置放宽",
+      "pack": "django",
+      "domain": "config",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "critical",
+      "gatekeeper": true,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 4,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden"
+      ]
+    },
+    {
+      "rule_id": "api.drf_viewset_action_changed",
+      "name": "ViewSet 暴露动作变化",
+      "pack": "drf",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 3,
+        "findings": 6,
+        "hit_rate": 0.0125
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "api.drf_public_parameter_added",
+      "name": "公有接口新增必填参数",
+      "pack": "drf",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 1,
+        "findings": 1,
+        "hit_rate": 0.0042
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "api.drf_public_parameter_removed",
+      "name": "公有接口删除既有参数",
+      "pack": "drf",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 2,
+        "findings": 2,
+        "hit_rate": 0.0083
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "api.drf_serializer_fields_all_exposed",
+      "name": "Serializer 全字段暴露",
+      "pack": "drf",
+      "domain": "api",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 5,
+        "findings": 7,
+        "hit_rate": 0.0208
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "api.drf_pagination_disabled",
+      "name": "DRF 列表视图显式关闭分页",
+      "pack": "drf",
+      "domain": "api",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden"
+      ]
+    },
+    {
+      "rule_id": "auth.drf_permission_decorator_removed",
+      "name": "权限装饰器被移除",
+      "pack": "drf",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 1,
+        "findings": 3,
+        "hit_rate": 0.0042
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "auth.drf_permission_policy_downgrade",
+      "name": "DRF 权限策略显式降级",
+      "pack": "drf",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": true,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 4,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden"
+      ]
+    },
+    {
+      "rule_id": "auth.drf_queryset_scope_tighten_bypassed",
+      "name": "DRF 查询集收紧被绕过",
+      "pack": "drf",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 1,
+        "findings": 25,
+        "hit_rate": 0.0042
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "drf_240"
+      ]
+    },
+    {
+      "rule_id": "auth.drf_authentication_bypassed",
+      "name": "DRF 视图显式禁用认证",
+      "pack": "drf",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden"
+      ]
+    },
+    {
+      "rule_id": "auth.drf_throttle_bypassed",
+      "name": "DRF 视图显式禁用限流",
+      "pack": "drf",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "implemented",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden"
+      ]
+    },
+    {
+      "rule_id": "auth.drf_serializer_readonly_relaxed",
+      "name": "Serializer 只读保护撤销",
+      "pack": "drf",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": false,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0
+      },
+      "fastapi_240": {
+        "active_prs": 0,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden"
+      ]
+    },
+    {
+      "rule_id": "auth.fastapi_auth_dependency_removed",
+      "name": "FastAPI 路由鉴权依赖移除或降级",
+      "pack": "fastapi",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": true,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 4,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": {
+        "tp_commits": 2,
+        "repos": [
+          "Netflix/dispatch",
+          "polarsource/polar"
+        ],
+        "sample_refs": [
+          "dispatch@a64cbd9c",
+          "polar@13d4f075"
+        ],
+        "samples": [
+          {
+            "repo": "Netflix/dispatch",
+            "commit_sha": "a64cbd9c662e78ce9777523cc3987f90df5de3c7",
+            "label": "dispatch@a64cbd9c",
+            "subject": "Feature/organizations projects (#990)",
+            "url": "https://github.com/Netflix/dispatch/commit/a64cbd9c662e78ce9777523cc3987f90df5de3c7"
+          },
+          {
+            "repo": "polarsource/polar",
+            "commit_sha": "13d4f075e7ab5d4aa66cb0eff06be77b63f03f54",
+            "label": "polar@13d4f075",
+            "subject": "server/pledges: allow public read of pledges",
+            "url": "https://github.com/polarsource/polar/commit/13d4f075e7ab5d4aa66cb0eff06be77b63f03f54"
+          }
+        ]
+      },
+      "validation_sources": [
+        "golden",
+        "history_probe"
+      ]
+    },
+    {
+      "rule_id": "auth.fastapi_router_dependencies_weakened",
+      "name": "FastAPI 路由组依赖列表缩减或清空",
+      "pack": "fastapi",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": {
+        "tp_commits": 2,
+        "repos": [
+          "polarsource/polar"
+        ],
+        "sample_refs": [
+          "polar@089a23fd",
+          "polar@148126d6"
+        ],
+        "samples": [
+          {
+            "repo": "polarsource/polar",
+            "commit_sha": "089a23fde43064e61fbaa3bc37338c3756fda50e",
+            "label": "polar@089a23fd",
+            "subject": "server: Remove the AGENT_SIGN_UP_ENABLED flag (#15861)",
+            "url": "https://github.com/polarsource/polar/commit/089a23fde43064e61fbaa3bc37338c3756fda50e"
+          },
+          {
+            "repo": "polarsource/polar",
+            "commit_sha": "148126d6428fe788ec186c07a6dbf585a98fca56",
+            "label": "polar@148126d6",
+            "subject": "server/subscription: remove feature flag",
+            "url": "https://github.com/polarsource/polar/commit/148126d6428fe788ec186c07a6dbf585a98fca56"
+          }
+        ]
+      },
+      "validation_sources": [
+        "golden",
+        "history_probe"
+      ]
+    },
+    {
+      "rule_id": "api.fastapi_route_contract_changed",
+      "name": "FastAPI 路由路径、方法或参数契约破坏",
+      "pack": "fastapi",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 9,
+        "findings": 22,
+        "hit_rate": 0.0375,
+        "by_repo_hit_prs": {
+          "Netflix/dispatch": 2,
+          "mealie-recipes/mealie": 6,
+          "polarsource/polar": 1
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 6,
+        "findings": 16
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "fastapi_240",
+        "mealie_blind"
+      ]
+    },
+    {
+      "rule_id": "api.fastapi_response_model_removed",
+      "name": "FastAPI 路由移除 response_model 出参裁剪",
+      "pack": "fastapi",
+      "domain": "api",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 1,
+        "findings": 1,
+        "hit_rate": 0.0042,
+        "by_repo_hit_prs": {
+          "Netflix/dispatch": 1
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "fastapi_240"
+      ]
+    },
+    {
+      "rule_id": "code.fastapi_blocking_call_in_async_route",
+      "name": "FastAPI 异步路由内同步阻塞调用",
+      "pack": "fastapi",
+      "domain": "code",
+      "quality_attr": "reliability",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": {
+        "tp_commits": 2,
+        "repos": [
+          "mealie-recipes/mealie"
+        ],
+        "sample_refs": [
+          "mealie@ee0c519e",
+          "mealie@b3573dc0"
+        ],
+        "samples": [
+          {
+            "repo": "mealie-recipes/mealie",
+            "commit_sha": "ee0c519ef050be99ab5b6052d6287a8ab07a8731",
+            "label": "mealie@ee0c519e",
+            "subject": "v0.4.0 (#236)",
+            "url": "https://github.com/mealie-recipes/mealie/commit/ee0c519ef050be99ab5b6052d6287a8ab07a8731"
+          },
+          {
+            "repo": "mealie-recipes/mealie",
+            "commit_sha": "b3573dc07862505b0203668f2be7c767de7f8110",
+            "label": "mealie@b3573dc0",
+            "subject": "v0.2.0 (#143)",
+            "url": "https://github.com/mealie-recipes/mealie/commit/b3573dc07862505b0203668f2be7c767de7f8110"
+          }
+        ]
+      },
+      "validation_sources": [
+        "golden",
+        "history_probe"
+      ]
+    },
+    {
+      "rule_id": "config.fastapi_cors_wildcard_credentials",
+      "name": "FastAPI CORS 通配符源与凭据同时开启",
+      "pack": "fastapi",
+      "domain": "config",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "critical",
+      "gatekeeper": false,
+      "lifecycle": "implemented",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden"
+      ]
+    },
+    {
+      "rule_id": "api.fastapi_router_or_middleware_removed",
+      "name": "FastAPI 路由挂载或中间件移除及前缀变更",
+      "pack": "fastapi",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 4,
+        "findings": 4,
+        "hit_rate": 0.0167,
+        "by_repo_hit_prs": {
+          "mealie-recipes/mealie": 4
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 4,
+        "findings": 4
+      },
+      "history_probe": {
+        "tp_commits": 8,
+        "repos": [
+          "Netflix/dispatch",
+          "polarsource/polar"
+        ],
+        "sample_refs": [
+          "dispatch@7251bf9f",
+          "dispatch@ecbad47f",
+          "dispatch@a64cbd9c"
+        ],
+        "samples": [
+          {
+            "repo": "Netflix/dispatch",
+            "commit_sha": "7251bf9fb7385fdbd59d0ad34a8e3847c0852471",
+            "label": "dispatch@7251bf9f",
+            "subject": "Moving back to build time vars (#2732)",
+            "url": "https://github.com/Netflix/dispatch/commit/7251bf9fb7385fdbd59d0ad34a8e3847c0852471"
+          },
+          {
+            "repo": "Netflix/dispatch",
+            "commit_sha": "ecbad47fb62d0d19d77faa20f4c0908db582c191",
+            "label": "dispatch@ecbad47f",
+            "subject": "Enhancement/signal deduplication (#2631)",
+            "url": "https://github.com/Netflix/dispatch/commit/ecbad47fb62d0d19d77faa20f4c0908db582c191"
+          },
+          {
+            "repo": "Netflix/dispatch",
+            "commit_sha": "a64cbd9c662e78ce9777523cc3987f90df5de3c7",
+            "label": "dispatch@a64cbd9c",
+            "subject": "Feature/organizations projects (#990)",
+            "url": "https://github.com/Netflix/dispatch/commit/a64cbd9c662e78ce9777523cc3987f90df5de3c7"
+          }
+        ]
+      },
+      "validation_sources": [
+        "golden",
+        "fastapi_240",
+        "mealie_blind",
+        "history_probe"
+      ]
+    },
+    {
+      "rule_id": "api.pydantic_required_field_added",
+      "name": "Pydantic 模型新增必填字段或收紧为必填",
+      "pack": "pydantic",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 22,
+        "findings": 29,
+        "hit_rate": 0.0917,
+        "by_repo_hit_prs": {
+          "Netflix/dispatch": 9,
+          "mealie-recipes/mealie": 10,
+          "polarsource/polar": 3
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 10,
+        "findings": 12
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "fastapi_240",
+        "mealie_blind"
+      ]
+    },
+    {
+      "rule_id": "api.pydantic_field_removed_or_type_changed",
+      "name": "Pydantic 模型删除字段或变更字段类型",
+      "pack": "pydantic",
+      "domain": "api",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 14,
+        "findings": 46,
+        "hit_rate": 0.0583,
+        "by_repo_hit_prs": {
+          "Netflix/dispatch": 4,
+          "mealie-recipes/mealie": 6,
+          "polarsource/polar": 4
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 7,
+        "findings": 16
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "fastapi_240",
+        "mealie_blind"
+      ]
+    },
+    {
+      "rule_id": "auth.pydantic_sensitive_field_exposed",
+      "name": "Pydantic 响应模型暴露敏感字段",
+      "pack": "pydantic",
+      "domain": "auth",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "implemented",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden"
+      ]
+    },
+    {
+      "rule_id": "api.pydantic_validator_removed_or_weakened",
+      "name": "Pydantic 校验器或 Field 约束移除/放宽",
+      "pack": "pydantic",
+      "domain": "api",
+      "quality_attr": "reliability",
+      "breaking_impact": "contract_change",
+      "severity": "medium",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 4,
+        "findings": 5,
+        "hit_rate": 0.0167,
+        "by_repo_hit_prs": {
+          "Netflix/dispatch": 1,
+          "mealie-recipes/mealie": 3
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 1,
+        "findings": 1
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "fastapi_240",
+        "mealie_blind"
+      ]
+    },
+    {
+      "rule_id": "config.pydantic_settings_weakened",
+      "name": "Pydantic BaseSettings 安全配置默认值放宽",
+      "pack": "pydantic",
+      "domain": "config",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "implemented",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden"
+      ]
+    },
+    {
+      "rule_id": "data.sqlalchemy_raw_sql_execution",
+      "name": "SQLAlchemy 动态原生 SQL 拼接执行",
+      "pack": "sqlalchemy",
+      "domain": "data",
+      "quality_attr": "security",
+      "breaking_impact": "none",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": {
+        "tp_commits": 3,
+        "repos": [
+          "Netflix/dispatch",
+          "polarsource/polar"
+        ],
+        "sample_refs": [
+          "dispatch@f7abfc8d",
+          "dispatch@8ca10784",
+          "polar@66924a94"
+        ],
+        "samples": [
+          {
+            "repo": "Netflix/dispatch",
+            "commit_sha": "f7abfc8db17c0d8a647d9f4cb65fe82e4876ce70",
+            "label": "dispatch@f7abfc8d",
+            "subject": "debt(deps): sqlalchemy 2.0.* upgrade, second attempt (#5956)",
+            "url": "https://github.com/Netflix/dispatch/commit/f7abfc8db17c0d8a647d9f4cb65fe82e4876ce70"
+          },
+          {
+            "repo": "Netflix/dispatch",
+            "commit_sha": "8ca10784ed558c51f17515db38d675aff01754d5",
+            "label": "dispatch@8ca10784",
+            "subject": "Improvement/organizations UI (#1226)",
+            "url": "https://github.com/Netflix/dispatch/commit/8ca10784ed558c51f17515db38d675aff01754d5"
+          },
+          {
+            "repo": "polarsource/polar",
+            "commit_sha": "66924a942cd6530c974a7c81d29040e4d0f85a48",
+            "label": "polar@66924a94",
+            "subject": "reducers: add bucket-backed meter quantities query (#18518)",
+            "url": "https://github.com/polarsource/polar/commit/66924a942cd6530c974a7c81d29040e4d0f85a48"
+          }
+        ]
+      },
+      "validation_sources": [
+        "golden",
+        "history_probe"
+      ]
+    },
+    {
+      "rule_id": "data.sqlalchemy_non_null_tightened",
+      "name": "SQLAlchemy ORM 非空列约束收紧且无 server_default",
+      "pack": "sqlalchemy",
+      "domain": "data",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 6,
+        "findings": 12,
+        "hit_rate": 0.025,
+        "by_repo_hit_prs": {
+          "mealie-recipes/mealie": 5,
+          "polarsource/polar": 1
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 7,
+        "findings": 15
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "fastapi_240",
+        "mealie_blind"
+      ]
+    },
+    {
+      "rule_id": "data.sqlalchemy_cascade_delete_introduced",
+      "name": "SQLAlchemy 模型外键引入或降级为 CASCADE 级联删除",
+      "pack": "sqlalchemy",
+      "domain": "data",
+      "quality_attr": "reliability",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 3,
+        "findings": 3,
+        "hit_rate": 0.0125,
+        "by_repo_hit_prs": {
+          "Netflix/dispatch": 3
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "fastapi_240"
+      ]
+    },
+    {
+      "rule_id": "data.sqlalchemy_unique_constraint_added",
+      "name": "SQLAlchemy 既有模型新增唯一约束或唯一索引",
+      "pack": "sqlalchemy",
+      "domain": "data",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 0,
+        "findings": 0,
+        "hit_rate": 0.0,
+        "by_repo_hit_prs": {}
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": {
+        "tp_commits": 8,
+        "repos": [
+          "Netflix/dispatch",
+          "polarsource/polar"
+        ],
+        "sample_refs": [
+          "dispatch@8adf4f84",
+          "dispatch@16e48824",
+          "dispatch@f4ec93b3"
+        ],
+        "samples": [
+          {
+            "repo": "Netflix/dispatch",
+            "commit_sha": "8adf4f84280ff0b6cfb5ab440ca9f205c5d51fd9",
+            "label": "dispatch@8adf4f84",
+            "subject": "Adds protection to prevent the creation of duplicate tasks (#3043)",
+            "url": "https://github.com/Netflix/dispatch/commit/8adf4f84280ff0b6cfb5ab440ca9f205c5d51fd9"
+          },
+          {
+            "repo": "Netflix/dispatch",
+            "commit_sha": "16e488249a1c31cc0b1144d29ffe16dd9d1d7549",
+            "label": "dispatch@16e48824",
+            "subject": "Allows the creation of oncall services with same external id across projects (#1093)",
+            "url": "https://github.com/Netflix/dispatch/commit/16e488249a1c31cc0b1144d29ffe16dd9d1d7549"
+          },
+          {
+            "repo": "Netflix/dispatch",
+            "commit_sha": "f4ec93b3ed80035a6fd1f7f4e794c65d65341d10",
+            "label": "dispatch@f4ec93b3",
+            "subject": "Fixing constraints and project tag sync (#1050)",
+            "url": "https://github.com/Netflix/dispatch/commit/f4ec93b3ed80035a6fd1f7f4e794c65d65341d10"
+          }
+        ]
+      },
+      "validation_sources": [
+        "golden",
+        "history_probe"
+      ]
+    },
+    {
+      "rule_id": "data.sqlalchemy_column_removed_or_renamed",
+      "name": "SQLAlchemy 模型列删除或改名未保留原列名",
+      "pack": "sqlalchemy",
+      "domain": "data",
+      "quality_attr": "compatibility",
+      "breaking_impact": "breaking",
+      "severity": "high",
+      "gatekeeper": false,
+      "lifecycle": "validated",
+      "is_v22_new": true,
+      "golden_cases": {
+        "total": 3,
+        "positive": 1,
+        "negative": 1,
+        "boundary": 0
+      },
+      "drf_240": null,
+      "fastapi_240": {
+        "active_prs": 240,
+        "hit_prs": 3,
+        "findings": 3,
+        "hit_rate": 0.0125,
+        "by_repo_hit_prs": {
+          "Netflix/dispatch": 2,
+          "polarsource/polar": 1
+        }
+      },
+      "mealie_blind_120": {
+        "hit_prs": 0,
+        "findings": 0
+      },
+      "history_probe": null,
+      "validation_sources": [
+        "golden",
+        "fastapi_240"
+      ]
+    }
+  ]
+}

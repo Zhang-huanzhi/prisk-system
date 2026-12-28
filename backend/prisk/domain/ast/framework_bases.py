@@ -260,8 +260,17 @@ NON_TARGET_STANDARD_BASES: frozenset[str] = frozenset({
     "Handler",
     "Filter",
     "HTMLParser",
-    # SQLAlchemy async mixin (not an ORM base on its own)
+    # SQLAlchemy / FastAPI / Starlette / httpx non-model standard bases
     "AsyncAttrs",
+    "TypeDecorator",
+    "SQLAlchemyError",
+    "StaticFiles",
+    "BaseHTTPMiddleware",
+    "APIRoute",
+    "APIRouter",
+    "AsyncHTTPTransport",
+    "HTTPTransport",
+    "BaseTransport",
 })
 
 UNAMBIGUOUS_NON_TARGET_BARE_BASES: frozenset[str] = frozenset({
@@ -341,6 +350,13 @@ NON_TARGET_STANDARD_MODULE_PREFIXES: tuple[str, ...] = (
     "threading",
     "multiprocessing",
     "html.parser",
+    "starlette",
+    "fastapi.routing",
+    "fastapi.staticfiles",
+    "fastapi.middleware",
+    "httpx",
+    "sqlalchemy.types",
+    "sqlalchemy.exc",
 )
 
 SENSITIVE_SETTING_NAMES: frozenset[str] = frozenset({

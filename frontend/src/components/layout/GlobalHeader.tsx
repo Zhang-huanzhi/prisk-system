@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Compass, Gauge, GitPullRequest, ShieldCheck } from "lucide-react";
+import { BookOpen, Compass, FlaskConical, Gauge, GitPullRequest, ShieldCheck } from "lucide-react";
 import type { Report, TopView } from "@/types/audit";
 
 type Props = {
@@ -14,6 +14,7 @@ const NAV_ITEMS: { id: TopView; label: string; icon: typeof Compass }[] = [
   { id: "intro", label: "系统介绍", icon: Compass },
   { id: "kb", label: "规则知识库", icon: BookOpen },
   { id: "scoring", label: "评分模型与策略", icon: Gauge },
+  { id: "evaluation", label: "实证验证", icon: FlaskConical },
   { id: "workbench", label: "代码审查工作台", icon: GitPullRequest },
 ];
 
@@ -54,9 +55,9 @@ export function GlobalHeader({ activeView, ruleCount, report, onSelectView }: Pr
           </div>
         </button>
 
-        {/* Center: Four-Module Primary Navigation */}
+        {/* Center: Five-Module Primary Navigation */}
         <nav
-          className="order-last mt-2 flex w-full items-center justify-between gap-1 overflow-x-auto lg:order-none lg:mt-0 lg:w-auto lg:justify-self-center"
+          className="order-last mt-2 flex w-full items-center justify-between gap-0.5 overflow-x-auto lg:order-none lg:mt-0 lg:w-auto lg:justify-self-center"
           aria-label="系统主导航"
         >
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
@@ -67,7 +68,7 @@ export function GlobalHeader({ activeView, ruleCount, report, onSelectView }: Pr
                 type="button"
                 onClick={() => onSelectView(id)}
                 aria-current={isActive ? "page" : undefined}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-2 text-[13px] sm:px-3 sm:text-[14px] transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-2 text-[13px] sm:px-2.5 sm:text-[13.5px] transition ${
                   isActive
                     ? "bg-[#ddf4ff] font-semibold text-[#0969da]"
                     : "font-medium text-[#59636e] hover:bg-[#f6f8fa] hover:text-[#1f2328]"
