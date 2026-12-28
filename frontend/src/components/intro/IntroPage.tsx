@@ -111,6 +111,16 @@ export function IntroPage({ catalogMap, presets, dataset, datasetPreset, initial
             </div>
           ))}
         </dl>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#dde5ed] py-3 text-[13px] text-[#526478]">
+          <span>全部 57 条活跃规则均通过 183 条基准测试用例，并在 6 个开源仓库共 480 笔 PR（DRF 240 + FastAPI 240）上完成验证。</span>
+          <button
+            type="button"
+            onClick={() => openView("evaluation")}
+            className="inline-flex items-center gap-1 font-semibold text-[#0969da] hover:underline"
+          >
+            查看验证方案与评测结果 <ArrowRight size={14} />
+          </button>
+        </div>
         <section className="py-10">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[23px] font-bold tracking-tight">从代码变更到复核建议</h2>

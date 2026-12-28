@@ -4,7 +4,7 @@
 
 本手册由运行时唯一数据源 `RuleRegistry`（`RuleSpec`）与 `PRESETS` 自动生成，与代码检测器、`/api/v1/rules/catalog` 和 `backend/data/rules/rule-registry.json` 保持 1:1 严格同步。
 
-- **活跃规则规模**：**57 条**（`51 validated` / `6 implemented`，覆盖 `api` / `auth` / `data` / `config` / `code` / `workflow` 六大关注域）。
+- **活跃规则规模**：**57 条**（`52 validated` / `5 implemented`，覆盖 `api` / `auth` / `data` / `config` / `code` / `workflow` 六大关注域）。
 - **三态终态契约**：每次分析为全部已启用规则显式记录 `Hit`（产出可定位证据）、`NotFound`（上下文成立且完整扫描未发现问题）或 `Unanalyzed`（上下文缺失或静态不可判定，不计分也不代表安全通过）。
 - **Gatekeeper 一票抬升**：`data.alembic_destructive_migration`、`data.django_destructive_migration`、`config.drf_global_settings_weakened`、`auth.drf_permission_policy_downgrade`、`auth.fastapi_auth_dependency_removed` 共 5 条规则启用 Gatekeeper 门控；当对应规则已启用且满足抬升条件时，强制将复核等级抬升至 `high`。
 - **相关规范**：[规则索引与卡片框架](index.md) · [Django / DRF 基类零配置解析规范](known-framework-bases.md) · [规则卡片模板](rule-card-template.md) · [元数据 Schema](../schemas/rule-metadata.schema.json)
@@ -107,7 +107,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 | [`code.http_request_without_timeout`](catalog/code_smell/code.http_request_without_timeout.md) · `validated` | 外部 HTTP 请求缺少超时配置 | `High` | — | `4 / 3 / — / 4` | — |
 | [`code.tls_verification_disabled`](catalog/code_smell/code.tls_verification_disabled.md) · `implemented` | 显式禁用 TLS 证书校验 | `High` | — | `4 / 5 / — / 3` | — |
 | [`code.unsafe_subprocess_or_deserialization`](catalog/code_smell/code.unsafe_subprocess_or_deserialization.md) · `validated` | 危险命令执行或不安全反序列化 | `Critical` | — | `5 / 5 / — / 4` | — |
-| [`code.fastapi_blocking_call_in_async_route`](catalog/code_smell/code.fastapi_blocking_call_in_async_route.md) · `implemented` | FastAPI 异步路由内同步阻塞调用 | `High` | — | `4 / — / — / 4` | — |
+| [`code.fastapi_blocking_call_in_async_route`](catalog/code_smell/code.fastapi_blocking_call_in_async_route.md) · `validated` | FastAPI 异步路由内同步阻塞调用 | `High` | — | `4 / — / — / 4` | — |
 
 ### 过程协同 (`workflow` · 1 条)
 
@@ -578,7 +578,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 #### `code.fastapi_blocking_call_in_async_route` — FastAPI 异步路由内同步阻塞调用
 
-- **属性**：生命周期 `implemented` · 严重度 `High` · 阵营 通用代码异味 (`code_smell`) · 预设权重 (`B / S / R / D`) `4 / — / — / 4` · [完整设计卡片](catalog/code_smell/code.fastapi_blocking_call_in_async_route.md)
+- **属性**：生命周期 `validated` · 严重度 `High` · 阵营 通用代码异味 (`code_smell`) · 预设权重 (`B / S / R / D`) `4 / — / — / 4` · [完整设计卡片](catalog/code_smell/code.fastapi_blocking_call_in_async_route.md)
 - **适用范围**：FastAPI async def 路由端点直接函数体内的新增或变更调用节点
 - **触发条件**：带 FastAPI 路由装饰器的 async def 函数直接体内（enclosing_function_kind == 'async_function'）出现同步阻塞调用闭集且与变更行相交时触发 Hit。
 - **复核建议**：将 async def 路由内的同步阻塞 I/O 或 sleep 替换为异步客户端/asyncio.sleep，或改用同步 def 端点由线程池执行。

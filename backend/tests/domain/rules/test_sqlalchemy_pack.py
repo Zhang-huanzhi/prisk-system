@@ -416,6 +416,33 @@ class SqlAlchemyPackTests(unittest.TestCase):
         grow_report = self._run_pair({"app/models.py": head_small}, {"app/models.py": grow_head})
         self.assertEqual(self._rule_outcome(grow_report, "data.sqlalchemy_column_removed_or_renamed")["state"], "NotFound")
 
+    def test_query_expression_virtual_attribute_does_not_trigger_non_null_tightened(self) -> None:
+        base = {
+            "app/models.py": (
+                "from sqlalchemy import String, literal\n"
+                "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, query_expression\n\n"
+                "class Base(DeclarativeBase): pass\n\n"
+                "class Category(Base):\n"
+                "    __tablename__ = 'categories'\n"
+                "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                "    name: Mapped[str] = mapped_column(String(64))\n"
+            )
+        }
+        head = {
+            "app/models.py": (
+                "from sqlalchemy import String, literal\n"
+                "from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, query_expression\n\n"
+                "class Base(DeclarativeBase): pass\n\n"
+                "class Category(Base):\n"
+                "    __tablename__ = 'categories'\n"
+                "    id: Mapped[int] = mapped_column(primary_key=True)\n"
+                "    name: Mapped[str] = mapped_column(String(64))\n"
+                "    recipe_count: Mapped[int] = query_expression(default_expr=literal(0))\n"
+            )
+        }
+        report = self._run_pair(base, head)
+        self.assertEqual(self._rule_outcome(report, "data.sqlalchemy_non_null_tightened")["state"], "NotFound")
+
 
 if __name__ == "__main__":
     unittest.main()

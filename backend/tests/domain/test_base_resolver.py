@@ -357,6 +357,36 @@ class ChildHelper(PlainHelper):
         self.assertEqual(classes["UserV1"]["native_or_mapped_bases"], ["DeclarativeBase"])
         self.assertEqual(classes["UserV1"]["resolved_bases"][0]["status"], "auto_resolved")
 
+    def test_package_init_barrel_wildcard_reexport_and_fastapi_standard_non_target_bases(self) -> None:
+        files = {
+            "app/routes/_base/__init__.py": "from .base_controllers import *\n",
+            "app/routes/_base/base_controllers.py": (
+                "from abc import ABC\n\n"
+                "class _BaseController(ABC):\n"
+                "    pass\n\n"
+                "class BaseAdminController(_BaseController):\n"
+                "    pass\n"
+            ),
+            "app/routes/admin.py": (
+                "from starlette.staticfiles import StaticFiles\n"
+                "from sqlalchemy.types import TypeDecorator\n"
+                "from httpx import AsyncHTTPTransport\n"
+                "from app.routes._base import BaseAdminController\n\n"
+                "class AdminAboutController(BaseAdminController):\n"
+                "    pass\n\n"
+                "class SPAStaticFiles(StaticFiles):\n"
+                "    pass\n\n"
+                "class GUID(TypeDecorator):\n"
+                "    pass\n\n"
+                "class SafeTransport(AsyncHTTPTransport):\n"
+                "    pass\n"
+            ),
+        }
+        classes, _ = _parse_and_resolve(files, "app/routes/admin.py")
+        for cls_name in ("AdminAboutController", "SPAStaticFiles", "GUID", "SafeTransport"):
+            self.assertEqual(classes[cls_name]["unlisted_last_segments"], [], cls_name)
+            self.assertEqual(classes[cls_name]["resolved_bases"][0]["status"], "non_framework", cls_name)
+
 
 if __name__ == "__main__":
     unittest.main()

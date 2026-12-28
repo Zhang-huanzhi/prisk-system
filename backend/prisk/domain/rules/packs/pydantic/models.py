@@ -17,7 +17,9 @@ from ...core.base import (
 )
 from .common import (
     changed_head_field_names,
+    changed_side_field_names,
     class_header_untouched,
+    class_member_names,
     classify_pydantic_class,
     collect_side_classes,
     extract_class_model_inventory,
@@ -129,7 +131,7 @@ def _collect_required_field_added(
             examined += 1
             continue
 
-        head_inv = extract_class_model_inventory(head_cls)
+        head_inv = extract_class_model_inventory(head_cls, file_item, "head")
         if head_inv["status"] != "ok":
             gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
             continue
@@ -145,16 +147,24 @@ def _collect_required_field_added(
             )
             tightened_required: list[str] = []
         else:
-            base_inv = extract_class_model_inventory(base_cls)
+            base_inv = extract_class_model_inventory(base_cls, file_item, "base")
             if base_inv["status"] != "ok":
                 gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
                 continue
             examined += 1
             base_fields = base_inv["fields"]
-            added_required = sorted(
-                fname for fname, meta in head_fields.items()
-                if fname not in base_fields and meta["required"]
-            )
+            if base_inv["complete"]:
+                added_required = sorted(
+                    fname for fname, meta in head_fields.items()
+                    if fname not in base_fields and meta["required"]
+                )
+            else:
+                changed_head = changed_head_field_names(file_item, qname)
+                base_members = class_member_names(base_cls)
+                added_required = sorted(
+                    fname for fname, meta in head_fields.items()
+                    if fname in changed_head and fname not in base_members and fname not in base_fields and meta["required"]
+                )
             tightened_required = sorted(
                 fname for fname, meta in head_fields.items()
                 if fname in base_fields and not base_fields[fname]["required"] and meta["required"]
@@ -214,8 +224,8 @@ def _collect_field_removed_or_type_changed(
             examined += 1
             continue
 
-        base_inv = extract_class_model_inventory(base_cls)
-        head_inv = extract_class_model_inventory(head_cls)
+        base_inv = extract_class_model_inventory(base_cls, file_item, "base")
+        head_inv = extract_class_model_inventory(head_cls, file_item, "head")
         if base_inv["status"] != "ok" or head_inv["status"] != "ok":
             gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
             continue
@@ -223,7 +233,15 @@ def _collect_field_removed_or_type_changed(
         examined += 1
         base_fields = base_inv["fields"]
         head_fields = head_inv["fields"]
-        removed_fields = sorted(set(base_fields) - set(head_fields))
+        if head_inv["complete"]:
+            removed_fields = sorted(set(base_fields) - set(head_fields))
+        else:
+            changed_base = changed_side_field_names(file_item, "base", qname)
+            head_members = class_member_names(head_cls)
+            removed_fields = sorted(
+                fname for fname in (set(base_fields) - set(head_fields))
+                if fname in changed_base and fname not in head_members
+            )
         type_changes: list[dict[str, str | None]] = []
         for fname in sorted(set(base_fields) & set(head_fields)):
             b_type = base_fields[fname]["type_expr"]
@@ -267,7 +285,7 @@ def _collect_field_removed_or_type_changed(
             continue
         if status["status"] != "applicable":
             continue
-        base_inv = extract_class_model_inventory(base_cls)
+        base_inv = extract_class_model_inventory(base_cls, file_item, "base")
         if base_inv["status"] != "ok":
             gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
             continue
@@ -330,29 +348,36 @@ def _collect_sensitive_field_exposed(
             examined += 1
             continue
 
-        head_inv = extract_class_model_inventory(head_cls)
+        head_inv = extract_class_model_inventory(head_cls, file_item, "head")
         if head_inv["status"] != "ok":
             gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
             continue
 
         base_cls = base_classes.get(qname)
         base_exposed: set[str] = set()
+        base_complete = True
         if base_cls is not None:
-            base_inv = extract_class_model_inventory(base_cls)
+            base_inv = extract_class_model_inventory(base_cls, file_item, "base")
             if base_inv["status"] != "ok":
                 gaps.append({"path": path, "node_id": node_id, "reason": _REASON_DETAILS})
                 continue
+            base_complete = bool(base_inv["complete"])
             base_exposed = {
                 fname for fname, meta in base_inv["fields"].items()
                 if _is_sensitive_field_name(fname) and not meta["excluded"]
             }
 
         examined += 1
-        candidate_fields = (
-            changed_head_field_names(file_item, qname)
-            if base_cls is None and class_header_untouched(head_cls)
-            else set(head_inv["fields"])
-        )
+        if base_cls is None and class_header_untouched(head_cls):
+            candidate_fields = changed_head_field_names(file_item, qname)
+        elif base_cls is not None and not base_complete:
+            base_members = class_member_names(base_cls)
+            candidate_fields = {
+                fname for fname in changed_head_field_names(file_item, qname)
+                if fname not in base_members or fname in base_inv["fields"]
+            }
+        else:
+            candidate_fields = set(head_inv["fields"])
         newly_exposed = sorted(
             fname for fname, meta in head_inv["fields"].items()
             if fname in candidate_fields

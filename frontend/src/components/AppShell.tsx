@@ -6,6 +6,7 @@ import { IntroPage } from "@/components/intro/IntroPage";
 import { RuleKnowledgeBase } from "@/components/rules/RuleKnowledgeBase";
 import { emptyFilters } from "@/lib/rule-browser";
 import { ScoringModelPage } from "@/components/scoring/ScoringModelPage";
+import { EvaluationPage } from "@/components/evaluation/EvaluationPage";
 import { Workbench } from "@/components/Workbench";
 import { ProjectSwitchModal } from "@/components/source/ProjectSwitchModal";
 import { SampleDrawer } from "@/components/source/SampleDrawer";
@@ -46,6 +47,7 @@ export function AppShell() {
 
         {wb.activeView === "kb" && <RuleKnowledgeBase wb={wb} />}
         {wb.activeView === "scoring" && <ScoringModelPage wb={wb} />}
+        {wb.activeView === "evaluation" && <EvaluationPage wb={wb} />}
 
         {wb.activeView === "workbench" && <Workbench wb={wb} />}
       </div>

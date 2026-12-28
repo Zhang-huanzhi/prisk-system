@@ -34,7 +34,7 @@ import { useEvidenceNavigation } from "./useEvidenceNavigation";
 import { useProjectHistory } from "./useProjectHistory";
 import { useWorkbenchConfig } from "./useWorkbenchConfig";
 
-const VALID_VIEWS: TopView[] = ["intro", "kb", "scoring", "workbench"];
+const VALID_VIEWS: TopView[] = ["intro", "kb", "scoring", "evaluation", "workbench"];
 const VALID_TABS: TabId[] = ["overview", "code", "rules", "policy"];
 
 export function useWorkbench() {

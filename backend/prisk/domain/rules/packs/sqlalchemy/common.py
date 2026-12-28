@@ -31,6 +31,7 @@ _NON_COLUMN_CALLS: frozenset[str] = frozenset({
     "hybrid_property",
     "hybrid_method",
     "column_property",
+    "query_expression",
     "synonym",
     "composite",
     "declared_attr",

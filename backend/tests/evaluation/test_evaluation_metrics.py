@@ -757,6 +757,8 @@ class EvaluationDomainTests(unittest.TestCase):
             md = render_v22_validation_markdown(report)
             self.assertIn("零配置栈探测、零误启用与未覆盖依赖披露", md)
             self.assertIn("21 条 FastAPI 生态新规则专项体检", md)
+            self.assertEqual(infer_cohort_label("mealie-recipes/mealie", "track_a_random"), "mealie_random")
+            self.assertEqual(infer_cohort_label("mealie-recipes/mealie", "track_b_targeted"), "mealie_targeted")
 
 
 if __name__ == "__main__":

@@ -207,9 +207,14 @@ export function RuleKnowledgeBase({ wb }: { wb: WorkbenchState }) {
             )}
           </p>
         </div>
-        <button className={link} onClick={() => wb.openView("scoring")}>
-          了解评分策略 <ArrowRight size={16} />
-        </button>
+        <div className="flex flex-wrap items-center gap-4">
+          <button className={link} onClick={() => wb.openView("evaluation")}>
+            查看实证验证 <ArrowRight size={16} />
+          </button>
+          <button className={link} onClick={() => wb.openView("scoring")}>
+            了解评分策略 <ArrowRight size={16} />
+          </button>
+        </div>
       </header>
       {initializing ? (
         <p role="status">正在加载规则目录…</p>
@@ -253,6 +258,7 @@ export function RuleKnowledgeBase({ wb }: { wb: WorkbenchState }) {
                   catalogMap={wb.catalogMap}
                   packMap={packMap}
                   onSelect={(id) => browseRules(id, emptyFilters)}
+                  onOpenEvaluation={() => wb.openView("evaluation")}
                   ruleId={rule.rule_id}
                   rule={rule}
                   report={report}

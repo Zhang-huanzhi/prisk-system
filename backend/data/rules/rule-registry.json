@@ -5028,7 +5028,7 @@
       "name": "FastAPI 异步路由内同步阻塞调用",
       "version": "v1",
       "rule_family": "code_smell",
-      "lifecycle": "implemented",
+      "lifecycle": "validated",
       "owner": "Prisk-System",
       "classification": {
         "risk_nature": "pr_intrinsic",

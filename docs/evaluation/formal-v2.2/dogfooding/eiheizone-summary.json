@@ -1,0 +1,48 @@
+{
+  "physically_isolated": true,
+  "repo": "Zhang-huanzhi/EiheiZone",
+  "manifest_path": "backend/pyproject.toml",
+  "commits_analyzed": 30,
+  "zero_config_matched": 30,
+  "django_drf_leaks": 0,
+  "conservation_passed": true,
+  "missing_framework_context": 0,
+  "unsupported_structure_details": 4,
+  "path_classification_unavailable": 12,
+  "cache_tier1_hits": 90,
+  "cache_tier1_total": 90,
+  "unsupported_deps": ["psycopg", "tzdata", "pwdlib", "pillow"],
+  "patterns_verified": {
+    "sync_routes": 62,
+    "async_routes": 1,
+    "generic_response_models": 10,
+    "alembic_revisions": 11,
+    "pydantic_models": 38,
+    "sqlalchemy_models": 17
+  },
+  "highlights": [
+    {
+      "commit": "58871ec51c",
+      "title": "多回答问答主题重构 (#36)",
+      "scores": "均衡 74（高）· 发布 66（高）· 安全 0（低）· 日常 0（低）· 触发红线",
+      "takeaway": "检出 3 处 op.drop_column 破坏性迁移、4 处原生 SQL、QA 模型删列与 QAResponse 校验放宽；新建子表的 CASCADE 外键未误报。"
+    },
+    {
+      "commit": "145c956ed4",
+      "title": "会话认证与双提交 CSRF 实现",
+      "scores": "均衡 28（低）· 安全 28（中）· 发布 0（低）· 日常 0（低）",
+      "takeaway": "过滤常见 csrf_token 字段后消除了 2 条安全误报；支持超过 2,000 字符的 Settings 类解析后，检出 cookie_secure=False 配置项。"
+    },
+    {
+      "commit": "f2f1b2b8e9",
+      "title": "图片编辑与媒体自动清理 (#28)",
+      "scores": "均衡 15（低）· 日常 44（中）· 安全 0（低）· 发布 0（低）",
+      "takeaway": "daily_review 预设按 max_depth=3 阈值，额外检出 image_service.py 中嵌套深度为 4 的代码块。"
+    }
+  ],
+  "known_boundaries": [
+    "api.pydantic_required_field_added 暂未区分 Request 与 *Response 模型，对响应模型新增必填字段给出 Low (28) 提醒。",
+    "code.global_mutable_state 对模块级只读 set/dict 字面量常量（如 ALLOWED_FORMATS、EVENT_TITLES）给出 Low (15) 共享状态复核提示。",
+    "非字面量常量约束（如 Field(max_length=MAX_TITLE_LENGTH)）与 Pillow Image.open 因静态分析边界记为无法分析（结构解析受限）。"
+  ]
+}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Info } from "lucide-react";
+import { ArrowRight, ExternalLink, FlaskConical, Info } from "lucide-react";
 import {
   BreakingImpactPill,
   DomainIcon,
@@ -7,6 +7,7 @@ import {
   QualityAttrPill,
   SeverityPill,
 } from "@/components/shared/Badges";
+import { getRuleEmpiricalStats } from "@/lib/evaluation-summary";
 import { breakingImpactLabel, packDisplayName, qualityAttrLabel } from "@/lib/formatters";
 import type { AuditConfig, Evidence, PackSummary, Report, RuleCatalogItem } from "@/types/audit";
 import { RuleReportEvidence } from "./RuleReportEvidence";
@@ -22,6 +23,7 @@ export type DetailProps = {
   catalogMap: Map<string, RuleCatalogItem>;
   packMap?: Map<string, PackSummary>;
   onSelect: (id: string) => void;
+  onOpenEvaluation?: () => void;
 };
 
 function Fields({ rows }: { rows: [string, ReactNode][] }) {
@@ -59,7 +61,9 @@ export function RuleDetailContent({
   catalogMap,
   packMap,
   onSelect,
+  onOpenEvaluation,
 }: DetailProps & { compact?: boolean }) {
+  const empirical = getRuleEmpiricalStats(ruleId);
   const d = r?.definition;
   const why = r?.rationale;
   const limits = r?.limitations_detail;
@@ -167,7 +171,7 @@ export function RuleDetailContent({
                 <div className="rounded-lg border border-[#d0d7de] bg-[#fbfcfe] p-3.5">
                   <h3 className="mb-1.5 font-semibold text-[#1a7f37]">哪些改动不会触发</h3>
                   <p className="m-0 text-[13px] leading-relaxed text-[#35475c]">
-                    {d?.non_trigger || "未触及上述变更特征或上下文不在静态闭集内时不会误报。"}
+                    {d?.non_trigger || "未触及上述变更特征或上下文超出当前静态分析范围时不会触发告警。"}
                   </p>
                 </div>
               </section>
@@ -200,6 +204,99 @@ export function RuleDetailContent({
       )}
 
       {!compact && evidence}
+
+      {!compact && empirical && (
+        <section className="rounded-lg border border-[#d0d7de] bg-[#fbfcfe] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[#14243a]">
+              <FlaskConical size={15} className="text-[#0969da]" />
+              规则检验记录
+            </h3>
+            {onOpenEvaluation && (
+              <button
+                type="button"
+                onClick={onOpenEvaluation}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0969da] hover:underline"
+              >
+                查看完整评测报告 <ArrowRight size={13} />
+              </button>
+            )}
+          </div>
+          <div className="mt-2.5 grid gap-2.5 text-xs sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded border border-[#eaeef2] bg-white px-3 py-2">
+              <div className="text-[#59636e]">基准测试集</div>
+              <div className="mt-0.5 font-mono font-semibold text-[#1a7f37]">
+                {empirical.golden_cases.total} 条用例通过
+              </div>
+              <div className="font-mono text-[11px] text-[#59636e]">
+                {empirical.golden_cases.positive} 正例 / {empirical.golden_cases.negative} 反例 / {empirical.golden_cases.boundary} 边界
+              </div>
+            </div>
+
+            {empirical.drf_240 && (
+              <div className="rounded border border-[#eaeef2] bg-white px-3 py-2">
+                <div className="text-[#59636e]">DRF 3 仓（240 PR）</div>
+                <div className="mt-0.5 font-mono font-semibold text-[#14243a]">
+                  {empirical.drf_240.hit_prs} PR 命中 · {empirical.drf_240.findings} 处
+                </div>
+                <div className="font-mono text-[11px] text-[#59636e]">
+                  命中率 {(empirical.drf_240.hit_rate * 100).toFixed(1)}%
+                </div>
+              </div>
+            )}
+
+            {empirical.fastapi_240 && (
+              <div className="rounded border border-[#eaeef2] bg-white px-3 py-2">
+                <div className="text-[#59636e]">FastAPI 3 仓（240 PR）</div>
+                <div className="mt-0.5 font-mono font-semibold text-[#0969da]">
+                  {empirical.fastapi_240.hit_prs} PR 命中 · {empirical.fastapi_240.findings} 处
+                </div>
+                <div className="font-mono text-[11px] text-[#59636e]">
+                  mealie 独立测试：{empirical.mealie_blind_120?.hit_prs ?? 0} PR
+                </div>
+              </div>
+            )}
+
+            <div className="rounded border border-[#eaeef2] bg-white px-3 py-2">
+              <div className="text-[#59636e]">
+                {empirical.history_probe ? "历史提交检索" : "验证状态"}
+              </div>
+              <div className="mt-0.5 font-mono font-semibold text-[#14243a]">
+                {empirical.history_probe
+                  ? `${empirical.history_probe.tp_commits} 笔确认命中`
+                  : empirical.lifecycle === "validated"
+                    ? "已验证"
+                    : "已实现"}
+              </div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-[#59636e]">
+                {empirical.history_probe ? (
+                  empirical.history_probe.samples?.length ? (
+                    empirical.history_probe.samples.slice(0, 2).map((s) => (
+                      <a
+                        key={s.commit_sha}
+                        href={s.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={s.subject ? `${s.repo}@${s.commit_sha.slice(0, 8)} · ${s.subject}` : s.label}
+                        className="inline-flex items-center gap-0.5 text-[#0969da] hover:underline"
+                      >
+                        {s.label}
+                        <ExternalLink size={10} />
+                      </a>
+                    ))
+                  ) : (
+                    empirical.history_probe.sample_refs.slice(0, 2).join(", ")
+                  )
+                ) : empirical.lifecycle === "validated" ? (
+                  "已在真实仓库验证"
+                ) : (
+                  "基准通过 · 样本未触发"
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {r && !compact && (
         <>

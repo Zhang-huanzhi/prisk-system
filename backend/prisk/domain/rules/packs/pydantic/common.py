@@ -15,6 +15,7 @@ from ...core.base import (
     nodes_by_side as _nodes,
     parse_expr as _parse_expr,
     parse_module as _parse_module,
+    parse_statement as _parse_statement,
 )
 
 
@@ -154,11 +155,13 @@ def _field_is_excluded(field_calls: list[ast.Call]) -> bool:
 
 
 def _unwrap_annotated_type(annotation: ast.AST | None) -> ast.AST | None:
-    if isinstance(annotation, ast.Subscript) and _expr_last_segment(annotation.value) == "Annotated":
-        elts = list(annotation.slice.elts) if isinstance(annotation.slice, ast.Tuple) else [annotation.slice]
-        if elts:
-            return elts[0]
-    return annotation
+    current = annotation
+    while isinstance(current, ast.Subscript) and _expr_last_segment(current.value) in {"Annotated", "SerializeAsAny"}:
+        elts = list(current.slice.elts) if isinstance(current.slice, ast.Tuple) else [current.slice]
+        if not elts:
+            break
+        current = elts[0]
+    return current
 
 
 _TYPING_GENERIC_ALIASES: dict[str, str] = {
@@ -241,78 +244,172 @@ def _flatten_union(node: ast.AST) -> list[ast.AST]:
     return [node]
 
 
-def extract_class_model_inventory(klass: dict[str, Any]) -> dict[str, Any]:
-    """Parse all data fields and validator decorators directly from a class node's source segment."""
-    if klass.get("source_segment_truncated"):
-        return {"status": "unsupported", "fields": {}, "validators": {}}
-    segment = klass.get("source_segment")
-    tree = _parse_module(segment if isinstance(segment, str) else None)
-    if tree is None or not tree.body or not isinstance(tree.body[0], ast.ClassDef):
-        return {"status": "unsupported", "fields": {}, "validators": {}}
-
-    cls_node = tree.body[0]
-    fields: dict[str, dict[str, Any]] = {}
-    validators: dict[str, dict[str, Any]] = {}
-
-    for stmt in cls_node.body:
-        if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
-            fname = stmt.target.id
+def _parse_field_stmt_into(stmt: ast.stmt, fields: dict[str, dict[str, Any]]) -> None:
+    if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
+        fname = stmt.target.id
+        if fname.startswith("_") or fname == "model_config":
+            return
+        if _is_classvar_annotation(stmt.annotation):
+            return
+        fcalls = _extract_field_calls(stmt.annotation, stmt.value)
+        fields[fname] = {
+            "name": fname,
+            "annotation_ast": stmt.annotation,
+            "type_expr": normalize_type_expr(stmt.annotation),
+            "value_ast": stmt.value,
+            "field_calls": fcalls,
+            "required": _field_is_required(stmt.value, fcalls),
+            "excluded": _field_is_excluded(fcalls),
+        }
+    elif isinstance(stmt, ast.Assign):
+        for target in stmt.targets:
+            if not isinstance(target, ast.Name):
+                continue
+            fname = target.id
             if fname.startswith("_") or fname == "model_config":
                 continue
-            if _is_classvar_annotation(stmt.annotation):
-                continue
-            fcalls = _extract_field_calls(stmt.annotation, stmt.value)
+            fcalls = _extract_field_calls(None, stmt.value)
             fields[fname] = {
                 "name": fname,
-                "annotation_ast": stmt.annotation,
-                "type_expr": normalize_type_expr(stmt.annotation),
+                "annotation_ast": None,
+                "type_expr": None,
                 "value_ast": stmt.value,
                 "field_calls": fcalls,
                 "required": _field_is_required(stmt.value, fcalls),
                 "excluded": _field_is_excluded(fcalls),
             }
-        elif isinstance(stmt, ast.Assign):
-            for target in stmt.targets:
-                if not isinstance(target, ast.Name):
-                    continue
-                fname = target.id
-                if fname.startswith("_") or fname == "model_config":
-                    continue
-                fcalls = _extract_field_calls(None, stmt.value)
-                fields[fname] = {
-                    "name": fname,
-                    "annotation_ast": None,
-                    "type_expr": None,
-                    "value_ast": stmt.value,
-                    "field_calls": fcalls,
-                    "required": _field_is_required(stmt.value, fcalls),
-                    "excluded": _field_is_excluded(fcalls),
-                }
-        elif isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            for dec in stmt.decorator_list:
-                dec_name = _expr_last_segment(dec.func) if isinstance(dec, ast.Call) else _expr_last_segment(dec)
-                if dec_name not in PYDANTIC_VALIDATOR_DECORATORS:
-                    continue
-                targets: list[str] = []
-                targets_status = "ok"
-                if isinstance(dec, ast.Call) and dec_name in {"field_validator", "validator"}:
-                    if any(isinstance(arg, ast.Starred) for arg in dec.args):
-                        targets_status = "unsupported"
-                    else:
-                        for arg in dec.args:
-                            if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-                                targets.append(arg.value)
-                            else:
-                                targets_status = "unsupported"
-                                break
-                validators[stmt.name] = {
-                    "method": stmt.name,
-                    "decorator": dec_name,
-                    "targets": targets,
-                    "targets_status": targets_status,
-                }
 
-    return {"status": "ok", "fields": fields, "validators": validators}
+
+def _parse_validator_decorator_ast(dec: ast.AST, method_name: str) -> dict[str, Any] | None:
+    dec_name = _expr_last_segment(dec.func) if isinstance(dec, ast.Call) else _expr_last_segment(dec)
+    if dec_name not in PYDANTIC_VALIDATOR_DECORATORS:
+        return None
+    targets: list[str] = []
+    targets_status = "ok"
+    if isinstance(dec, ast.Call) and dec_name in {"field_validator", "validator"}:
+        if any(isinstance(arg, ast.Starred) for arg in dec.args):
+            targets_status = "unsupported"
+        else:
+            for arg in dec.args:
+                if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                    targets.append(arg.value)
+                else:
+                    targets_status = "unsupported"
+                    break
+    return {
+        "method": method_name,
+        "decorator": dec_name,
+        "targets": targets,
+        "targets_status": targets_status,
+    }
+
+
+def class_member_names(klass: dict[str, Any]) -> set[str]:
+    details = klass.get("details") if isinstance(klass.get("details"), dict) else {}
+    recorded_fields = details.get("member_names")
+    recorded_methods = details.get("method_names")
+    if isinstance(recorded_fields, list) or isinstance(recorded_methods, list):
+        names: set[str] = set()
+        if isinstance(recorded_fields, list):
+            names.update(str(item) for item in recorded_fields if isinstance(item, str))
+        if isinstance(recorded_methods, list):
+            names.update(str(item) for item in recorded_methods if isinstance(item, str))
+        return names
+    if klass.get("source_segment_truncated"):
+        return set()
+    tree = _parse_module(klass.get("source_segment") if isinstance(klass.get("source_segment"), str) else None)
+    if tree is None or not tree.body or not isinstance(tree.body[0], ast.ClassDef):
+        return set()
+    names: set[str] = set()
+    for stmt in tree.body[0].body:
+        if isinstance(stmt, ast.Assign):
+            for target in stmt.targets:
+                if isinstance(target, ast.Name):
+                    names.add(target.id)
+        elif isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
+            names.add(stmt.target.id)
+        elif isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            names.add(stmt.name)
+    return names
+
+
+def extract_class_model_inventory(
+    klass: dict[str, Any],
+    file_item: dict[str, Any] | None = None,
+    side: str | None = None,
+) -> dict[str, Any]:
+    """Parse data fields and validator decorators for a Pydantic class.
+
+    Uses the full untruncated class AST when available; falls back to individual
+    ``field`` and ``function`` AST nodes when the class body exceeds the 2000-char limit.
+    """
+    if not klass.get("source_segment_truncated"):
+        segment = klass.get("source_segment")
+        tree = _parse_module(segment if isinstance(segment, str) else None)
+        if tree is None or not tree.body or not isinstance(tree.body[0], ast.ClassDef):
+            return {"status": "unsupported", "complete": False, "fields": {}, "validators": {}}
+
+        cls_node = tree.body[0]
+        fields: dict[str, dict[str, Any]] = {}
+        validators: dict[str, dict[str, Any]] = {}
+
+        for stmt in cls_node.body:
+            if isinstance(stmt, (ast.AnnAssign, ast.Assign)):
+                _parse_field_stmt_into(stmt, fields)
+            elif isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                for dec in stmt.decorator_list:
+                    parsed = _parse_validator_decorator_ast(dec, stmt.name)
+                    if parsed is not None:
+                        validators[stmt.name] = parsed
+
+        return {"status": "ok", "complete": True, "fields": fields, "validators": validators}
+
+    if file_item is None or side is None:
+        return {"status": "unsupported", "complete": False, "fields": {}, "validators": {}}
+
+    qname = str(klass.get("qualified_name") or klass.get("name") or "")
+    fields = {}
+    validators = {}
+    field_truncated = False
+
+    for node in _nodes(file_item, side=side, kind="field"):
+        details = node.get("details") if isinstance(node.get("details"), dict) else {}
+        if str(details.get("scope") or "") != qname:
+            continue
+        if node.get("source_segment_truncated"):
+            field_truncated = True
+            continue
+        stmt = _parse_statement(node.get("source_segment") if isinstance(node.get("source_segment"), str) else None)
+        if stmt is None:
+            field_truncated = True
+            continue
+        _parse_field_stmt_into(stmt, fields)
+
+    for fn in _nodes(file_item, side=side, kinds={"function", "async_function"}):
+        fn_qname = str(fn.get("qualified_name") or "")
+        if not fn_qname.startswith(f"{qname}."):
+            continue
+        mname = fn_qname[len(qname) + 1:]
+        if "." in mname:
+            continue
+        fn_details = fn.get("details") if isinstance(fn.get("details"), dict) else {}
+        for dec_item in fn_details.get("decorators") or []:
+            dec_expr_str = dec_item.get("raw") if isinstance(dec_item, dict) else (dec_item if isinstance(dec_item, str) else None)
+            if not isinstance(dec_expr_str, str) or not dec_expr_str.strip():
+                continue
+            dec_ast = _parse_expr(dec_expr_str)
+            if dec_ast is None:
+                continue
+            parsed = _parse_validator_decorator_ast(dec_ast, mname)
+            if parsed is not None:
+                validators[mname] = parsed
+
+    return {
+        "status": "unsupported" if field_truncated else "ok",
+        "complete": False,
+        "fields": fields,
+        "validators": validators,
+    }
 
 
 def collect_side_classes(file_item: dict[str, Any], side: str) -> dict[str, dict[str, Any]]:
@@ -332,10 +429,10 @@ def class_header_untouched(klass: dict[str, Any]) -> bool:
     return start not in set(klass.get("changed_lines") or [])
 
 
-def changed_head_field_names(file_item: dict[str, Any], class_qname: str) -> set[str]:
-    """Return names of ``head`` field nodes inside ``class_qname`` whose lines overlap added diff lines."""
+def changed_side_field_names(file_item: dict[str, Any], side: str, class_qname: str) -> set[str]:
+    """Return names of ``side`` field nodes inside ``class_qname`` whose lines overlap diff lines."""
     names: set[str] = set()
-    for node in _nodes(file_item, side="head", kind="field"):
+    for node in _nodes(file_item, side=side, kind="field"):
         if not node.get("changed_lines"):
             continue
         details = node.get("details") if isinstance(node.get("details"), dict) else {}
@@ -345,3 +442,8 @@ def changed_head_field_names(file_item: dict[str, Any], class_qname: str) -> set
         if fname:
             names.add(fname)
     return names
+
+
+def changed_head_field_names(file_item: dict[str, Any], class_qname: str) -> set[str]:
+    """Return names of ``head`` field nodes inside ``class_qname`` whose lines overlap added diff lines."""
+    return changed_side_field_names(file_item, "head", class_qname)
