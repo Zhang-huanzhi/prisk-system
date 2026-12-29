@@ -194,13 +194,37 @@ def _mutable_message(form: str, targets: list[str]) -> str:
     )
 
 
-def _depth_message(kind: str, depth: int, basis: str, threshold: int = CONTROL_FLOW_DEPTH_THRESHOLD) -> str:
+def _depth_message(
+    kind: str,
+    depth: int,
+    basis: str,
+    threshold: int = CONTROL_FLOW_DEPTH_THRESHOLD,
+    *,
+    qualified_name: str | None = None,
+    over_depth_node_count: int = 1,
+) -> str:
     basis_text = "记录的嵌套深度" if basis == "recorded" else "源码切片内的深度下界"
-    threshold_desc = f"固定阈值 {CONTROL_FLOW_DEPTH_THRESHOLD}" if threshold == CONTROL_FLOW_DEPTH_THRESHOLD else f"配置阈值 {threshold}"
+    threshold_desc = (
+        f"默认阈值 {CONTROL_FLOW_DEPTH_THRESHOLD}"
+        if threshold == CONTROL_FLOW_DEPTH_THRESHOLD
+        else f"配置阈值 {threshold}"
+    )
+    if over_depth_node_count > 1:
+        scope_label = (
+            f"作用域 {qualified_name}"
+            if qualified_name and qualified_name != "<module>"
+            else "当前模块"
+        )
+        lead = (
+            f"{scope_label} 存在 {over_depth_node_count} 处超限控制流嵌套，"
+            f"最深位于控制流 {kind}（{basis_text}为 {depth}，超过{threshold_desc}）。"
+        )
+    else:
+        lead = f"控制流 {kind} 的{basis_text}为 {depth}，超过{threshold_desc}。"
     return (
-        f"控制流 {kind} 的{basis_text}为 {depth}，超过{threshold_desc}。"
-        "计入深度的语句是 if、for、async for、while、with、async with 和 try。"
-        "此线索只要求复核可读性，不判断缺陷。"
+        lead
+        + "计入深度的语句是 if、for、async for、while、with、async with 和 try。"
+        + "此线索只要求复核可读性，不判断缺陷。"
     )
 
 
@@ -657,6 +681,11 @@ def _control_findings(
 ) -> tuple[list[dict[str, Any]], bool]:
     if node.get("kind") != "control_flow" or "code.deep_control_flow" not in enabled:
         return [], True
+    details = node.get("details") or {}
+    # An elif (or lone if inside else:) shares its parent if's nesting depth and
+    # changed_lines span; skip emitting a duplicate finding for the sibling branch.
+    if details.get("is_elif") is True:
+        return [], True
     kind, depth, basis, evaluable = _resolve_control_flow(node)
     if not evaluable or kind is None or depth is None or basis is None:
         return [], False
@@ -674,6 +703,7 @@ def _control_findings(
                 nesting_depth=depth,
                 depth_threshold=max_depth,
                 nesting_depth_basis=basis,
+                over_depth_node_count=1,
             ),
         )
     ], True
@@ -1345,6 +1375,75 @@ def _legacy_mutable_field_index(path: str, file_item: dict[str, Any]) -> tuple[d
     return findings, gaps
 
 
+def _aggregate_deep_control_flow(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Aggregate repeated ``code.deep_control_flow`` hits within the same function/scope.
+
+    Named scopes (non-empty ``qualified_name``, including functions, methods, and
+    ``<module>``) collapse to one finding anchored at the deepest over-depth control
+    statement, carrying ``over_depth_node_count`` and ``over_depth_lines`` for review.
+    Un-scoped legacy fixture nodes without ``qualified_name`` stay per-node.
+    """
+    grouped: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    order: list[tuple[str, Any]] = []
+    for item in findings:
+        if item["rule_id"] != "code.deep_control_flow":
+            order.append(("plain", item))
+            continue
+        ev = item["evidence"][0]
+        path = str(ev.get("path") or "")
+        qname = ev.get("qualified_name")
+        if isinstance(qname, str) and qname.strip():
+            key: tuple[Any, ...] = ("scope", path, qname.strip())
+        else:
+            key = ("node", path, str(ev.get("node_id") or ""))
+        if key not in grouped:
+            grouped[key] = []
+            order.append(("deep", key))
+        grouped[key].append(item)
+
+    result: list[dict[str, Any]] = []
+    for kind, payload in order:
+        if kind == "plain":
+            result.append(payload)
+            continue
+        bucket = grouped[payload]
+        bucket.sort(
+            key=lambda item: (
+                -int(item["evidence"][0].get("nesting_depth") or 0),
+                int(item["evidence"][0].get("start_line") or 0),
+                int(item["evidence"][0].get("end_line") or 0),
+                str(item["evidence"][0].get("node_id") or ""),
+            )
+        )
+        primary = bucket[0]
+        primary_ev = dict(primary["evidence"][0])
+        count = len(bucket)
+        primary_ev["over_depth_node_count"] = count
+        if count > 1:
+            over_depth_lines = sorted(
+                {
+                    int(entry["evidence"][0]["start_line"])
+                    for entry in bucket
+                    if isinstance(entry["evidence"][0].get("start_line"), int)
+                }
+            )
+            if over_depth_lines:
+                primary_ev["over_depth_lines"] = over_depth_lines
+        qname = primary_ev.get("qualified_name")
+        merged = dict(primary)
+        merged["evidence"] = [primary_ev]
+        merged["message"] = _depth_message(
+            str(primary_ev.get("control_kind") or "control_flow"),
+            int(primary_ev.get("nesting_depth") or 0),
+            str(primary_ev.get("nesting_depth_basis") or "recorded"),
+            threshold=int(primary_ev.get("depth_threshold") or CONTROL_FLOW_DEPTH_THRESHOLD),
+            qualified_name=str(qname) if isinstance(qname, str) else None,
+            over_depth_node_count=count,
+        )
+        result.append(merged)
+    return result
+
+
 def _dedupe_findings(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Collapse the same 006 binding recovered from both an outer and an inner slice.
 
@@ -1477,7 +1576,7 @@ def collect_code_smell_findings(
                 findings.extend(mutable_node_findings)
                 continue
             gaps.setdefault(path, []).append((node_id, "unsupported_structure_details"))
-    findings = _dedupe_findings(findings)
+    findings = _aggregate_deep_control_flow(_dedupe_findings(findings))
     findings.sort(
         key=lambda item: (
             item["evidence"][0].get("path") or "",

@@ -2,11 +2,11 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { flattenJumpableEvidence } from "@/lib/formatters";
-import type { Evidence, Report, TabId } from "@/types/audit";
+import type { Evidence, Report, RuleCatalogItem, TabId } from "@/types/audit";
 
-function pickDefaultFile(report: Report): string {
-  const withFinding = report.findings[0]?.evidence?.[0]?.path;
-  if (withFinding && report.files.some((f) => f.path === withFinding)) return withFinding;
+function pickDefaultFile(report: Report, catalogMap?: Map<string, RuleCatalogItem>): string {
+  const prioritized = flattenJumpableEvidence(report, catalogMap)[0]?.evidence?.path;
+  if (prioritized && report.files.some((f) => f.path === prioritized)) return prioritized;
   const firstBiz = report.files.find((f) => f.role === "business" && (f.hunks?.length ?? 0) > 0);
   const firstHunk = report.files.find((f) => (f.hunks?.length ?? 0) > 0);
   return (firstBiz ?? firstHunk ?? report.files[0])?.path ?? "";
@@ -14,12 +14,19 @@ function pickDefaultFile(report: Report): string {
 
 type Options = {
   report: Report | null;
+  catalogMap?: Map<string, RuleCatalogItem>;
   onOpenCodeTab: (tab: TabId) => void;
   onCloseRuleDrawer: () => void;
   showNotice: (message: string) => void;
 };
 
-export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer, showNotice }: Options) {
+export function useEvidenceNavigation({
+  report,
+  catalogMap,
+  onOpenCodeTab,
+  onCloseRuleDrawer,
+  showNotice,
+}: Options) {
   const [selectedPath, setSelectedPath] = useState("");
   const [focusLines, setFocusLines] = useState<number[]>([]);
   const [activeEvidenceIdx, setActiveEvidenceIdx] = useState<number>(0);
@@ -27,15 +34,18 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
   const locateSeqRef = useRef<number>(0);
 
   const jumpableEvidence = useMemo(
-    () => (report ? flattenJumpableEvidence(report) : []),
-    [report],
+    () => (report ? flattenJumpableEvidence(report, catalogMap) : []),
+    [report, catalogMap],
   );
 
-  const resetForReport = useCallback((nextReport: Report) => {
-    setSelectedPath(pickDefaultFile(nextReport));
-    setFocusLines([]);
-    setActiveEvidenceIdx(0);
-  }, []);
+  const resetForReport = useCallback(
+    (nextReport: Report) => {
+      setSelectedPath(pickDefaultFile(nextReport, catalogMap));
+      setFocusLines([]);
+      setActiveEvidenceIdx(0);
+    },
+    [catalogMap],
+  );
 
   const clearSelectionState = useCallback(() => {
     setFocusLines([]);
@@ -65,7 +75,8 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
       if (typeof jumpIndex === "number") {
         setActiveEvidenceIdx(jumpIndex);
       } else {
-        const entries = source === report ? jumpableEvidence : flattenJumpableEvidence(source);
+        const entries =
+          source === report ? jumpableEvidence : flattenJumpableEvidence(source, catalogMap);
         const matchedIdx = entries.findIndex(
           (item) =>
             item.evidence.path === targetPath &&
@@ -130,7 +141,7 @@ export function useEvidenceNavigation({ report, onOpenCodeTab, onCloseRuleDrawer
         window.requestAnimationFrame(() => tryLocate(0));
       });
     },
-    [report, jumpableEvidence, onCloseRuleDrawer, showNotice],
+    [report, catalogMap, jumpableEvidence, onCloseRuleDrawer, showNotice],
   );
 
   const locateEvidence = useCallback(

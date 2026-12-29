@@ -49,11 +49,11 @@ Pylint R1702 的默认上限属于 Pylint 配置，不自动成为本卡片的�
 ## 4. 检测定义
 
 - **检测对象**：head AST 中的控制流语句节点。种类只包括 `if`、`for`、`async for`、`while`、`with`、`async with`、`try` 和 `try*`（`try_star`）。
-- **触发条件**：该节点的行范围与新增行相交，且 `nesting_depth > 4`。深度 4 不触发，深度 5 触发。每个超限节点一条 Finding。外层节点自己的深度不超过 4 时，即使行范围盖住了内层改动，也不触发。严重度 `Medium`。
+- **触发条件**：该节点的行范围与新增行相交，且 `nesting_depth > max_depth`（默认 4，可通过运行时配置 `rule_thresholds.max_depth` 在 2..10 范围调整）。`elif`（及 AST 等价的 `else: if`）同层分支不重复产出线索；同一文件内同一具名作用域（函数、方法或 `<module>`）的多处超限控制流按作用域聚合为 1 条 Finding，锚定最深超限节点并记录 `over_depth_node_count` 与 `over_depth_lines`。外层节点自己的深度未超限时，即使行范围盖住了内层改动，也不触发。严重度 `Medium`。
 - **触发特征**：`nesting_depth`（`source` 为当前函数、类或模块内的整数深度；`value_type` 为 `integer`；`operator` 为 `gt`；`threshold` 为 `4`；`required` 为 true）。`control_flow_changed`（`source` 为节点行范围与新增行相交；`value_type` 为 `boolean`；`operator` 为 `eq`；`threshold` 为 `true`；`required` 为 true）。阈值 `4` 是卡片常量 `CONTROL_FLOW_DEPTH_THRESHOLD`。
 - **不触发条件**：深度小于等于 4；只改外层条件行而较深节点没有碰上新增行；未改动的深层块；只删除深层块。不计入：三元 `IfExp`、`assert`、布尔运算、`match` / `case`、推导式里的 `for` / `if`、函数嵌套本身。`match` 里面的 `if` 仍按 `if` 计数，但 `match` 不加深度。
 - **输入**：head 源码、路径、三点 Diff 新增行。
-- **Finding**：`control_kind`、`nesting_depth`、`depth_threshold: 4`、`nesting_depth_basis`、行范围、切片、`pr_intrinsic_risk`、严重度 `Medium`。
+- **Finding**：`control_kind`、`nesting_depth`、`depth_threshold`（默认 4）、`nesting_depth_basis`、`over_depth_node_count`（同作用域超限数 > 1 时附 `over_depth_lines`）、行范围、切片、`pr_intrinsic_risk`、严重度 `Medium`。
 - **证据位置**：文件、控制流节点、深度。
 - **上下文切片**：超限节点。进入函数、异步函数或类时深度归零。语句自身使深度加一。`else`、`elif` 的后续分支、`finally` 和 `except` 处理器不再额外加一层。`elif` 按 CPython 的写法与所属 `if` 共用深度。AST 无法区分「单独的 else-if」和 `elif`。
 - **影响类型**：可维护性。

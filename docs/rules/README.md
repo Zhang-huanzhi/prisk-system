@@ -125,7 +125,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 - **属性**：生命周期 `validated` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `3 / — / 4 / —` · [完整设计卡片](catalog/backend_contract/api.django_url_pattern_changed.md)
 - **适用范围**：同一文件中属性名最后一段为 path、re_path 或 register 的调用。
-- **触发条件**：已存在的路由调用被删除，或同一调用的 route、view、name/basename 可读文本发生变化时触发 Hit；Task 044 起纯新增独立路由（route_added）收敛为 NotFound。
+- **触发条件**：已存在的路由注册调用被删除，或同一路由的 path、view、name/basename 可读文本发生变化时触发 Hit；纯新增独立路由不视为破坏性变更（记为 NotFound）。
 - **复核建议**：复核路由删除或路径/视图/名称变更是否影响外部 API 契约，确认是否需要重定向或发布说明。纯新增路由不触发本规则。
 - **边界与局限**：引号或原始字符串前缀变化可能在规范化前看起来不同。 项目自己的路由包装函数和循环拼接看不到。 urlpatterns += something() 的右侧不展开。 不证明反向解析失败或客户端缓存了旧 URL。 需要看 include() 链、app_name 和发布说明。
 
@@ -143,7 +143,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 - **适用范围**：同一文件内：基类最后一段为 Serializer 或 ModelSerializer，或已知框架基类映射视为 ModelSerializer（PrimaryModelSerializer）的类体字段，或装饰器含 @api_view / @action 的函数参数。未列入的基类不是表面。不把已路由写成已经证明。跨文件 router.register 与 include() 不是表面证据。GraphQL 不在范围内。
 - **触发条件**：设计：同一限定名的类或函数在 base 与 head 都在；名字在 base 没有、在 head 有；必填由源码写明 required=True 且无 default=，或视图参数 has_default 为假。省略 required 仍是 Unanalyzed，包括映射后的 ModelSerializer。整份新表面、必填性改写和新增端点都不是本规则。
 - **复核建议**：复核路由登记、partial 更新与发布说明。命中不表示线上客户端已失败。
-- **边界与局限**：整份新建的序列化器若被当成已有接口上的新增参数，会偏离定义。014 要求承载表面在两侧都存在。 ModelSerializer 隐式字段、extra_kwargs 和父类覆盖可能看不到。 运行时拼接的字段不在静态类体中。 不证明线上客户端已经失败。 需要路由、继承链、partial 更新路径和发布说明。
+- **边界与局限**：整份新建的序列化器不属于既有接口变更；规则要求承载类或视图在 base 与 head 两侧均存在才纳入判定。 ModelSerializer 隐式字段、extra_kwargs 和父类覆盖可能看不到。 运行时拼接的字段不在静态类体中。 不证明线上客户端已经失败。 需要路由、继承链、partial 更新路径和发布说明。
 
 #### `api.drf_public_parameter_removed` — 公有接口删除既有参数
 
@@ -231,7 +231,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 - **属性**：生命周期 `validated` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 5 / — / —` · [完整设计卡片](catalog/backend_contract/auth.drf_permission_decorator_removed.md)
 - **适用范围**：同一函数或类上的装饰器。设计闭集的最后一段是 permission_classes、authentication_classes、login_required、permission_required、user_passes_test。仍不是运行配置。
-- **触发条件**：设计：闭集装饰器在 base 有、head 没有，且与删除行相交。同一文件的 head 出现 permission_classes 赋值时不记 Hit，也不记 NotFound，包括赋在无关类上。收窄到同一所有者仍是未决提议。详见规则卡片。 Task 044 通过 head module 节点全文件元数据 has_permission_classes_assign 判断同文件是否存在 permission_classes 赋值，消除局部修改文件的虚假退避。
+- **触发条件**：闭集权限/认证装饰器在 base 存在、head 被移除且与删除行相交时触发 Hit；同一文件的 head 出现 permission_classes 赋值时（包括赋在无关类上）保守退避为 Unanalyzed，收窄到同一所有者仍是未决提议。
 - **复核建议**：复核装饰器是否改成类属性、全局默认权限，以及该视图是否挂在 URL 上。命中不表示请求已越权。
 - **边界与局限**：装饰器换成等价的 permission_classes 类属性，或全局默认权限仍在，都会看起来像删除。 别名、装饰器工厂和未列入冻结名单的 NetBox 封装会漏报。 运行时 setattr 的权限类不在装饰器 AST 中。 不证明请求已经越权，也不比较两个权限类的强弱。 需要看类属性、DEFAULT_PERMISSION_CLASSES 和 URL 登记。
 
@@ -340,7 +340,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 - **属性**：生命周期 `validated` · 严重度 `High` · 阵营 框架契约 (`backend_contract`) · 预设权重 (`B / S / R / D`) `4 / 5 / 3 / 3` · [完整设计卡片](catalog/backend_contract/data.django_raw_sql_execution.md)
 - **适用范围**：与新增行相交的调用。闭集是 direct_callee_name 为 RawSQL，或 callee 最后一段为 execute、executemany、raw。
-- **触发条件**：调用节点与新增行相交，且名字落在 011 闭集。每个调用一条 Finding。证据写完整 callee 和路径。不读取 SQL 文本判断安全。详见规则卡片。
+- **触发条件**：新增或修改行与闭集原生 SQL 调用（cursor.execute、Manager.raw、RawSQL、QuerySet.extra 等）相交时触发 Hit，并记录完整调用名与代码切片。
 - **复核建议**：复核调用位于迁移、管理命令还是请求处理，以及参数是序列还是拼进字符串。命中不是注入已经发生。
 - **边界与局限**：参数化的管理 SQL、数据修复迁移和报表查询会命中。 别名、getattr 和包在 helper 中的执行会漏报。 属性链和导入别名使静态名单不完整。 不解析 SQL，不判断注入是否发生。 需要看调用场景、参数是否序列传递，以及文件是否为迁移。
 
@@ -490,7 +490,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 - **属性**：生命周期 `validated` · 严重度 `Medium` · 阵营 通用代码异味 (`code_smell`) · 预设权重 (`B / S / R / D`) `3 / — / — / 4` · [完整设计卡片](catalog/code_smell/code.bare_exception.md)
 - **适用范围**：裸 except，或直接名称 BaseException 的异常捕获。except Exception 不在本规则的 Hit 集合。
-- **触发条件**：新增行与裸 except 或直接名称 BaseException 的处理分支相交时提示复核。except Exception 不是本规则的 Hit（Task 020 已将 Exception 移出运行时 BROAD_HANDLER_NAMES）。
+- **触发条件**：新增行与裸 except 或直接捕获 BaseException 的处理分支相交时触发复核提示；常规 except Exception 不在本规则命中范围内。
 - **复核建议**：复核捕获范围、处理体和执行边界；裸 except 与 BaseException 会捕获 KeyboardInterrupt 和 SystemExit。
 - **边界与局限**：合法场景或防御性代码可能满足结构条件。 动态调用、间接配置或解析失败可能导致漏报。 Python 动态特性可能使静态结构证据不完整。 不直接判定缺陷、漏洞或实际运行时后果。 需要结合调用方、配置、测试和业务上下文人工复核。
 
@@ -506,9 +506,9 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 
 - **属性**：生命周期 `validated` · 严重度 `Medium` · 阵营 通用代码异味 (`code_smell`) · 预设权重 (`B / S / R / D`) `2 / — / — / 3` · [完整设计卡片](catalog/code_smell/code.unmanaged_open.md)
 - **适用范围**：直接名称 open，或属性名为 open 且接收者是最后一段为 Path 的调用；并且该 Call 不是 with 或 async with 的 context_expr。
-- **触发条件**：调用节点与新增行相交，形态为直接名称 open 或 Path(...).open / pathlib.Path(...).open，且 used_as_with_context 为 false（Task 020 已对齐 Path.open 检测）。
+- **触发条件**：调用节点与新增行相交，形态为直接名称 open 或 Path(...).open / pathlib.Path(...).open，且未置于 with 上下文管理块中。
 - **复核建议**：复核该 open 是否应由 with 关闭，或是否已有明确的关闭路径。
-- **边界与局限**：手动 close、closing 或 ExitStack 仍会命中；被遮蔽的 open 名字也会命中。 io.open、builtins.open 和先赋值再调用不会命中（Path(...).open 已在 Task 020 对齐接入运行时检测）。 直接名称可能被局部名字遮蔽，规则不解析绑定目标。 不判断文件描述符是否仍然打开，也不判断泄漏。 需要看关闭路径、调用绑定和该 open 是否就是 with 的上下文表达式。
+- **边界与局限**：手动 close、closing 或 ExitStack 仍会命中；被遮蔽的 open 名字也会命中。 io.open、builtins.open 以及先将句柄对象赋值给变量后再间接调用 open 的形态不会命中。 直接名称可能被局部名字遮蔽，规则不解析绑定目标。 不判断文件描述符是否仍然打开，也不判断泄漏。 需要看关闭路径、调用绑定和该 open 是否就是 with 的上下文表达式。
 
 #### `code.deep_control_flow` — 深层控制流嵌套
 
@@ -534,7 +534,7 @@ Prisk-System 采用分母无关的指数饱和百分制（`exp_saturation_v1`，
 - **适用范围**：函数体内的 global 语句，或模块体、类体中值为列表、字典、集合或无参 list/dict/set 调用的赋值
 - **触发条件**：任一形式的节点与新增行相交。一个节点一条 Finding。详见规则卡片。
 - **复核建议**：已自动过滤 Django/DRF 声明式类属性、Meta 与迁移容器；复核此共享可变绑定或 global 语句是否跨请求串扰。
-- **边界与局限**：有意的模块级缓存/注册表或自定义框架声明属性仍可能命中；Task 044 已通过结构化白名单收敛 Django/DRF 声明式类属性（Meta/Migration/ViewSet/Admin/Form/urlpatterns）与测试/settings 噪音，并在 4 套预设中恢复默认启用。 defaultdict、自定义容器、导入后在其他模块修改对象不会命中。 不跨模块跟踪名字，也不分析 exec 引入的绑定。 不判断数据竞争或状态是否已经串扰。 需要看谁清空容器、绑定是否跨请求共享，以及变更是新增容器还是新增 global。
+- **边界与局限**：有意的模块级缓存/注册表或自定义框架声明属性仍可能命中；规则已通过结构化白名单收敛常见框架声明式类属性（Meta/Migration/ViewSet/Admin/Form/urlpatterns）与测试/配置噪音。 defaultdict、自定义容器、导入后在其他模块修改对象不会命中。 不跨模块跟踪名字，也不分析 exec 引入的绑定。 不判断数据竞争或状态是否已经串扰。 需要看谁清空容器、绑定是否跨请求共享，以及变更是新增容器还是新增 global。
 
 #### `code.assert_in_production` — 生产代码中的 assert
 

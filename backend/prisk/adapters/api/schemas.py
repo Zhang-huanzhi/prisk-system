@@ -100,7 +100,7 @@ class BranchAnalysisRequest(BaseModel):
 
 
 class SampleAnalyzeRequest(BaseModel):
-    """Re-evaluate a frozen NetBox sample PR under an optional runtime configuration."""
+    """Re-evaluate a curated offline sample PR under an optional runtime configuration."""
 
     config: AuditConfigRequest | None = Field(default=None, description="可选运行时配置覆盖")
 
@@ -695,6 +695,7 @@ class SamplePRItemModel(BaseModel):
     gatekeeper_lift: bool = False
     finding_count: int
     domains: list[str]
+    active_packs: list[str] = Field(default_factory=list)
     additions: int
     deletions: int
 

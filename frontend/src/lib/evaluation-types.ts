@@ -278,8 +278,12 @@ export type RuleMatrixFilters = {
   pack: string;
   lifecycle: string;
   evidence: "" | "real_hit" | "blind_hit" | "probe_only" | "golden_only";
-  scope?: "" | "v22_new";
+  scope?: "" | "general_stack" | "drf_stack" | "fastapi_stack" | "v22_new";
 };
+
+const GENERAL_STACK_PACKS = new Set(["python", "workflow"]);
+const DRF_STACK_PACKS = new Set(["django", "drf"]);
+const FASTAPI_STACK_PACKS = new Set(["fastapi", "pydantic", "sqlalchemy", "alembic"]);
 
 export const EMPTY_MATRIX_FILTERS: RuleMatrixFilters = {
   query: "",
@@ -304,7 +308,14 @@ export function filterRuleEmpiricalRows(
 ): RuleEmpiricalRow[] {
   const q = filters.query.trim().toLowerCase();
   return rows.filter((row) => {
-    if (filters.scope === "v22_new" && !row.is_v22_new) return false;
+    if (filters.scope === "general_stack" && !GENERAL_STACK_PACKS.has(row.pack)) return false;
+    if (filters.scope === "drf_stack" && !DRF_STACK_PACKS.has(row.pack)) return false;
+    if (
+      (filters.scope === "fastapi_stack" || filters.scope === "v22_new") &&
+      !FASTAPI_STACK_PACKS.has(row.pack)
+    ) {
+      return false;
+    }
     if (filters.pack && row.pack !== filters.pack) return false;
     if (filters.lifecycle && row.lifecycle !== filters.lifecycle) return false;
     if (filters.evidence === "real_hit" && !hasRealWorldHit(row)) return false;

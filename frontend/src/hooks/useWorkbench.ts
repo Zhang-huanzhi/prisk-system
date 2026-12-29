@@ -63,6 +63,7 @@ export function useWorkbench() {
 
   const [sampleDrawerOpen, setSampleDrawerOpen] = useState(false);
   const [projectModalOpen, setProjectModalOpen] = useState(false);
+  const [launcherOpen, setLauncherOpen] = useState(false);
   const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
   const [kbRule, setKbRule] = useState<string | null>(null);
   const [lastKbRule, setLastKbRule] = useState<string | null>(null);
@@ -145,6 +146,7 @@ export function useWorkbench() {
   const openView = useCallback(
     (view: TopView) => {
       window.scrollTo(0, 0);
+      if (view === "workbench") setLauncherOpen(false);
       setActiveView(view);
       syncUrl(view, mode, { pr: activePr, project, base: baseRef, head: headRef, tab: activeTab, rule: kbRule, filters }, "push");
     },
@@ -164,6 +166,7 @@ export function useWorkbench() {
 
   const openTab = useCallback(
     (tab: TabId) => {
+      setLauncherOpen(false);
       setActiveView("workbench");
       setActiveTab(tab);
       syncUrl("workbench", mode, { pr: activePr, project, base: baseRef, head: headRef, tab },
@@ -189,6 +192,7 @@ export function useWorkbench() {
     stepEvidence,
   } = useEvidenceNavigation({
     report,
+    catalogMap,
     onOpenCodeTab: openTab,
     onCloseRuleDrawer: closeRuleDrawer,
     showNotice,
@@ -227,6 +231,7 @@ export function useWorkbench() {
       setActiveTab(tab);
       clearSelectionState();
       setSampleDrawerOpen(false);
+      setLauncherOpen(false);
       if (!options.restoreView) {
         window.scrollTo(0, 0);
         syncUrl(view, "sample", { pr: prNumber, tab }, "push");
@@ -279,6 +284,7 @@ export function useWorkbench() {
       setHeadRef(head);
       const targetTab = tabOverride ?? activeTab;
       setActiveTab(targetTab);
+      setLauncherOpen(false);
       if (!restoring && !keepView) syncUrl("workbench", "project", { project: loaded, base, head, tab: targetTab }, "push");
       try {
         const prevScore = report && report.base_ref === base && report.head_ref === head ? report.score : null;
@@ -481,15 +487,22 @@ export function useWorkbench() {
     [dataset, refreshSamples, loadSamplePr],
   );
 
+  const sampleSafeConfig = useCallback((): AuditConfig | AuditConfigRequest => {
+    const fallbackPreset = appliedConfig?.preset ?? datasetPreset ?? "balanced";
+    if (mode !== "sample" || !appliedConfig) {
+      return { preset: fallbackPreset };
+    }
+    if (!report?.config_snapshot?.customized) {
+      return { preset: fallbackPreset };
+    }
+    return appliedConfig;
+  }, [mode, appliedConfig, datasetPreset, report]);
+
   const chooseSamplePr = useCallback(
     (item: SamplePRItem) => {
-      const sampleCfg =
-        mode === "sample" && appliedConfig
-          ? appliedConfig
-          : { preset: datasetPreset || "balanced" };
-      void loadSamplePr(item.pr_number, "overview", sampleCfg);
+      void loadSamplePr(item.pr_number, "overview", sampleSafeConfig());
     },
-    [loadSamplePr, mode, appliedConfig, datasetPreset],
+    [loadSamplePr, sampleSafeConfig],
   );
 
   const stepSamplePr = useCallback(
@@ -500,14 +513,10 @@ export function useWorkbench() {
       if (idx === -1) return;
       const next = okPrs[(idx + direction + okPrs.length) % okPrs.length];
       if (next) {
-        const sampleCfg =
-          mode === "sample" && appliedConfig
-            ? appliedConfig
-            : { preset: datasetPreset || "balanced" };
-        void loadSamplePr(next.pr_number, activeTab, sampleCfg);
+        void loadSamplePr(next.pr_number, activeTab, sampleSafeConfig());
       }
     },
-    [dataset, activePr, activeTab, mode, appliedConfig, datasetPreset, loadSamplePr],
+    [dataset, activePr, activeTab, sampleSafeConfig, loadSamplePr],
   );
 
   const downloadReport = useCallback(
@@ -677,6 +686,12 @@ export function useWorkbench() {
     setSampleDrawerOpen,
     projectModalOpen,
     setProjectModalOpen,
+    launcherOpen,
+    openLauncher: () => {
+      setActiveView("workbench");
+      setLauncherOpen(true);
+    },
+    closeLauncher: () => setLauncherOpen(false),
     selectedRuleId,
     openRuleDrawer,
     closeRuleDrawer,

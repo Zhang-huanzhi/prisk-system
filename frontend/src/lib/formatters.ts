@@ -51,7 +51,7 @@ export const PACK_SOURCE_LABELS: Record<string, string> = {
   manifest: "依赖清单自动探测",
   import_fallback: "导入语句兜底探测",
   always_on_only: "仅通用基础包",
-  explicit: "内置 DRF 基线",
+  explicit: "内置基线规则包",
   default_all: "全量规则包",
 };
 
@@ -305,10 +305,34 @@ export function cohortLabel(cohort?: string | null): string {
 export function shortRepoName(repo?: string | null): string {
   if (!repo) return "";
   const seg = repo.split("/").pop() ?? repo;
-  if (seg.toLowerCase() === "django-defectdojo") return "DefectDojo";
-  if (seg.toLowerCase() === "netbox") return "NetBox";
-  if (seg.toLowerCase() === "inventree") return "InvenTree";
+  const lower = seg.toLowerCase();
+  if (lower === "django-defectdojo") return "DefectDojo";
+  if (lower === "netbox") return "NetBox";
+  if (lower === "inventree") return "InvenTree";
+  if (lower === "dispatch") return "Dispatch";
+  if (lower === "polar") return "Polar";
   return seg;
+}
+
+export type SampleStackKind = "drf" | "fastapi";
+
+const FASTAPI_PACK_SET = new Set(["fastapi", "pydantic", "sqlalchemy", "alembic"]);
+const DRF_PACK_SET = new Set(["django", "drf"]);
+
+export function samplePrStack(item: {
+  active_packs?: string[] | null;
+  repo?: string | null;
+}): SampleStackKind {
+  const packs = item.active_packs ?? [];
+  if (packs.some((pack) => FASTAPI_PACK_SET.has(pack))) return "fastapi";
+  if (packs.some((pack) => DRF_PACK_SET.has(pack))) return "drf";
+  const repoLower = (item.repo ?? "").toLowerCase();
+  if (repoLower.includes("dispatch") || repoLower.includes("polar")) return "fastapi";
+  return "drf";
+}
+
+export function sampleStackLabel(stack: SampleStackKind): string {
+  return stack === "fastapi" ? "FastAPI" : "Django / DRF";
 }
 
 export function roleLabel(role?: string | null): string {
@@ -475,7 +499,13 @@ export function gatekeeperSummary(report: Report, catalogMap?: Map<string, RuleC
 export function evidenceDetail(item: Evidence): string {
   if (item.capture_form) return `捕获形式 ${item.capture_form}`;
   if (typeof item.nesting_depth === "number") {
-    return `嵌套深度 ${item.nesting_depth}${typeof item.depth_threshold === "number" ? `（阈值 ${item.depth_threshold}）` : ""}`;
+    const thresholdText =
+      typeof item.depth_threshold === "number" ? `（阈值 ${item.depth_threshold}）` : "";
+    const countText =
+      typeof item.over_depth_node_count === "number" && item.over_depth_node_count > 1
+        ? ` · 同作用域 ${item.over_depth_node_count} 处超限`
+        : "";
+    return `${countText ? "最高嵌套深度" : "嵌套深度"} ${item.nesting_depth}${thresholdText}${countText}`;
   }
   if (item.binding_name) return `绑定 ${item.binding_name}，长度 ${item.value_length}`;
   if (item.mutable_state_form === "global_statement") return `global ${(item.binding_targets || []).join("、")}`;
@@ -586,24 +616,68 @@ export function predictRerunTier(
   return samePacks && sameRules && sameRuleThresholds ? "tier2" : "tier1";
 }
 
-export function flattenJumpableEvidence(report: Report): EvidenceJumpItem[] {
-  const items: EvidenceJumpItem[] = [];
+function jumpSeverityRank(severity?: string | null): number {
+  const norm = (severity ?? "").toLowerCase();
+  if (norm === "critical") return 4;
+  if (norm === "high") return 3;
+  if (norm === "medium") return 2;
+  if (norm === "low") return 1;
+  return 0;
+}
+
+export function flattenJumpableEvidence(
+  report: Report,
+  catalogMap?: Map<string, RuleCatalogItem>,
+): EvidenceJumpItem[] {
+  const gatekeeperIds = new Set(report.score_basis?.gatekeeper_finding_rule_ids ?? []);
+  type RankedEntry = {
+    item: EvidenceJumpItem;
+    gatekeeper: boolean;
+    sevRank: number;
+    path: string;
+    firstLine: number;
+    seq: number;
+  };
+  const ranked: RankedEntry[] = [];
+  let seq = 0;
   report.findings.forEach((finding, findingIndex) => {
+    const isGatekeeper =
+      Boolean(catalogMap?.get(finding.rule_id)?.gatekeeper) || gatekeeperIds.has(finding.rule_id);
+    const sevRank = jumpSeverityRank(finding.severity);
     (finding.evidence ?? []).forEach((ev, evIndex) => {
       const matchedFile = report.files.find(
         (f) => f.path === ev.path || f.new_path === ev.path || f.old_path === ev.path,
       );
       if (!matchedFile || !matchedFile.path) return;
-      items.push({
-        id: `${finding.rule_id}-${findingIndex}-${evIndex}`,
-        findingIndex,
-        ruleId: finding.rule_id,
-        severity: finding.severity,
-        message: finding.message,
-        suggestedAction: finding.suggested_action,
-        evidence: { ...ev, path: matchedFile.path },
+      const lines = ev.lines ?? [];
+      const firstLine = typeof lines[0] === "number" ? lines[0] : Number.MAX_SAFE_INTEGER;
+      ranked.push({
+        item: {
+          id: `${finding.rule_id}-${findingIndex}-${evIndex}`,
+          findingIndex,
+          ruleId: finding.rule_id,
+          severity: finding.severity,
+          message: finding.message,
+          suggestedAction: finding.suggested_action,
+          evidence: { ...ev, path: matchedFile.path },
+        },
+        gatekeeper: isGatekeeper,
+        sevRank,
+        path: matchedFile.path,
+        firstLine,
+        seq: seq++,
       });
     });
   });
-  return items;
+
+  ranked.sort((a, b) => {
+    if (a.gatekeeper !== b.gatekeeper) return a.gatekeeper ? -1 : 1;
+    if (a.sevRank !== b.sevRank) return b.sevRank - a.sevRank;
+    const pathCmp = a.path.localeCompare(b.path);
+    if (pathCmp !== 0) return pathCmp;
+    if (a.firstLine !== b.firstLine) return a.firstLine - b.firstLine;
+    return a.seq - b.seq;
+  });
+
+  return ranked.map((entry) => entry.item);
 }

@@ -38,6 +38,7 @@ import {
   SeverityPill,
 } from "@/components/shared/Badges";
 import { TermHint } from "@/components/shared/TermHint";
+import { DisclosureSection } from "@/components/shared/DisclosureSection";
 import { TechnicalDiagnosticsPanel } from "@/components/overview/TechnicalDiagnosticsPanel";
 
 type Props = {
@@ -47,6 +48,7 @@ type Props = {
   totalCatalogRules: number;
   baselineScore: number | null;
   scoreDelta: number | null;
+  expandCoverageNonce?: number;
   onShowRules: (stateFilter?: string) => void;
   onShowCode: () => void;
   onShowScoring: () => void;
@@ -76,6 +78,7 @@ export function OverviewTab({
   totalCatalogRules,
   baselineScore,
   scoreDelta,
+  expandCoverageNonce = 0,
   onShowRules,
   onShowCode,
   onShowScoring,
@@ -85,6 +88,7 @@ export function OverviewTab({
   const [expandedRuleFiles, setExpandedRuleFiles] = useState<Record<string, boolean>>({});
   const [showAllGroups, setShowAllGroups] = useState(false);
   const [showAllUnsupportedDeps, setShowAllUnsupportedDeps] = useState(false);
+  const [formulaExpanded, setFormulaExpanded] = useState(false);
 
   const collaboration = collaborationCopy(report);
   const scoreBreakdown = useMemo(
@@ -310,36 +314,55 @@ export function OverviewTab({
           </div>
         </div>
 
-        {/* Compact Single-Row White-Box Formula Strip (replaces duplicate rule table) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#eaeef2] bg-[#fbfcfe] px-5 py-2.5 text-xs">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[#45576b]">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#1f2328]">
-              <Calculator size={14} className="text-[#0969da]" />
-              算分代入：
-            </span>
-            <span className="font-mono text-[#14243a]">
-              W = {formulaSumText(scoreBreakdown.contributions)} ={" "}
-              <strong className="text-[#0969da]">{scoreBreakdown.earnedPoints}</strong> pts
-            </span>
-            <span className="text-[#8c959f]">→</span>
-            <span className="font-mono text-[#14243a]">
-              100 × (1 − e<sup>−{scoreBreakdown.earnedPoints}/{scoreBreakdown.anchor}</sup>) ≈{" "}
-              {scoreBreakdown.rawScore.toFixed(1)} →{" "}
-              <strong className="text-[#cf222e]">{scoreBreakdown.score} 分</strong>
-            </span>
-            {scoreBreakdown.totalFindings > scoreBreakdown.uniqueRuleCount && (
-              <span className="rounded-full bg-[#fff8c5] px-2 py-0.5 text-[11px] font-medium text-[#6a4c00]">
-                {scoreBreakdown.totalFindings} 线索按规则去重为 {scoreBreakdown.uniqueRuleCount} 项权重
+        {/* Compact White-Box Formula Toggle Strip (progressive disclosure) */}
+        <div className="border-t border-[#eaeef2] bg-[#fbfcfe] px-5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[#45576b]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#1f2328]">
+                <Calculator size={14} className="text-[#0969da]" />
+                算分摘要：
               </span>
-            )}
+              <span className="font-mono text-[#14243a]">
+                W = <strong className="text-[#0969da]">{scoreBreakdown.earnedPoints}</strong> pts →{" "}
+                <strong className="text-[#cf222e]">{scoreBreakdown.score} 分</strong>
+              </span>
+              {scoreBreakdown.totalFindings > scoreBreakdown.uniqueRuleCount && (
+                <span className="rounded-full bg-[#fff8c5] px-2 py-0.5 text-[11px] font-medium text-[#6a4c00]">
+                  {scoreBreakdown.totalFindings} 线索按规则去重为 {scoreBreakdown.uniqueRuleCount} 项
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => setFormulaExpanded((v) => !v)}
+                aria-expanded={formulaExpanded}
+                className="inline-flex items-center gap-0.5 font-medium text-[#526478] hover:text-[#0969da]"
+              >
+                {formulaExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                {formulaExpanded ? "收起公式" : "展开公式代入"}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={onShowScoring}
+              className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#0969da] hover:underline"
+            >
+              饱和曲线与策略对照 <ArrowRight size={13} />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onShowScoring}
-            className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#0969da] hover:underline"
-          >
-            饱和曲线与策略对照 <ArrowRight size={13} />
-          </button>
+          {formulaExpanded && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-[#eaeef2] bg-white px-3 py-2 font-mono text-[11.5px] text-[#14243a]">
+              <span>
+                W = {formulaSumText(scoreBreakdown.contributions)} ={" "}
+                <strong className="text-[#0969da]">{scoreBreakdown.earnedPoints}</strong> pts
+              </span>
+              <span className="text-[#8c959f]">→</span>
+              <span>
+                S = 100 × (1 − e<sup>−{scoreBreakdown.earnedPoints}/{scoreBreakdown.anchor}</sup>) ≈{" "}
+                {scoreBreakdown.rawScore.toFixed(1)} →{" "}
+                <strong className="text-[#cf222e]">{scoreBreakdown.score} 分</strong>
+              </span>
+            </div>
+          )}
         </div>
       </section>
 
@@ -544,105 +567,7 @@ export function OverviewTab({
           </div>
 
           <div className="space-y-3 p-4 text-xs">
-            {/* Active Rule Packs & Stack Transparency */}
-            {(coverage.activePacks.length > 0 ||
-              coverage.excludedByStackCount > 0 ||
-              coverage.detectedUnsupportedDeps.length > 0) && (
-              <div
-                id="stack-transparency-panel"
-                className="space-y-2 rounded-md border border-[#d8dee4] bg-[#fbfcfe] p-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#1f2328]">
-                    <Package size={13} className="text-[#0969da]" />
-                    规则包与技术栈解析
-                  </span>
-                  <span className="font-mono text-[11px] text-[#59636e]">
-                    已激活 {coverage.activePackRuleCount} / {coverage.totalRules} 条规则
-                  </span>
-                </div>
-
-                {coverage.activePacks.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {coverage.activePacks.map((pid) => (
-                      <PackPill
-                        key={pid}
-                        pack={pid}
-                        label={packDisplayName(pid, packMap)}
-                        alwaysOn={packMap?.get(pid)?.always_on}
-                        compact
-                      />
-                    ))}
-                    {coverage.packSource && (
-                      <span className="text-[11px] text-[#59636e]">
-                        · {packSourceLabel(coverage.packSource)}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {coverage.manifestFiles.length > 0 && (
-                  <div className="truncate font-mono text-[10.5px] text-[#59636e]" title={coverage.manifestFiles.join("、")}>
-                    依赖清单：{coverage.manifestFiles.join("、")}
-                  </div>
-                )}
-
-                {coverage.excludedByStackCount > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#eaeef2] pt-2 text-[11px] text-[#526478]">
-                    <span>
-                      按技术栈跳过 <strong className="font-mono text-[#1f2328]">{coverage.excludedByStackCount}</strong> 条
-                      {coverage.skippedPacks.length > 0 ? `（${coverage.skippedPacks.join("、")}）` : ""}
-                      ，不进入 <code className="font-mono">rule_outcomes</code>，不计入 <code className="font-mono">Unanalyzed</code>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onShowRules("excluded_by_stack")}
-                      className="shrink-0 font-semibold text-[#0969da] hover:underline"
-                    >
-                      查看明细 →
-                    </button>
-                  </div>
-                )}
-
-                {coverage.detectedUnsupportedDeps.length > 0 && (
-                  <div className="rounded-md border border-[#d4a72c]/70 bg-[#fff8c5]/55 p-2.5 text-[11px] text-[#6a4c00]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 font-semibold">
-                        <AlertTriangle size={12} className="shrink-0 text-[#9a6700]" />
-                        检测到 {coverage.detectedUnsupportedDeps.length} 项暂无专属规则包的运行时依赖
-                      </span>
-                      {coverage.detectedUnsupportedDeps.length > 10 && (
-                        <button
-                          type="button"
-                          onClick={() => setShowAllUnsupportedDeps((v) => !v)}
-                          className="shrink-0 font-medium text-[#0969da] hover:underline"
-                        >
-                          {showAllUnsupportedDeps ? "收起" : `展开全部 (${coverage.detectedUnsupportedDeps.length})`}
-                        </button>
-                      )}
-                    </div>
-                    <p className="mt-1 mb-1.5 text-[10.5px] opacity-90">
-                      当前仅应用已激活规则包，以下运行时依赖不在规则覆盖范围内：
-                    </p>
-                    <div className="flex flex-wrap gap-1">
-                      {(showAllUnsupportedDeps
-                        ? coverage.detectedUnsupportedDeps
-                        : coverage.detectedUnsupportedDeps.slice(0, 10)
-                      ).map((dep) => (
-                        <code
-                          key={dep}
-                          className="rounded border border-[#d4a72c]/50 bg-white/85 px-1.5 py-0.2 font-mono text-[10.5px] text-[#6a4c00]"
-                        >
-                          {dep}
-                        </code>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Rule outcome summary tiles */}
+            {/* Layer 1: Primary Three-State Summary Tiles */}
             {coverage.recorded && (
               <div className="space-y-2">
                 <div className="grid grid-cols-3 gap-2 text-center">
@@ -664,7 +589,7 @@ export function OverviewTab({
                     <strong className="block font-mono text-base font-bold text-[#1a7f37]">
                       {coverage.notFoundCount}
                     </strong>
-                    <span className="text-[11px] text-[#59636e]">未发现 (NotFound)</span>
+                    <span className="text-[11px] text-[#59636e]">未发现</span>
                   </button>
                   <button
                     type="button"
@@ -686,7 +611,6 @@ export function OverviewTab({
                   </button>
                 </div>
 
-                {/* Two-layer Unanalyzed Breakdown */}
                 {coverage.unanalyzedCount > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                     <button
@@ -696,7 +620,7 @@ export function OverviewTab({
                       title="本次 PR 未修改该规则对应的模块、类或语法结构"
                     >
                       <span className="h-1.5 w-1.5 rounded-full bg-[#8c959f]" />
-                      本次未涉及 <strong className="font-mono">{coverage.unanalyzedNotApplicableCount}</strong> 条
+                      本次未涉及 <strong className="font-mono">{coverage.unanalyzedNotApplicableCount}</strong>
                     </button>
                     <button
                       type="button"
@@ -713,96 +637,209 @@ export function OverviewTab({
                           coverage.unanalyzedBoundaryCount > 0 ? "bg-[#bf8700]" : "bg-[#afb8c1]"
                         }`}
                       />
-                      静态分析边界 <strong className="font-mono">{coverage.unanalyzedBoundaryCount}</strong> 条
+                      静态边界 <strong className="font-mono">{coverage.unanalyzedBoundaryCount}</strong>
                     </button>
                   </div>
                 )}
               </div>
             )}
 
-            {/* Explicit Coverage Boundary Explanation */}
-            <div
-              className={`rounded-md border p-3 leading-relaxed ${
-                coverage.hasParseDegradation
-                  ? "border-[#d4a72c] bg-[#fff8c5]/65 text-[#6a4c00]"
-                  : "border-[#d8dee4] bg-[#f6f8fa] text-[#45576b]"
-              }`}
-            >
-              {coverage.boundaryNote}
-            </div>
-
-            {/* File Breakdown */}
-            <div className="divide-y divide-[#eaeef2] rounded-md border border-[#d8dee4] px-3">
-              <div className="flex items-center justify-between py-2">
-                <span className="text-[#59636e]">业务代码文件</span>
-                <strong className="text-[#1f2328]">{report.summary.business_files}</strong>
-              </div>
-              <div className="flex items-center justify-between py-2">
-                <span className="text-[#59636e]">测试代码文件</span>
-                <strong className="text-[#1f2328]">{report.summary.test_files}</strong>
-              </div>
-              <div className="flex items-center justify-between py-2">
-                <span className="text-[#59636e]">配置与其他文件</span>
-                <strong className="text-[#1f2328]">
-                  {Math.max(
-                    0,
-                    report.summary.files_changed -
-                      report.summary.business_files -
-                      report.summary.test_files,
-                  )}
-                </strong>
-              </div>
-              <div className="flex items-center justify-between py-2">
-                <span className="text-[#59636e]">AST 语法解析状态</span>
-                <strong className={report.summary.parse_degraded ? "text-[#9a6700]" : "text-[#1a7f37]"}>
-                  {report.summary.parse_degraded ? "存在降级" : "全部正常"}
-                </strong>
-              </div>
-            </div>
-
-            {/* Reason-Grouped Static Analysis Boundaries */}
-            {coverage.reasonBuckets.length > 0 && (
+            {/* Layer 1: Compact Active Rule Packs Summary */}
+            {(coverage.activePacks.length > 0 || coverage.excludedByStackCount > 0) && (
               <div
-                className={`rounded-md border p-3 ${
-                  coverage.hasParseDegradation
-                    ? "border-[#d4a72c]/70 bg-[#fff8c5]/50 text-[#6a4c00]"
-                    : "border-[#d8dee4] bg-[#fbfcfe] text-[#45576b]"
-                }`}
+                id="stack-transparency-panel"
+                className="space-y-2 rounded-md border border-[#d8dee4] bg-[#fbfcfe] p-3"
               >
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <strong className="font-semibold text-[#1f2328]">
-                    静态分析边界明细（涉及 {coverage.gapFileCount} 个文件 · {coverage.gapItemCount} 处）
-                  </strong>
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#1f2328]">
+                    <Package size={13} className="text-[#0969da]" />
+                    已激活规则包
+                  </span>
+                  <span className="font-mono text-[11px] text-[#59636e]">
+                    {coverage.activePackRuleCount}/{coverage.totalRules} 条
+                    {coverage.packSource ? ` · ${packSourceLabel(coverage.packSource)}` : ""}
+                  </span>
                 </div>
-                <ul className="space-y-2">
-                  {coverage.reasonBuckets.slice(0, 4).map((bucket) => (
-                    <li key={bucket.reason} className="text-[11.5px]">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-medium text-[#1f2328]">{bucket.label}</span>
-                        <span className="rounded-full bg-[#eaeef2] px-1.5 py-0.2 font-mono text-[10.5px] text-[#45576b]">
-                          {bucket.paths.length} 文件
-                        </span>
-                      </div>
-                      <p className="mt-0.5 mb-0 text-[11px] text-[#59636e]">{bucket.description}</p>
-                      {bucket.samplePaths.length > 0 && (
-                        <div className="mt-0.5 truncate font-mono text-[10.5px] text-[#526478]">
-                          例：{bucket.samplePaths.join("、")}
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {coverage.unanalyzedBoundaryCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onShowRules("Unanalyzed:boundary")}
-                    className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#0969da] hover:underline"
-                  >
-                    在「规则评估结果」中按规则查看静态边界 <ArrowRight size={12} />
-                  </button>
+
+                {coverage.activePacks.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {coverage.activePacks.map((pid) => (
+                      <PackPill
+                        key={pid}
+                        pack={pid}
+                        label={packDisplayName(pid, packMap)}
+                        alwaysOn={packMap?.get(pid)?.always_on}
+                        compact
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {coverage.excludedByStackCount > 0 && (
+                  <div className="flex items-center justify-between gap-2 border-t border-[#eaeef2] pt-1.5 text-[11px] text-[#526478]">
+                    <span>
+                      按技术栈跳过 <strong className="font-mono text-[#1f2328]">{coverage.excludedByStackCount}</strong> 条（不计入 Unanalyzed）
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onShowRules("excluded_by_stack")}
+                      className="shrink-0 font-semibold text-[#0969da] hover:underline"
+                    >
+                      明细 →
+                    </button>
+                  </div>
                 )}
               </div>
             )}
+
+            {/* Layer 2: Collapsible Deep Coverage, File Breakdown & Static Boundary Details */}
+            <DisclosureSection
+              key={`cov-${expandCoverageNonce}`}
+              defaultOpen={expandCoverageNonce > 0}
+              compact
+              title="覆盖明细与静态分析边界"
+              tone={coverage.hasParseDegradation ? "warning" : "default"}
+              badge={
+                coverage.hasParseDegradation ? (
+                  <span className="rounded-full bg-[#fff8c5] px-1.5 py-0.2 text-[10.5px] font-semibold text-[#804d00]">
+                    解析降级
+                  </span>
+                ) : coverage.gapItemCount > 0 ? (
+                  <span className="rounded-full bg-[#eaeef2] px-1.5 py-0.2 font-mono text-[10.5px] text-[#45576b]">
+                    {coverage.gapItemCount} 处边界
+                  </span>
+                ) : undefined
+              }
+              summary={
+                [
+                  `${report.summary.files_changed} 文件`,
+                  coverage.detectedUnsupportedDeps.length > 0
+                    ? `${coverage.detectedUnsupportedDeps.length} 项未覆盖依赖`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              }
+            >
+              <div className="space-y-3">
+                {/* Explicit Coverage Boundary Explanation */}
+                <div
+                  className={`rounded-md border p-2.5 leading-relaxed ${
+                    coverage.hasParseDegradation
+                      ? "border-[#d4a72c] bg-[#fff8c5]/65 text-[#6a4c00]"
+                      : "border-[#d8dee4] bg-[#f6f8fa] text-[#45576b]"
+                  }`}
+                >
+                  {coverage.boundaryNote}
+                </div>
+
+                {coverage.manifestFiles.length > 0 && (
+                  <div
+                    className="truncate font-mono text-[11px] text-[#59636e]"
+                    title={coverage.manifestFiles.join("、")}
+                  >
+                    依赖清单：{coverage.manifestFiles.join("、")}
+                  </div>
+                )}
+
+                {coverage.detectedUnsupportedDeps.length > 0 && (
+                  <div className="rounded-md border border-[#d4a72c]/70 bg-[#fff8c5]/55 p-2.5 text-[11px] text-[#6a4c00]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 font-semibold">
+                        <AlertTriangle size={12} className="shrink-0 text-[#9a6700]" />
+                        {coverage.detectedUnsupportedDeps.length} 项暂无专属规则包的运行时依赖
+                      </span>
+                      {coverage.detectedUnsupportedDeps.length > 10 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllUnsupportedDeps((v) => !v)}
+                          className="shrink-0 font-medium text-[#0969da] hover:underline"
+                        >
+                          {showAllUnsupportedDeps ? "收起" : `全部 (${coverage.detectedUnsupportedDeps.length})`}
+                        </button>
+                      )}
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {(showAllUnsupportedDeps
+                        ? coverage.detectedUnsupportedDeps
+                        : coverage.detectedUnsupportedDeps.slice(0, 10)
+                      ).map((dep) => (
+                        <code
+                          key={dep}
+                          className="rounded border border-[#d4a72c]/50 bg-white/85 px-1.5 py-0.2 font-mono text-[10.5px] text-[#6a4c00]"
+                        >
+                          {dep}
+                        </code>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* File Breakdown */}
+                <div className="divide-y divide-[#eaeef2] rounded-md border border-[#d8dee4] px-3">
+                  <div className="flex items-center justify-between py-1.5">
+                    <span className="text-[#59636e]">业务 / 测试 / 其他文件</span>
+                    <strong className="font-mono text-[#1f2328]">
+                      {report.summary.business_files} / {report.summary.test_files} /{" "}
+                      {Math.max(
+                        0,
+                        report.summary.files_changed -
+                          report.summary.business_files -
+                          report.summary.test_files,
+                      )}
+                    </strong>
+                  </div>
+                  <div className="flex items-center justify-between py-1.5">
+                    <span className="text-[#59636e]">AST 语法解析状态</span>
+                    <strong className={report.summary.parse_degraded ? "text-[#9a6700]" : "text-[#1a7f37]"}>
+                      {report.summary.parse_degraded ? "存在降级" : "全部正常"}
+                    </strong>
+                  </div>
+                </div>
+
+                {/* Reason-Grouped Static Analysis Boundaries */}
+                {coverage.reasonBuckets.length > 0 && (
+                  <div
+                    className={`rounded-md border p-2.5 ${
+                      coverage.hasParseDegradation
+                        ? "border-[#d4a72c]/70 bg-[#fff8c5]/50 text-[#6a4c00]"
+                        : "border-[#d8dee4] bg-[#fbfcfe] text-[#45576b]"
+                    }`}
+                  >
+                    <strong className="mb-1.5 block font-semibold text-[#1f2328]">
+                      静态分析边界明细（{coverage.gapFileCount} 文件 · {coverage.gapItemCount} 处）
+                    </strong>
+                    <ul className="space-y-2">
+                      {coverage.reasonBuckets.slice(0, 4).map((bucket) => (
+                        <li key={bucket.reason} className="text-[11.5px]">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-medium text-[#1f2328]">{bucket.label}</span>
+                            <span className="rounded-full bg-[#eaeef2] px-1.5 py-0.2 font-mono text-[10.5px] text-[#45576b]">
+                              {bucket.paths.length} 文件
+                            </span>
+                          </div>
+                          <p className="mt-0.5 mb-0 text-[11px] text-[#59636e]">{bucket.description}</p>
+                          {bucket.samplePaths.length > 0 && (
+                            <div className="mt-0.5 truncate font-mono text-[10.5px] text-[#526478]">
+                              例：{bucket.samplePaths.join("、")}
+                            </div>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                    {coverage.unanalyzedBoundaryCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onShowRules("Unanalyzed:boundary")}
+                        className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#0969da] hover:underline"
+                      >
+                        在「规则评估结果」中按规则查看静态边界 <ArrowRight size={12} />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </DisclosureSection>
           </div>
         </section>
       </div>

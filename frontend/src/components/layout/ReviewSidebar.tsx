@@ -247,11 +247,12 @@ export function ReviewSidebar({
         <div className="flex items-center justify-between px-3.5 pt-3 pb-1.5">
           <span className="text-xs font-semibold text-[#1f2328]">命中规则速跳</span>
           <span
-            className="rounded-full bg-[#eaeef2] px-1.5 py-0.5 text-[11px] font-semibold text-[#59636e]"
+            className="rounded-full bg-[#eaeef2] px-2 py-0.5 text-[11px] font-semibold text-[#59636e]"
             title={report ? `${groupedRules.length} 条命中规则，共 ${report.findings.length} 条线索` : undefined}
           >
-            {groupedRules.length}
-            {report && report.findings.length > groupedRules.length ? `/${report.findings.length}` : ""}
+            {report && report.findings.length > 0
+              ? `${groupedRules.length} 规则 · ${report.findings.length} 线索`
+              : `${groupedRules.length} 规则`}
           </span>
         </div>
 

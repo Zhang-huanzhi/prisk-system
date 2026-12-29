@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
-import { ArrowRight, ExternalLink, FlaskConical, Info } from "lucide-react";
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { ArrowRight, ChevronDown, ChevronRight, ExternalLink, FlaskConical, Info } from "lucide-react";
 import {
   BreakingImpactPill,
   DomainIcon,
@@ -9,6 +11,15 @@ import {
 } from "@/components/shared/Badges";
 import { getRuleEmpiricalStats } from "@/lib/evaluation-summary";
 import { breakingImpactLabel, packDisplayName, qualityAttrLabel } from "@/lib/formatters";
+import {
+  basisKindMeta,
+  dependencyLevelLabel,
+  evidenceTypeLabels,
+  parseRuleReference,
+  riskNatureLabel,
+  targetLayerLabels,
+  validationLevelLabel,
+} from "@/lib/rule-basis";
 import type { AuditConfig, Evidence, PackSummary, Report, RuleCatalogItem } from "@/types/audit";
 import { RuleReportEvidence } from "./RuleReportEvidence";
 import { guides } from "@/lib/rule-guides";
@@ -63,6 +74,7 @@ export function RuleDetailContent({
   onSelect,
   onOpenEvaluation,
 }: DetailProps & { compact?: boolean }) {
+  const [empiricalOpen, setEmpiricalOpen] = useState(false);
   const empirical = getRuleEmpiricalStats(ruleId);
   const d = r?.definition;
   const why = r?.rationale;
@@ -206,95 +218,127 @@ export function RuleDetailContent({
       {!compact && evidence}
 
       {!compact && empirical && (
-        <section className="rounded-lg border border-[#d0d7de] bg-[#fbfcfe] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[#14243a]">
-              <FlaskConical size={15} className="text-[#0969da]" />
-              规则检验记录
-            </h3>
+        <section className="overflow-hidden rounded-lg border border-[#d0d7de] bg-[#fbfcfe]">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setEmpiricalOpen((v) => !v)}
+              aria-expanded={empiricalOpen}
+              className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-left"
+            >
+              {empiricalOpen ? (
+                <ChevronDown size={14} className="shrink-0 text-[#59636e]" />
+              ) : (
+                <ChevronRight size={14} className="shrink-0 text-[#59636e]" />
+              )}
+              <FlaskConical size={14} className="shrink-0 text-[#0969da]" />
+              <strong className="font-semibold text-[#14243a]">规则检验记录</strong>
+              <span className="font-mono text-[#1a7f37]">
+                基准 {empirical.golden_cases.total}/{empirical.golden_cases.total}
+              </span>
+              {empirical.drf_240 && (
+                <span className="font-mono text-[#526478]">
+                  · DRF {empirical.drf_240.hit_prs} PR
+                </span>
+              )}
+              {empirical.fastapi_240 && (
+                <span className="font-mono text-[#0969da]">
+                  · FastAPI {empirical.fastapi_240.hit_prs} PR
+                </span>
+              )}
+              {empirical.history_probe && (
+                <span className="font-mono text-[#8250df]">
+                  · 历史检索 {empirical.history_probe.tp_commits} 笔
+                </span>
+              )}
+              <span className="text-[#0969da]">{empiricalOpen ? "收起" : "展开明细"}</span>
+            </button>
             {onOpenEvaluation && (
               <button
                 type="button"
                 onClick={onOpenEvaluation}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0969da] hover:underline"
+                className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#0969da] hover:underline"
               >
-                查看完整评测报告 <ArrowRight size={13} />
+                完整评测 <ArrowRight size={12} />
               </button>
             )}
           </div>
-          <div className="mt-2.5 grid gap-2.5 text-xs sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded border border-[#eaeef2] bg-white px-3 py-2">
-              <div className="text-[#59636e]">基准测试集</div>
-              <div className="mt-0.5 font-mono font-semibold text-[#1a7f37]">
-                {empirical.golden_cases.total} 条用例通过
-              </div>
-              <div className="font-mono text-[11px] text-[#59636e]">
-                {empirical.golden_cases.positive} 正例 / {empirical.golden_cases.negative} 反例 / {empirical.golden_cases.boundary} 边界
-              </div>
-            </div>
 
-            {empirical.drf_240 && (
-              <div className="rounded border border-[#eaeef2] bg-white px-3 py-2">
-                <div className="text-[#59636e]">DRF 3 仓（240 PR）</div>
+          {empiricalOpen && (
+            <div className="grid gap-2.5 border-t border-[#eaeef2] bg-white p-3.5 text-xs sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded border border-[#eaeef2] bg-[#fbfcfe] px-3 py-2">
+                <div className="text-[#59636e]">基准测试集</div>
+                <div className="mt-0.5 font-mono font-semibold text-[#1a7f37]">
+                  {empirical.golden_cases.total} 条用例通过
+                </div>
+                <div className="font-mono text-[11px] text-[#59636e]">
+                  {empirical.golden_cases.positive} 正例 / {empirical.golden_cases.negative} 反例 / {empirical.golden_cases.boundary} 边界
+                </div>
+              </div>
+
+              {empirical.drf_240 && (
+                <div className="rounded border border-[#eaeef2] bg-[#fbfcfe] px-3 py-2">
+                  <div className="text-[#59636e]">DRF 3 仓（240 PR）</div>
+                  <div className="mt-0.5 font-mono font-semibold text-[#14243a]">
+                    {empirical.drf_240.hit_prs} PR 命中 · {empirical.drf_240.findings} 处
+                  </div>
+                  <div className="font-mono text-[11px] text-[#59636e]">
+                    命中率 {(empirical.drf_240.hit_rate * 100).toFixed(1)}%
+                  </div>
+                </div>
+              )}
+
+              {empirical.fastapi_240 && (
+                <div className="rounded border border-[#eaeef2] bg-[#fbfcfe] px-3 py-2">
+                  <div className="text-[#59636e]">FastAPI 3 仓（240 PR）</div>
+                  <div className="mt-0.5 font-mono font-semibold text-[#0969da]">
+                    {empirical.fastapi_240.hit_prs} PR 命中 · {empirical.fastapi_240.findings} 处
+                  </div>
+                  <div className="font-mono text-[11px] text-[#59636e]">
+                    mealie 独立测试：{empirical.mealie_blind_120?.hit_prs ?? 0} PR
+                  </div>
+                </div>
+              )}
+
+              <div className="rounded border border-[#eaeef2] bg-[#fbfcfe] px-3 py-2">
+                <div className="text-[#59636e]">
+                  {empirical.history_probe ? "历史提交检索" : "验证状态"}
+                </div>
                 <div className="mt-0.5 font-mono font-semibold text-[#14243a]">
-                  {empirical.drf_240.hit_prs} PR 命中 · {empirical.drf_240.findings} 处
+                  {empirical.history_probe
+                    ? `${empirical.history_probe.tp_commits} 笔确认命中`
+                    : empirical.lifecycle === "validated"
+                      ? "已验证"
+                      : "已实现"}
                 </div>
-                <div className="font-mono text-[11px] text-[#59636e]">
-                  命中率 {(empirical.drf_240.hit_rate * 100).toFixed(1)}%
-                </div>
-              </div>
-            )}
-
-            {empirical.fastapi_240 && (
-              <div className="rounded border border-[#eaeef2] bg-white px-3 py-2">
-                <div className="text-[#59636e]">FastAPI 3 仓（240 PR）</div>
-                <div className="mt-0.5 font-mono font-semibold text-[#0969da]">
-                  {empirical.fastapi_240.hit_prs} PR 命中 · {empirical.fastapi_240.findings} 处
-                </div>
-                <div className="font-mono text-[11px] text-[#59636e]">
-                  mealie 独立测试：{empirical.mealie_blind_120?.hit_prs ?? 0} PR
-                </div>
-              </div>
-            )}
-
-            <div className="rounded border border-[#eaeef2] bg-white px-3 py-2">
-              <div className="text-[#59636e]">
-                {empirical.history_probe ? "历史提交检索" : "验证状态"}
-              </div>
-              <div className="mt-0.5 font-mono font-semibold text-[#14243a]">
-                {empirical.history_probe
-                  ? `${empirical.history_probe.tp_commits} 笔确认命中`
-                  : empirical.lifecycle === "validated"
-                    ? "已验证"
-                    : "已实现"}
-              </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-[#59636e]">
-                {empirical.history_probe ? (
-                  empirical.history_probe.samples?.length ? (
-                    empirical.history_probe.samples.slice(0, 2).map((s) => (
-                      <a
-                        key={s.commit_sha}
-                        href={s.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        title={s.subject ? `${s.repo}@${s.commit_sha.slice(0, 8)} · ${s.subject}` : s.label}
-                        className="inline-flex items-center gap-0.5 text-[#0969da] hover:underline"
-                      >
-                        {s.label}
-                        <ExternalLink size={10} />
-                      </a>
-                    ))
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-[#59636e]">
+                  {empirical.history_probe ? (
+                    empirical.history_probe.samples?.length ? (
+                      empirical.history_probe.samples.slice(0, 2).map((s) => (
+                        <a
+                          key={s.commit_sha}
+                          href={s.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={s.subject ? `${s.repo}@${s.commit_sha.slice(0, 8)} · ${s.subject}` : s.label}
+                          className="inline-flex items-center gap-0.5 text-[#0969da] hover:underline"
+                        >
+                          {s.label}
+                          <ExternalLink size={10} />
+                        </a>
+                      ))
+                    ) : (
+                      empirical.history_probe.sample_refs.slice(0, 2).join(", ")
+                    )
+                  ) : empirical.lifecycle === "validated" ? (
+                    "已在真实仓库验证"
                   ) : (
-                    empirical.history_probe.sample_refs.slice(0, 2).join(", ")
-                  )
-                ) : empirical.lifecycle === "validated" ? (
-                  "已在真实仓库验证"
-                ) : (
-                  "基准通过 · 样本未触发"
-                )}
+                    "基准通过 · 样本未触发"
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </section>
       )}
 
@@ -349,14 +393,14 @@ export function RuleDetailContent({
                   ["破坏性影响", r.breaking_impact ? `${breakingImpactLabel(r.breaking_impact)} (${r.breaking_impact})` : ""],
                   ["目标语言", r.language || "python"],
                   ["历史分类", r.rule_family ? `${r.rule_family}（已弃用）` : ""],
-                  ["风险性质", r.risk_nature || d?.impact_type],
-                  ["依赖层级", r.dependency_level],
+                  ["风险性质", riskNatureLabel(r.risk_nature || d?.impact_type)],
+                  ["依赖层级", dependencyLevelLabel(r.dependency_level)],
                   ["适用对象", r.applicability?.join("、")],
-                  ["分析层", r.target_layer?.join("、")],
+                  ["分析层", targetLayerLabels(r.target_layer)],
                   ["输入", d?.inputs?.join("、")],
                   ["上下文", d?.context_slice],
                   ["输出", d?.finding],
-                  ["证据类型", r.evidence_types?.join("、") || r.evidence_type],
+                  ["证据类型", evidenceTypeLabels(r.evidence_types, r.evidence_type)],
                   ["证据位置", d?.evidence_location?.join("、")],
                   ["维护方", r.owner],
                   ["默认权重", String(r.default_weight)],
@@ -371,24 +415,80 @@ export function RuleDetailContent({
               ))}
             </Fold>
             <Fold title="理论与标准依据">
-              <p>{r.basis?.kind || "依据类别暂未提供"}</p>
-              {references?.length ? (
-                <ul className="list-disc pl-5">
-                  {references.map((ref) => (
-                    <li key={ref}>
-                      {/^https?:\/\//i.test(ref) ? (
-                        <a className="text-[#0969da] underline" href={ref} target="_blank" rel="noreferrer">
-                          {ref}
-                        </a>
-                      ) : (
-                        ref
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>暂未提供参考资料。</p>
-              )}
+              {(() => {
+                const kindInfo = basisKindMeta(r.basis?.kind);
+                const parsedRefs = (references ?? []).map(parseRuleReference);
+                return (
+                  <div className="space-y-3">
+                    <div className="rounded-lg border border-[#d8dee4] bg-[#f6f8fa] px-3.5 py-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-medium text-[#59636e]">依据来源</span>
+                        <span
+                          className="rounded-full border border-[#b6d8fc] bg-white px-2.5 py-0.5 text-xs font-semibold text-[#075ebf]"
+                          title={r.basis?.kind || undefined}
+                        >
+                          {kindInfo.label}
+                        </span>
+                      </div>
+                      <p className="mt-1 mb-0 text-xs leading-relaxed text-[#45576b]">
+                        {kindInfo.description}
+                      </p>
+                    </div>
+
+                    {parsedRefs.length > 0 ? (
+                      <ul className="space-y-2.5 pl-0 list-none">
+                        {parsedRefs.map((item) => (
+                          <li
+                            key={item.raw}
+                            className="rounded-lg border border-[#d8dee4] bg-white p-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${item.badgeClass}`}
+                                >
+                                  {item.categoryLabel}
+                                </span>
+                                <span className="text-xs font-medium text-[#35475c]">
+                                  {item.sourceTag}
+                                </span>
+                              </div>
+                              {item.links.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {item.links.map((link) => (
+                                    <a
+                                      key={link.href}
+                                      href={link.href}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 rounded border border-[#d0d7de] bg-[#f6f8fa] px-2 py-0.5 text-[11px] font-medium text-[#0969da] hover:border-[#0969da] hover:bg-[#ddf4ff]/50"
+                                    >
+                                      {link.label}
+                                      <ExternalLink size={11} />
+                                    </a>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                            <p className="mt-1.5 mb-0 text-[13px] leading-relaxed text-[#1f2328]">
+                              {item.zhSummary}
+                            </p>
+                            <p className="mt-1 mb-0 font-mono text-[11.5px] leading-snug text-[#59636e]">
+                              {item.raw}
+                            </p>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-xs text-[#59636e]">暂未提供参考资料。</p>
+                    )}
+
+                    <p className="m-0 text-xs text-[#59636e]">
+                      注：上述标准与官方文档用于说明规则的设计依据与风险机理，不代表每次静态命中均为确认缺陷。
+                    </p>
+                  </div>
+                );
+              })()}
             </Fold>
             <Fold title="能力边界与验证记录">
               <Fields
@@ -406,7 +506,7 @@ export function RuleDetailContent({
               {validation ? (
                 <Fields
                   rows={[
-                    ["验证级别", validation.level],
+                    ["验证级别", validationLevelLabel(validation.level)],
                     ["数据集", validation.dataset],
                     ["方法", validation.method],
                     ["判定依据", validation.oracle],

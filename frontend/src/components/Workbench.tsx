@@ -1,8 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { AlertCircle, Check, Compass, LoaderCircle } from "lucide-react";
-import { buildTypicalCaseGuides } from "@/lib/workbench-insights";
+import { useState } from "react";
+import { AlertCircle, Check, LoaderCircle } from "lucide-react";
 import type { WorkbenchState } from "@/hooks/useWorkbench";
 import { TopContextBar } from "@/components/layout/TopContextBar";
 import { ReviewSidebar } from "@/components/layout/ReviewSidebar";
@@ -22,23 +21,15 @@ export function Workbench({ wb }: Props) {
     filter: "all",
     nonce: 0,
   });
-
-  const typicalGuides = useMemo(
-    () =>
-      buildTypicalCaseGuides(
-        wb.dataset,
-        wb.dataset?.config_snapshot?.thresholds?.high ?? 65,
-      ),
-    [wb.dataset],
-  );
+  const [coverageExpandNonce, setCoverageExpandNonce] = useState(0);
 
   const openRulesWithFilter = (stateFilter = "all") => {
     setRulesFilterIntent((prev) => ({ filter: stateFilter, nonce: prev.nonce + 1 }));
     wb.openTab("rules");
   };
 
-  // Empty state inside Workbench view when no report is active yet
-  if (!wb.report && !wb.busy) {
+  // Launcher view inside Workbench (initial empty state or user returned via "审查入口")
+  if ((!wb.report && !wb.busy) || wb.launcherOpen) {
     return (
       <WelcomeLauncher
         path={wb.projectPath}
@@ -50,6 +41,7 @@ export function Workbench({ wb }: Props) {
         setHeadRef={wb.setHeadRef}
         recentProjects={wb.recentProjects}
         dataset={wb.dataset}
+        activeReport={wb.report}
         busy={wb.projectBusy || wb.busy}
         error={wb.error}
         onLoadProject={(p) => void wb.loadProject(p, false)}
@@ -65,6 +57,8 @@ export function Workbench({ wb }: Props) {
         onLaunchSample={() => void wb.openSampleExperience(false)}
         onBrowseSamples={() => void wb.openSampleExperience(true)}
         onChooseSamplePr={wb.chooseSamplePr}
+        onResumeReview={wb.closeLauncher}
+        onOpenKb={() => wb.openView("kb")}
       />
     );
   }
@@ -84,6 +78,7 @@ export function Workbench({ wb }: Props) {
         exporting={wb.exporting}
         sidebarCollapsed={wb.sidebarCollapsed}
         onToggleSidebar={() => wb.setSidebarCollapsed((v) => !v)}
+        onOpenLauncher={wb.openLauncher}
         onOpenProjectModal={() => wb.setProjectModalOpen(true)}
         onOpenSampleDrawer={() => wb.setSampleDrawerOpen(true)}
         onSwitchToSample={() => void wb.openSampleExperience(false)}
@@ -125,7 +120,6 @@ export function Workbench({ wb }: Props) {
             mode={wb.mode}
             activeTab={wb.activeTab}
             isDirty={wb.isDirty}
-            packMap={wb.packMap}
             onSelectTab={(tab) => {
               if (tab === "rules") {
                 openRulesWithFilter("all");
@@ -133,8 +127,8 @@ export function Workbench({ wb }: Props) {
                 wb.openTab(tab);
               }
             }}
-            onInspectExcludedByStack={() => openRulesWithFilter("excluded_by_stack")}
             onInspectUnsupportedDeps={() => {
+              setCoverageExpandNonce((n) => n + 1);
               wb.openTab("overview");
               window.requestAnimationFrame(() => {
                 document
@@ -145,44 +139,6 @@ export function Workbench({ wb }: Props) {
           />
 
           <div className="mx-auto w-full max-w-[1440px] flex-1 space-y-4 px-4 py-4 sm:px-6 sm:py-5">
-            {/* Compact One-Click Typical Showcase Strip in Sample Mode */}
-            {wb.mode === "sample" && typicalGuides.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#d8dee4] bg-white px-3 py-2 text-xs">
-                <span className="mr-1 inline-flex items-center gap-1 font-medium text-[#59636e]">
-                  <Compass size={13} className="text-[#0969da]" />
-                  典型案例速切：
-                </span>
-                {typicalGuides.map((guide) => {
-                  const active = guide.item.pr_number === wb.activePr;
-                  return (
-                    <button
-                      key={guide.id}
-                      type="button"
-                      disabled={wb.busy}
-                      onClick={() => wb.chooseSamplePr(guide.item)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11.5px] transition ${
-                        active
-                          ? "border-[#0969da] bg-[#ddf4ff] font-semibold text-[#0969da]"
-                          : "border-[#d0d7de] bg-[#f6f8fa] text-[#1f2328] hover:border-[#0969da] hover:bg-white"
-                      }`}
-                      title={`${guide.shortTitle}：${guide.highlight}`}
-                    >
-                      <span className="font-mono font-semibold">#{guide.item.pr_number}</span>
-                      <span>{guide.badge}</span>
-                      <span className="font-mono text-[10.5px] opacity-80">{guide.item.score}分</span>
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => wb.setSampleDrawerOpen(true)}
-                  className="ml-auto text-[11.5px] font-medium text-[#0969da] hover:underline"
-                >
-                  全部 {wb.dataset?.counts.analyzable ?? 36} 条 →
-                </button>
-              </div>
-            )}
-
             {wb.error && (
               <div className="flex items-center gap-2 rounded-md border border-[#ff8182] bg-[#ffebe9] px-4 py-2.5 text-xs text-[#cf222e]">
                 <AlertCircle size={15} />
@@ -212,6 +168,7 @@ export function Workbench({ wb }: Props) {
                     totalCatalogRules={wb.catalog.length || 57}
                     baselineScore={wb.baselineScore}
                     scoreDelta={wb.scoreDelta}
+                    expandCoverageNonce={coverageExpandNonce}
                     onShowRules={openRulesWithFilter}
                     onShowCode={() => wb.openTab("code")}
                     onShowScoring={() => wb.openView("scoring")}
