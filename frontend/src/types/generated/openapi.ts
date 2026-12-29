@@ -181,7 +181,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 列出随仓多仓精选 DRF 体验样本集 */
+        /** 列出随仓双栈精选体验样本集 */
         get: operations["list_samples_api_v1_samples_get"];
         put?: never;
         post?: never;

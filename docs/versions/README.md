@@ -114,3 +114,20 @@
 - [v2.1 演进蓝图](v2.1.0/v2.1-blueprint.md)
 - [演示截图（assets/）](v2.1.0/assets/)
 - [已归档任务 047–055](v2.1.0/tasks/)
+
+## v2.2.0
+
+| 项目 | 内容 |
+| --- | --- |
+| 路径 | [docs/versions/v2.2.0/](v2.2.0/README.md) |
+| 范围 | 三轴正交规则体系（`rule-registry.v2`）与 `PackManifest` 插件化骨架、零配置栈探测（含 Monorepo 深度 ≤ 2）与声明式 `PresetSelector`、`config.snapshot.v3` 与 `v2.1.0` 指纹零漂移兼容、FastAPI 现代拼装全栈 4 个新规则包（8 包 57 规则 / 5 Gatekeeper / `183/183` 黄金基准）、FastAPI 3 仓 240 PR 公开实证（含 `mealie` 120 PR 零介入盲测）与 `EiheiZone` 独立试跑、五模块前端（新增「实证验证」）与渐进式披露、48 条双栈内置展示样本、前后端升至 `2.2.0` 与 8 张生产构建演示截图（`1280×720` 视口 / `1024×576` PNG） |
+| 冻结 | Frozen / Release Closure |
+| 任务索引 | 包含 Task 056 至 066 任务记录（含收工归档任务本身），归档于 [tasks/](v2.2.0/tasks/) |
+
+### 档案文件
+
+- [README](v2.2.0/README.md)
+- [基线摘要](v2.2.0/00-baseline-summary.md)
+- [v2.2 演进蓝图](v2.2.0/v2.2-blueprint.md)
+- [演示截图（assets/）](v2.2.0/assets/)
+- [已归档任务 056–066](v2.2.0/tasks/)

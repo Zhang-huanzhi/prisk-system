@@ -15,12 +15,12 @@
 - `docs/architecture.md`：当前工程实现架构与接口契约说明。
 - `docs/operations.md`：本地初始化、`prisk serve`/`prisk check` 与验证手册。
 - `docs/standards/`：开发流程、任务与分支规范、推进大纲与文档结构。
-- `docs/rules/`：基于 `RuleSpec` 自动生成的 DRF 规则参考手册（`README.md`）、卡片模板（`rule-card-template.md`）、规则卡片与基类解析规范（`known-framework-bases.md`）。
+- `docs/rules/`：基于 `RuleSpec` 与 `PackRegistry` 自动生成的规则参考手册（`README.md`）、卡片模板（`rule-card-template.md`）、规则卡片与基类解析规范（`known-framework-bases.md`）。
 - `docs/schemas/`：FastAPI OpenAPI 契约（`openapi-v1.json`）与规则元数据 JSON Schema（`rule-metadata.schema.json`）。
-- `docs/evaluation/`：冻结实证资产（`pilot-v1.1`、`formal-v1.4`、`formal-v2.0` 物理隔离）。
+- `docs/evaluation/`：冻结实证资产（`pilot-v1.1`、`formal-v1.4`、`formal-v2.0`、`formal-v2.2` 物理隔离）。
 - `docs/tasks/`：当前活动任务与标准任务模板。
 - `docs/adr/`：长期架构决策记录（仅记易被后续会话推翻的跨模块/长期契约拍板）与轻量模板 `_adr-template.md`。
-- `docs/versions/`：已冻结的阶段归档记录（`v1.0.0/`、`v1.1.0/`、`v1.2.0/`、`v1.3.0/`、`v1.4.0/`、`v2.0.0/`、`v2.1.0/`），冻结后不回写新行为。
+- `docs/versions/`：已冻结的阶段归档记录（`v1.0.0/`、`v1.1.0/`、`v1.2.0/`、`v1.3.0/`、`v1.4.0/`、`v2.0.0/`、`v2.1.0/`、`v2.2.0/`），冻结后不回写新行为。
 
 ## 3. 开发与任务工作流
 

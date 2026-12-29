@@ -9,7 +9,11 @@
 | 规则 ID | `<rule_id>` |
 | 规则名称 | `<name>` |
 | 版本 | `<version>` |
-| 规则阵营 | `code_smell` / `backend_contract` / `breaking_impact` |
+| 关注域 (`domain`) | `api` / `auth` / `data` / `config` / `code` / `workflow` |
+| 质量属性 (`quality_attr`) | `security` / `compatibility` / `reliability` / `maintainability` / `process` |
+| 破坏性影响 (`breaking_impact`) | `none` / `contract_change` / `breaking` |
+| 所属规则包 (`pack` / `language`) | `<pack>`（如 `python` / `workflow` / `django` / `drf` / `fastapi` / `pydantic` / `sqlalchemy` / `alembic`） / `python` |
+| 历史目录阵营 (`rule_family`，deprecated) | `code_smell` / `backend_contract` / `breaking_impact` |
 | 生命周期 | `draft` / `registered` / `implemented` / `validated` / `deprecated` |
 | 负责人 | `<owner>` |
 
@@ -19,12 +23,13 @@
 | --- | --- |
 | 风险性质 | `pr_intrinsic` / `external_impact` |
 | 适用范围 | 语言、框架、项目和文件/变更场景 |
-| 依赖层级 | `language` / `framework` / `database` / `process`；填写它依赖的技术约束，并说明与规则阵营的关系 |
+| 包前置依赖 (`requires`) | 所属规则包的前置依赖列表（如 `["django"]` 或 `[]`） |
+| 依赖层级 | `language` / `framework` / `database` / `process` |
 | 分析目标层 | `ast_syntax` / `diff_delta` / `call_graph` / `change_metadata` |
 | 证据呈现形态 | `code_slice` / `symbol_pair` / `metric_value` |
 | 严重度 | `Critical` / `High` / `Medium` / `Low` |
-| 一票抬升 | `true` / `false` |
-| 一票抬升条件 | 触发 Red Flag 的具体机器条件；无则填 `null` |
+| 一票抬升 (`gatekeeper`) | `true` / `false` |
+| 一票抬升条件 | 触发 Gatekeeper 的具体机器条件；无则填 `null` |
 
 ## 3. 为什么制定
 
@@ -99,7 +104,7 @@
 说明该规则在三态引擎中的判定边界：
 - **Hit**：明确命中触发条件并生成 Finding；
 - **NotFound**：上下文适用且完整检查后无风险特征；
-- **Unanalyzed**：缺少必要上下文、证据截断或语法降级时的原因（如 `missing_framework_context`、`unsupported_stage04_details`、`context_not_established`）。
+- **Unanalyzed**：缺少必要上下文、证据截断或语法降级时的原因（如 `missing_framework_context`、`unsupported_structure_details`、`path_classification_unavailable`、`context_not_established`）。
 
 ### 构造样例
 

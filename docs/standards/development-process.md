@@ -3,8 +3,8 @@
 | 适用版本 | v2.x |
 | --- | --- |
 | 状态 | Active |
-| 更新时间 | 2026-12-26 |
-| 任务 | [059](../tasks/059-streamline-task-and-adr-workflow.md)、[062](../tasks/062-kb-pack-filters-and-ui-transparency.md) |
+| 更新时间 | 2026-12-29 |
+| 任务 | [059](../versions/v2.2.0/tasks/059-streamline-task-and-adr-workflow.md)、[062](../versions/v2.2.0/tasks/062-kb-pack-filters-and-ui-transparency.md) |
 
 ## 迭代生命周期
 

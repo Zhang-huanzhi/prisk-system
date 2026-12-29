@@ -1,4 +1,4 @@
-"""Project-local paths for Prisk-System v2.1."""
+"""Project-local paths for Prisk-System v2.2."""
 
 from __future__ import annotations
 
@@ -16,10 +16,10 @@ def rule_registry_path() -> Path:
 
 
 def default_samples_path() -> Path:
-    """Return the tracked multi-repo curated DRF interactive sample bundle path."""
+    """Return the tracked multi-stack curated interactive sample bundle path."""
     return project_root() / "backend" / "data" / "samples" / "drf-samples.jsonl.gz"
 
 
 def netbox_samples_path() -> Path:
-    """Backward-compatible alias pointing to the default curated DRF sample bundle."""
+    """Backward-compatible alias pointing to the default curated sample bundle."""
     return default_samples_path()
