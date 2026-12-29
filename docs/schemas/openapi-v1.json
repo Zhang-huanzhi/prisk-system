@@ -2563,7 +2563,7 @@
         "type": "object"
       },
       "SampleAnalyzeRequest": {
-        "description": "Re-evaluate a frozen NetBox sample PR under an optional runtime configuration.",
+        "description": "Re-evaluate a curated offline sample PR under an optional runtime configuration.",
         "properties": {
           "config": {
             "anyOf": [
@@ -2700,6 +2700,13 @@
       },
       "SamplePRItemModel": {
         "properties": {
+          "active_packs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Active Packs",
+            "type": "array"
+          },
           "additions": {
             "title": "Additions",
             "type": "integer"

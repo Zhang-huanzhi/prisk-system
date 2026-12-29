@@ -5,9 +5,9 @@ import type { Report, TopView } from "@/types/audit";
 
 type Props = {
   activeView: TopView;
-  ruleCount: number | null;
   report: Report | null;
   onSelectView: (view: TopView) => void;
+  onResumeWorkbench?: () => void;
 };
 
 const NAV_ITEMS: { id: TopView; label: string; icon: typeof Compass }[] = [
@@ -24,7 +24,12 @@ function riskDotColor(level: string): string {
   return "bg-[#1a7f37]";
 }
 
-export function GlobalHeader({ activeView, ruleCount, report, onSelectView }: Props) {
+export function GlobalHeader({
+  activeView,
+  report,
+  onSelectView,
+  onResumeWorkbench,
+}: Props) {
   const activeContextLabel = report
     ? report.pr_number
       ? `#${report.pr_number}`
@@ -50,7 +55,6 @@ export function GlobalHeader({ activeView, ruleCount, report, onSelectView }: Pr
             </strong>
             <span className="hidden items-center gap-1 rounded border border-[#d0d7de] bg-[#f6f8fa] px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-[#59636e] xl:inline-flex">
               Prisk-System
-              <span className="rounded bg-[#ddf4ff] px-1 py-0.2 font-semibold text-[#0969da]">v2.1</span>
             </span>
           </div>
         </button>
@@ -76,15 +80,6 @@ export function GlobalHeader({ activeView, ruleCount, report, onSelectView }: Pr
               >
                 <Icon className="hidden sm:block" size={15} />
                 <span className="max-sm:text-[12px]">{label}</span>
-                {id === "kb" && ruleCount != null && (
-                  <span
-                    className={`hidden rounded-full px-1.5 sm:block py-0.2 font-mono text-[10.5px] font-semibold ${
-                      isActive ? "bg-white text-[#0969da]" : "bg-[#eaeef2] text-[#59636e]"
-                    }`}
-                  >
-                    {ruleCount}
-                  </span>
-                )}
               </button>
             );
           })}
@@ -95,7 +90,7 @@ export function GlobalHeader({ activeView, ruleCount, report, onSelectView }: Pr
           {activeContextLabel && report && activeView !== "workbench" && (
             <button
               type="button"
-              onClick={() => onSelectView("workbench")}
+              onClick={() => (onResumeWorkbench ? onResumeWorkbench() : onSelectView("workbench"))}
               className="inline-flex max-w-[160px] shrink-0 items-center gap-1.5 rounded-full border border-[#d0d7de] bg-[#f6f8fa] px-2.5 py-1 text-[12px] hover:border-[#0969da]"
               title="查看当前正在审查的分支或 PR"
             >

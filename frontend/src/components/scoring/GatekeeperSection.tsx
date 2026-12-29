@@ -4,6 +4,7 @@ import { ArrowRight, Eye, LoaderCircle, ShieldAlert, X } from "lucide-react";
 import { DOMAIN_LABELS, packDisplayName } from "@/lib/formatters";
 import type { PackSummary, RuleCatalogItem } from "@/types/audit";
 import { DomainIcon, PackPill } from "@/components/shared/Badges";
+import { DisclosureSection } from "@/components/shared/DisclosureSection";
 
 type Props = {
   gatekeeperRules: RuleCatalogItem[];
@@ -127,50 +128,56 @@ export function GatekeeperSection({
         </div>
       </div>
 
-      {/* Gatekeeper rules from backend registry */}
+      {/* Gatekeeper rules from backend registry (collapsed by default to keep mechanism concise) */}
       {gatekeeperRules.length > 0 ? (
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {gatekeeperRules.map((rule) => (
-            <div
-              key={rule.rule_id}
-              className="flex flex-col justify-between rounded-lg border border-[#dbe4ee] bg-[#f6f8fa] p-3.5"
-            >
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#526478]">
-                    <DomainIcon domain={rule.domain} size={13} />
-                    {DOMAIN_LABELS[rule.domain] ?? rule.domain}
-                    {rule.pack && (
-                      <PackPill
-                        pack={rule.pack}
-                        label={packDisplayName(rule.pack, packMap)}
-                        alwaysOn={packMap?.get(rule.pack)?.always_on}
-                        compact
-                      />
-                    )}
-                  </span>
-                  <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#14243a]">
-                    默认 +{rule.default_weight} pts
-                  </span>
-                </div>
-                <h3 className="mt-1.5 text-sm font-semibold text-[#14243a]">{rule.name}</h3>
-                <code className="mt-0.5 block truncate font-mono text-[11px] text-[#59636e]">
-                  {rule.rule_id}
-                </code>
-                <p className="mt-2 text-xs leading-relaxed text-[#45576b]">
-                  {rule.gatekeeper_condition || rule.definition?.trigger || rule.trigger}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onInspectRule(rule.rule_id)}
-                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#0969da] hover:underline"
+        <DisclosureSection
+          compact
+          title={`全部红线规则定义与触发条件（${gatekeeperRules.length} 条）`}
+          summary={gatekeeperRules.map((r) => r.name).slice(0, 3).join(" · ") + (gatekeeperRules.length > 3 ? " 等" : "")}
+        >
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {gatekeeperRules.map((rule) => (
+              <div
+                key={rule.rule_id}
+                className="flex flex-col justify-between rounded-lg border border-[#dbe4ee] bg-[#f6f8fa] p-3.5"
               >
-                查阅完整规则卡片 <ArrowRight size={13} />
-              </button>
-            </div>
-          ))}
-        </div>
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#526478]">
+                      <DomainIcon domain={rule.domain} size={13} />
+                      {DOMAIN_LABELS[rule.domain] ?? rule.domain}
+                      {rule.pack && (
+                        <PackPill
+                          pack={rule.pack}
+                          label={packDisplayName(rule.pack, packMap)}
+                          alwaysOn={packMap?.get(rule.pack)?.always_on}
+                          compact
+                        />
+                      )}
+                    </span>
+                    <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#14243a]">
+                      默认 +{rule.default_weight} pts
+                    </span>
+                  </div>
+                  <h3 className="mt-1.5 text-sm font-semibold text-[#14243a]">{rule.name}</h3>
+                  <code className="mt-0.5 block truncate font-mono text-[11px] text-[#59636e]">
+                    {rule.rule_id}
+                  </code>
+                  <p className="mt-2 text-xs leading-relaxed text-[#45576b]">
+                    {rule.gatekeeper_condition || rule.definition?.trigger || rule.trigger}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onInspectRule(rule.rule_id)}
+                  className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#0969da] hover:underline"
+                >
+                  查阅完整规则卡片 <ArrowRight size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </DisclosureSection>
       ) : (
         <p className="text-xs text-[#59636e]">规则目录加载后将显示全部红线规则及精确触发条件。</p>
       )}

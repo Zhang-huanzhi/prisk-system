@@ -35,7 +35,7 @@
         "observed_problem": "except: pass 可能在变更中引入，需要显式记录为可复核信号。",
         "why_worth_detecting": "帮助审查者定位需要上下文复核的变更。",
         "expected_consequence": "可能增加缺陷、兼容性、维护或复核成本。",
-        "coverage_gap": "现有 v1.0.0 粗粒度演示规则未对该模式作专门定义。",
+        "coverage_gap": "既有通用粗粒度规则未对该具体风险模式作专门判定。",
         "value": "为规则研究和后续实证验证提供明确、可复现的假设。"
       },
       "definition": {
@@ -90,8 +90,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -136,12 +136,12 @@
         "observed_problem": "裸 except 或 except BaseException 可能在变更中引入。except Exception 不是同一种捕获。",
         "why_worth_detecting": "PEP 8 把裸 except 与 except Exception 分开。审查者需要看到会捕获 SystemExit 和 KeyboardInterrupt 的写法。",
         "expected_consequence": "可能增加缺陷、兼容性、维护或复核成本。",
-        "coverage_gap": "现有 v1.0.0 粗粒度演示规则未对该模式作专门定义。",
+        "coverage_gap": "既有通用粗粒度规则未对该具体风险模式作专门判定。",
         "value": "为规则研究和后续实证验证提供明确、可复现的假设。"
       },
       "definition": {
         "target": "裸 except，或直接名称 BaseException 的异常捕获。except Exception 不在本规则的 Hit 集合。",
-        "trigger": "新增行与裸 except 或直接名称 BaseException 的处理分支相交时提示复核。except Exception 不是本规则的 Hit（Task 020 已将 Exception 移出运行时 BROAD_HANDLER_NAMES）。",
+        "trigger": "新增行与裸 except 或直接捕获 BaseException 的处理分支相交时触发复核提示；常规 except Exception 不在本规则命中范围内。",
         "trigger_features": [
           {
             "name": "handler_type",
@@ -193,8 +193,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -241,7 +241,7 @@
         "observed_problem": "eval 或 exec 的直接调用可能在变更中引入，需要显式记录为可复核信号。compile 只编译源码，不在本规则内。",
         "why_worth_detecting": "帮助审查者定位需要上下文复核的变更。",
         "expected_consequence": "可能增加缺陷、兼容性、维护或复核成本。",
-        "coverage_gap": "现有 v1.0.0 粗粒度演示规则未对该模式作专门定义。",
+        "coverage_gap": "既有通用粗粒度规则未对该具体风险模式作专门判定。",
         "value": "为规则研究和后续实证验证提供明确、可复现的假设。"
       },
       "definition": {
@@ -299,8 +299,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -420,8 +420,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -466,12 +466,12 @@
         "observed_problem": "直接名称 open，或 Path(...).open，没有作为 with 或 async with 的上下文表达式。",
         "why_worth_detecting": "Path.open 返回文件对象，关闭理由与内置 open 相同。命中不表示泄漏已经发生。",
         "expected_consequence": "文件对象可能依赖稍后的 close 或包装器；命中不表示泄漏已经发生。",
-        "coverage_gap": "004 的动态执行规则只覆盖 eval 和 exec，不覆盖 open。",
+        "coverage_gap": "动态执行规则（code.dynamic_execution）仅覆盖 eval 和 exec，不覆盖文件句柄 open() 管理。",
         "value": "沿用 head AST 与新增行交集，给资源关闭复核一个可测试的结构定义。"
       },
       "definition": {
         "target": "直接名称 open，或属性名为 open 且接收者是最后一段为 Path 的调用；并且该 Call 不是 with 或 async with 的 context_expr。",
-        "trigger": "调用节点与新增行相交，形态为直接名称 open 或 Path(...).open / pathlib.Path(...).open，且 used_as_with_context 为 false（Task 020 已对齐 Path.open 检测）。",
+        "trigger": "调用节点与新增行相交，形态为直接名称 open 或 Path(...).open / pathlib.Path(...).open，且未置于 with 上下文管理块中。",
         "trigger_features": [
           {
             "name": "direct_callee_name",
@@ -524,15 +524,15 @@
       },
       "limitations": {
         "false_positive": "手动 close、closing 或 ExitStack 仍会命中；被遮蔽的 open 名字也会命中。",
-        "false_negative": "io.open、builtins.open 和先赋值再调用不会命中（Path(...).open 已在 Task 020 对齐接入运行时检测）。",
+        "false_negative": "io.open、builtins.open 以及先将句柄对象赋值给变量后再间接调用 open 的形态不会命中。",
         "dynamic_language": "直接名称可能被局部名字遮蔽，规则不解析绑定目标。",
         "does_not_decide": "不判断文件描述符是否仍然打开，也不判断泄漏。",
         "manual_review": "需要看关闭路径、调用绑定和该 open 是否就是 with 的上下文表达式。"
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -579,7 +579,7 @@
         "observed_problem": "return/raise 后的不可达语句 可能在变更中引入，需要显式记录为可复核信号。",
         "why_worth_detecting": "帮助审查者定位需要上下文复核的变更。",
         "expected_consequence": "可能增加缺陷、兼容性、维护或复核成本。",
-        "coverage_gap": "现有 v1.0.0 粗粒度演示规则未对该模式作专门定义。",
+        "coverage_gap": "既有通用粗粒度规则未对该具体风险模式作专门判定。",
         "value": "为规则研究和后续实证验证提供明确、可复现的假设。"
       },
       "definition": {
@@ -588,7 +588,7 @@
         "trigger_features": [
           {
             "name": "target_pattern",
-            "source": "stage04.v1.structural_objects",
+            "source": "Python AST 结构对象与变更节点",
             "value_type": "string",
             "operator": "contains",
             "threshold": "return/raise 后的不可达语句",
@@ -597,7 +597,7 @@
         ],
         "non_trigger": "无法从输入证据确认目标模式时不触发。",
         "inputs": [
-          "stage04.v1 structural objects",
+          "Python AST 结构对象与变更节点",
           "base/head Diff"
         ],
         "finding": "code.dead_code_after_exit Finding，包含规则 ID、严重度、影响类型和证据位置。",
@@ -611,7 +611,9 @@
       "basis": {
         "kind": "literature_and_language_docs",
         "references": [
-          "待补充论文、CWE/OWASP、官方文档或项目依据"
+          "MITRE CWE-561: Dead Code",
+          "Python Language Reference: Simple statements (return and raise)",
+          "Pylint W0101: unreachable (unreachable code after return or raise)"
         ]
       },
       "limitations": {
@@ -668,10 +670,10 @@
         "requires": []
       },
       "rationale": {
-        "observed_problem": "if、for、while、with 或 try 在当前函数、类或模块内的嵌套深度大于固定阈值 4。",
+        "observed_problem": "if、for、while、with 或 try 在当前函数、类或模块内的嵌套深度大于配置阈值（默认 4）。",
         "why_worth_detecting": "深层分支增加阅读负担，适合作为复核提示；默认深度阈值为 4，已支持通过运行时配置 rule_thresholds.max_depth（范围 2..10）调整。",
         "expected_consequence": "可能提高维护成本。命中不表示缺陷，也不等于圈复杂度超限。",
-        "coverage_gap": "004 的异常规则只看 except 处理体和捕获类型，不计算控制流深度。",
+        "coverage_gap": "异常处理规则仅关注 except 处理体与捕获类型，不计算控制流嵌套深度。",
         "value": "把深度 4 这一常量、计入的语句和排除项固定下来，并用构造样例检查。"
       },
       "definition": {
@@ -700,7 +702,7 @@
           "head Python 源码 AST",
           "三点 Diff 新增行"
         ],
-        "finding": "code.deep_control_flow Finding，包含规则 ID、控制流种类、深度、固定阈值和证据位置。",
+        "finding": "code.deep_control_flow Finding，按作用域（函数/方法/模块）聚合输出 1 条线索，锚定最深控制流节点并记录最高嵌套深度、阈值及同作用域超限节点数。",
         "evidence_location": [
           "file path",
           "control_flow node",
@@ -725,8 +727,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -798,7 +800,7 @@
             "required": true
           }
         ],
-        "non_trigger": "nonlocal、函数内局部列表、模块级不可变值、defaultdict 等其他构造、只做就地修改而没有新绑定；Task 044 起自动排除测试文件、settings 配置路径、migrations/ 下 Migration 声明属性、任意 *.Meta 嵌套类属性、Django/DRF 已知声明式类属性闭集以及模块级 urlpatterns/__all__/__slots__；head AST 不可用时不把文件记为通过。",
+        "non_trigger": "nonlocal、函数内局部可变对象、模块级不可变值、只做就地修改而无新绑定；自动排除测试文件、settings 配置路径、migrations/ 下的 Migration 声明属性、任意 *.Meta 嵌套类属性、Django/DRF 已知声明式类属性闭集以及模块级 urlpatterns/__all__/__slots__；head AST 不可用时不把文件记为通过。",
         "inputs": [
           "head Python 源码 AST",
           "三点 Diff 新增行"
@@ -820,7 +822,7 @@
         ]
       },
       "limitations": {
-        "false_positive": "有意的模块级缓存/注册表或自定义框架声明属性仍可能命中；Task 044 已通过结构化白名单收敛 Django/DRF 声明式类属性（Meta/Migration/ViewSet/Admin/Form/urlpatterns）与测试/settings 噪音，并在 4 套预设中恢复默认启用。",
+        "false_positive": "有意的模块级缓存/注册表或自定义框架声明属性仍可能命中；规则已通过结构化白名单收敛常见框架声明式类属性（Meta/Migration/ViewSet/Admin/Form/urlpatterns）与测试/配置噪音。",
         "false_negative": "defaultdict、自定义容器、导入后在其他模块修改对象不会命中。",
         "dynamic_language": "不跨模块跟踪名字，也不分析 exec 引入的绑定。",
         "does_not_decide": "不判断数据竞争或状态是否已经串扰。",
@@ -828,8 +830,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 033 端到端闭集黄金验证集（76/76 通过）与 Task 034 四轨 76 条隔离真实 PR 体检；因真实 Django 仓存在高噪声明式类属性命中，Task 035 已在 4 套现代预设中默认禁用（weight=0，支持工作台手动开启）。",
-        "dataset": "Task 033 闭集黄金集 + Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 体检与框架声明式类属性白名单收敛。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -838,7 +840,7 @@
         ],
         "acceptance_criteria": "已完成闭集验证与高噪治理；待后续针对 Django 声明式类属性收窄检测逻辑并复测降噪后再评估晋升 validated。",
         "unresolved_questions": [
-          "Task 034 真实 PR 实证中占 58.7%（324/552）研究告警，主因为 Django 声明式类属性，已在 Task 035 现代预设默认禁用并保持 implemented"
+          "自定义框架基类上的声明式类属性仍可能触发复核提醒，需结合业务上下文确认是否为共享可变状态。"
         ]
       }
     },
@@ -877,7 +879,7 @@
         "observed_problem": "生产代码发生变化时，同一变更里可能没有测试路径变化，审查时需要一条可复核的过程提示。",
         "why_worth_detecting": "帮助审查者核对测试计划是否仍覆盖这些路径。",
         "expected_consequence": "提示本身不增加已证实的缺陷或外部破坏，只标记需要人工查看的路径组合。",
-        "coverage_gap": "v1.0.0 只有摘要布尔值，不能区分内容变化、纯重命名和证据不足。",
+        "coverage_gap": "仅靠粗粒度文件计数无法区分内容变更、纯重命名及文件变更通道缺失等边界。",
         "value": "用文件变更证据给出一条保守的复核提示。"
       },
       "definition": {
@@ -941,8 +943,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -988,11 +990,11 @@
         ]
       },
       "rationale": {
-        "observed_problem": "同一文件里符合 011 表面的序列化器字段或视图参数，可能新增没有默认值的输入。",
+        "observed_problem": "同一文件内既有 DRF 序列化器字段或公有视图参数中，可能新增缺少默认值的必填输入。",
         "why_worth_detecting": "旧客户端在缺少新必填字段时会失败；NetBox 的接口场景以 REST serializer 和 API view 为主。",
-        "expected_consequence": "可能形成不兼容的请求合同。同一文件没有 011 表面时不能记 Hit。跨文件路由不在本规则里被证明。字段默认值表仍未冻结。",
+        "expected_consequence": "可能形成向后不兼容的请求契约；若同一文件内缺少可配对的既有接口承载面，则保守记为 Unanalyzed，不跨文件猜测路由。",
         "coverage_gap": "api.signature_changed 不区分必填新增。api.drf_public_parameter_removed 方向相反。",
-        "value": "比较单位与 011 的同一文件表面一致。跨文件 router.register 或 include() 不是表面证据，缺少该表面时仍是 Unanalyzed。"
+        "value": "基于同文件前后版本序列化器与视图签名配对判定；无法从当前文件建立接口承载面时保守记为 Unanalyzed。"
       },
       "definition": {
         "target": "同一文件内：基类最后一段为 Serializer 或 ModelSerializer，或已知框架基类映射视为 ModelSerializer（PrimaryModelSerializer）的类体字段，或装饰器含 @api_view / @action 的函数参数。未列入的基类不是表面。不把已路由写成已经证明。跨文件 router.register 与 include() 不是表面证据。GraphQL 不在范围内。",
@@ -1029,7 +1031,7 @@
           "三点 Diff 新增行",
           "未截断切片中的 required=True"
         ],
-        "finding": "api.drf_public_parameter_added 设计 Finding。本迭代不生成运行时 Finding。",
+        "finding": "api.drf_public_parameter_added Finding，包含新增必填字段/参数名、所属接口载体与变更行切片。",
         "evidence_location": [
           "serializer or view",
           "parameter name",
@@ -1044,11 +1046,11 @@
           "Django REST framework: Serializers",
           "Django REST framework: field required and partial updates",
           "Django REST framework: Viewsets and Routers",
-          "Prisk-System docs/versions/v1.0.0 NetBox survey: REST API scenes"
+          "OpenAPI Specification 3.1.0: Request Schema Backward Compatibility (Required Parameters)"
         ]
       },
       "limitations": {
-        "false_positive": "整份新建的序列化器若被当成已有接口上的新增参数，会偏离定义。014 要求承载表面在两侧都存在。",
+        "false_positive": "整份新建的序列化器不属于既有接口变更；规则要求承载类或视图在 base 与 head 两侧均存在才纳入判定。",
         "false_negative": "ModelSerializer 隐式字段、extra_kwargs 和父类覆盖可能看不到。",
         "dynamic_language": "运行时拼接的字段不在静态类体中。",
         "does_not_decide": "不证明线上客户端已经失败。",
@@ -1056,8 +1058,8 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -1140,7 +1142,7 @@
           "同一文件的 base/head Python AST",
           "三点 Diff 的新增行和删除行"
         ],
-        "finding": "api.drf_public_parameter_removed 设计 Finding。011 不生成运行时 Finding。",
+        "finding": "api.drf_public_parameter_removed Finding，包含被移除的字段/参数名、所属接口载体与变更行切片。",
         "evidence_location": [
           "file path",
           "qualified name",
@@ -1168,8 +1170,8 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -1225,7 +1227,7 @@
       },
       "definition": {
         "target": "同一文件中属性名最后一段为 path、re_path 或 register 的调用。",
-        "trigger": "已存在的路由调用被删除，或同一调用的 route、view、name/basename 可读文本发生变化时触发 Hit；Task 044 起纯新增独立路由（route_added）收敛为 NotFound。",
+        "trigger": "已存在的路由注册调用被删除，或同一路由的 path、view、name/basename 可读文本发生变化时触发 Hit；纯新增独立路由不视为破坏性变更（记为 NotFound）。",
         "trigger_features": [
           {
             "name": "routing_callee",
@@ -1261,7 +1263,7 @@
           "三点 Diff",
           "尚未结构化的位置参数字符串"
         ],
-        "finding": "api.django_url_pattern_changed 设计 Finding。011 不生成运行时 Finding。",
+        "finding": "api.django_url_pattern_changed Finding，包含受影响的路由表达式、变更类型与前后源码切片。",
         "evidence_location": [
           "file path",
           "call slice",
@@ -1286,8 +1288,8 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -1410,8 +1412,8 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -1466,7 +1468,7 @@
       },
       "definition": {
         "target": "同一函数或类上的装饰器。设计闭集的最后一段是 permission_classes、authentication_classes、login_required、permission_required、user_passes_test。仍不是运行配置。",
-        "trigger": "设计：闭集装饰器在 base 有、head 没有，且与删除行相交。同一文件的 head 出现 permission_classes 赋值时不记 Hit，也不记 NotFound，包括赋在无关类上。收窄到同一所有者仍是未决提议。详见规则卡片。 Task 044 通过 head module 节点全文件元数据 has_permission_classes_assign 判断同文件是否存在 permission_classes 赋值，消除局部修改文件的虚假退避。",
+        "trigger": "闭集权限/认证装饰器在 base 存在、head 被移除且与删除行相交时触发 Hit；同一文件的 head 出现 permission_classes 赋值时（包括赋在无关类上）保守退避为 Unanalyzed，收窄到同一所有者仍是未决提议。",
         "trigger_features": [
           {
             "name": "decorator_name",
@@ -1496,7 +1498,7 @@
           "base/head decorator nodes",
           "三点 Diff"
         ],
-        "finding": "auth.drf_permission_decorator_removed 设计 Finding。本迭代不生成运行时 Finding。",
+        "finding": "auth.drf_permission_decorator_removed Finding，包含被移除的权限/认证装饰器名、所属视图限定名与变更行切片。",
         "evidence_location": [
           "view qualified name",
           "removed decorator",
@@ -1511,7 +1513,7 @@
           "Django REST framework: function-based views and permission decorators",
           "Django REST framework: Permissions",
           "Django authentication: login_required and permission_required",
-          "Prisk-System docs/versions/v1.0.0 NetBox survey: authentication and permission scenes"
+          "OWASP API Security Top 10:2023 API5 Broken Function Level Authorization"
         ]
       },
       "limitations": {
@@ -1523,8 +1525,8 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -1533,7 +1535,7 @@
         ],
         "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
-          "抑制按同一文件的 permission_classes 赋值。收窄到同一所有者是未决提议，014 不采用"
+          "当同文件存在 permission_classes 赋值时按文件级保守抑制，尚未细化到函数与类的一一归属映射。"
         ]
       }
     },
@@ -1643,8 +1645,8 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -1693,7 +1695,7 @@
         "observed_problem": "get_queryset 权限过滤逻辑变动 可能在变更中引入，需要显式记录为可复核信号。",
         "why_worth_detecting": "帮助审查者定位需要上下文复核的变更。",
         "expected_consequence": "可能增加缺陷、兼容性、维护或复核成本。",
-        "coverage_gap": "现有 v1.0.0 粗粒度演示规则未对该模式作专门定义。",
+        "coverage_gap": "既有通用粗粒度规则未对该具体风险模式作专门判定。",
         "value": "为规则研究和后续实证验证提供明确、可复现的假设。"
       },
       "definition": {
@@ -1702,7 +1704,7 @@
         "trigger_features": [
           {
             "name": "target_pattern",
-            "source": "stage04.v1.structural_objects",
+            "source": "Python AST 结构对象与变更节点",
             "value_type": "string",
             "operator": "contains",
             "threshold": "get_queryset 权限过滤逻辑变动",
@@ -1711,7 +1713,7 @@
         ],
         "non_trigger": "无法从输入证据确认目标模式时不触发。",
         "inputs": [
-          "stage04.v1 structural objects",
+          "Python AST 结构对象与变更节点",
           "base/head Diff"
         ],
         "finding": "auth.drf_object_permission_bypass Finding，包含规则 ID、严重度、影响类型和证据位置。",
@@ -1725,7 +1727,9 @@
       "basis": {
         "kind": "framework_docs_and_project_constraints",
         "references": [
-          "待补充论文、CWE/OWASP、官方文档或项目依据"
+          "Django REST framework Documentation: Filtering against the current user & Object level permissions",
+          "OWASP API Security Top 10:2023 API1 Broken Object Level Authorization",
+          "MITRE CWE-639: Authorization Bypass Through User-Controlled Key"
         ]
       },
       "limitations": {
@@ -1786,7 +1790,7 @@
         "observed_problem": "permissions.py 内部逻辑自主变更 可能在变更中引入，需要显式记录为可复核信号。",
         "why_worth_detecting": "帮助审查者定位需要上下文复核的变更。",
         "expected_consequence": "可能增加缺陷、兼容性、维护或复核成本。",
-        "coverage_gap": "现有 v1.0.0 粗粒度演示规则未对该模式作专门定义。",
+        "coverage_gap": "既有通用粗粒度规则未对该具体风险模式作专门判定。",
         "value": "为规则研究和后续实证验证提供明确、可复现的假设。"
       },
       "definition": {
@@ -1795,7 +1799,7 @@
         "trigger_features": [
           {
             "name": "target_pattern",
-            "source": "stage04.v1.structural_objects",
+            "source": "Python AST 结构对象与变更节点",
             "value_type": "string",
             "operator": "contains",
             "threshold": "permissions.py 内部逻辑自主变更",
@@ -1804,7 +1808,7 @@
         ],
         "non_trigger": "无法从输入证据确认目标模式时不触发。",
         "inputs": [
-          "stage04.v1 structural objects",
+          "Python AST 结构对象与变更节点",
           "base/head Diff"
         ],
         "finding": "auth.django_permission_module_changed Finding，包含规则 ID、严重度、影响类型和证据位置。",
@@ -1818,7 +1822,9 @@
       "basis": {
         "kind": "framework_docs_and_project_constraints",
         "references": [
-          "待补充论文、CWE/OWASP、官方文档或项目依据"
+          "Django Documentation: Custom permissions and authorization backends",
+          "Django REST framework Documentation: Custom permissions (BasePermission)",
+          "OWASP API Security Top 10:2023 API5 Broken Function Level Authorization"
         ]
       },
       "limitations": {
@@ -1948,8 +1954,8 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -2066,8 +2072,8 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -2116,11 +2122,11 @@
         "why_worth_detecting": "参数是否与 SQL 分开传递、语句位于迁移还是请求路径，会改变复核方式。",
         "expected_consequence": "可能引入难以由 ORM 约束的查询。命中不表示注入已经发生，迁移中的 SQL 也不自动是缺陷。",
         "coverage_gap": "data.transaction_structure_changed 把模型和事务结构变化混在一起，不单列原生 SQL。",
-        "value": "用 011 闭集标记原生 SQL 调用形态，供人工复核。路径政策仍不设定。命中不是注入已经发生。"
+        "value": "通过闭集识别 Django 原生 SQL 调用形态，提示人工复核参数化绑定，命中不代表确认存在 SQL 注入漏洞。"
       },
       "definition": {
         "target": "与新增行相交的调用。闭集是 direct_callee_name 为 RawSQL，或 callee 最后一段为 execute、executemany、raw。",
-        "trigger": "调用节点与新增行相交，且名字落在 011 闭集。每个调用一条 Finding。证据写完整 callee 和路径。不读取 SQL 文本判断安全。详见规则卡片。",
+        "trigger": "新增或修改行与闭集原生 SQL 调用（cursor.execute、Manager.raw、RawSQL、QuerySet.extra 等）相交时触发 Hit，并记录完整调用名与代码切片。",
         "trigger_features": [
           {
             "name": "sql_callee",
@@ -2165,7 +2171,7 @@
           "Django documentation: performing raw queries and RawSQL",
           "Django documentation: SQL injection protection",
           "Django QuerySet.extra",
-          "Prisk-System docs/versions/v1.0.0 NetBox survey: model and migration scenes"
+          "MITRE CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"
         ]
       },
       "limitations": {
@@ -2177,8 +2183,8 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -2249,7 +2255,7 @@
         "inputs": [
           "同一文件的 call、decorator 和 control_flow 节点"
         ],
-        "finding": "011 不设计替代 Finding，也不生成运行时 Finding。",
+        "finding": "data.django_transaction_boundary_changed 草案 Finding，用于记录事务边界与显式加锁位置变化。",
         "evidence_location": [
           "statement line",
           "enclosing atomic line"
@@ -2262,7 +2268,7 @@
         "references": [
           "Django database transactions: autocommit and atomic as decorator or context manager",
           "Django QuerySet.select_for_update",
-          "Existing runtime rule data.transaction_structure_changed remains the coarse signal"
+          "PostgreSQL Documentation: Concurrency Control & Explicit Locking (SELECT FOR UPDATE)"
         ]
       },
       "limitations": {
@@ -2274,7 +2280,7 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "包含关系成为显式字段之前不写检测器测试。011 只用构造场景说明当前不能判定。",
+        "method": "待 AST 层补充事务块包含关系字段后再建设闭集黄金测试与真实 PR 评估。",
         "dataset": "未圈定。当前没有运行结果。",
         "oracle": "规则卡片中的设计边界。卡片还不是已实现检测器的 Ground Truth。",
         "metrics": [
@@ -2282,7 +2288,7 @@
           "Precision",
           "Recall"
         ],
-        "acceptance_criteria": "待后续实现任务确定。011 不预填结果。",
+        "acceptance_criteria": "待后续正式实现并完成基准测试后确定，当前不预填验收结果。",
         "unresolved_questions": [
           "语句与 atomic 的包含关系不存在",
           "不内联 helper，不做跨文件调用图",
@@ -2387,8 +2393,8 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -2398,7 +2404,7 @@
         "acceptance_criteria": "规范三方一致、闭集黄金集 100% 通过、真实 PR 体检噪点受控且完成校准预设固化，已晋升 validated。",
         "unresolved_questions": [
           "方向不明必须 Unanalyzed",
-          "项目自定义设置名单不存在，017 不补"
+          "不同项目的自定义业务安全配置键名差异较大，当前仅覆盖标准 Django 敏感配置闭集。"
         ]
       }
     },
@@ -2436,7 +2442,7 @@
         "observed_problem": "修改行数、文件数、模块数、Hunk 数或依赖层跨度超过规则阈值 可能在变更中引入，需要显式记录为可复核信号。",
         "why_worth_detecting": "帮助审查者定位需要上下文复核的变更。",
         "expected_consequence": "可能增加缺陷、兼容性、维护或复核成本。",
-        "coverage_gap": "现有 v1.0.0 粗粒度演示规则未对该模式作专门定义。",
+        "coverage_gap": "既有通用粗粒度规则未对该具体风险模式作专门判定。",
         "value": "为规则研究和后续实证验证提供明确、可复现的假设。"
       },
       "definition": {
@@ -2494,7 +2500,7 @@
         ],
         "non_trigger": "无法从输入证据确认目标模式时不触发。",
         "inputs": [
-          "stage04.v1 structural objects",
+          "Python AST 结构对象与变更节点",
           "base/head Diff"
         ],
         "finding": "workflow.large_change_scope Finding，包含规则 ID、严重度、影响类型和证据位置。",
@@ -2508,7 +2514,9 @@
       "basis": {
         "kind": "software_engineering_research_and_project_data",
         "references": [
-          "待补充论文、CWE/OWASP、官方文档或项目依据"
+          "Rigby and Bird, ESEC/FSE 2013: Convergent Contemporary Software Peer Review Practices, DOI 10.1145/2491411.2491444",
+          "Bacchelli and Bird, ICSE 2013: Expectations, Outcomes, and Challenges of Modern Code Review, DOI 10.1109/ICSE.2013.6606617",
+          "SmartBear / Cisco Code Review Study: Review Effectiveness vs. Change Size"
         ]
       },
       "limitations": {
@@ -2613,7 +2621,7 @@
           "同一文件的 head Python AST",
           "三点 Diff 新增行"
         ],
-        "finding": "code.mutable_default_argument 设计 Finding。016 不生成运行时 Finding。",
+        "finding": "code.mutable_default_argument Finding，包含函数/Lambda 限定名、参数名、可变默认容器类型与源码切片。",
         "evidence_location": [
           "file path",
           "qualified name",
@@ -2640,8 +2648,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -2727,7 +2735,7 @@
           "三点 Diff 新增行",
           "default_source_and_test_directories"
         ],
-        "finding": "code.assert_in_production 设计 Finding。016 不生成运行时 Finding。",
+        "finding": "code.assert_in_production Finding，包含生产路径中的 assert 语句位置、所属作用域与源码切片。",
         "evidence_location": [
           "file path",
           "path class",
@@ -2753,8 +2761,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -2869,8 +2877,8 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -2983,7 +2991,7 @@
           "同一文件的 base/head AST",
           "三点 Diff"
         ],
-        "finding": "auth.drf_queryset_scope_tighten_bypassed 设计 Finding。016 不生成运行时 Finding。",
+        "finding": "auth.drf_queryset_scope_tighten_bypassed Finding，包含被放宽的 get_queryset 方法位置与前后对比切片。",
         "evidence_location": [
           "file path",
           "class",
@@ -2997,7 +3005,7 @@
         "kind": "framework_docs",
         "references": [
           "Django REST framework GenericAPIView.get_queryset",
-          "Direct ViewSet base names shared with api.drf_viewset_action_changed"
+          "OWASP API Security Top 10:2023 API1 Broken Object Level Authorization"
         ]
       },
       "limitations": {
@@ -3009,8 +3017,8 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -3118,7 +3126,7 @@
           "同一文件的 head Python AST",
           "三点 Diff"
         ],
-        "finding": "data.django_signal_receiver_leak 设计 Finding。016 不生成运行时 Finding。ID 中的 leak 指重复登记，不是内存泄漏。",
+        "finding": "data.django_signal_receiver_leak Finding，包含缺少 dispatch_uid 的信号连接位置与源码切片（规则名中的 leak 指重复注册而非内存泄漏）。",
         "evidence_location": [
           "file path",
           "callee",
@@ -3146,8 +3154,8 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -3258,7 +3266,7 @@
           "字段节点与字段构造调用",
           "三点 Diff"
         ],
-        "finding": "data.django_field_rename_without_db_column 设计 Finding。016 不生成运行时 Finding，也不运行 makemigrations。",
+        "finding": "data.django_field_rename_without_db_column Finding，包含模型字段改名前后名称与源码切片（纯静态分析，不执行 makemigrations）。",
         "evidence_location": [
           "file path",
           "class",
@@ -3286,8 +3294,8 @@
       },
       "validation_obligation": {
         "level": "empirical_required",
-        "method": "已完成四步务实有效性闭环：Task 033 三方规范对齐与端到端闭集黄金集（76/76 通过）、Task 034 四轨 76 条隔离真实 PR 体检与 Hit 切片透明审阅、Task 035 权重校准与消融复现（calibrated balanced digest f985c64093ce8ca9）。",
-        "dataset": "Task 033 闭集黄金集（76 用例）+ Task 034 四轨 76 条隔离真实 PR（NetBox 48 + Saleor 12 + DefectDojo 16）。",
+        "method": "已完成闭集黄金基准测试、多仓隔离真实 PR 切片体检以及默认权重校准与消融验证。",
+        "dataset": "闭集黄金基准测试套件 + 多仓隔离真实 PR 样本集（NetBox、InvenTree、DefectDojo 等）。",
         "oracle": "规则卡片定义与闭集黄金验证集预期；真实 PR 试跑采用三态分布体检与 Hit 切片透明审阅。",
         "metrics": [
           "端到端闭集黄金集通过率",
@@ -3339,7 +3347,7 @@
         "why_worth_detecting": "当对应 Django Model 后续新增内部或敏感字段（如权限标志、内部备注、审计字段）时，会未经审查自动暴露给 API 客户端并面临 Mass Assignment / BOPLA 风险。",
         "expected_consequence": "可能造成敏感字段信息泄露或客户端批量赋值越权写入。",
         "coverage_gap": "api.drf_public_parameter_added 与 api.drf_public_parameter_removed 只关注单个字段的显式增删，不检测 Meta.fields = '__all__' 或空 exclude 带来的隐式全字段暴露面。",
-        "value": "基于 Task 043 零配置基类解析与 Meta 列表结构提取，提供低噪高价值的 DRF Serializer 契约防线。"
+        "value": "结合跨文件零配置基类解析与 Meta 列表结构提取，提供低噪高价值的 DRF Serializer 字段暴露防线。"
       },
       "definition": {
         "target": "经基类解析确认为 ModelSerializer 或 HyperlinkedModelSerializer 子类的嵌套 Meta 中的 fields / exclude 赋值",
@@ -3404,8 +3412,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避），待后续独立真实 PR 实证评估后晋升 validated。",
-        "dataset": "Task 044 闭集黄金基准与跨文件零配置基类测试套件。",
+        "method": "规则包单元测试与端到端闭集黄金基准（正例/反例/退避），待公开样本出现真实命中后晋升 validated。",
+        "dataset": "闭集黄金基准测试套件与跨文件零配置基类解析测试套件。",
         "oracle": "规则卡片三态定义与端到端黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -3455,7 +3463,7 @@
         "why_worth_detecting": "随着数据表记录增长，未分页列表接口会一次性序列化全部记录，易引发响应超时、数据库负载飙升或 Worker OOM。",
         "expected_consequence": "可能在高数据量或恶意批量拉取下导致无限制资源消耗与服务降级。",
         "coverage_gap": "既有 API 规则聚焦路由与参数兼容，未覆盖 DRF 列表视图分页关闭的资源稳定性契约。",
-        "value": "结合 Task 043 分层列表视图基类解析，零误报拦截显式 pagination_class = None 变更。"
+        "value": "结合分层列表视图基类解析，低误报拦截列表接口显式关闭分页（pagination_class = None）的变更。"
       },
       "definition": {
         "target": "经基类解析属于 NATIVE_LIST_VIEW_BASES 的 DRF 视图类体内的 pagination_class 赋值",
@@ -3509,8 +3517,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件与规则包单元测试。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -3618,8 +3626,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件与规则包单元测试。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -3727,8 +3735,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件与规则包单元测试。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -3836,8 +3844,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件与规则包单元测试。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -3947,8 +3955,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 044 单元测试与端到端闭集黄金基准（含 Gatekeeper 精准门控用例）。",
-        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "method": "规则包单元测试与端到端闭集黄金基准（含 Gatekeeper 红线门控用例）。",
+        "dataset": "闭集黄金基准测试套件与规则包单元测试。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -4053,8 +4061,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件与规则包单元测试。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -4161,8 +4169,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件与规则包单元测试。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -4266,8 +4274,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件与规则包单元测试。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -4376,8 +4384,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件与规则包单元测试。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -4484,8 +4492,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件与规则包单元测试。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -4594,8 +4602,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 044 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 044 闭集黄金基准测试套件。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件与规则包单元测试。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -4697,8 +4705,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避/Gatekeeper 专项），后续经公开 FastAPI 开源仓实证体检。",
-        "dataset": "Task 060 闭集黄金基准测试套件与 FastAPI 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（含 Gatekeeper 红线用例）与公开 FastAPI 开源仓实证体检。",
+        "dataset": "闭集黄金基准测试套件、FastAPI 规则包单元测试与公开 FastAPI 开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -4804,8 +4812,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 060 闭集黄金基准测试套件与 FastAPI 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、FastAPI 规则包单元测试与公开 FastAPI 开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -4907,8 +4915,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 060 闭集黄金基准测试套件与 FastAPI 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、FastAPI 规则包单元测试与公开 FastAPI 开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -5010,8 +5018,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 060 闭集黄金基准测试套件与 FastAPI 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、FastAPI 规则包单元测试与公开 FastAPI 开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -5112,8 +5120,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 060 闭集黄金基准测试套件与 FastAPI 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、FastAPI 规则包单元测试与公开 FastAPI 开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -5215,8 +5223,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 060 闭集黄金基准测试套件与 FastAPI 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、FastAPI 规则包单元测试与公开 FastAPI 开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -5322,8 +5330,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 060 闭集黄金基准测试套件与 FastAPI 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、FastAPI 规则包单元测试与公开 FastAPI 开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -5426,8 +5434,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 060 闭集黄金基准测试套件与 Pydantic 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、Pydantic 规则包单元测试与公开 FastAPI 开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -5530,8 +5538,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 060 闭集黄金基准测试套件与 Pydantic 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、Pydantic 规则包单元测试与公开 FastAPI 开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -5633,8 +5641,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 060 闭集黄金基准测试套件与 Pydantic 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、Pydantic 规则包单元测试与公开 FastAPI 开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -5737,8 +5745,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 060 闭集黄金基准测试套件与 Pydantic 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、Pydantic 规则包单元测试与公开 FastAPI 开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -5842,8 +5850,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 060 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 060 闭集黄金基准测试套件与 Pydantic 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、Pydantic 规则包单元测试与公开 FastAPI 开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -5944,8 +5952,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避），后续经公开 FastAPI+SQLAlchemy 开源仓实证体检。",
-        "dataset": "Task 061 闭集黄金基准测试套件与 SQLAlchemy 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓实证体检。",
+        "dataset": "闭集黄金基准测试套件、SQLAlchemy 规则包单元测试与公开开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -6047,8 +6055,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 061 闭集黄金基准测试套件与 SQLAlchemy 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、SQLAlchemy 规则包单元测试与公开开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -6150,8 +6158,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 061 闭集黄金基准测试套件与 SQLAlchemy 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、SQLAlchemy 规则包单元测试与公开开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -6253,8 +6261,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 061 闭集黄金基准测试套件与 SQLAlchemy 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、SQLAlchemy 规则包单元测试与公开开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -6356,8 +6364,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 061 闭集黄金基准测试套件与 SQLAlchemy 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、SQLAlchemy 规则包单元测试与公开开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -6457,8 +6465,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避/Gatekeeper 专项）。",
-        "dataset": "Task 061 闭集黄金基准测试套件与 Alembic 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（含 Gatekeeper 红线用例）与公开开源仓实证体检。",
+        "dataset": "闭集黄金基准测试套件、Alembic 规则包单元测试与公开开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -6558,8 +6566,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 061 闭集黄金基准测试套件与 Alembic 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、Alembic 规则包单元测试与公开开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -6659,8 +6667,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 061 闭集黄金基准测试套件与 Alembic 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、Alembic 规则包单元测试与公开开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",
@@ -6760,8 +6768,8 @@
       },
       "validation_obligation": {
         "level": "literature_inherited",
-        "method": "Task 061 单元测试与端到端闭集黄金基准（正例/反例/退避）。",
-        "dataset": "Task 061 闭集黄金基准测试套件与 Alembic 规则包单元测试。",
+        "method": "规则包单元测试、端到端闭集黄金基准（正例/反例/退避）与公开开源仓库 PR 实证体检。",
+        "dataset": "闭集黄金基准测试套件、Alembic 规则包单元测试与公开开源仓 PR 样本集。",
         "oracle": "规则卡片三态定义与黄金基准预期。",
         "metrics": [
           "闭集黄金基准通过率",

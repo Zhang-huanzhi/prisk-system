@@ -356,7 +356,7 @@ export function SaturationCurveChart({
           </p>
           <p className="rounded-md bg-[#f6f8fa] px-3 py-2">
             <strong className="text-[#14243a]">跨策略尺度稳定：</strong>
-            与总启用规则权重上限解耦（不除以分母），从 36 条全量策略切换到 16–20 条专项子集时，同一组命中规则的分数基准保持一致。
+            与总启用规则权重上限解耦（不除以分母），从全量策略切换到专项子集策略时，同一组命中规则的分数基准保持一致。
           </p>
         </div>
       </div>

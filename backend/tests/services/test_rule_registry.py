@@ -495,6 +495,7 @@ STALE_IMPLEMENTED_PHRASES = (
     "仍被运行时漏掉",
     "映射表不由运行时执行",
     "检测器还不读这张表",
+    "不生成运行时 Finding",
     "\x0b",
 )
 
@@ -608,13 +609,17 @@ class RuleContractAlignmentTests(unittest.TestCase):
 
     def test_implemented_rules_have_authoritative_references_and_no_stale_phrases(self) -> None:
         index_text = (KNOWLEDGE_BASE / "README.md").read_text(encoding="utf-8")
+        for rule in self.registry["rules"]:
+            rid = rule["rule_id"]
+            refs = rule["basis"]["references"]
+            self.assertGreaterEqual(len(refs), 1, f"{rid} needs at least 1 basis reference")
+            for ref in refs:
+                self.assertNotIn("待补充", ref, rid)
         for rule in self.active_research:
             rid = rule["rule_id"]
             lifecycle = rule["lifecycle"]
             refs = rule["basis"]["references"]
             self.assertGreaterEqual(len(refs), 2, f"{rid} needs at least 2 authoritative references")
-            for ref in refs:
-                self.assertNotIn("待补充", ref, rid)
 
             registry_blob = json.dumps(rule, ensure_ascii=False)
             for stale in STALE_IMPLEMENTED_PHRASES:

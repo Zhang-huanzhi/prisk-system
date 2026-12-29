@@ -152,12 +152,15 @@ export type TypicalCaseId =
 
 export type TypicalCaseTone = "danger" | "warning" | "info" | "neutral";
 
+export type TypicalCaseStack = "drf" | "fastapi";
+
 export type TypicalCaseGuide = {
   id: TypicalCaseId;
   badge: string;
   shortTitle: string;
   highlight: string;
   repoLabel: string;
+  stack: TypicalCaseStack;
   tone: TypicalCaseTone;
   item: SamplePRItem;
 };
@@ -173,13 +176,27 @@ function labelForRisk(level: string): string {
 }
 
 function labelForRepo(repo?: string | null): string {
-  if (!repo) return "DRF";
+  if (!repo) return "Python";
   const seg = repo.split("/").pop() ?? repo;
   const lower = seg.toLowerCase();
   if (lower === "django-defectdojo") return "DefectDojo";
   if (lower === "inventree") return "InvenTree";
   if (lower === "netbox") return "NetBox";
+  if (lower === "dispatch") return "Dispatch";
+  if (lower === "polar") return "Polar";
   return seg;
+}
+
+const FASTAPI_PACK_IDS = new Set(["fastapi", "pydantic", "sqlalchemy", "alembic"]);
+const DRF_PACK_IDS = new Set(["django", "drf"]);
+
+function inferSampleStack(item: SamplePRItem): TypicalCaseStack {
+  const packs = item.active_packs ?? [];
+  if (packs.some((p) => FASTAPI_PACK_IDS.has(p))) return "fastapi";
+  if (packs.some((p) => DRF_PACK_IDS.has(p))) return "drf";
+  const repoLower = (item.repo ?? "").toLowerCase();
+  if (repoLower.includes("dispatch") || repoLower.includes("polar")) return "fastapi";
+  return "drf";
 }
 
 function pickFirstEvidenceForGroup(group: RuleFindingGroup): {
@@ -471,27 +488,197 @@ export function summarizeCoverageGaps(
 export function buildTypicalCaseGuides(
   dataset: SampleDataset | null,
   highThreshold = 65,
+  stackFilter: "all" | TypicalCaseStack = "all",
 ): TypicalCaseGuide[] {
-  const okPrs = (dataset?.prs ?? []).filter((item) => item.status === "ok");
-  if (okPrs.length === 0) return [];
+  const allOk = (dataset?.prs ?? []).filter((item) => item.status === "ok");
+  if (allOk.length === 0) return [];
 
-  const byNumber = new Map<number, SamplePRItem>(okPrs.map((item) => [item.pr_number, item]));
-  const used = new Set<number>();
+  const drfPrs = allOk.filter((item) => inferSampleStack(item) === "drf");
+  const fastapiPrs = allOk.filter((item) => inferSampleStack(item) === "fastapi");
+  const hasBothStacks = drfPrs.length > 0 && fastapiPrs.length > 0;
 
-  const claim = (preferredPr: number, fallback: () => SamplePRItem | undefined): SamplePRItem | null => {
-    const preferred = byNumber.get(preferredPr);
-    if (preferred && !used.has(preferred.pr_number)) {
-      used.add(preferred.pr_number);
-      return preferred;
-    }
-    const found = fallback();
-    if (found && !used.has(found.pr_number)) {
-      used.add(found.pr_number);
-      return found;
-    }
-    return null;
+  const makeClaim = (pool: SamplePRItem[]) => {
+    const byNumber = new Map<number, SamplePRItem>(pool.map((item) => [item.pr_number, item]));
+    const used = new Set<number>();
+    return {
+      used,
+      claim: (
+        preferredPr: number,
+        fallback: () => SamplePRItem | undefined,
+      ): SamplePRItem | null => {
+        const preferred = byNumber.get(preferredPr);
+        if (preferred && !used.has(preferred.pr_number)) {
+          used.add(preferred.pr_number);
+          return preferred;
+        }
+        const found = fallback();
+        if (found && !used.has(found.pr_number)) {
+          used.add(found.pr_number);
+          return found;
+        }
+        return null;
+      },
+    };
   };
 
+  if (stackFilter === "fastapi" || (stackFilter === "all" && drfPrs.length === 0)) {
+    const { used, claim } = makeClaim(fastapiPrs);
+    const guides: TypicalCaseGuide[] = [];
+
+    const migrationLarge = claim(2800, () =>
+      fastapiPrs.find((p) => p.gatekeeper_lift && p.domains.includes("data")) ??
+      fastapiPrs.find((p) => p.risk_level === "high"),
+    );
+    if (migrationLarge) {
+      guides.push({
+        id: "migration_large",
+        badge: "破坏性迁移 · 红线",
+        shortTitle: "Alembic 迁移与 Pydantic 契约变更",
+        highlight: "联动识别 Alembic 破坏性迁移红线、SQLAlchemy 级联删除与 Pydantic 字段契约变化",
+        repoLabel: labelForRepo(migrationLarge.repo),
+        stack: "fastapi",
+        tone: "danger",
+        item: migrationLarge,
+      });
+    }
+
+    const gatekeeperLift = claim(2913, () =>
+      fastapiPrs
+        .filter((p) => !used.has(p.pr_number) && p.gatekeeper_lift && p.score < highThreshold)
+        .sort((a, b) => a.score - b.score)[0] ??
+      fastapiPrs.find((p) => !used.has(p.pr_number) && p.gatekeeper_lift),
+    );
+    if (gatekeeperLift) {
+      guides.push({
+        id: "gatekeeper_lift",
+        badge: "红线一票抬升",
+        shortTitle: "低分高危与 Alembic 红线抬升",
+        highlight: `统计分未达 ${highThreshold} 分阈值，命中破坏性迁移红线后不改分数、直接抬升等级`,
+        repoLabel: labelForRepo(gatekeeperLift.repo),
+        stack: "fastapi",
+        tone: "warning",
+        item: gatekeeperLift,
+      });
+    }
+
+    const apiContract = claim(1237, () =>
+      fastapiPrs.find((p) => !used.has(p.pr_number) && p.domains.includes("api")) ??
+      fastapiPrs.find((p) => !used.has(p.pr_number) && p.risk_level === "medium"),
+    );
+    if (apiContract) {
+      guides.push({
+        id: "auth_downgrade",
+        badge: "数据与契约联动",
+        shortTitle: "列重命名与 Schema 契约联动",
+        highlight: "Monorepo 清单自动探测，紧凑定位数据库列变更、迁移红线与 Pydantic 字段契约",
+        repoLabel: labelForRepo(apiContract.repo),
+        stack: "fastapi",
+        tone: "info",
+        item: apiContract,
+      });
+    }
+
+    const routineBaseline = claim(2989, () =>
+      fastapiPrs.find((p) => !used.has(p.pr_number) && p.finding_count === 0 && p.risk_level === "low") ??
+      fastapiPrs.find((p) => !used.has(p.pr_number) && p.risk_level === "low"),
+    );
+    if (routineBaseline) {
+      guides.push({
+        id: "routine_baseline",
+        badge: "常规变更对照",
+        shortTitle: "0 分对照与清单探测边界说明",
+        highlight: "无命中常规 FastAPI PR，演示清单自动激活规则包后的 NotFound 与 Unanalyzed 边界",
+        repoLabel: labelForRepo(routineBaseline.repo),
+        stack: "fastapi",
+        tone: "neutral",
+        item: routineBaseline,
+      });
+    }
+
+    return guides;
+  }
+
+  if (stackFilter === "all" && hasBothStacks) {
+    const { used, claim } = makeClaim(allOk);
+    const guides: TypicalCaseGuide[] = [];
+
+    const drfMigration = claim(4188, () =>
+      drfPrs.find((p) => p.gatekeeper_lift && p.domains.includes("data")) ??
+      drfPrs.find((p) => p.risk_level === "high"),
+    );
+    if (drfMigration) {
+      guides.push({
+        id: "migration_large",
+        badge: "高危迁移 · 大 PR",
+        shortTitle: "大 PR 聚合与破坏性迁移定位",
+        highlight: "多文件变更、同规则重复命中去重计分，首条直达 Django 破坏性迁移代码行",
+        repoLabel: labelForRepo(drfMigration.repo),
+        stack: "drf",
+        tone: "danger",
+        item: drfMigration,
+      });
+    }
+
+    const fastapiMigration = claim(2800, () =>
+      fastapiPrs.find((p) => p.gatekeeper_lift && p.domains.includes("data")) ??
+      fastapiPrs.find((p) => p.risk_level === "high"),
+    );
+    if (fastapiMigration) {
+      guides.push({
+        id: "auth_downgrade",
+        badge: "迁移与契约",
+        shortTitle: "Alembic 迁移与 Pydantic 契约变更",
+        highlight: "自动探测依赖清单激活 6 个规则包，联动定位破坏性迁移、级联删除与契约变更",
+        repoLabel: labelForRepo(fastapiMigration.repo),
+        stack: "fastapi",
+        tone: "info",
+        item: fastapiMigration,
+      });
+    }
+
+    const gatekeeperLift = claim(2890, () =>
+      allOk
+        .filter((p) => !used.has(p.pr_number) && p.gatekeeper_lift && p.score < highThreshold)
+        .sort((a, b) => a.score - b.score)[0] ??
+      allOk.find((p) => !used.has(p.pr_number) && p.gatekeeper_lift),
+    );
+    if (gatekeeperLift) {
+      guides.push({
+        id: "gatekeeper_lift",
+        badge: "红线一票抬升",
+        shortTitle: "低分高危与红线抬升机制",
+        highlight: `统计分未达 ${highThreshold} 分阈值，命中破坏性迁移红线后不改分数、直接抬升等级`,
+        repoLabel: labelForRepo(gatekeeperLift.repo),
+        stack: inferSampleStack(gatekeeperLift),
+        tone: "warning",
+        item: gatekeeperLift,
+      });
+    }
+
+    const routineBaseline = claim(2989, () =>
+      fastapiPrs.find((p) => !used.has(p.pr_number) && p.finding_count === 0 && p.risk_level === "low") ??
+      allOk.find((p) => !used.has(p.pr_number) && p.finding_count === 0 && p.risk_level === "low") ??
+      allOk.find((p) => !used.has(p.pr_number) && p.risk_level === "low"),
+    );
+    if (routineBaseline) {
+      guides.push({
+        id: "routine_baseline",
+        badge: "常规变更对照",
+        shortTitle: "0 分对照与覆盖边界说明",
+        highlight: "无命中常规功能 PR，演示按技术栈隔离规则后的 NotFound 与 Unanalyzed 边界",
+        repoLabel: labelForRepo(routineBaseline.repo),
+        stack: inferSampleStack(routineBaseline),
+        tone: "neutral",
+        item: routineBaseline,
+      });
+    }
+
+    return guides;
+  }
+
+  // DRF-only dataset or explicit stackFilter === "drf"
+  const okPrs = stackFilter === "drf" ? drfPrs : allOk;
+  const { used, claim } = makeClaim(okPrs);
   const guides: TypicalCaseGuide[] = [];
 
   const migrationLarge = claim(4188, () =>
@@ -505,6 +692,7 @@ export function buildTypicalCaseGuides(
       shortTitle: "大 PR 聚合与破坏性迁移定位",
       highlight: "多文件变更、同规则重复命中去重计分，首条直达破坏性迁移代码行",
       repoLabel: labelForRepo(migrationLarge.repo),
+      stack: "drf",
       tone: "danger",
       item: migrationLarge,
     });
@@ -523,6 +711,7 @@ export function buildTypicalCaseGuides(
       shortTitle: "低分高危与红线抬升机制",
       highlight: `统计分未达 ${highThreshold} 分阈值，命中破坏性迁移红线后不改分数、直接抬升等级`,
       repoLabel: labelForRepo(gatekeeperLift.repo),
+      stack: "drf",
       tone: "warning",
       item: gatekeeperLift,
     });
@@ -538,6 +727,7 @@ export function buildTypicalCaseGuides(
       shortTitle: "权限装饰器与公开参数变更",
       highlight: "跨认证与接口双维度识别权限装饰器移除与公开参数变更",
       repoLabel: labelForRepo(authDowngrade.repo),
+      stack: "drf",
       tone: "info",
       item: authDowngrade,
     });
@@ -554,6 +744,7 @@ export function buildTypicalCaseGuides(
       shortTitle: "0 分对照与未覆盖边界说明",
       highlight: "无命中常规功能 PR，演示 NotFound 与 Unanalyzed 的覆盖边界",
       repoLabel: labelForRepo(routineBaseline.repo),
+      stack: "drf",
       tone: "neutral",
       item: routineBaseline,
     });

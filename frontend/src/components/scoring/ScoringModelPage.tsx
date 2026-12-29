@@ -1,7 +1,15 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ArrowRight, Calculator, FolderGit2, GitPullRequest, Sliders, X } from "lucide-react";
+import {
+  ArrowRight,
+  Calculator,
+  FolderGit2,
+  GitPullRequest,
+  ShieldAlert,
+  Sliders,
+  X,
+} from "lucide-react";
 import { analyzeBranchApi, fetchSampleReport } from "@/lib/api";
 import { resolveReportPackInfo, shortRepoName } from "@/lib/formatters";
 import { emptyFilters } from "@/lib/rule-browser";
@@ -24,8 +32,10 @@ type Props = {
   wb: WorkbenchState;
 };
 
+type ScoringTabId = "report" | "sandbox" | "strategy";
+
 const DEFAULT_SANDBOX_SELECTIONS: SandboxSelection[] = [
-  { ruleId: "code.deep_control_flow", occurrences: 32 },
+  { ruleId: "code.deep_control_flow", occurrences: 6 },
   { ruleId: "data.django_destructive_migration", occurrences: 2 },
   { ruleId: "code.swallowed_exception", occurrences: 1 },
 ];
@@ -64,7 +74,7 @@ export function ScoringModelPage({ wb }: Props) {
     selectAndApplyPreset,
   } = wb;
 
-  const [tabMode, setTabMode] = useState<"report" | "sandbox" | null>(null);
+  const [selectedTab, setSelectedTab] = useState<ScoringTabId | null>(null);
   const [showcaseReport, setShowcaseReport] = useState<SampleReport | null>(null);
   const [showcaseLoadingPr, setShowcaseLoadingPr] = useState<number | null>(null);
   const [showcaseError, setShowcaseError] = useState("");
@@ -104,8 +114,10 @@ export function ScoringModelPage({ wb }: Props) {
   const previewError =
     previewErrorState?.baselineKey === baselineKey ? previewErrorState.message : "";
 
-  const effectiveMode: "report" | "sandbox" =
-    activeBaselineReport ? (tabMode ?? "report") : "sandbox";
+  const activeTab: ScoringTabId =
+    selectedTab === "report" && !activeBaselineReport
+      ? "sandbox"
+      : selectedTab ?? (activeBaselineReport ? "report" : "sandbox");
 
   const balancedPreset = useMemo(
     () => presets.find((p) => p.preset === "balanced") ?? presets[0] ?? null,
@@ -127,23 +139,26 @@ export function ScoringModelPage({ wb }: Props) {
     [dataset, balancedPreset],
   );
 
-  const activeBreakdown = useMemo(() => {
-    if (effectiveMode === "report" && activeBaselineReport) {
-      return buildReportBreakdown(activeBaselineReport, catalogMap);
-    }
-    if (activeSandboxPreset) {
-      return buildSandboxBreakdown({
-        preset: activeSandboxPreset,
-        selections: sandboxSelections,
-        catalogMap,
-      });
-    }
-    return null;
-  }, [effectiveMode, activeBaselineReport, activeSandboxPreset, sandboxSelections, catalogMap]);
+  const reportBreakdown = useMemo(
+    () => (activeBaselineReport ? buildReportBreakdown(activeBaselineReport, catalogMap) : null),
+    [activeBaselineReport, catalogMap],
+  );
+
+  const sandboxBreakdown = useMemo(
+    () =>
+      activeSandboxPreset
+        ? buildSandboxBreakdown({
+            preset: activeSandboxPreset,
+            selections: sandboxSelections,
+            catalogMap,
+          })
+        : null,
+    [activeSandboxPreset, sandboxSelections, catalogMap],
+  );
 
   const previewBreakdown = useMemo(
-    () => (effectiveMode === "report" && previewReport ? buildReportBreakdown(previewReport, catalogMap) : null),
-    [effectiveMode, previewReport, catalogMap],
+    () => (previewReport ? buildReportBreakdown(previewReport, catalogMap) : null),
+    [previewReport, catalogMap],
   );
 
   const handlePreviewShowcasePr = async (prNumber: number) => {
@@ -154,7 +169,7 @@ export function ScoringModelPage({ wb }: Props) {
       const data = await fetchSampleReport(prNumber, "balanced");
       if (id !== showcaseReqId.current) return;
       setShowcaseReport(data);
-      setTabMode("report");
+      setSelectedTab("report");
     } catch (cause) {
       if (id !== showcaseReqId.current) return;
       setShowcaseError(cause instanceof Error ? cause.message : `加载案例 #${prNumber} 失败`);
@@ -193,7 +208,6 @@ export function ScoringModelPage({ wb }: Props) {
       }
       if (id !== previewReqId.current) return;
       setPreviewState({ baselineKey: reqKey, preset: target, report: nextReport });
-      setTabMode("report");
     } catch (cause) {
       if (id !== previewReqId.current) return;
       setPreviewErrorState({
@@ -217,26 +231,58 @@ export function ScoringModelPage({ wb }: Props) {
 
   const isShowcaseMode = showcaseReport !== null;
 
+  const tabs: {
+    id: ScoringTabId;
+    step: string;
+    label: string;
+    hint: string;
+    icon: typeof Calculator;
+    disabled?: boolean;
+  }[] = [
+    {
+      id: "report",
+      step: "01",
+      label: isShowcaseMode ? "示例算分与曲线" : "算分曲线与拆解",
+      hint: activeBaselineReport
+        ? `${reportTitleTag(activeBaselineReport)} · ${reportBreakdown?.score ?? 0} 分`
+        : "载入报告或案例后可用",
+      icon: Calculator,
+      disabled: !activeBaselineReport,
+    },
+    {
+      id: "sandbox",
+      step: "02",
+      label: "交互试算沙盒",
+      hint: "自选规则体验去重与饱和映射",
+      icon: Sliders,
+    },
+    {
+      id: "strategy",
+      step: "03",
+      label: "红线机制与策略对照",
+      hint: `${presets.length || 4} 套预设对比 · ${gatekeeperRules.length || 5} 条红线`,
+      icon: ShieldAlert,
+    },
+  ];
+
   return (
-    <main className="mx-auto w-full max-w-[1220px] space-y-6 px-4 py-7 text-[#14243a] sm:px-8">
-      {/* Page Header */}
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <main className="mx-auto w-full max-w-[1220px] space-y-5 px-4 py-6 text-[#14243a] sm:px-8">
+      {/* Compact Page Header */}
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[#d8dee4] pb-4">
         <div>
-          <h1 className="text-[26px] font-bold tracking-tight">评分模型与策略</h1>
-          <p className="mt-1.5 max-w-[740px] text-sm leading-relaxed text-[#526478]">
-            复核分是用于排列人工审查顺序的启发式优先级，而非缺陷概率。同一规则多处命中只计一次权重，再经指数饱和函数映射至 0–100，命中红线（Gatekeeper）直接抬升复核等级但不改变统计分。
+          <h1 className="text-2xl font-bold tracking-tight">评分模型与策略</h1>
+          <p className="mt-1 max-w-[700px] text-sm text-[#526478]">
+            单规则去重计权 + 指数饱和曲线（0–100）+ 红线一票抬升。按下方三个专题分步查看算分原理、试算沙盒与策略对照。
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => openView("workbench")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#d0d7de] bg-white px-3.5 py-2 text-sm font-semibold text-[#0969da] hover:bg-[#edf6ff]"
-          >
-            {report ? "返回代码审查工作台" : "进入代码审查工作台"} <ArrowRight size={15} />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => openView("workbench")}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#d0d7de] bg-white px-3.5 py-2 text-xs font-semibold text-[#0969da] hover:bg-[#edf6ff]"
+        >
+          {report ? "返回代码审查工作台" : "进入代码审查工作台"} <ArrowRight size={14} />
+        </button>
       </header>
 
       {wb.notice && (
@@ -273,182 +319,222 @@ export function ScoringModelPage({ wb }: Props) {
         </div>
       ) : (
         <>
-          {/* Context & Mode Switcher Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d0d7de] bg-white px-4 py-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              {activeBaselineReport ? (
-                <>
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#14243a]">
-                    {activeBaselineReport.pr_number != null ? (
-                      <GitPullRequest size={14} className="text-[#0969da]" />
-                    ) : (
-                      <FolderGit2 size={14} className="text-[#0969da]" />
-                    )}
-                    {isShowcaseMode ? "红线示例预览（未改动工作台）：" : "当前审查对象："}
-                    <span>{reportTitleTag(activeBaselineReport)}</span>
-                  </span>
-                  <span className="rounded-full bg-[#f1f3f5] px-2 py-0.5 text-[#526478]">
-                    {baselineLabel}
-                  </span>
-                  {isShowcaseMode && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => void openPreview(showcaseReport)}
-                        className="font-semibold text-[#0969da] hover:underline"
-                      >
-                        在工作台打开此案例
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowcaseReport(null)}
-                        className="inline-flex items-center gap-0.5 text-[#59636e] hover:text-[#1f2328]"
-                      >
-                        <X size={12} /> 退出示例预览
-                      </button>
-                    </>
+          {/* Compact Context Strip */}
+          {activeBaselineReport && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#d0d7de] bg-[#fbfcfe] px-4 py-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#14243a]">
+                  {activeBaselineReport.pr_number != null ? (
+                    <GitPullRequest size={14} className="text-[#0969da]" />
+                  ) : (
+                    <FolderGit2 size={14} className="text-[#0969da]" />
                   )}
-                </>
-              ) : (
-                <span className="text-[#526478]">
-                  当前未载入审查报告，正在使用交互试算沙盒；也可在下方红线机制区一键预览内置真实案例。
+                  {isShowcaseMode ? "红线示例预览（未改动工作台）：" : "当前审查对象："}
+                  <span>{reportTitleTag(activeBaselineReport)}</span>
                 </span>
+                <span className="rounded-full bg-[#eaeef2] px-2 py-0.5 text-[#526478]">
+                  {baselineLabel}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                {previewPreset && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTab("report")}
+                    className="font-semibold text-[#8250df] hover:underline"
+                  >
+                    正在对照「{previewPreset.name}」· 查看曲线落点 →
+                  </button>
+                )}
+                {isShowcaseMode && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void openPreview(showcaseReport)}
+                      className="font-semibold text-[#0969da] hover:underline"
+                    >
+                      在工作台打开此案例
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowcaseReport(null)}
+                      className="inline-flex items-center gap-0.5 text-[#59636e] hover:text-[#1f2328]"
+                    >
+                      <X size={12} /> 退出预览
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Guided 3-Tab Switcher */}
+          <nav
+            aria-label="评分模型专题导航"
+            role="tablist"
+            className="grid gap-2 rounded-xl border border-[#d0d7de] bg-[#f6f8fa] p-1.5 sm:grid-cols-3"
+          >
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  disabled={tab.disabled}
+                  aria-selected={active}
+                  onClick={() => setSelectedTab(tab.id)}
+                  className={`flex items-start gap-2.5 rounded-lg px-3.5 py-2.5 text-left transition ${
+                    active
+                      ? "bg-white text-[#14243a] shadow-xs ring-1 ring-[#0969da]/35"
+                      : "text-[#526478] hover:bg-white/60 hover:text-[#14243a] disabled:cursor-not-allowed disabled:opacity-45"
+                  }`}
+                >
+                  <span
+                    className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[11px] font-bold ${
+                      active ? "bg-[#0969da] text-white" : "bg-[#eaeef2] text-[#526478]"
+                    }`}
+                  >
+                    {tab.step}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5 text-[13px] font-semibold">
+                      <Icon size={14} className={active ? "text-[#0969da]" : "text-[#59636e]"} />
+                      <span className="truncate">{tab.label}</span>
+                    </span>
+                    <span className="mt-0.5 block truncate text-[11.5px] text-[#59636e]">
+                      {tab.hint}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* TAB 01: Report Curve & White-Box Breakdown */}
+          {activeTab === "report" && reportBreakdown && (
+            <div className="space-y-5">
+              <SaturationCurveChart
+                anchor={reportBreakdown.anchor}
+                thresholds={reportBreakdown.thresholds}
+                primaryPoint={{
+                  weight: reportBreakdown.earnedPoints,
+                  score: reportBreakdown.score,
+                  label: isShowcaseMode ? `示例 #${showcaseReport.pr_number}` : "当前报告",
+                  gatekeeperCase: reportBreakdown.gatekeeperCase,
+                }}
+                comparePoint={
+                  previewBreakdown && previewPreset
+                    ? {
+                        weight: previewBreakdown.earnedPoints,
+                        score: previewBreakdown.score,
+                        label: `预览 · ${previewPreset.name}`,
+                        gatekeeperCase: previewBreakdown.gatekeeperCase,
+                      }
+                    : null
+                }
+                compareThresholds={previewBreakdown?.thresholds ?? null}
+              />
+
+              <ScoreBreakdownCard
+                breakdown={reportBreakdown}
+                variant="full"
+                modeLabel={isShowcaseMode ? `示例预览 #${showcaseReport.pr_number}` : "当前报告"}
+                onOpenRule={(ruleId) => browseRules(ruleId, emptyFilters)}
+                onLocateEvidence={(ev) => {
+                  if (showcaseReport) {
+                    void openPreview(showcaseReport, ev);
+                  } else {
+                    locateEvidence(ev);
+                  }
+                }}
+              />
+            </div>
+          )}
+
+          {/* TAB 02: Interactive Scoring Sandbox */}
+          {activeTab === "sandbox" && (
+            <div className="space-y-5">
+              <SaturationCurveChart
+                anchor={sandboxBreakdown?.anchor ?? SATURATION_ANCHOR}
+                thresholds={
+                  sandboxBreakdown?.thresholds ??
+                  balancedPreset?.thresholds ?? { medium: 30, high: 65 }
+                }
+                primaryPoint={
+                  sandboxBreakdown
+                    ? {
+                        weight: sandboxBreakdown.earnedPoints,
+                        score: sandboxBreakdown.score,
+                        label: "试算结果",
+                        gatekeeperCase: sandboxBreakdown.gatekeeperCase,
+                      }
+                    : null
+                }
+                comparePoint={null}
+                compareThresholds={null}
+              />
+
+              <ScoringSandbox
+                presets={presets}
+                catalog={catalog}
+                selectedPresetId={activeSandboxPreset?.preset ?? "balanced"}
+                onSelectPresetId={setSandboxPresetId}
+                selections={sandboxSelections}
+                onChangeSelections={setSandboxSelections}
+              />
+
+              {sandboxBreakdown && (
+                <ScoreBreakdownCard
+                  breakdown={sandboxBreakdown}
+                  variant="compact"
+                  modeLabel="交互试算"
+                  onOpenRule={(ruleId) => browseRules(ruleId, emptyFilters)}
+                />
               )}
             </div>
+          )}
 
-            <div className="inline-flex rounded-lg border border-[#d0d7de] bg-[#f6f8fa] p-0.5 text-xs font-medium">
-              <button
-                type="button"
-                disabled={!activeBaselineReport}
-                onClick={() => setTabMode("report")}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 transition ${
-                  effectiveMode === "report"
-                    ? "bg-white text-[#0969da] shadow-2xs"
-                    : "text-[#526478] hover:text-[#14243a] disabled:cursor-not-allowed disabled:opacity-45"
-                }`}
-              >
-                <Calculator size={13} />
-                {isShowcaseMode ? "示例算分拆解" : "当前报告算分"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setTabMode("sandbox")}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 transition ${
-                  effectiveMode === "sandbox"
-                    ? "bg-white text-[#0969da] shadow-2xs"
-                    : "text-[#526478] hover:text-[#14243a]"
-                }`}
-              >
-                <Sliders size={13} /> 交互试算
-              </button>
+          {/* TAB 03: Gatekeeper Mechanism & 4-Preset Comparison */}
+          {activeTab === "strategy" && (
+            <div className="space-y-5">
+              <PresetComparePanel
+                presets={presets}
+                catalogMap={catalogMap}
+                baselineReport={activeBaselineReport}
+                baselineLabel={baselineLabel}
+                isShowcaseMode={isShowcaseMode}
+                isWorkbenchDirty={isDirty}
+                previewPreset={previewPreset}
+                previewReport={previewReport}
+                previewLoadingId={previewLoadingId}
+                previewError={previewError}
+                applying={busy}
+                onPreviewPreset={(preset) => void handlePreviewPreset(preset)}
+                onClearPreview={() => {
+                  ++previewReqId.current;
+                  setPreviewState(null);
+                  setPreviewLoading(null);
+                  setPreviewErrorState(null);
+                }}
+                onApplyPreset={(preset) => void handleApplyPreset(preset)}
+                onOpenRule={(ruleId) => browseRules(ruleId, emptyFilters)}
+              />
+
+              <GatekeeperSection
+                gatekeeperRules={gatekeeperRules}
+                packMap={wb.packMap}
+                showcasePrs={showcasePrs}
+                activeShowcasePr={showcaseReport?.pr_number ?? null}
+                showcaseLoadingPr={showcaseLoadingPr}
+                onPreviewShowcasePr={(prNumber) => void handlePreviewShowcasePr(prNumber)}
+                onClearShowcase={() => setShowcaseReport(null)}
+                onInspectRule={(ruleId) => browseRules(ruleId, emptyFilters)}
+              />
             </div>
-          </div>
-
-          {/* 1. Saturation Curve */}
-          <SaturationCurveChart
-            anchor={activeBreakdown?.anchor ?? SATURATION_ANCHOR}
-            thresholds={activeBreakdown?.thresholds ?? balancedPreset?.thresholds ?? { medium: 30, high: 65 }}
-            primaryPoint={
-              activeBreakdown
-                ? {
-                    weight: activeBreakdown.earnedPoints,
-                    score: activeBreakdown.score,
-                    label:
-                      effectiveMode === "sandbox"
-                        ? "试算结果"
-                        : isShowcaseMode
-                          ? `示例 #${showcaseReport.pr_number}`
-                          : "当前报告",
-                    gatekeeperCase: activeBreakdown.gatekeeperCase,
-                  }
-                : null
-            }
-            comparePoint={
-              previewBreakdown && previewPreset
-                ? {
-                    weight: previewBreakdown.earnedPoints,
-                    score: previewBreakdown.score,
-                    label: `预览 · ${previewPreset.name}`,
-                    gatekeeperCase: previewBreakdown.gatekeeperCase,
-                  }
-                : null
-            }
-            compareThresholds={previewBreakdown?.thresholds ?? null}
-          />
-
-          {/* 2. White-box Breakdown (and Sandbox Controls in sandbox mode) */}
-          {activeBreakdown && (
-            <ScoreBreakdownCard
-              breakdown={activeBreakdown}
-              variant="full"
-              modeLabel={
-                effectiveMode === "sandbox"
-                  ? "交互试算"
-                  : isShowcaseMode
-                    ? `示例预览 #${showcaseReport.pr_number}`
-                    : "当前报告"
-              }
-              onOpenRule={(ruleId) => browseRules(ruleId, emptyFilters)}
-              onLocateEvidence={
-                effectiveMode === "report"
-                  ? (ev) => {
-                      if (showcaseReport) {
-                        void openPreview(showcaseReport, ev);
-                      } else {
-                        locateEvidence(ev);
-                      }
-                    }
-                  : undefined
-              }
-            />
           )}
-
-          {effectiveMode === "sandbox" && (
-            <ScoringSandbox
-              presets={presets}
-              catalog={catalog}
-              selectedPresetId={activeSandboxPreset?.preset ?? "balanced"}
-              onSelectPresetId={setSandboxPresetId}
-              selections={sandboxSelections}
-              onChangeSelections={setSandboxSelections}
-            />
-          )}
-
-          {/* 3. Gatekeeper rules + 2 outcome cases */}
-          <GatekeeperSection
-            gatekeeperRules={gatekeeperRules}
-            packMap={wb.packMap}
-            showcasePrs={showcasePrs}
-            activeShowcasePr={showcaseReport?.pr_number ?? null}
-            showcaseLoadingPr={showcaseLoadingPr}
-            onPreviewShowcasePr={(prNumber) => void handlePreviewShowcasePr(prNumber)}
-            onClearShowcase={() => setShowcaseReport(null)}
-            onInspectRule={(ruleId) => browseRules(ruleId, emptyFilters)}
-          />
-
-          {/* 4. 4 Presets Comparison + Non-destructive Preview + Explicit Apply */}
-          <PresetComparePanel
-            presets={presets}
-            catalogMap={catalogMap}
-            baselineReport={activeBaselineReport}
-            baselineLabel={baselineLabel}
-            isShowcaseMode={isShowcaseMode}
-            isWorkbenchDirty={isDirty}
-            previewPreset={previewPreset}
-            previewReport={previewReport}
-            previewLoadingId={previewLoadingId}
-            previewError={previewError}
-            applying={busy}
-            onPreviewPreset={(preset) => void handlePreviewPreset(preset)}
-            onClearPreview={() => {
-              ++previewReqId.current;
-              setPreviewState(null);
-              setPreviewLoading(null);
-              setPreviewErrorState(null);
-            }}
-            onApplyPreset={(preset) => void handleApplyPreset(preset)}
-            onOpenRule={(ruleId) => browseRules(ruleId, emptyFilters)}
-          />
         </>
       )}
     </main>

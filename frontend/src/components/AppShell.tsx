@@ -19,9 +19,12 @@ export function AppShell() {
     <div className="flex min-h-screen flex-col bg-[#f6f8fa] text-[#1f2328]">
       <GlobalHeader
         activeView={wb.activeView}
-        ruleCount={wb.initializing || wb.unavailable.includes("规则目录") ? null : wb.catalog.length}
         report={wb.report}
         onSelectView={wb.openView}
+        onResumeWorkbench={() => {
+          wb.closeLauncher();
+          wb.openView("workbench");
+        }}
       />
 
       <div className="flex min-h-0 flex-1 flex-col">
@@ -54,7 +57,7 @@ export function AppShell() {
 
       <footer className="border-t border-[#d8dee4] bg-white/70 px-6 py-3">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 text-[11px] text-[#59636e]">
-          <span>后端代码变更风险分析与审查系统 · Prisk-System v2.1</span>
+          <span>后端代码变更风险分析与审查系统 · Prisk-System</span>
           <span>复核优先级仅用于人工排序，不代表缺陷概率或代码安全证明</span>
         </div>
       </footer>
@@ -73,7 +76,6 @@ export function AppShell() {
       <SampleDrawer
         open={wb.sampleDrawerOpen}
         dataset={wb.dataset}
-        catalogMap={wb.catalogMap}
         presets={wb.presets}
         datasetPreset={wb.datasetPreset}
         datasetLoading={wb.datasetLoading}

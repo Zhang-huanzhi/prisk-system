@@ -1,4 +1,4 @@
-"""Unit tests for the curated 36-PR multi-repo DRF interactive sample bundle service."""
+"""Unit tests for the curated 48-PR multi-stack (Django/DRF + FastAPI) interactive sample bundle service."""
 
 from __future__ import annotations
 
@@ -25,27 +25,37 @@ class SampleBundleServiceTests(unittest.TestCase):
         assert cls.bundle_path.is_file(), f"Missing sample bundle: {cls.bundle_path}"
         cls.data = SampleBundleData(cls.bundle_path)
 
-    def test_drf_multi_repo_bundle_contains_36_real_prs_with_full_36_rules(self) -> None:
+    def test_multi_stack_bundle_contains_48_real_prs_across_drf_and_fastapi(self) -> None:
         self.assertEqual(netbox_samples_path(), default_samples_path())
         dataset = self.data.dataset()
         self.assertEqual(dataset["schema_version"], SAMPLE_DATASET_SCHEMA_VERSION)
-        self.assertEqual(dataset["sample_source"], "drf-multi-repo-v2")
+        self.assertEqual(dataset["sample_source"], "multi-stack-v2")
         self.assertEqual(dataset["default_preset"], PRESET_BALANCED)
         self.assertEqual(len(dataset["rules"]), 57)
-        self.assertEqual(dataset["counts"]["records"], 36)
-        self.assertEqual(dataset["counts"]["analyzable"], 36)
-        self.assertEqual(dataset["counts"]["levels"], {"high": 9, "medium": 13, "low": 14})
-        self.assertEqual(dataset["counts"]["gatekeeper_lift_prs"], 9)
+        self.assertEqual(dataset["counts"]["records"], 48)
+        self.assertEqual(dataset["counts"]["analyzable"], 48)
+        self.assertEqual(dataset["counts"]["levels"], {"high": 13, "medium": 19, "low": 16})
+        self.assertEqual(dataset["counts"]["gatekeeper_lift_prs"], 12)
         self.assertEqual(
             dataset["counts"]["repos"],
             {
                 "DefectDojo/django-DefectDojo": 12,
+                "Netflix/dispatch": 6,
                 "inventree/InvenTree": 12,
                 "netbox-community/netbox": 12,
+                "polarsource/polar": 6,
             },
         )
-        self.assertEqual(dataset["default_pr_number"], 4188)
+        self.assertEqual(dataset["default_pr_number"], 2800)
 
+        by_pr = {item["pr_number"]: item for item in dataset["prs"]}
+        self.assertEqual(by_pr[4188]["active_packs"], ["python", "workflow", "django", "drf"])
+        self.assertEqual(
+            set(by_pr[2800]["active_packs"]),
+            {"python", "workflow", "fastapi", "pydantic", "sqlalchemy", "alembic"},
+        )
+
+        # Verify Django/DRF PR #4188 baseline
         report = self.data.analyze(4188)
         self.assertEqual(report["schema_version"], SAMPLE_REPORT_SCHEMA_VERSION)
         self.assertEqual(report["rule_outcome_availability"], "recorded")
@@ -79,6 +89,45 @@ class SampleBundleServiceTests(unittest.TestCase):
             )
         )
 
+        # Verify FastAPI PRs (Netflix/dispatch #2800, #2913 and polarsource/polar #1237, #2989)
+        dispatch_hi = self.data.analyze(2800)
+        self.assertEqual(dispatch_hi["repo"], "Netflix/dispatch")
+        self.assertEqual(dispatch_hi["score"], 76)
+        self.assertEqual(dispatch_hi["risk_level"], "high")
+        self.assertTrue(dispatch_hi["score_basis"]["gatekeeper_lift"])
+        self.assertEqual(len(dispatch_hi["rule_outcomes"]), 34)
+        self.assertTrue(any(f["hunks"] for f in dispatch_hi["files"]))
+        dispatch_pr = dispatch_hi["summary"]["pack_resolution"]
+        self.assertEqual(dispatch_pr["source"], "manifest")
+        self.assertEqual(dispatch_pr["excluded_by_stack_count"], 23)
+        self.assertIn("pyproject.toml", dispatch_pr["manifest_files"])
+        self.assertGreater(len(dispatch_pr["detected_unsupported_deps"]), 0)
+
+        dispatch_lift = self.data.analyze(2913)
+        self.assertLess(dispatch_lift["score"], 65)
+        self.assertEqual(dispatch_lift["risk_level"], "high")
+        self.assertTrue(dispatch_lift["score_basis"]["gatekeeper_lift"])
+
+        polar_hi = self.data.analyze(1237)
+        self.assertEqual(polar_hi["repo"], "polarsource/polar")
+        self.assertEqual(polar_hi["score"], 66)
+        self.assertTrue(polar_hi["score_basis"]["gatekeeper_lift"])
+        self.assertIn("server/pyproject.toml", polar_hi["summary"]["pack_resolution"]["manifest_files"])
+        self.assertEqual(
+            {f["rule_id"] for f in polar_hi["findings"]},
+            {
+                "api.pydantic_field_removed_or_type_changed",
+                "data.alembic_destructive_migration",
+                "data.sqlalchemy_column_removed_or_renamed",
+            },
+        )
+
+        polar_clean = self.data.analyze(2989)
+        self.assertEqual(polar_clean["score"], 0)
+        self.assertEqual(polar_clean["risk_level"], "low")
+        self.assertEqual(polar_clean["findings"], [])
+        self.assertEqual(len(polar_clean["rule_outcomes"]), 34)
+
     def test_tier2_preset_switch_and_toggling_rule_work_live(self) -> None:
         bal = self.data.analyze(4188)
         self.assertEqual(bal["snapshot_meta"]["rerun_tier"], "rescore_only")
@@ -109,6 +158,22 @@ class SampleBundleServiceTests(unittest.TestCase):
         self.assertEqual(len(without_cf["rule_outcomes"]), 35)
         self.assertNotIn("code.deep_control_flow", {f["rule_id"] for f in without_cf["findings"]})
 
+        # Switching from a DRF config payload to a FastAPI sample PR re-projects the preset cleanly
+        drf_cfg_payload = {
+            "preset": PRESET_BALANCED,
+            "enabled_rules": list(bal["config_snapshot"]["enabled_rules"]),
+            "rule_weights": dict(bal["config_snapshot"]["rule_weights"]),
+            "thresholds": {"medium": 25, "high": 60},
+        }
+        switched = self.data.analyze(1237, drf_cfg_payload)
+        self.assertEqual(len(switched["rule_outcomes"]), 34)
+        self.assertEqual(switched["config_snapshot"]["thresholds"], {"medium": 25, "high": 60})
+        self.assertIn("data.alembic_destructive_migration", {f["rule_id"] for f in switched["findings"]})
+
+        # Unknown rule IDs must still be rejected
+        with self.assertRaises(ValueError):
+            self.data.analyze(1237, {"enabled_rules": ["unknown.not_a_rule"]})
+
     def test_tier1_threshold_rerun_updates_deep_control_flow(self) -> None:
         default_report = self.data.analyze(4188)
         self.assertEqual(default_report["snapshot_meta"]["rerun_tier"], "rescore_only")
@@ -125,6 +190,17 @@ class SampleBundleServiceTests(unittest.TestCase):
         default_cf = [f for f in default_report["findings"] if f["rule_id"] == "code.deep_control_flow"]
         strict_cf = [f for f in strict_report["findings"] if f["rule_id"] == "code.deep_control_flow"]
         self.assertGreaterEqual(len(strict_cf), len(default_cf))
+
+        # Tier 1 threshold rerun also works on FastAPI offline sample PRs
+        fastapi_strict = self.data.analyze(
+            2913,
+            {
+                "preset": PRESET_DAILY_REVIEW,
+                "rule_thresholds": {"code.deep_control_flow": {"max_depth": 2}},
+            },
+        )
+        self.assertEqual(fastapi_strict["snapshot_meta"]["rerun_tier"], "rules_rerun")
+        self.assertFalse(fastapi_strict["snapshot_meta"]["rules_reused"])
 
 
 if __name__ == "__main__":

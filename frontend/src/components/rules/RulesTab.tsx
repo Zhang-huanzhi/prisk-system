@@ -64,6 +64,7 @@ export function RulesTab({
   const [expandedRules, setExpandedRules] = useState<Record<string, boolean>>({});
   const [expandedFiles, setExpandedFiles] = useState<Record<string, boolean>>({});
   const [gapsExpanded, setGapsExpanded] = useState(false);
+  const [glossaryExpanded, setGlossaryExpanded] = useState(false);
   const [expandedGapReasons, setExpandedGapReasons] = useState<Record<string, boolean>>({});
   const [stateFilter, setStateFilter] = useState(initialStateFilter);
   const [domainFilter, setDomainFilter] = useState("all");
@@ -529,20 +530,38 @@ export function RulesTab({
           </div>
         </div>
 
-        {/* Inline Four-Layer State Glossary Strip */}
-        <div className="grid gap-2 border-b border-[#eaeef2] bg-[#fbfcfe] px-4 py-2.5 text-[11.5px] text-[#526478] md:grid-cols-4">
-          <div>
-            <strong className="text-[#cf222e]">Hit（命中）</strong>：检测到明确风险特征，生成证据并计入去重评分。
-          </div>
-          <div>
-            <strong className="text-[#1a7f37]">NotFound（未发现）</strong>：在适用上下文内完整扫描且未命中（非全局安全证明）。
-          </div>
-          <div>
-            <strong className="text-[#45576b]">Unanalyzed（无法分析）</strong>：含<strong>本次未涉及</strong>或<strong>静态分析边界</strong>两类，均<strong>不视作通过</strong>。
-          </div>
-          <div>
-            <strong className="text-[#6e7781]">未适用技术栈 / 未启用</strong>：按栈跳过的包不参与本次评估；激活包内被预设或用户关闭的规则记为未启用。
-          </div>
+        {/* Collapsible Four-Layer State Glossary Strip */}
+        <div className="border-b border-[#eaeef2] bg-[#fbfcfe] text-[11.5px] text-[#526478]">
+          <button
+            type="button"
+            onClick={() => setGlossaryExpanded((v) => !v)}
+            aria-expanded={glossaryExpanded}
+            className="flex w-full items-center justify-between gap-2 px-4 py-2 text-left hover:bg-[#f6f8fa]"
+          >
+            <span className="flex items-center gap-1.5 font-medium text-[#45576b]">
+              {glossaryExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+              评估状态定义说明（Hit / NotFound / Unanalyzed / 按栈跳过）
+            </span>
+            <span className="font-medium text-[#0969da]">
+              {glossaryExpanded ? "收起" : "展开说明"}
+            </span>
+          </button>
+          {glossaryExpanded && (
+            <div className="grid gap-2 border-t border-[#eaeef2] px-4 py-2.5 md:grid-cols-4">
+              <div>
+                <strong className="text-[#cf222e]">Hit（命中）</strong>：检测到明确风险特征，生成证据并计入去重评分。
+              </div>
+              <div>
+                <strong className="text-[#1a7f37]">NotFound（未发现）</strong>：在适用上下文内完整扫描且未命中（非全局安全证明）。
+              </div>
+              <div>
+                <strong className="text-[#45576b]">Unanalyzed（无法分析）</strong>：含<strong>本次未涉及</strong>或<strong>静态分析边界</strong>两类，均<strong>不视作通过</strong>。
+              </div>
+              <div>
+                <strong className="text-[#6e7781]">未适用技术栈 / 未启用</strong>：按栈跳过的包不参与本次评估；激活包内被预设或用户关闭的规则记为未启用。
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="overflow-x-auto">

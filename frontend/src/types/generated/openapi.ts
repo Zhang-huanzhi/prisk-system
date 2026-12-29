@@ -1427,7 +1427,7 @@ export interface components {
         };
         /**
          * SampleAnalyzeRequest
-         * @description Re-evaluate a frozen NetBox sample PR under an optional runtime configuration.
+         * @description Re-evaluate a curated offline sample PR under an optional runtime configuration.
          */
         SampleAnalyzeRequest: {
             /** @description 可选运行时配置覆盖 */
@@ -1482,6 +1482,8 @@ export interface components {
         };
         /** SamplePRItemModel */
         SamplePRItemModel: {
+            /** Active Packs */
+            active_packs?: string[];
             /** Additions */
             additions: number;
             /** Author */

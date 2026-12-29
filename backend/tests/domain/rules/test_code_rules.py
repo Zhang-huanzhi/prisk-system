@@ -861,7 +861,8 @@ class SecondBatchCodeSmellTests(unittest.TestCase):
         self.assertTrue(all(item["evidence"][0]["nesting_depth"] == 5 for item in deep))
         self.assertTrue(all(item["evidence"][0]["depth_threshold"] == 4 for item in deep))
         self.assertTrue(all(item["evidence"][0]["nesting_depth_basis"] == "recorded" for item in deep))
-        self.assertIn("固定阈值 4", deep[0]["message"])
+        self.assertIn("默认阈值 4", deep[0]["message"])
+        self.assertNotIn("固定阈值", deep[0]["message"])
         self.assertNotIn("概率", deep[0]["message"])
         parsed = parse_python_source(DEEP_SAMPLE, "netbox/sample.py", "head")
         elifs = [
@@ -1004,6 +1005,73 @@ class SecondBatchCodeSmellTests(unittest.TestCase):
         self.assertEqual(findings_for("code.deep_control_flow", outer_result), [])
         self.assertEqual(findings_for("code.deep_control_flow", sibling_result), [])
         self.assertEqual(findings_for("code.deep_control_flow", removed_result), [])
+
+    def test_deep_control_flow_aggregates_per_scope_and_deduplicates_elif(self) -> None:
+        multi_deep = (
+            "def crowded(items, change):\n"
+            "    for x in items:\n"
+            "        if x:\n"
+            "            try:\n"
+            "                with ctx():\n"
+            "                    if a:\n"
+            "                        if b:\n"
+            "                            if c:\n"
+            "                                work()\n"
+            "                        else:\n"
+            "                            if change:\n"
+            "                                alt()\n"
+            "                    if d:\n"
+            "                        more()\n"
+            "            except Exception:\n"
+            "                pass\n"
+            "\n"
+            "def second_scope():\n"
+            "    if a:\n"
+            "        if b:\n"
+            "            if c:\n"
+            "                if d:\n"
+            "                    if e:\n"
+            "                        done()\n"
+        )
+        result = evaluate_rules(stage04_from_source(multi_deep))
+        deep = findings_for("code.deep_control_flow", result)
+        self.assertEqual(len(deep), 2)
+        by_scope = {item["evidence"][0]["qualified_name"]: item for item in deep}
+        self.assertEqual(set(by_scope), {"crowded", "second_scope"})
+        crowded_ev = by_scope["crowded"]["evidence"][0]
+        self.assertEqual(crowded_ev["nesting_depth"], 7)
+        self.assertEqual(crowded_ev["control_kind"], "if")
+        # 4 non-elif over-depth nodes: if a (5), if b (6), if c (7), if d (5); else: if change is is_elif=True
+        self.assertEqual(crowded_ev["over_depth_node_count"], 4)
+        self.assertEqual(len(crowded_ev["over_depth_lines"]), 4)
+        self.assertIn("存在 4 处超限控制流嵌套", by_scope["crowded"]["message"])
+        self.assertEqual(by_scope["second_scope"]["evidence"][0]["over_depth_node_count"], 1)
+
+    def test_deep_control_flow_added_elif_branch_still_triggers_once(self) -> None:
+        root, repo = init_repo()
+        base_src = (
+            "def branchy(a, b, c, d, e):\n"
+            "    if a:\n"
+            "        if b:\n"
+            "            if c:\n"
+            "                if d:\n"
+            "                    if e == 1:\n"
+            "                        return 1\n"
+        )
+        head_src = base_src + (
+            "                    elif e == 2:\n"
+            "                        return 2\n"
+        )
+        try:
+            base = commit(repo, "netbox/sample.py", base_src, "base")
+            head = commit(repo, "netbox/sample.py", head_src, "head")
+            _structure, result = evaluate_repo(repo, base, head)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+        deep = findings_for("code.deep_control_flow", result)
+        self.assertEqual(len(deep), 1)
+        self.assertEqual(deep[0]["evidence"][0]["nesting_depth"], 5)
+        self.assertEqual(deep[0]["evidence"][0]["over_depth_node_count"], 1)
 
     def test_branch_score_denominator_stays_ten_when_new_rules_match(self) -> None:
         root, repo = init_repo()

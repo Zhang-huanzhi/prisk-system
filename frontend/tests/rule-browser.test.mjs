@@ -5,10 +5,23 @@ import assert from "node:assert/strict";
 import { emptyFilters, filterRules, selectRule, originFor } from "../src/lib/rule-browser.ts";
 import {
   catalogState,
+  evidenceDetail,
   expandPackClosure,
+  flattenJumpableEvidence,
   scopePresetToPacks,
   togglePackWithDependencies,
 } from "../src/lib/formatters.ts";
+import {
+  BASIS_KIND_META,
+  basisKindMeta,
+  dependencyLevelLabel,
+  evidenceTypeLabels,
+  parseRuleReference,
+  riskNatureLabel,
+  targetLayerLabels,
+  validationLevelLabel,
+} from "../src/lib/rule-basis.ts";
+import registryJson from "../../backend/data/rules/rule-registry.json" with { type: "json" };
 
 const migration = {
   name: "破坏性数据库迁移风险",
@@ -201,4 +214,90 @@ test("reviewer wording and example captions are searchable", () => {
   for (const query of ["旧数据已经转移", "删除旧数据表"]) {
     assert.deepEqual(filterRules(rules, { ...emptyFilters, query }, guides), [migration]);
   }
+});
+
+test("rule-basis maps every basis.kind and reference in rule-registry.json cleanly", () => {
+  for (const rule of registryJson.rules) {
+    const kind = rule.basis?.kind;
+    assert.ok(kind && Object.hasOwn(BASIS_KIND_META, kind), `Unmapped basis.kind: ${kind} (${rule.rule_id})`);
+    const meta = basisKindMeta(kind);
+    assert.ok(!meta.label.includes("_"), `Raw snake_case label for ${kind}`);
+    for (const ref of rule.basis?.references ?? []) {
+      assert.ok(!ref.includes("待补充"), `Placeholder reference left in ${rule.rule_id}`);
+      const parsed = parseRuleReference(ref);
+      assert.ok(parsed.zhSummary.length > 0, `Empty zhSummary for ${ref}`);
+      assert.ok(parsed.categoryLabel.length > 0);
+    }
+  }
+
+  const combined = parseRuleReference(
+    "Bandit B113: request_without_timeout & MITRE CWE-400: Uncontrolled Resource Consumption",
+  );
+  assert.equal(combined.category, "security_standard");
+  assert.ok(combined.links.some((l) => l.href === "https://cwe.mitre.org/data/definitions/400.html"));
+  assert.ok(combined.links.some((l) => l.label === "Bandit B113"));
+  assert.match(combined.zhSummary, /CWE-400/);
+
+  const doiRef = parseRuleReference("Cabral and Marques, ECOOP 2007, DOI 10.1007/978-3-540-73589-2_8");
+  assert.equal(doiRef.category, "literature");
+  assert.ok(doiRef.links.some((l) => l.href === "https://doi.org/10.1007/978-3-540-73589-2_8"));
+
+  assert.match(riskNatureLabel("pr_intrinsic"), /变更内生风险/);
+  assert.match(dependencyLevelLabel("framework"), /框架级/);
+  assert.equal(targetLayerLabels(["ast_syntax", "diff_delta"]), "AST 语法层、Diff 变更增量层");
+  assert.equal(evidenceTypeLabels(["code_slice", "metric_value"]), "源码片段切片、度量指标值");
+  assert.match(validationLevelLabel("literature_inherited"), /文献与规范继承/);
+});
+
+test("flattenJumpableEvidence prioritizes gatekeeper and higher severity findings first", () => {
+  const catalogMap = new Map(rules.map((r) => [r.rule_id, r]));
+  const report = {
+    files: [
+      { path: "dojo/endpoint/utils.py" },
+      { path: "dojo/models.py" },
+      { path: "dojo/db_migrations/0100.py" },
+    ],
+    score_basis: { gatekeeper_finding_rule_ids: [migration.rule_id] },
+    findings: [
+      {
+        rule_id: "code.deep_control_flow",
+        severity: "medium",
+        message: "deep",
+        suggested_action: "split",
+        evidence: [
+          {
+            path: "dojo/endpoint/utils.py",
+            lines: [136],
+            nesting_depth: 7,
+            depth_threshold: 4,
+            over_depth_node_count: 19,
+          },
+        ],
+      },
+      {
+        rule_id: "data.other",
+        severity: "high",
+        message: "high non-gk",
+        suggested_action: "check",
+        evidence: [{ path: "dojo/models.py", lines: [10] }],
+      },
+      {
+        rule_id: migration.rule_id,
+        severity: "critical",
+        message: "destructive",
+        suggested_action: "backup",
+        evidence: [{ path: "dojo/db_migrations/0100.py", lines: [52] }],
+      },
+    ],
+  };
+
+  const ordered = flattenJumpableEvidence(report, catalogMap);
+  assert.deepEqual(
+    ordered.map((x) => x.ruleId),
+    [migration.rule_id, "data.other", "code.deep_control_flow"],
+  );
+  assert.equal(
+    evidenceDetail(ordered[2].evidence),
+    "最高嵌套深度 7（阈值 4） · 同作用域 19 处超限",
+  );
 });

@@ -49,6 +49,14 @@ test("filterRuleEmpiricalRows filters accurately by pack, lifecycle, evidence, s
   assert.equal(v22NewRows.length, 21);
   assert.ok(v22NewRows.every((r) => r.is_v22_new));
 
+  const generalStackRows = filterRuleEmpiricalRows(rows, { ...EMPTY_MATRIX_FILTERS, scope: "general_stack" });
+  const drfStackRows = filterRuleEmpiricalRows(rows, { ...EMPTY_MATRIX_FILTERS, scope: "drf_stack" });
+  const fastapiStackRows = filterRuleEmpiricalRows(rows, { ...EMPTY_MATRIX_FILTERS, scope: "fastapi_stack" });
+  assert.equal(generalStackRows.length, 13);
+  assert.equal(drfStackRows.length, 23);
+  assert.equal(fastapiStackRows.length, 21);
+  assert.equal(generalStackRows.length + drfStackRows.length + fastapiStackRows.length, 57);
+
   const fastapiRows = filterRuleEmpiricalRows(rows, { ...EMPTY_MATRIX_FILTERS, pack: "fastapi" });
   assert.equal(fastapiRows.length, 7);
   assert.ok(fastapiRows.every((r) => r.pack === "fastapi"));

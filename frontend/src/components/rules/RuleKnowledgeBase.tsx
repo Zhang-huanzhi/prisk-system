@@ -58,13 +58,14 @@ function RuleCatalogSidebar({ wb }: { wb: WorkbenchState }) {
     label: string,
     values: string[],
     format: (value: string) => string,
+    extraClass = "",
   ) {
     return (
       <select
         aria-label={label}
         value={filters[field]}
         onChange={(e) => update({ ...filters, [field]: e.target.value })}
-        className="min-w-0 rounded-md border border-[#d0d7de] bg-white px-2 py-1.5 text-[12.5px] text-[#1f2328]"
+        className={`w-full min-w-0 rounded-md border border-[#d0d7de] bg-white px-2 py-1.5 text-[12.5px] text-[#1f2328] ${extraClass}`}
       >
         <option value="">{label}</option>
         {values.map((value) => (
@@ -110,9 +111,13 @@ function RuleCatalogSidebar({ wb }: { wb: WorkbenchState }) {
           <div className="mt-2 grid grid-cols-2 gap-2">
             {dropdown("severity", "全部严重度", [...new Set(catalog.map((r) => r.severity))], severityLabel)}
             {dropdown("lifecycle", "验证状态", [...new Set(catalog.map((r) => r.lifecycle))], (key) => stages[key] ?? key)}
-            <div className="col-span-2">
-              {dropdown("gate", "是否为红线", ["yes", "no"], (key) => (key === "yes" ? "仅红线规则 (Gatekeeper)" : "普通规则"))}
-            </div>
+            {dropdown(
+              "gate",
+              "是否为红线",
+              ["yes", "no"],
+              (key) => (key === "yes" ? "仅红线规则 (Gatekeeper)" : "普通规则"),
+              "col-span-2",
+            )}
           </div>
         </details>
         <div className="flex items-center justify-between text-[12.5px] text-[#59636e]">

@@ -218,7 +218,7 @@ export function PolicyTab({
                 {mode === "project"
                   ? "当前已激活 " +
                     `${activePacks.length} / ${packs.length} 个规则包（${activeCatalog.length} 条规则）。勾选或取消框架包将自动维护前置依赖并触发 Tier 1 重跑。`
-                  : `离线 DRF 样本固定激活 ${activePacks.length} 个基线规则包（${activeCatalog.length} 条规则）；切换至本地 Git 仓库后可手动调整规则包。`}
+                  : `离线开源样本固定激活 ${activePacks.length} 个基线规则包（${activeCatalog.length} 条规则）；切换至本地 Git 仓库后可手动调整规则包。`}
               </p>
             </div>
             {mode === "project" && isManualPackMode && (

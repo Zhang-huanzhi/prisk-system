@@ -1,4 +1,4 @@
-"""Interactive multi-repo curated DRF sample bundle service."""
+"""Interactive multi-stack curated sample bundle service (Django/DRF + FastAPI)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,13 @@ from pathlib import Path
 from typing import Any
 
 from ..adapters.jsonl_store import load_jsonl
-from ..domain.rules import RULE_ID_SET, enriched_rule_catalog, evaluate_rules, rule_domain
+from ..domain.rules import (
+    DEFAULT_RULE_REGISTRY,
+    RULE_ID_SET,
+    enriched_rule_catalog,
+    evaluate_rules,
+    rule_domain,
+)
 from ..domain.scoring import (
     DEFAULT_PRESET,
     PRESETS,
@@ -31,7 +37,7 @@ _LEVEL_RANK = {"high": 0, "medium": 1, "low": 2}
 
 
 class SampleBundleData:
-    """Serve curated multi-repo DRF PRs with full diffs, 36-rule three-state outcomes, and live rescoring."""
+    """Serve curated multi-stack PRs with full diffs, per-stack three-state outcomes, and live rescoring."""
 
     def __init__(self, bundle_path: Path, *, default_preset: str = DEFAULT_PRESET) -> None:
         self.bundle_path = bundle_path
@@ -52,17 +58,84 @@ class SampleBundleData:
     def pr_numbers(self) -> list[int]:
         return sorted(self.records)
 
-    def _resolve_config(self, config: dict[str, Any] | None) -> tuple[dict[str, Any], dict[str, Any]]:
-        effective_input = config if config is not None else {"preset": self.default_preset}
+    def _record_pack_context(
+        self,
+        record: dict[str, Any],
+    ) -> tuple[tuple[str, ...], dict[str, Any] | None]:
+        summary = record.get("summary")
+        raw_pr = summary.get("pack_resolution") if isinstance(summary, dict) else None
+        if isinstance(raw_pr, dict) and isinstance(raw_pr.get("active_packs"), list) and raw_pr["active_packs"]:
+            active_packs = tuple(str(pid) for pid in raw_pr["active_packs"])
+            excluded = [str(rid) for rid in (raw_pr.get("excluded_by_stack") or [])]
+            return active_packs, {
+                "active_packs": list(active_packs),
+                "skipped_packs": [str(pid) for pid in (raw_pr.get("skipped_packs") or [])],
+                "excluded_by_stack": excluded,
+                "excluded_by_stack_count": int(raw_pr.get("excluded_by_stack_count") or len(excluded)),
+                "source": str(raw_pr.get("source") or "manifest"),
+                "manifest_files": [str(p) for p in (raw_pr.get("manifest_files") or [])],
+                "detected_packages": [str(pkg) for pkg in (raw_pr.get("detected_packages") or [])],
+                "detected_unsupported_deps": [
+                    str(pkg) for pkg in (raw_pr.get("detected_unsupported_deps") or [])
+                ],
+            }
+        return V2_1_BASELINE_PACKS, None
+
+    def _adapt_config_for_packs(
+        self,
+        effective_input: dict[str, Any],
+        active_packs: tuple[str, ...] | None,
+    ) -> dict[str, Any]:
+        adapted = dict(effective_input)
+        adapted.pop("packs", None)
+        if active_packs is None:
+            return adapted
+
+        active_set = set(active_packs)
+        pool_ids = {
+            spec.rule_id
+            for spec in DEFAULT_RULE_REGISTRY.specs()
+            if spec.pack in active_set
+        }
+
+        raw_enabled = adapted.get("enabled_rules")
+        if (
+            isinstance(raw_enabled, list)
+            and all(isinstance(rid, str) and rid in RULE_ID_SET for rid in raw_enabled)
+            and any(rid not in pool_ids for rid in raw_enabled)
+        ):
+            # Cross-stack PR switch (e.g., DRF -> FastAPI): re-project the requested preset
+            # cleanly onto the target PR's active packs rather than disabling target-stack rules.
+            adapted.pop("enabled_rules", None)
+
+        for key in ("enable_rules", "disable_rules"):
+            raw_list = adapted.get(key)
+            if isinstance(raw_list, list) and all(
+                isinstance(rid, str) and rid in RULE_ID_SET for rid in raw_list
+            ):
+                adapted[key] = [rid for rid in raw_list if rid in pool_ids]
+
+        return adapted
+
+    def _resolve_config(
+        self,
+        config: dict[str, Any] | None,
+        *,
+        active_packs: tuple[str, ...] | None = V2_1_BASELINE_PACKS,
+        pack_resolution: dict[str, Any] | None = None,
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        raw_input = config if config is not None else {"preset": self.default_preset}
+        effective_input = self._adapt_config_for_packs(raw_input, active_packs)
         config_value = normalize_audit_config(
             effective_input,
             default_preset=self.default_preset,
-            active_packs=V2_1_BASELINE_PACKS,
+            active_packs=active_packs,
         )
         config_snapshot = build_config_snapshot(
             effective_input,
             default_preset=self.default_preset,
-            active_packs=V2_1_BASELINE_PACKS,
+            active_packs=active_packs,
+            pack_resolution=pack_resolution,
         )
         return config_value, config_snapshot
 
@@ -125,7 +198,12 @@ class SampleBundleData:
         if record is None:
             raise KeyError(f"PR #{pr_number} 不存在")
 
-        config_value, config_snapshot = self._resolve_config(config)
+        active_packs, record_pack_res = self._record_pack_context(record)
+        config_value, config_snapshot = self._resolve_config(
+            config,
+            active_packs=active_packs,
+            pack_resolution=record_pack_res,
+        )
         all_findings, all_outcomes, rerun_tier, rules_reused = self._resolve_findings_and_outcomes(
             record, config_value
         )
@@ -163,6 +241,9 @@ class SampleBundleData:
             if isinstance(item, dict)
         ]
 
+        active_pack_count = len(config_snapshot.get("active_packs") or [])
+        active_rule_pool = int(config_snapshot.get("active_pack_rule_count") or len(all_outcomes))
+
         return {
             "schema_version": SAMPLE_REPORT_SCHEMA_VERSION,
             "snapshot_meta": {
@@ -171,7 +252,7 @@ class SampleBundleData:
                 "diff_reused": True,
                 "ast_reused": True,
                 "rules_reused": rules_reused,
-                "cache_key": f"drf-sample:pr_{pr_number}",
+                "cache_key": f"sample:pr_{pr_number}",
             },
             "config_snapshot": config_snapshot,
             "status": record.get("status", "ok"),
@@ -210,8 +291,12 @@ class SampleBundleData:
                     "excluded_by_stack": list(config_snapshot.get("excluded_by_stack") or []),
                     "excluded_by_stack_count": int(config_snapshot.get("excluded_by_stack_count") or 0),
                     "source": str(config_snapshot.get("pack_resolution_source") or "explicit"),
-                    "manifest_files": [],
-                    "detected_packages": [],
+                    "manifest_files": list(record_pack_res.get("manifest_files") or [])
+                    if record_pack_res
+                    else [],
+                    "detected_packages": list(record_pack_res.get("detected_packages") or [])
+                    if record_pack_res
+                    else [],
                     "detected_unsupported_deps": list(
                         config_snapshot.get("detected_unsupported_deps") or []
                     ),
@@ -223,7 +308,10 @@ class SampleBundleData:
             "rule_outcome_availability": "recorded",
             "limitations": [
                 "分数用于排列人工复核优先级，不是缺陷概率或安全结论。",
-                "默认采用均衡全量基线预设（全量预录 36 条活跃规则与零配置基类解析快照），可随时切换 4 套 DRF 预设或微调权重与阈值并实时重算。",
+                (
+                    f"默认采用均衡全量基线预设（当前技术栈激活 {active_pack_count} 个规则包共 "
+                    f"{active_rule_pool} 条活跃规则），可随时切换 4 套场景预设或微调权重与阈值并实时重算。"
+                ),
                 "规则命中仅表示对应静态结构值得人工复核，需结合业务上下文确认。",
                 "未发现仅表示该规则在适用上下文中完整执行且未命中；无法分析（Unanalyzed）不是通过，也不表示代码安全。",
             ],
@@ -238,7 +326,7 @@ class SampleBundleData:
         )
 
     def dataset(self, config: dict[str, Any] | None = None) -> dict[str, Any]:
-        _, config_snapshot = self._resolve_config(config)
+        _, config_snapshot = self._resolve_config(config, active_packs=None)
         analyses = [self.analyze(number, config, include_diff=False) for number in self.pr_numbers()]
         ok_analyses = [item for item in analyses if item["status"] == "ok"]
         level_counts = Counter(item["risk_level"] for item in ok_analyses)
@@ -261,6 +349,7 @@ class SampleBundleData:
                 "gatekeeper_lift": bool(item["score_basis"].get("gatekeeper_lift")),
                 "finding_count": item["summary"]["finding_count"],
                 "domains": item["summary"]["domains"],
+                "active_packs": list(item["config_snapshot"].get("active_packs") or []),
                 "additions": item["summary"]["additions"],
                 "deletions": item["summary"]["deletions"],
             }
@@ -277,7 +366,7 @@ class SampleBundleData:
 
         return {
             "schema_version": SAMPLE_DATASET_SCHEMA_VERSION,
-            "sample_source": "drf-multi-repo-v2",
+            "sample_source": "multi-stack-v2",
             "default_preset": config_snapshot["preset"],
             "default_pr_number": default_pr,
             "config_snapshot": config_snapshot,

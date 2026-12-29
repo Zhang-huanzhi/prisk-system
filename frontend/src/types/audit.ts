@@ -21,6 +21,8 @@ export type EvidenceDetailFields = {
   used_as_with_context?: boolean;
   nesting_depth?: number;
   depth_threshold?: number;
+  over_depth_node_count?: number;
+  over_depth_lines?: number[];
   control_kind?: string;
   binding_name?: string;
   binding_form?: string;

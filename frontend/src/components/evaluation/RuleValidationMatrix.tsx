@@ -20,15 +20,34 @@ type Props = {
 };
 
 const PACK_ORDER = ["python", "workflow", "django", "drf", "fastapi", "pydantic", "sqlalchemy", "alembic"];
+const INITIAL_VISIBLE_ROWS = 15;
 
 export function RuleValidationMatrix({ rows, packMap, onOpenRule }: Props) {
   const [filters, setFilters] = useState<RuleMatrixFilters>(EMPTY_MATRIX_FILTERS);
+  const [showAllRows, setShowAllRows] = useState(false);
 
   const filtered = useMemo(() => filterRuleEmpiricalRows(rows, filters), [rows, filters]);
   const hasFilter = Object.values(filters).some(Boolean);
+  const visibleRows =
+    hasFilter || showAllRows ? filtered : filtered.slice(0, INITIAL_VISIBLE_ROWS);
+  const hiddenCount = filtered.length - visibleRows.length;
   const validatedCount = useMemo(() => rows.filter((r) => r.lifecycle === "validated").length, [rows]);
   const implementedCount = rows.length - validatedCount;
-  const v22NewCount = useMemo(() => rows.filter((r) => r.is_v22_new).length, [rows]);
+  const generalStackCount = useMemo(
+    () => rows.filter((r) => r.pack === "python" || r.pack === "workflow").length,
+    [rows],
+  );
+  const drfStackCount = useMemo(
+    () => rows.filter((r) => r.pack === "django" || r.pack === "drf").length,
+    [rows],
+  );
+  const fastapiStackCount = useMemo(
+    () =>
+      rows.filter((r) =>
+        ["fastapi", "pydantic", "sqlalchemy", "alembic"].includes(r.pack),
+      ).length,
+    [rows],
+  );
   const realHitCount = useMemo(() => rows.filter((r) => hasRealWorldHit(r)).length, [rows]);
   const goldenOnlyCount = rows.length - realHitCount;
 
@@ -41,10 +60,12 @@ export function RuleValidationMatrix({ rows, packMap, onOpenRule }: Props) {
 
   const quickPresets: { label: string; filters: RuleMatrixFilters }[] = [
     { label: `全部 (${rows.length})`, filters: EMPTY_MATRIX_FILTERS },
-    { label: `FastAPI 生态新增 (${v22NewCount})`, filters: { ...EMPTY_MATRIX_FILTERS, scope: "v22_new" } },
+    { label: `通用基础 (${generalStackCount})`, filters: { ...EMPTY_MATRIX_FILTERS, scope: "general_stack" } },
+    { label: `Django / DRF (${drfStackCount})`, filters: { ...EMPTY_MATRIX_FILTERS, scope: "drf_stack" } },
+    { label: `FastAPI 生态 (${fastapiStackCount})`, filters: { ...EMPTY_MATRIX_FILTERS, scope: "fastapi_stack" } },
     { label: `已验证 (${validatedCount})`, filters: { ...EMPTY_MATRIX_FILTERS, lifecycle: "validated" } },
-    { label: `有真实仓库命中 (${realHitCount})`, filters: { ...EMPTY_MATRIX_FILTERS, evidence: "real_hit" } },
-    { label: `仅基准测试通过 (${goldenOnlyCount})`, filters: { ...EMPTY_MATRIX_FILTERS, evidence: "golden_only" } },
+    { label: `有真实仓命中 (${realHitCount})`, filters: { ...EMPTY_MATRIX_FILTERS, evidence: "real_hit" } },
+    { label: `仅基准通过 (${goldenOnlyCount})`, filters: { ...EMPTY_MATRIX_FILTERS, evidence: "golden_only" } },
   ];
 
   return (
@@ -169,7 +190,7 @@ export function RuleValidationMatrix({ rows, packMap, onOpenRule }: Props) {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#eaeef2]">
-            {filtered.map((row) => (
+            {visibleRows.map((row) => (
               <tr key={row.rule_id} className="hover:bg-[#f6f8fa]">
                 <td className="px-5 py-2.5">
                   <div className="flex items-center gap-1.5">
@@ -183,11 +204,6 @@ export function RuleValidationMatrix({ rows, packMap, onOpenRule }: Props) {
                     {row.gatekeeper && (
                       <span className="rounded-full bg-[#cf222e] px-1.5 py-0.2 text-[10px] font-semibold text-white">
                         红线
-                      </span>
-                    )}
-                    {row.is_v22_new && (
-                      <span className="rounded bg-[#ddf4ff] px-1.5 py-0.2 font-mono text-[10px] font-semibold text-[#0969da]">
-                        v2.2
                       </span>
                     )}
                   </div>
@@ -316,6 +332,20 @@ export function RuleValidationMatrix({ rows, packMap, onOpenRule }: Props) {
           </tbody>
         </table>
       </div>
+
+      {!hasFilter && filtered.length > INITIAL_VISIBLE_ROWS && (
+        <div className="border-t border-[#eaeef2] bg-[#f6f8fa]/70 px-5 py-2.5 text-center">
+          <button
+            type="button"
+            onClick={() => setShowAllRows((v) => !v)}
+            className="text-xs font-semibold text-[#0969da] hover:underline"
+          >
+            {showAllRows
+              ? `收起至前 ${INITIAL_VISIBLE_ROWS} 条`
+              : `展开其余 ${hiddenCount} 条规则（共 ${filtered.length} 条）`}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

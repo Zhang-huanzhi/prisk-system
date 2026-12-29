@@ -373,6 +373,158 @@ test("buildTypicalCaseGuides resolves preferred 4 showcase PRs and supports fall
   );
 });
 
+test("buildTypicalCaseGuides supports dual-stack mixed showcase and per-stack filters", () => {
+  const dualDataset = {
+    prs: [
+      {
+        pr_number: 4188,
+        repo: "DefectDojo/django-DefectDojo",
+        title: "Ports and userinfo",
+        status: "ok",
+        score: 71,
+        risk_level: "high",
+        gatekeeper_lift: true,
+        finding_count: 12,
+        domains: ["data", "code"],
+        active_packs: ["python", "workflow", "django", "drf"],
+        additions: 2247,
+        deletions: 940,
+      },
+      {
+        pr_number: 2890,
+        repo: "inventree/InvenTree",
+        title: "Consumable field",
+        status: "ok",
+        score: 34,
+        risk_level: "high",
+        gatekeeper_lift: true,
+        finding_count: 1,
+        domains: ["data"],
+        active_packs: ["python", "workflow", "django", "drf"],
+        additions: 120,
+        deletions: 20,
+      },
+      {
+        pr_number: 3757,
+        repo: "DefectDojo/django-DefectDojo",
+        title: "AuthZv2.0",
+        status: "ok",
+        score: 44,
+        risk_level: "medium",
+        gatekeeper_lift: false,
+        finding_count: 4,
+        domains: ["auth", "api"],
+        active_packs: ["python", "workflow", "django", "drf"],
+        additions: 510,
+        deletions: 90,
+      },
+      {
+        pr_number: 5992,
+        repo: "netbox-community/netbox",
+        title: "Add display field",
+        status: "ok",
+        score: 0,
+        risk_level: "low",
+        gatekeeper_lift: false,
+        finding_count: 0,
+        domains: [],
+        active_packs: ["python", "workflow", "django", "drf"],
+        additions: 180,
+        deletions: 30,
+      },
+      {
+        pr_number: 2800,
+        repo: "Netflix/dispatch",
+        title: "Add participants to the Case model",
+        status: "ok",
+        score: 76,
+        risk_level: "high",
+        gatekeeper_lift: true,
+        finding_count: 7,
+        domains: ["api", "data"],
+        active_packs: ["python", "workflow", "fastapi", "pydantic", "sqlalchemy", "alembic"],
+        additions: 600,
+        deletions: 80,
+      },
+      {
+        pr_number: 2913,
+        repo: "Netflix/dispatch",
+        title: "Enhancement/case search filters",
+        status: "ok",
+        score: 63,
+        risk_level: "high",
+        gatekeeper_lift: true,
+        finding_count: 5,
+        domains: ["code", "data", "workflow"],
+        active_packs: ["python", "workflow", "fastapi", "pydantic", "sqlalchemy", "alembic"],
+        additions: 300,
+        deletions: 40,
+      },
+      {
+        pr_number: 1237,
+        repo: "polarsource/polar",
+        title: "Rename default embed badge label",
+        status: "ok",
+        score: 66,
+        risk_level: "high",
+        gatekeeper_lift: true,
+        finding_count: 3,
+        domains: ["api", "data"],
+        active_packs: ["python", "workflow", "fastapi", "pydantic", "sqlalchemy", "alembic"],
+        additions: 40,
+        deletions: 25,
+      },
+      {
+        pr_number: 2989,
+        repo: "polarsource/polar",
+        title: "Scoped access tokens for Subscriptions",
+        status: "ok",
+        score: 0,
+        risk_level: "low",
+        gatekeeper_lift: false,
+        finding_count: 0,
+        domains: [],
+        active_packs: ["python", "workflow", "fastapi", "pydantic", "sqlalchemy", "alembic"],
+        additions: 90,
+        deletions: 10,
+      },
+    ],
+  };
+
+  const mixed = buildTypicalCaseGuides(dualDataset, 65, "all");
+  assert.deepEqual(
+    mixed.map((g) => [g.stack, g.item.pr_number, g.repoLabel]),
+    [
+      ["drf", 4188, "DefectDojo"],
+      ["fastapi", 2800, "Dispatch"],
+      ["drf", 2890, "InvenTree"],
+      ["fastapi", 2989, "Polar"],
+    ],
+  );
+
+  const fastapiOnly = buildTypicalCaseGuides(dualDataset, 65, "fastapi");
+  assert.deepEqual(
+    fastapiOnly.map((g) => [g.stack, g.item.pr_number, g.repoLabel]),
+    [
+      ["fastapi", 2800, "Dispatch"],
+      ["fastapi", 2913, "Dispatch"],
+      ["fastapi", 1237, "Polar"],
+      ["fastapi", 2989, "Polar"],
+    ],
+  );
+
+  const drfOnly = buildTypicalCaseGuides(dualDataset, 65, "drf");
+  assert.deepEqual(
+    drfOnly.map((g) => [g.stack, g.item.pr_number, g.repoLabel]),
+    [
+      ["drf", 4188, "DefectDojo"],
+      ["drf", 2890, "InvenTree"],
+      ["drf", 3757, "DefectDojo"],
+      ["drf", 5992, "NetBox"],
+    ],
+  );
+});
+
 test("summarizeCoverageGaps preserves four-layer conservation and exposes unsupported deps", () => {
   const outcomes = Array.from({ length: 18 }, (_, i) => ({
     rule_id: `r${i}`,

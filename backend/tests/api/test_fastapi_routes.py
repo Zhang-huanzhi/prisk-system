@@ -72,7 +72,7 @@ class FastApiContractTests(unittest.TestCase):
         self.assertEqual(health["status"], "ok")
         self.assertEqual(health["version"], "2.1.0")
         self.assertEqual(health["api_version"], "v1")
-        self.assertEqual(health["samples_loaded"], 36)
+        self.assertEqual(health["samples_loaded"], 48)
 
         r_presets = self.client.get("/api/v1/config/presets")
         self.assertEqual(r_presets.status_code, 200)
@@ -184,10 +184,11 @@ class FastApiContractTests(unittest.TestCase):
         r_list = self.client.get("/api/v1/samples")
         self.assertEqual(r_list.status_code, 200)
         ds = r_list.json()
-        self.assertEqual(ds["counts"]["analyzable"], 36)
-        self.assertEqual(len(ds["counts"]["repos"]), 3)
+        self.assertEqual(ds["counts"]["analyzable"], 48)
+        self.assertEqual(len(ds["counts"]["repos"]), 5)
         default_pr = ds["default_pr_number"]
         self.assertIsNotNone(default_pr)
+        self.assertTrue(all(isinstance(item.get("active_packs"), list) and item["active_packs"] for item in ds["prs"]))
 
         r_sec = self.client.get(f"/api/v1/samples?preset={PRESET_SECURITY_FOCUS}")
         self.assertEqual(r_sec.status_code, 200)
@@ -196,10 +197,10 @@ class FastApiContractTests(unittest.TestCase):
         r_bad = self.client.get("/api/v1/samples?preset=nonexistent")
         self._assert_unified_error(r_bad, expected_status=400, expected_code="invalid_request")
 
-        r_pr = self.client.get(f"/api/v1/samples/{default_pr}")
-        self.assertEqual(r_pr.status_code, 200)
-        report = r_pr.json()
-        self.assertEqual(report["pr_number"], default_pr)
+        r_drf = self.client.get("/api/v1/samples/4188")
+        self.assertEqual(r_drf.status_code, 200)
+        report = r_drf.json()
+        self.assertEqual(report["pr_number"], 4188)
         self.assertEqual(len(report["rule_outcomes"]), 36)
         pack_res = report["summary"]["pack_resolution"]
         self.assertIsNotNone(pack_res)
@@ -207,16 +208,34 @@ class FastApiContractTests(unittest.TestCase):
         self.assertEqual(pack_res["excluded_by_stack_count"], 21)
         self.assertEqual(pack_res["source"], "explicit")
 
+        r_fastapi = self.client.get("/api/v1/samples/1237")
+        self.assertEqual(r_fastapi.status_code, 200)
+        fa_report = r_fastapi.json()
+        self.assertEqual(fa_report["pr_number"], 1237)
+        self.assertEqual(len(fa_report["rule_outcomes"]), 34)
+        fa_pack_res = fa_report["summary"]["pack_resolution"]
+        self.assertEqual(fa_pack_res["excluded_by_stack_count"], 23)
+        self.assertEqual(fa_pack_res["source"], "manifest")
+        self.assertIn("server/pyproject.toml", fa_pack_res["manifest_files"])
+
         r_missing = self.client.get("/api/v1/samples/999999")
         self._assert_unified_error(r_missing, expected_status=404, expected_code="not_found")
 
         r_re = self.client.post(
-            f"/api/v1/samples/{default_pr}/analyze",
+            "/api/v1/samples/4188/analyze",
             json={"config": {"preset": PRESET_RELEASE_MIGRATION}},
         )
         self.assertEqual(r_re.status_code, 200)
         self.assertEqual(r_re.json()["config_snapshot"]["preset"], PRESET_RELEASE_MIGRATION)
         self.assertEqual(r_re.json()["config_snapshot"]["enabled_rule_count"], 16)
+
+        r_fa_re = self.client.post(
+            "/api/v1/samples/1237/analyze",
+            json={"config": {"preset": PRESET_RELEASE_MIGRATION}},
+        )
+        self.assertEqual(r_fa_re.status_code, 200)
+        self.assertEqual(r_fa_re.json()["config_snapshot"]["preset"], PRESET_RELEASE_MIGRATION)
+        self.assertTrue(r_fa_re.json()["score_basis"]["gatekeeper_lift"])
 
         r_md = self.client.post("/api/v1/reports/export", json={"format": "md", "report": report})
         self.assertEqual(r_md.status_code, 200)

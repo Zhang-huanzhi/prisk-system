@@ -5,11 +5,13 @@ import { Compass, Search, X } from "lucide-react";
 import {
   cohortLabel,
   DOMAIN_LABELS,
-  scopePresetToPacks,
+  samplePrStack,
+  sampleStackLabel,
   shortRepoName,
+  type SampleStackKind,
 } from "@/lib/formatters";
 import { buildTypicalCaseGuides, type TypicalCaseTone } from "@/lib/workbench-insights";
-import type { PresetItem, RuleCatalogItem, SampleDataset, SamplePRItem } from "@/types/audit";
+import type { PresetItem, SampleDataset, SamplePRItem } from "@/types/audit";
 import { GatekeeperPill, RiskPill } from "@/components/shared/Badges";
 
 function guideBadgeTone(tone: TypicalCaseTone): string {
@@ -22,7 +24,6 @@ function guideBadgeTone(tone: TypicalCaseTone): string {
 type Props = {
   open: boolean;
   dataset: SampleDataset | null;
-  catalogMap?: Map<string, RuleCatalogItem>;
   presets: PresetItem[];
   datasetPreset: string;
   datasetLoading: boolean;
@@ -35,7 +36,6 @@ type Props = {
 export function SampleDrawer({
   open,
   dataset,
-  catalogMap,
   presets,
   datasetPreset,
   datasetLoading,
@@ -45,29 +45,47 @@ export function SampleDrawer({
   onChoosePr,
 }: Props) {
   const [search, setSearch] = useState("");
+  const [stackFilter, setStackFilter] = useState<"all" | SampleStackKind>("all");
   const [riskFilter, setRiskFilter] = useState("all");
   const [repoFilter, setRepoFilter] = useState("all");
   const [domainFilter, setDomainFilter] = useState("all");
 
+  const stackCounts = useMemo(() => {
+    let drf = 0;
+    let fastapi = 0;
+    for (const item of dataset?.prs ?? []) {
+      if (item.status !== "ok") continue;
+      if (samplePrStack(item) === "fastapi") fastapi += 1;
+      else drf += 1;
+    }
+    return { all: drf + fastapi, drf, fastapi };
+  }, [dataset]);
+
   const availableRepos = useMemo(() => {
     const repos = new Set<string>();
     for (const item of dataset?.prs ?? []) {
-      if (item.status === "ok" && item.repo) repos.add(item.repo);
+      if (item.status !== "ok" || !item.repo) continue;
+      if (stackFilter !== "all" && samplePrStack(item) !== stackFilter) continue;
+      repos.add(item.repo);
     }
     return Array.from(repos).sort();
-  }, [dataset]);
+  }, [dataset, stackFilter]);
+
+  const effectiveRepoFilter =
+    repoFilter !== "all" && availableRepos.includes(repoFilter) ? repoFilter : "all";
 
   const filteredPrs = useMemo(
     () =>
       (dataset?.prs ?? []).filter((item) => {
         if (item.status !== "ok") return false;
+        if (stackFilter !== "all" && samplePrStack(item) !== stackFilter) return false;
         if (riskFilter !== "all" && item.risk_level !== riskFilter) return false;
-        if (repoFilter !== "all" && item.repo !== repoFilter) return false;
+        if (effectiveRepoFilter !== "all" && item.repo !== effectiveRepoFilter) return false;
         if (domainFilter !== "all" && !item.domains.includes(domainFilter)) return false;
         const hay = `${item.pr_number} ${item.repo ?? ""} ${item.title} ${item.author ?? ""} ${item.cohort ?? ""}`.toLowerCase();
         return hay.includes(search.toLowerCase());
       }),
-    [dataset, riskFilter, repoFilter, domainFilter, search],
+    [dataset, stackFilter, riskFilter, effectiveRepoFilter, domainFilter, search],
   );
 
   const typicalGuides = useMemo(
@@ -75,14 +93,15 @@ export function SampleDrawer({
       buildTypicalCaseGuides(
         dataset,
         dataset?.config_snapshot?.thresholds?.high ?? 65,
+        stackFilter,
       ),
-    [dataset],
+    [dataset, stackFilter],
   );
   const showQuickGuides =
     typicalGuides.length > 0 &&
     !search.trim() &&
     riskFilter === "all" &&
-    repoFilter === "all" &&
+    effectiveRepoFilter === "all" &&
     domainFilter === "all";
 
   useEffect(() => {
@@ -113,7 +132,7 @@ export function SampleDrawer({
         <header className="flex items-start justify-between border-b border-[#d0d7de] bg-[#f6f8fa] px-4 py-3.5">
           <div>
             <h2 id="sample-drawer-title" className="text-sm font-semibold text-[#1f2328]">
-              多仓精选 DRF 体验样本（{dataset?.counts.analyzable ?? 0} 条）
+              离线开源 PR 样本（{dataset?.counts.analyzable ?? 0} 条）
             </h2>
             <small className="text-xs text-[#59636e]">
               {dataset?.counts.levels.high ?? 0} 优先 · {dataset?.counts.levels.medium ?? 0} 建议 ·{" "}
@@ -126,6 +145,37 @@ export function SampleDrawer({
         </header>
 
         <div className="space-y-2 border-b border-[#d0d7de] p-3.5">
+          {stackCounts.drf > 0 && stackCounts.fastapi > 0 && (
+            <div className="grid grid-cols-3 gap-1 rounded-lg border border-[#d8dee4] bg-[#f6f8fa] p-1">
+              {(
+                [
+                  ["all", `全部 (${stackCounts.all})`],
+                  ["drf", `Django/DRF (${stackCounts.drf})`],
+                  ["fastapi", `FastAPI (${stackCounts.fastapi})`],
+                ] as const
+              ).map(([key, label]) => {
+                const active = stackFilter === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setStackFilter(key);
+                      setRepoFilter("all");
+                    }}
+                    className={`rounded-md px-2 py-1 text-[11.5px] font-medium transition ${
+                      active
+                        ? "bg-white font-semibold text-[#0969da] shadow-2xs"
+                        : "text-[#59636e] hover:text-[#1f2328]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <div className="flex items-center gap-2">
             <span className="shrink-0 text-xs font-medium text-[#59636e]">评分预设</span>
             <select
@@ -134,18 +184,11 @@ export function SampleDrawer({
               onChange={(e) => onChangePreset(e.target.value)}
               className="flex-1 rounded-md border border-[#d0d7de] bg-[#f6f8fa] px-2.5 py-1.5 text-xs text-[#1f2328]"
             >
-              {presets.map((p) => {
-                const scopedCount =
-                  catalogMap && dataset?.config_snapshot?.active_packs?.length
-                    ? scopePresetToPacks(p, dataset.config_snapshot.active_packs, catalogMap)
-                        .enabledRules.length
-                    : p.enabled_rule_count;
-                return (
-                  <option key={p.preset} value={p.preset}>
-                    {p.name}（{scopedCount} 规则 · {p.thresholds.medium}/{p.thresholds.high}）
-                  </option>
-                );
-              })}
+              {presets.map((p) => (
+                <option key={p.preset} value={p.preset}>
+                  {p.name}（阈值 {p.thresholds.medium}/{p.thresholds.high}）
+                </option>
+              ))}
             </select>
           </div>
 
@@ -176,7 +219,7 @@ export function SampleDrawer({
               <option value="low">常规</option>
             </select>
             <select
-              value={repoFilter}
+              value={effectiveRepoFilter}
               onChange={(e) => setRepoFilter(e.target.value)}
               className="rounded-md border border-[#d0d7de] bg-[#f6f8fa] px-2 py-1 text-xs text-[#1f2328]"
             >
@@ -257,6 +300,7 @@ export function SampleDrawer({
           ) : (
             filteredPrs.map((item) => {
               const selected = item.pr_number === activePr;
+              const stack = samplePrStack(item);
               return (
                 <button
                   key={item.pr_number}
@@ -269,8 +313,17 @@ export function SampleDrawer({
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-mono text-xs font-semibold text-[#0969da]">#{item.pr_number}</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                          stack === "fastapi"
+                            ? "bg-[#dafbe1] text-[#116329]"
+                            : "bg-[#eef6ff] text-[#0969da]"
+                        }`}
+                      >
+                        {sampleStackLabel(stack)}
+                      </span>
                       {item.repo && (
-                        <span className="rounded bg-[#ddf4ff] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#0969da]">
+                        <span className="rounded bg-[#f6f8fa] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#45576b] ring-1 ring-[#d8dee4]">
                           {shortRepoName(item.repo)}
                         </span>
                       )}

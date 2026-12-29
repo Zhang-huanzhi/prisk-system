@@ -8,6 +8,7 @@ import {
   FileText,
   FolderGit2,
   GitBranch,
+  LayoutGrid,
   ListFilter,
   LoaderCircle,
   PanelLeftClose,
@@ -30,6 +31,7 @@ type Props = {
   exporting: boolean;
   sidebarCollapsed: boolean;
   onToggleSidebar: () => void;
+  onOpenLauncher: () => void;
   onOpenProjectModal: () => void;
   onOpenSampleDrawer: () => void;
   onSwitchToSample: () => void;
@@ -54,6 +56,7 @@ export function TopContextBar({
   exporting,
   sidebarCollapsed,
   onToggleSidebar,
+  onOpenLauncher,
   onOpenProjectModal,
   onOpenSampleDrawer,
   onSwitchToSample,
@@ -80,6 +83,15 @@ export function TopContextBar({
           {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
         </button>
 
+        <button
+          type="button"
+          onClick={onOpenLauncher}
+          className="primer-btn px-2 py-1 text-xs"
+          title="返回审查入口页（切换本地仓库、开源 PR 案例或典型案例导览）"
+        >
+          <LayoutGrid size={13} /> 审查入口
+        </button>
+
         {/* Mode Segmented Control */}
         <div className="inline-flex shrink-0 rounded-md border border-[#d0d7de] bg-white p-0.5">
           <button
@@ -102,7 +114,7 @@ export function TopContextBar({
                 : "text-[#59636e] hover:bg-[#f6f8fa] hover:text-[#1f2328]"
             }`}
           >
-            <ListFilter size={13} /> DRF 样本 ({sampleCount})
+            <ListFilter size={13} /> 开源样本 ({sampleCount})
           </button>
         </div>
       </div>
