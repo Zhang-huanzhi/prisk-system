@@ -3266,9 +3266,9 @@
     }
   },
   "info": {
-    "description": "本地 Git 分支结构化变更审计与风险复核优先级评估 API（/api/v1 标准边界 · 36 条活跃研究规则 · 4 套 DRF 场景预设 · 统一错误契约）",
+    "description": "本地 Git 分支结构化变更审计与风险复核优先级评估 API（/api/v1 标准边界 · 57 条活跃研究规则 · 8 个规则包 · 4 套场景预设 · 统一错误契约）",
     "title": "Prisk-System API",
-    "version": "2.1.0"
+    "version": "2.2.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -3831,7 +3831,7 @@
             "description": "依赖资源不可用（例如未加载冻结样本包）"
           }
         },
-        "summary": "列出随仓多仓精选 DRF 体验样本集",
+        "summary": "列出随仓双栈精选体验样本集",
         "tags": [
           "samples"
         ]
@@ -4036,11 +4036,11 @@
       "name": "system"
     },
     {
-      "description": "4 套 DRF 场景预设与 36 条活跃研究规则单一事实源目录",
+      "description": "4 套场景预设与 57 条活跃研究规则（8 个规则包）单一事实源目录",
       "name": "config"
     },
     {
-      "description": "随仓 36 条多仓精选 DRF 体验样本与实时重算",
+      "description": "随仓 48 条双栈精选体验样本（Django / DRF + FastAPI）与实时重算",
       "name": "samples"
     },
     {
